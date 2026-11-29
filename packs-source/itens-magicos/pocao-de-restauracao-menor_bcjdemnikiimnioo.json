@@ -199,7 +199,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       }
     ],
     "enchantments": [],

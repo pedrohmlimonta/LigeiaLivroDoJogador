@@ -196,6 +196,7 @@
             "sustain": "simple",
             "disposition": "same",
             "rounds": "0",
+            "durationMode": "rounds",
             "giveControl": true,
             "hidden": false,
             "enabled": true
@@ -207,6 +208,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       }
     ],

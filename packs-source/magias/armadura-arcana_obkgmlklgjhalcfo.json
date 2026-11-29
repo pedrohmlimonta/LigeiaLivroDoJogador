@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Armadura Arcana (Proteção 1 — até o fim da cena)",
+        "label": "Armadura Arcana (Proteção 1 — um dia)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "forca",
@@ -69,7 +69,7 @@
             "fxTarget": "corte",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "scene",
+            "durationMode": "day",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -98,7 +98,7 @@
             "fxTarget": "perfuracao",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "scene",
+            "durationMode": "day",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -127,7 +127,7 @@
             "fxTarget": "concussao",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "scene",
+            "durationMode": "day",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -161,7 +161,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "aWE3vonBADrcdZtb",
+          "id": "J7iYLbjv4MiST5U1",
           "label": "Armadura Arcana",
           "menu": "ontoken",
           "macro": {
@@ -281,6 +281,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       }
     ],

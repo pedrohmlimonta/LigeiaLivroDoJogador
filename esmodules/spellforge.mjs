@@ -29,7 +29,7 @@
 import { animarMagia, animarItem, limparAnimacoesAutomaticas, criarVerificador,
          contarAnimacoesAutomaticas } from "./animacoes.mjs";
 import { refAcao, lerRef, novoIdDocumento, normalizarAutoRefs } from "./referencias.mjs";
-import { classificarItem, regraDeAnular, rola } from "./classes.mjs";
+import { classificarItem, regraDeAnular, rola, polaridadeAplicavel } from "./classes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const PACK_MAGIAS = `${MODULE_ID}.magias`;
@@ -50,6 +50,9 @@ const PACK_MAGIAS = `${MODULE_ID}.magias`;
 /*   metamorfica      TRANSFORMAÇÃO do sistema: o alvo (Conjuração vs  */
 /*                    Vigor) ou você vira uma das fichas do cardápio   */
 /*   telecinetica     imobilizado + ação de mover o alvo 5m            */
+/*   acelerada        um passo a menos no tempo de conjuração — ou, na */
+/*                    sustentável, na ação de sustentar (a escolha)    */
+/*   duradoura        um passo a mais na duração (build 35: hora, dia) */
 /*   invisivel        alvos indefesos antes da rolagem; depois, sai    */
 /*   vampirica        dreno: o dano escalonado volta como PV           */
 /*   potencializada   dobra o dano base; você sofre o base (final)     */
@@ -197,10 +200,10 @@ export const METAMAGIAS = {
       desc: "Tudo o que a magia cria ou invoca é duplicado: numa magia de alvo, o efeito sai duas vezes no mesmo alvo (dois Mísseis Mágicos); numa de área, uma 2ª área, reposicionada sem sobrepor a primeira; numa que invoca, o dobro de criaturas." },
   ],
   saeculorum: [
-    { name: "Magia Duradoura", lvl: "Básica", kind: "other",
-      desc: "Prolonga a duração (turno→rodada; rodada→cena; cena→hora; hora→dia...)." },
+    { name: "Magia Duradoura", lvl: "Básica", kind: "duradoura",
+      desc: "Prolonga a duração (turno→rodada; rodada→cena; cena→hora; hora→dia...). A sustentável deixa de ser sustentável e dura uma cena (de novo: uma hora; depois, um dia). Numa magia de dano sem duração, o alvo sofre 1 de dano contínuo do tipo da magia por uma cena (Vigor anula; o psíquico, Mente); a que já deixa dano contínuo ou efeito de cena faz eles durarem mais." },
     { name: "Magia Acelerada", lvl: "Básica", kind: "acelerada",
-      desc: "Reduz o tempo de conjuração (hora→cena; cena→rodada; rodada→ação; ação→rápida...). Saindo em ação rápida, você pode escolher conjurá-la como reação." },
+      desc: "Reduz o tempo de conjuração (hora→cena; cena→rodada; rodada→ação; ação→rápida...) — ou, numa magia sustentável, a ação de sustentar (até a ação rápida; sustentar nunca é reação): uma das duas, a cada vez que for aplicada. Saindo em ação rápida, você pode escolher conjurá-la como reação." },
   ],
   sangon: [
     { name: "Magia Alquímica", lvl: "Básica", kind: "other",
@@ -315,6 +318,91 @@ export function acelerar(casting) {
   if (/^(acao|movimento)/.test(t)) return "Ação Rápida";
   return casting;
 }
+
+/**
+ * Magia Acelerada na SUSTENTAÇÃO: Ação ou Movimento → Ação Rápida. A rápida
+ * é o mínimo — sustentar nunca vira reação (nem ação livre).
+ */
+export function acelerarSustentacao(custo) {
+  return custo === "standard" || custo === "movement" ? "simple" : custo;
+}
+
+const ROTULO_SUSTENTAR = { simple: "Ação Rápida", movement: "Movimento", standard: "Ação", free: "Ação Livre" };
+
+/** "Sustentável — Ação" com outra ação ("Sustentável — Ação Rápida"). */
+export function textoDeSustentar(duracao, custo) {
+  const t = String(duracao ?? "");
+  const rotulo = ROTULO_SUSTENTAR[custo] ?? custo;
+  return /^\s*sustent/i.test(t) ? t.replace(/\s*[—-]\s*.*$/, ` — ${rotulo}`) : `Sustentável — ${rotulo}`;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Durações (sistema build 35) e a Magia Duradoura                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A escada da Magia Duradoura (saeculorum): turno → rodada → cena → hora →
+ * dia → semana → mês → ano. Hora e o que vem depois contam no relógio do
+ * mundo do sistema; o permanente não cresce.
+ */
+export const ESCADA_DURACAO = ["rounds", "scene", "hour", "day", "week", "month", "year"];
+export const TEXTO_DURACAO = { rounds: "Uma rodada", scene: "Uma cena", hour: "Uma hora", day: "Um dia",
+  week: "Uma semana", month: "Um mês", year: "Um ano", permanent: "Permanente" };
+
+/** `passos` degraus acima de `modo` na escada (o permanente fica). */
+export function degrau(modo, passos = 1) {
+  const i = ESCADA_DURACAO.indexOf(modo);
+  if (i < 0) return modo;
+  return ESCADA_DURACAO[Math.min(i + Math.max(0, passos), ESCADA_DURACAO.length - 1)];
+}
+
+/**
+ * O modo da duração escrita na magia: "" (instantânea), "sustentavel",
+ * "rounds", "scene", "hour", "day", "week", "month", "year" ou "permanent".
+ */
+export function modoDaDuracao(texto) {
+  const t = normal(texto);
+  if (!t) return "";
+  if (/^sustent/.test(t)) return "sustentavel";
+  if (/permanente/.test(t)) return "permanent";
+  if (/\b(turno|rodada)/.test(t)) return "rounds";
+  if (/\bcena\b/.test(t)) return "scene";
+  if (/\bhora/.test(t)) return "hour";
+  if (/\bsemana/.test(t)) return "week";
+  if (/\b(mes|meses)\b/.test(t)) return "month";
+  if (/\banos?\b/.test(t)) return "year";
+  if (/\bdias?\b/.test(t)) return "day";
+  return "";
+}
+
+/**
+ * A duração (o texto) da magia criada, pela base e pelas metamagias de
+ * saeculorum: a Acelerada na sustentação troca a ação (até a rápida); a
+ * Duradoura tira a sustentação (vira uma cena; de novo, uma hora; depois, um
+ * dia) ou sobe um degrau a cada vez.
+ * @param {string} duracao  o texto da base (já com a peculiaridade de sustentação)
+ */
+export function duracaoDaMagia(duracao, { aceleradasSust = 0, duradouras = 0 } = {}) {
+  let custo = custoDeSustentar(duracao);
+  if (custo !== "none") {
+    if (duradouras) return TEXTO_DURACAO[degrau("scene", duradouras - 1)];
+    for (let i = 0; i < aceleradasSust; i++) custo = acelerarSustentacao(custo);
+    return custo === custoDeSustentar(duracao) ? duracao : textoDeSustentar(duracao, custo);
+  }
+  const modo = modoDaDuracao(duracao);
+  if (!duradouras || !modo || modo === "permanent") return duracao;
+  return TEXTO_DURACAO[degrau(modo, duradouras)];
+}
+
+/** "Dano contínuo de fogo (Vigor anula)", "Dano contínuo psíquico (Mente anula)". */
+export function rotuloDoContinuo(tipo, resist = "vigor") {
+  const adjetivo = ["psiquico", "sonico", "necrotico", "radiante"].includes(tipo);
+  const nome = tipo ? `Dano contínuo ${adjetivo ? "" : "de "}${String(DTYPES[tipo] ?? tipo).toLowerCase()}` : "Dano contínuo";
+  return resist ? `${nome} (${ATTRS[resist] ?? resist} anula)` : nome;
+}
+
+/** O atributo que anula o dano contínuo de um tipo: Mente no psíquico, Vigor nos demais. */
+export const anulaContinuo = (tipo) => (tipo === "psiquico" ? "mente" : "vigor");
 
 /** Sustentável/Sustentação — X: a ação por turno para a magia ficar ("none" se não é). */
 export function custoDeSustentar(duracao) {
@@ -528,8 +616,15 @@ function aplicarAprimoramentos(data, aprimoramentos, tier) {
     if (melhor.dreno != null && (a.damage ?? "") !== "" && a.damageResource === "mp") a.damage = String(melhor.dreno);
     if (melhor.cura != null && (a.heal ?? "") !== "") a.heal = String(melhor.cura);
     for (const ap of a.appliesEffects ?? []) {
-      if (melhor.rd != null && ap.fxType === "rd") ap.fxValue = String(melhor.rd);
+      if (melhor.rd != null && ap.fxType === "rd") {
+        ap.fxValue = String(melhor.rd);
+        ap.label = String(ap.label ?? "").replace(/\bRD \d+/, `RD ${melhor.rd}`);
+      }
       if (melhor.bonus != null && ap.fxType === "bonus" && Number(ap.fxValue) > 0) ap.fxValue = String(melhor.bonus);
+    }
+    // O rótulo diz a Proteção do círculo ("Proteção 1" da base vira 2 ou 3).
+    if (melhor.rd != null && (a.appliesEffects ?? []).some((ap) => ap.fxType === "rd")) {
+      a.label = String(a.label ?? "").replace(/\bProteção \d+/, `Proteção ${melhor.rd}`);
     }
   }
   for (const e of sys.effects ?? []) {
@@ -708,7 +803,9 @@ export function novaInvocacao(actorName = "", extra = {}) {
     giveControl: true, hidden: false, enabled: true,
     // Build 31: segue o número geral da ação, ganha ficha própria e pode
     // pedir uma ação por turno para ficar.
-    useGlobalCount: true, ownSheet: true, sustain: "none", ...extra,
+    useGlobalCount: true, ownSheet: true, sustain: "none",
+    // Build 35: o modo da duração (rodadas com 0 = até ser dispensada).
+    durationMode: "rounds", ...extra,
   };
 }
 
@@ -747,10 +844,28 @@ export function novaAcao(label, extra = {}) {
     // (cardápio de formas, duração em rodadas — 0 = até desfazer — e se a
     // forma nova leva os PV atuais).
     applyAllEffects: true, transforms: [], transformRounds: "0", transformKeepHp: false,
+    // Build 35: como a área persistente e a transformação contam a duração
+    // (rodadas, cena, hora, dia... permanente); a quantidade é persistRounds
+    // / transformRounds.
+    persistDurationMode: "rounds", transformDurationMode: "rounds",
   }, extra);
   a.variableCost = { ...CUSTO_ESCOLHIDO_PADRAO, ...(a.variableCost ?? {}) };
   a.summons = (a.summons ?? []).map((x) => ({ ...novaInvocacao(), ...x }));
   return a;
+}
+
+/**
+ * O dano contínuo de um tipo passa a ser de outro (a metamagia de dano trocou
+ * o tipo da magia): o tipo, quem anula (Mente no psíquico, Vigor nos demais)
+ * e o nome.
+ */
+function trocarContinuo(a, de, para) {
+  for (const e of a.appliesEffects ?? []) {
+    if (e.fxTarget !== "dano_continuo" || e.tickType !== de) continue;
+    e.tickType = para;
+    if (e.resist) e.resistAttr = anulaContinuo(para);
+    if (/^dano contínuo/i.test(String(e.label ?? ""))) e.label = rotuloDoContinuo(para, e.resist ? e.resistAttr : null);
+  }
 }
 
 /** Rótulo de um efeito de aprimoramento, pelo tipo do buff. */
@@ -878,7 +993,15 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       for (const a of sys.actions) {
         if (deMetamagia(a)) continue;
         if (causaDanoDeVida(a)) {
-          if (a.damageType !== "final") a.damageType = meta.dtype;
+          const antes = a.damageType;
+          if (antes !== "final") {
+            a.damageType = meta.dtype;
+            // O dano contínuo do tipo da magia muda junto (Esfera Ígnea com
+            // a Magia Eletrizante: o fogo que fica queimando vira raio).
+            if (antes && antes !== meta.dtype) trocarContinuo(a, antes, meta.dtype);
+          } else {
+            a._elemento = meta.dtype; // o elemento do dano final (Dano Final de Fogo)
+          }
           alguma = true;
         }
         for (const ex of a.extraDamage ?? []) {
@@ -905,7 +1028,9 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
     case "condition": {
       const alvo1 = ancora();
       alvo1.appliesEffects ??= [];
-      alvo1.appliesEffects.push(novoApplies(`${meta.name}: ${DTYPES[meta.tickType] ?? ""} ${meta.cond}`.trim(), {
+      alvo1.appliesEffects.push(novoApplies(`${meta.name}: ${meta.cond === "dano_continuo"
+        ? rotuloDoContinuo(meta.tickType ?? "", meta.resist || "vigor")
+        : (ROTULO_COND[meta.cond] ?? meta.cond)}`, {
         fxType: "condition", fxTarget: meta.cond,
         durationMode: meta.rounds ? "rounds" : "scene",
         durationRounds: String(meta.rounds ?? 1),
@@ -917,8 +1042,14 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       break;
     }
     case "acelerada":
-      // O tempo de conjuração é refeito no fim (construirMagia), um passo por aplicação.
-      data._aceleradas = (data._aceleradas ?? 0) + 1;
+      // O tempo de conjuração (ou, à escolha, a ação de sustentar) é refeito
+      // no fim (construirMagia), um passo por aplicação.
+      if (escolha?.acelerada === "sustentacao") data._aceleradasSust = (data._aceleradasSust ?? 0) + 1;
+      else data._aceleradas = (data._aceleradas ?? 0) + 1;
+      break;
+    case "duradoura":
+      // A duração é refeita no fim (construirMagia), um degrau por aplicação.
+      data._duradouras = (data._duradouras ?? 0) + 1;
       break;
     case "selfcond": {
       garantirInicial();
@@ -1074,7 +1205,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       // Vigor de quem a magia atingiu, e transforma quem falhar. Em você, sem
       // rolagem. Dura a cena (até desfazer: apagar o efeito "Transformado em…"
       // na ficha da forma); como na Transmutar Criatura, a forma leva os PV.
-      const tf = { transforms: [], transformRounds: "0", transformKeepHp: true, _transforma: true };
+      const tf = { transforms: [], transformRounds: "0", transformKeepHp: true, transformDurationMode: "scene", _transforma: true };
       if (quem === "voce") {
         encadearEfeito(`você assume a forma de uma criatura de Desafio até 2× Nível até o fim da cena — ${ARRASTE_FORMAS}`, tf);
       } else {
@@ -1688,6 +1819,155 @@ function preencherFormas(data, formas) {
   return acoes;
 }
 
+/** A ação causa dano de vida (o dano dela ou uma parcela extra)? */
+function feriDeVida(a) {
+  return causaDanoDeVida(a) || (a.extraDamage ?? []).some((ex) => String(ex.formula ?? "").trim() && (ex.resource ?? "hp") === "hp");
+}
+
+const TIPO_POR_NOME = Object.fromEntries(Object.entries(DTYPES).map(([k, v]) => [semAcento(v), k]));
+
+/**
+ * O tipo do dano de uma ação ("" sem tipo). No dano final, o elemento: o da
+ * metamagia de dano, se houve, senão o do rótulo ("dano final de energia").
+ */
+function tipoDoDano(a) {
+  if (causaDanoDeVida(a)) {
+    if (a.damageType !== "final") return a.damageType || "";
+    if (a._elemento) return a._elemento;
+    const m = semAcento(a.label).match(/dano final de ([a-z]+)/);
+    return (m && TIPO_POR_NOME[m[1]]) || "";
+  }
+  return (a.extraDamage ?? []).find((ex) => (ex.resource ?? "hp") === "hp" && ex.type)?.type ?? "";
+}
+
+/** A duração escrita num rótulo ("até o fim da cena", "um dia", "(cena)", "sustentável"). */
+const RE_DURACAO_ROTULO = /até o fim da cena|\buma cena\b|\bum dia\b|\buma hora\b|\buma semana\b|\bum mês\b|\bum ano\b|\(cena\)|\bsustent[áa]vel\b|\bsustentad[oa]\b/i;
+
+/** O rótulo com a duração nova no lugar da escrita (a primeira que aparecer). */
+function trocarDuracaoNoRotulo(rotulo, modo) {
+  const novo = String(TEXTO_DURACAO[modo] ?? modo).toLowerCase();
+  return String(rotulo ?? "").replace(RE_DURACAO_ROTULO, (m) => (m === "(cena)" ? `(${novo})`
+    : /^até o fim/i.test(m) ? `por ${novo}` : novo));
+}
+
+/** Grava a duração (modo + quantidade) de um efeito aplicado. */
+function duracaoDoEfeito(e, modo) {
+  e.durationMode = modo;
+  e.durationRounds = "1";
+}
+
+/**
+ * MAGIA DURADOURA (saeculorum), aplicada `n` vezes. Cada aplicação sobe um
+ * degrau (turno → rodada → cena → hora → dia → semana...):
+ *   - a SUSTENTÁVEL deixa de ser sustentável e passa a durar uma cena (a 2ª,
+ *     uma hora; a 3ª, um dia) — a área, as criaturas e os efeitos dela;
+ *   - o que dura uma cena ou mais (a duração da magia, os efeitos que ela
+ *     deixa, o dano contínuo que ela já causa, a transformação, a área)
+ *     dura mais — a Esfera Ígnea e o Raio Necrótico não precisam da
+ *     Duradoura para queimar a cena: com ela, queimam a hora;
+ *   - a magia de DANO que não tem duração nenhuma (o Míssil Mágico) deixa 1
+ *     de dano contínuo do tipo dela (o que a metamagia de dano deu, se deu)
+ *     por uma cena — Vigor anula; o psíquico, Mente.
+ * Fica como está: o que dura rodadas (os pulsos das áreas, os marcadores de
+ * um instante), o permanente e o que pesa em você (o Pasmo da Magia Furtiva,
+ * o Atordoado do Revelar Passado).
+ * @returns {string} o que fez, para a descrição ("" se não havia o que prolongar)
+ */
+function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
+  const sys = data.system;
+  // Na sustentável, tudo o que ela deixava de pé passa a durar o mesmo: uma
+  // cena, e um degrau a mais a cada Duradoura além da primeira.
+  const alvoDe = (modo) => (eraSustentavel ? degrau("scene", n - 1) : degrau(modo, n));
+  let prolongou = 0;
+  // De que duração para qual (para a descrição): "uma cena → uma hora".
+  const passagens = new Set();
+  // O que mudou de duração (ação ou efeito) → o modo novo, para o rótulo.
+  const rotulos = new Map();
+  const passou = (de, para, ...donos) => {
+    prolongou++;
+    if (de !== para) passagens.add(`${TEXTO_DURACAO[de] ?? de} → ${TEXTO_DURACAO[para] ?? para}`.toLowerCase());
+    for (const d of donos) if (!rotulos.has(d)) rotulos.set(d, para);
+  };
+  for (const a of sys.actions) {
+    if (a.persistArea) {
+      const atual = a.persistDurationMode && a.persistDurationMode !== "rounds" ? a.persistDurationMode
+        : (Number(a.persistRounds) > 0 ? "rounds" : "scene");
+      const sust = (a.persistSustain ?? "none") !== "none";
+      if (atual !== "rounds" || sust || eraSustentavel) {
+        const m = sust || eraSustentavel ? degrau("scene", n - 1) : alvoDe(atual);
+        a.persistSustain = "none";
+        a.persistDurationMode = m;
+        a.persistRounds = m === "scene" ? "0" : "1";
+        passou(atual, m, a);
+      }
+      continue; // o que a área aplica é pulso (a cada rodada, em quem está nela)
+    }
+    for (const x of a.summons ?? []) {
+      const sust = (x.sustain ?? "none") !== "none";
+      const atual = x.durationMode && x.durationMode !== "rounds" ? x.durationMode : (Number(x.rounds) > 0 ? "rounds" : "permanent");
+      if (!sust && !eraSustentavel && (atual === "rounds" || atual === "permanent")) continue;
+      const m = sust || eraSustentavel ? degrau("scene", n - 1) : alvoDe(atual);
+      x.sustain = "none";
+      x.durationMode = m;
+      x.rounds = m === "scene" ? "0" : "1";
+      passou(atual, m, a);
+    }
+    if (acoesQueTransformam([a]).length) {
+      const atual = a.transformDurationMode && a.transformDurationMode !== "rounds" ? a.transformDurationMode
+        : (Number(a.transformRounds) > 0 ? "rounds" : "permanent");
+      if (!["rounds", "permanent"].includes(atual)) {
+        const m = alvoDe(atual);
+        a.transformDurationMode = m;
+        a.transformRounds = m === "scene" ? "0" : "1";
+        passou(atual, m, a);
+      }
+    }
+    for (const e of a.appliesEffects ?? []) {
+      // O que pesa em você (o custo de uma metamagia, o efeito colateral da
+      // magia) não é a magia durando mais.
+      if (a.targetMode === "self" && (e.fxPolarity || polaridadeAplicavel(e, a)) === "negative") continue;
+      const sust = (e.fxSustain ?? "none") !== "none";
+      if (sust || eraSustentavel) {
+        if (e.durationMode === "rounds" && !sust) continue;
+        e.fxSustain = "none";
+        const de = e.durationMode || "scene";
+        duracaoDoEfeito(e, degrau("scene", n - 1));
+        passou(de, e.durationMode, a, e);
+        continue;
+      }
+      if (["rounds", "permanent"].includes(e.durationMode)) continue;
+      const de = e.durationMode || "scene";
+      duracaoDoEfeito(e, degrau(de, n));
+      passou(de, e.durationMode, a, e);
+    }
+  }
+  // O rótulo diz a duração nova ("— um dia" vira "— uma semana"; "até o fim
+  // da cena", "por uma hora"; "sustentável", "uma cena").
+  for (const [dono, modo] of rotulos) dono.label = trocarDuracaoNoRotulo(dono.label, modo);
+  const partes = [];
+  if (eraSustentavel) partes.push(`deixa de ser sustentável e dura ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
+  else if (passagens.size) partes.push(`o que ela deixa de pé dura mais (${[...passagens].join("; ")})`);
+  const modoTexto = modoDaDuracao(sys.duration);
+  // Sem duração nenhuma e com dano: o dano contínuo do tipo da magia.
+  if (!prolongou && !modoTexto) {
+    const tipos = [];
+    for (const a of sys.actions) {
+      if (["self", "none"].includes(a.targetMode) || !feriDeVida(a)) continue;
+      if ((a.appliesEffects ?? []).some((e) => e.fxTarget === "dano_continuo")) continue;
+      const tipo = tipoDoDano(a);
+      const resist = anulaContinuo(tipo);
+      (a.appliesEffects ??= []).push(novoApplies(rotuloDoContinuo(tipo, resist), {
+        fxType: "condition", fxTarget: "dano_continuo", durationMode: degrau("scene", n - 1), durationRounds: "1",
+        resist: true, resistAttr: resist, resistVsCast: rola(a), resistDc: rola(a) ? "0" : "10",
+        tickAmount: "1", tickType: tipo,
+      }));
+      tipos.push(`${rotuloDoContinuo(tipo, null).toLowerCase()} (${ATTRS[resist]} anula)`);
+    }
+    if (tipos.length) partes.push(`o alvo sofre 1 de ${[...new Set(tipos)].join(" / ")} por ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
+  }
+  return partes.join("; ");
+}
+
 /** Copia uma ação com o que ela dispara antes e em cadeia nos alvos (Míssil Mágico, efeitos a mais). */
 function duplicarAcao(data, a, rotulo) {
   const sys = data.system;
@@ -2142,8 +2422,7 @@ export const REGRAS_PECULIARIDADES = [
     aplicar: (data, { m }) => {
       const tipo = m[1];
       const resist = anulaCom(m[0]) ?? "vigor";
-      const adjetivo = ["psiquico", "sonico", "necrotico", "radiante"].includes(tipo);
-      const nome = `Dano contínuo ${adjetivo ? "" : "de "}${DTYPES[tipo].toLowerCase()} (${ATTRS[resist]} anula)`;
+      const nome = rotuloDoContinuo(tipo, resist);
       const lista = acoesOfensivas(data);
       for (const a of lista) {
         (a.appliesEffects ??= []).push(novoApplies(nome, {
@@ -2443,16 +2722,41 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // peculiaridade escolhida ("Sustentável — Movimento (apenas Círculo
   // Intermediário ou Maior)"); o que a magia deixa de pé passa a cobrar a
   // ação a cada turno de quem conjurou.
+  const duracaoBase = data.system.duration || "";
   let custoSustentar = custoDeSustentar(data.system.duration);
   const pecSustenta = pecsValidas.map((p) => semAcento(p.texto).match(/^sustentavel\s*[—-]\s*([a-z ]+?)(?:\s*\(|$)/))
     .filter(Boolean).map((m) => custoDaConjuracao(m[1])).filter((c) => c !== "none");
   if (pecSustenta.length) {
     const ordem = ["free", "simple", "movement", "standard"];
     custoSustentar = pecSustenta.sort((a, b) => ordem.indexOf(a) - ordem.indexOf(b))[0];
-    data.system.duration = `Sustentável — ${{ simple: "Ação Rápida", movement: "Movimento", standard: "Ação", free: "Ação Livre" }[custoSustentar]}`;
+    data.system.duration = `Sustentável — ${ROTULO_SUSTENTAR[custoSustentar]}`;
   }
+  // SAECULORUM: a Magia Acelerada escolhida para a sustentação tira um passo
+  // da ação de sustentar (Ação/Movimento → Ação Rápida, o mínimo — nunca
+  // reação); a Magia Duradoura tira a sustentação (a magia passa a durar uma
+  // cena; de novo, uma hora; depois, um dia) e faz o resto durar mais.
+  const aceleradasSust = data._aceleradasSust ?? 0;
+  const duradouras = data._duradouras ?? 0;
+  delete data._aceleradasSust; delete data._duradouras;
+  const eraSustentavel = custoSustentar !== "none";
+  if (aceleradasSust && !eraSustentavel) {
+    avisos.push("Magia Acelerada na sustentação: a magia não é sustentável — não muda nada (registrada na receita).");
+  } else if (aceleradasSust && duradouras) {
+    avisos.push("Magia Acelerada na sustentação: com a Magia Duradoura a magia deixa de ser sustentável — não muda nada.");
+  } else if (aceleradasSust && acelerarSustentacao(custoSustentar) === custoSustentar) {
+    avisos.push(`Magia Acelerada na sustentação: sustentar já custa ${ROTULO_ACAO[custoSustentar]} — o mínimo (sustentar nunca vira reação); não muda nada.`);
+  }
+  data.system.duration = duracaoDaMagia(data.system.duration, { aceleradasSust, duradouras });
+  custoSustentar = custoDeSustentar(data.system.duration);
   if (custoSustentar !== "none") {
     sustentarAcoes(data.system.actions.filter((a) => !internas.has(a)), custoSustentar);
+  }
+  let feitoDuradoura = "";
+  if (duradouras) {
+    feitoDuradoura = aplicarDuradoura(data, duradouras, { eraSustentavel });
+    if (!feitoDuradoura && data.system.duration === duracaoBase) {
+      avisos.push("Magia Duradoura: esta magia não tem duração nem dano — não há o que prolongar (registrada na receita).");
+    }
   }
   for (const a of internas) {
     a.persistSustain = "none";
@@ -2523,6 +2827,9 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const linhaTempo = casting !== castingBase || comoReacao
     ? `<p>Tempo de conjuração: ${esc(castingBase)} → <b>${esc(casting)}</b>${comoReacao ? " (escolhida a reação no lugar da ação rápida)" : ""}.</p>`
     : "";
+  const linhaDuracao = data.system.duration !== duracaoBase
+    ? `<p>Duração: ${esc(duracaoBase || "instantânea")} → <b>${esc(data.system.duration || "instantânea")}</b>${feitoDuradoura ? ` (Magia Duradoura: ${esc(feitoDuradoura)})` : ""}.</p>`
+    : (feitoDuradoura ? `<p>Magia Duradoura: ${esc(feitoDuradoura)}.</p>` : "");
   const linhaSustenta = custoSustentar !== "none"
     ? `<p>Sustentável: ${esc(ROTULO_ACAO[custoSustentar])} por turno (com a economia de ações ligada, o vínculo na sua ficha cobra; sem a ação, a magia cai).</p>`
     : "";
@@ -2530,7 +2837,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
 <hr><p><strong>${titulo}</strong> (custo ${pm} PM; ${esc(ROTULO_ACAO[custoAcao])}; bônus de peculiaridades: ${delta >= 0 ? "+" : ""}${delta})</p>
 ${bonusHab.length ? `<p>Bônus de habilidades da ficha (na Conjuração): ${bonusHab.map((b) => `${esc(b.nome)} +${b.bonus}`).join(", ")}.</p>` : ""}
 <p>Palavras: ${esc(palavras.join(", "))}. Base: ${esc(base.name)}.${lendaria > 3 ? ` <em>O sistema guarda só as três primeiras palavras (os bônus de palavra da 4ª${lendaria > 4 ? " e da 5ª" : ""} não entram sozinhos na rolagem).</em>` : ""}</p>
-${linhaTempo}${linhaSustenta}
+${linhaTempo}${linhaDuracao}${linhaSustenta}
 ${linhaDano ? `<p>Dano: ${linhaDano}.</p>` : ""}
 ${linhaInvoca ? `<p>Invoca: ${esc(linhaInvoca)}.</p>` : ""}
 ${linhaForma ? `<p>${esc(linhaForma)}.</p>` : ""}
@@ -2584,7 +2891,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
       }
     }
     delete a._palavra; delete a._antes; delete a._cadeia; delete a._interna; delete a._semVisual; delete a._ancora;
-    delete a._custoFixo; delete a._transforma;
+    delete a._custoFixo; delete a._transforma; delete a._elemento;
     delete a._copias; delete a._copiaDe; delete a._copiaMultipla;
     if (a.movement) { delete a.movement._distBase; delete a.movement._dimensional; }
   }
@@ -2640,6 +2947,10 @@ function escolhaLegivel(meta, escolha = {}, { pessoal = false } = {}) {
     out.quando = quando;
     partes.push(`dispara: ${QUANDO[quando].toLowerCase()}`);
   }
+  if (meta.kind === "acelerada") {
+    out.acelerada = escolha.acelerada === "sustentacao" ? "sustentacao" : "conjuracao";
+    partes.push(out.acelerada === "sustentacao" ? "reduz a ação de sustentar" : "reduz o tempo de conjuração");
+  }
   if (meta.needs === "condicao") {
     out.condicao = CONDICOES_NEGATIVAS[escolha.condicao] ? escolha.condicao : "dano_continuo";
     partes.push(`neutraliza ${CONDICOES_NEGATIVAS[out.condicao]}`);
@@ -2692,6 +3003,8 @@ const EXPLICACAO = {
   marcador: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa.`
     : "No alvo, com Vigor oposto à Conjuração (anula): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa."),
+  acelerada: () => "Um passo a menos no tempo de conjuração (ação → ação rápida); numa magia sustentável, escolha abaixo se reduz a conjuração ou a ação de sustentar (até a ação rápida; sustentar nunca é reação).",
+  duradoura: () => "Um degrau a mais na duração: a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia); o que dura uma cena passa a durar uma hora; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente).",
   metamorfica: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): você vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação; apagar o "Transformado em…" desfaz).`
     : `Em cadeia (${QUANDO[c.quando].toLowerCase()}), em quem a magia atingiu: Conjuração contra o Vigor dele — quem falhar vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação).`),
@@ -2708,7 +3021,7 @@ const EXPLICACAO = {
 const CRIAM_ATAQUE = ["damage", "condition", "mpdrain", "telecinetica"];
 
 /** Aviso da janela: a metamagia escolhida não tem efeito nesta magia? */
-function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {} } = {}) {
+function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}, ...contexto } = {}) {
   if (!base) return "";
   const acoes = base.system?.actions ?? [];
   const danoDepois = acoes.some((a) => causaDanoDeVida(a)) || outra?.kind === "damage";
@@ -2724,6 +3037,16 @@ function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {} } = {}
   const viraArea = ["area2x", "aura"].includes(outra?.kind);
   if (meta.kind === "multipla" && (viraArea || !acoes.some((a) => a.targetMode === "target"))) {
     return "a Magia Múltipla vale para magias de alvo: esta não tem uma ação contra um alvo.";
+  }
+  if (meta.kind === "acelerada" && escolha.acelerada === "sustentacao") {
+    if (!contexto.sustentavel) return "esta magia não é sustentável: reduzir a ação de sustentar não muda nada (escolha reduzir a conjuração).";
+    if (contexto.duradoura) return "com a Magia Duradoura a magia deixa de ser sustentável: reduzir a ação de sustentar não muda nada.";
+  }
+  if (meta.kind === "duradoura") {
+    const algo = String(base.system?.duration ?? "").trim() || acoes.some((a) => causaDanoDeVida(a) || a.persistArea || (a.summons ?? []).length
+      || (a.appliesEffects ?? []).some((e) => !["rounds"].includes(e.durationMode)) || acoesQueTransformam([a]).length)
+      || CRIAM_ATAQUE.includes(outra?.kind);
+    if (!algo) return "esta magia não tem duração nem dano: a Magia Duradoura não muda nada (fica registrada).";
   }
   if (meta.kind === "invisivel") {
     const rola = acoes.some((a) => a.canRoll && !["self", "none"].includes(a.targetMode)) || CRIAM_ATAQUE.includes(outra?.kind);
@@ -2809,6 +3132,11 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       const modo = escolha.dimensional === "alvo" ? "alvo" : "voce";
       extra.push(`<label class="meta-dimensional">Nas ações em você / emanação${pessoais.length ? ` (${esc(pessoais.map((a) => a.label).join("; "))})` : ""}:
         <select name="escolha${n}-dimensional">${this.#opcoes(Object.entries(DIMENSIONAL), modo, "—").replace('<option value="">—</option>', "")}</select></label>`);
+    }
+    if (sel?.kind === "acelerada" && contexto.sustentavel) {
+      const qual = escolha.acelerada === "sustentacao" ? "sustentacao" : "conjuracao";
+      extra.push(`<label>A Magia Acelerada reduz: <select name="escolha${n}-acelerada">${
+        this.#opcoes([["conjuracao", "o tempo de conjuração"], ["sustentacao", "a ação de sustentar"]], qual, "—").replace('<option value="">—</option>', "")}</select></label>`);
     }
     if (sel?.alvoOuVoce) {
       extra.push(`<label>Em quem: <select name="escolha${n}-quem">${
@@ -2899,12 +3227,27 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     const mudancas = mudancasDaInvocacao([...s.pecsMarcadas].map((i) => pecs[i]).filter((p) => p && valida(p)), {
       circ, metas: metasEscolhidas,
     });
-    // Tempo de conjuração depois da Magia Acelerada; saindo em ação rápida,
+    // Tempo de conjuração depois da Magia Acelerada (as que reduzem a
+    // conjuração — na sustentável, cada uma escolhe); saindo em ação rápida,
     // a escolha de conjurar como reação.
     const castingBase = base?.system?.casting || "Ação";
     let casting = castingBase;
-    for (const m of metasEscolhidas) if (m.kind === "acelerada") casting = acelerar(casting);
+    const aceleraSust = (n) => metaDe(n)?.kind === "acelerada" && s[`escolha${n}`]?.acelerada === "sustentacao";
+    for (const n of [2, 3, 4, 5]) if (metaDe(n)?.kind === "acelerada" && !aceleraSust(n)) casting = acelerar(casting);
     const podeReacao = custoDaConjuracao(casting) === "simple";
+    // Sustentação e duração: a da base (ou a da peculiaridade marcada), com a
+    // Acelerada na sustentação e a Duradoura (saeculorum).
+    const pecSust = [...s.pecsMarcadas].map((i) => pecs[i]).filter((p) => p && valida(p))
+      .map((p) => semAcento(p.texto).match(/^sustentavel\s*[—-]\s*([a-z ]+?)(?:\s*\(|$)/)).filter(Boolean)
+      .map((m) => custoDaConjuracao(m[1])).filter((c) => c !== "none");
+    const duracaoComPec = pecSust.length
+      ? `Sustentável — ${ROTULO_SUSTENTAR[pecSust.sort((a, b) => ["free", "simple", "movement", "standard"].indexOf(a) - ["free", "simple", "movement", "standard"].indexOf(b))[0]]}`
+      : (base?.system?.duration || "");
+    const sustentavel = !!base && custoDeSustentar(duracaoComPec) !== "none";
+    const nDuradouras = metasEscolhidas.filter((m) => m.kind === "duradoura").length;
+    const duracaoFinal = base ? duracaoDaMagia(duracaoComPec, {
+      aceleradasSust: [2, 3, 4, 5].filter(aceleraSust).length, duradouras: nDuradouras,
+    }) : "";
     if (!podeReacao) s.reacao = false;
     const castingFinal = podeReacao && s.reacao ? "Reação" : casting;
     // Quantas criaturas por conjuração (Múltipla soma a base; Replicante dobra).
@@ -3006,7 +3349,8 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         ${n === 2 ? `<p class="dica">As palavras podem se repetir (ex.: ignis + majesto + majesto).${circ >= 4 ? " Magia lendária: até cinco palavras, uma metamagia por palavra além da primeira." : ""}</p>` : ""}
         <label>${ORDINAL[n]} palavra arcana
           <select name="palavra${n}">${optPal(s[`palavra${n}`])}</select></label>
-        ${this.#metamagiaBloco(n, s[`palavra${n}`], s[`meta${n}i`], s[`escolha${n}`], { base, outra: metasEscolhidas.find((m) => m !== metaDe(n)) ?? null })}
+        ${this.#metamagiaBloco(n, s[`palavra${n}`], s[`meta${n}i`], s[`escolha${n}`], { base, outra: metasEscolhidas.find((m) => m !== metaDe(n)) ?? null,
+          sustentavel, duradoura: nDuradouras > 0 })}
       </fieldset>`).join("")}
       ${this.#criaturaBloco(base, mudancas, String(contagem))}
       ${this.#formaBloco(base, metasEscolhidas)}
@@ -3019,6 +3363,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
           ${metasEscolhidas.length > new Set(metasEscolhidas.map((m) => m.name)).size
             ? `<br><em>A mesma metamagia mais de uma vez: área/alcance/alvos somam a base (duas vezes, o triplo; três, o quádruplo).</em>` : ""}
           ${base ? `<br>Conjuração: <b>${esc(castingFinal)}</b> (${esc(ROTULO_ACAO[custoDaConjuracao(castingFinal)])})${casting !== castingBase ? ` — era ${esc(castingBase)}` : ""}` : ""}
+          ${base && (duracaoFinal || duracaoComPec) ? `<br>Duração: <b>${esc(duracaoFinal || "instantânea")}</b>${custoDeSustentar(duracaoFinal) !== "none" ? ` (sustentar: ${esc(ROTULO_ACAO[custoDeSustentar(duracaoFinal)])} por turno)` : ""}${duracaoFinal !== duracaoComPec ? ` — era ${esc(duracaoComPec || "instantânea")}` : ""}` : ""}
           ${circ >= 4 ? `<br><em>Lendária: no sistema ela fica como Círculo Maior (com ${pm} PM); as palavras além da 3ª ficam na receita e na descrição.</em>` : ""}
         </div>
         ${podeReacao ? `<label class="pec"><input type="checkbox" name="reacao" ${s.reacao ? "checked" : ""}>
@@ -3073,6 +3418,11 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       // A da Dimensional muda o aviso da janela: redesenha.
       on(`select[name=escolha${n}-dimensional]`, "change", (e) => {
         s[`escolha${n}`].dimensional = e.target.value;
+        this.render();
+      });
+      // A da Acelerada (conjuração ou sustentação) muda o resumo: redesenha.
+      on(`select[name=escolha${n}-acelerada]`, "change", (e) => {
+        s[`escolha${n}`].acelerada = e.target.value;
         this.render();
       });
       for (const campo of ["damageType", "attr", "bonusTarget", "condicao", "quando"]) {

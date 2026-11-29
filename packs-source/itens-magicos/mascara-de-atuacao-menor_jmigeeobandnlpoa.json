@@ -219,7 +219,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       },
       {
         "label": "✦ Atuação — aliados a até 3m: 1D na próxima rolagem (1 PM)",
@@ -426,7 +428,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       }
     ],
     "enchantments": [],

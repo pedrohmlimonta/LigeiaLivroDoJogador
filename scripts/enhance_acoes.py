@@ -410,11 +410,13 @@ def _rolar(label, attr, level="all", dice=0, bonus=0, custo="none", **kw):
 
 
 def _em_si(label, efeito, fx_type, fx_target, fx_value, level="all", custo="none",
-           rodadas=None, **kw):
-    """Ação que põe um efeito em você (1 rodada, N rodadas ou a cena)."""
+           rodadas=None, duracao=None, **kw):
+    """Ação que põe um efeito em você (1 rodada, N rodadas, a cena — ou, com
+    `duracao` = (modo, quantidade), uma hora, um dia... no relógio do mundo,
+    sistema build 35)."""
+    modo, qtd = duracao if duracao else (("rounds", rodadas) if rodadas else ("scene", 1))
     ap = applies(efeito, fx_type=fx_type, fx_target=fx_target, fx_value=fx_value,
-                 duration_mode="rounds" if rodadas else "scene",
-                 duration_rounds=rodadas or 1)
+                 duration_mode=modo, duration_rounds=qtd)
     return action(label, level=level, can_roll=False, target_mode="self", include_self=True,
                   applies_effects=[ap], action_cost=custo, **kw)
 
@@ -684,9 +686,10 @@ _EQUIP = {
                                                            resist=True, resist_attr="agilidade",
                                                            resist_vs_cast=False, resist_dc=12)])],
     "tocha": lambda n: [_em_si("Acender a tocha (ilumina 5m por 1 hora)", "Tocha acesa (luz 5m)", "emanation",
-                               "emanacao:", 5, custo="standard")],
+                               "emanacao:", 5, custo="standard", duracao=("hour", 1))],
     "lanterna": lambda n: [_em_si("Acender a lanterna (ilumina 10m; um frasco de óleo dura 1 hora)",
-                                  "Lanterna acesa (luz 10m)", "emanation", "emanacao:", 10, custo="standard")],
+                                  "Lanterna acesa (luz 10m)", "emanation", "emanacao:", 10, custo="standard",
+                                  duracao=("hour", 1))],
 }
 
 # --- Complicações ------------------------------------------------------------

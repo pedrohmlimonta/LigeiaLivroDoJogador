@@ -96,6 +96,9 @@ COND_RESOURCES = {"hp", "mp", "heroic", "hpTemp"}
 # efeito de condição tem de bater com isto (enhance_classes.py / classes.mjs).
 COND_POSITIVAS = {"cobertura_parcial", "cobertura_completa", "intangivel", "invisivel",
                   "oculto", "vendo_invisivel", "vendo_oculto"}
+# Build 35: as durações — rodadas, cena e o relógio do mundo (hora, dia,
+# semana, mês, ano) ou permanente; a quantidade vai ao lado.
+DURACOES = {"rounds", "scene", "hour", "day", "week", "month", "year", "permanent"}
 
 
 def ler_ref(ref):
@@ -273,7 +276,7 @@ def validar_aplicavel(v, onde, ap):
         if ap.get("fxPolarity") != esperado:
             v.err(onde, f"applies de condição {ap.get('fxTarget')!r} com polaridade {ap.get('fxPolarity')!r} (é {esperado})")
     validar_condicional(v, onde, ap.get("conditional"), "applies.conditional")
-    v.choice(onde, "applies.durationMode", ap.get("durationMode"), {"rounds", "scene"})
+    v.choice(onde, "applies.durationMode", ap.get("durationMode"), DURACOES)
     v.choice(onde, "applies.tickResource", ap.get("tickResource", "hp"), RES3)
     v.choice(onde, "applies.tickHealResource", ap.get("tickHealResource", "hp"), RES3)
     for f in ("fxValue", "durationRounds", "resistDc", "tickAmount", "tickHealAmount", "grantTempHp"):
@@ -428,6 +431,10 @@ def validar_acao(v, onde, a):
         if not isinstance(tf.get("enabled", True), bool):
             v.err(onde, f"transforms[{j}].enabled deveria ser bool")
     v.formula(onde, "action.transformRounds", a.get("transformRounds", "0"))
+    v.choice(onde, "action.transformDurationMode", a.get("transformDurationMode", "rounds"), DURACOES)
+    v.choice(onde, "action.persistDurationMode", a.get("persistDurationMode", "rounds"), DURACOES)
+    if a.get("persistSustain", "none") != "none" and a.get("persistDurationMode", "rounds") not in ("rounds", "scene"):
+        v.err(onde, "área sustentada com duração de tempo: o que é sustentado dura enquanto se paga a ação (cena)")
     if not isinstance(a.get("transformKeepHp", False), bool):
         v.err(onde, "action.transformKeepHp deveria ser bool")
     validar_custo_escolhido(v, onde, a)
@@ -517,6 +524,7 @@ def validar_invocacoes(v, onde, a):
             if not isinstance(sm.get(f, True), bool):
                 v.err(lugar, f"summons.{f} deveria ser bool")
         v.choice(lugar, "summons.sustain", sm.get("sustain", "none"), ACTION_COSTS)
+        v.choice(lugar, "summons.durationMode", sm.get("durationMode", "rounds"), DURACOES)
         if not sm.get("actorUuid") and not str(sm.get("actorName", "")).strip():
             v.err(lugar, "marcador de invocação sem nome: ninguém saberia que ficha arrastar")
         if sm.get("actorUuid") and not re.match(r"^(Compendium\.|Actor\.)", sm["actorUuid"]):

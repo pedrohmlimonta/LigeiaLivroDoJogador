@@ -69,7 +69,7 @@
             "fxTarget": "emanacao:",
             "fxValue": "10*@nivel",
             "fxAll": false,
-            "durationMode": "scene",
+            "durationMode": "hour",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -223,6 +223,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       }
     ],

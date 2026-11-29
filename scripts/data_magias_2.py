@@ -106,7 +106,8 @@ MAGIAS_2 = [
        "Uma criatura de Desafio igual a três vezes o seu nível ou menos (apenas Círculo Intermediário ou Maior) (-6). Uma criatura de Desafio igual a quatro vezes o seu nível ou menos (apenas Círculo Maior) (-8). Traz o alvo de volta à vida com todos os pontos de vida (-4). Necessita apenas de parte do corpo dele (apenas Círculo Intermediário ou Maior) (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
        actions=[action("Invocar os Mortos (o cadáver tocado volta como Zumbi, com metade dos PV)",
                        can_roll=False, target_mode="none", is_melee=True, cost_mp=1,
-                       summons=[summon("Cadáver tocado (com o modelo Zumbi), Desafio até 2× Nível — arraste a ficha abaixo")])]),
+                       summons=[summon("Cadáver tocado (com o modelo Zumbi), Desafio até 2× Nível — arraste a ficha abaixo",
+                                       duration_mode="permanent")])]),
     _m("Toque Vampírico", "mortis", "Ação", "Uma criatura", "", "Toque", "",
        "Você pronuncia a palavra mortis enquanto toca seu alvo. Energias necromânticas percorrem seus corpos, transferindo a energia de seu alvo para você.\n\nDano: Necrótico +1 (Esquiva).\n\nEfeitos: Caso esse ataque cause dano escalonado, você recupera pontos de vida igual ao dano escalonado causado. Se o alvo sofrer dano desse ataque, ele deve ser bem sucedido em uma rolagem de Vigor oposta a Conjuração, ou ficará enfraquecido até o fim da cena (Vigor anula).\n\nConhecimento (Ocultismo) concede +1 em Conjuração para esta conjuração. Medicina concede +1 em Conjuração para esta conjuração.",
        "Se o alvo sofrer dano, ele deve ser bem sucedido em uma rolagem de Vigor oposta a Conjuração, ou ficará exausto até o fim da cena (Vigor anula) (apenas Círculo Intermediário ou Maior) (-4). O dano escalonado recupera seus pontos de magia, em vez dos pontos de vida (-1). Você recupera pontos de magia igual aos pontos de vida recuperados (apenas Círculo Intermediário ou Maior) (-4). Um aliado até 5m recupera os pontos de magia, em vez de você (-2). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
@@ -209,7 +210,7 @@ MAGIAS_2 = [
        # anula a cada turno).
        actions=[action("Transmutar Criatura — completa (Conjuração vs Vigor): o alvo vira uma criatura de Desafio até 2× Nível — arraste as fichas para esta ação",
                        roll_attr="conjuracao", defense_attr="vigor", cost_mp=1,
-                       transforms=[], transform_rounds=0, transform_keep_hp=True),
+                       transforms=[], transform_rounds=0, transform_keep_hp=True, transform_duration_mode="scene"),
                 action("Transmutar Criatura — parcial (Conjuração vs Vigor): troca um traço do alvo",
                        roll_attr="conjuracao", defense_attr="vigor", cost_mp=1,
                        applies_effects=[applies("Transmutado: um traço trocado (Vigor anula)",

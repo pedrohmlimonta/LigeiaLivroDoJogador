@@ -116,6 +116,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "scene",
+        "persistDurationMode": "rounds",
         "actionCost": "simple"
       },
       {
@@ -266,6 +268,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "none"
       },
       {
@@ -618,6 +622,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "none"
       }
     ],

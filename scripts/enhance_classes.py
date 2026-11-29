@@ -157,7 +157,10 @@ def polaridade_efeito(e):
 
 # Os campos novos com os valores de sempre (o schema os daria, mas o validador
 # confere o documento como ele sai daqui).
-_ACAO_PADRAO = {"applyAllEffects": True, "transformRounds": "0", "transformKeepHp": False}
+_ACAO_PADRAO = {"applyAllEffects": True, "transformRounds": "0", "transformKeepHp": False,
+                # Build 35: o modo da duração da área persistente e da
+                # transformação (rodadas é o de antes).
+                "persistDurationMode": "rounds", "transformDurationMode": "rounds"}
 _REMOCAO_PADRAO = {"polarity": "any", "nature": "any", "ask": False}
 
 
@@ -176,6 +179,8 @@ def classificar(doc_tipo, nome, sysd):
         for k, v in _ACAO_PADRAO.items():
             a.setdefault(k, v)
         a.setdefault("transforms", [])
+        for x in a.get("summons") or []:
+            x.setdefault("durationMode", "rounds")
         aps = a.get("appliesEffects") or []
         for ap in aps:
             if ap.get("fxPolarity") not in POLARIDADES:

@@ -219,7 +219,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       },
       {
         "label": "✦ Face Feral — falar com animais (cena) (2 PM)",
@@ -426,7 +428,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       }
     ],
     "enchantments": [],

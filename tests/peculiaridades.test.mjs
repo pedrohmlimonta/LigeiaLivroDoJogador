@@ -248,7 +248,7 @@ const ator = { name: 'Cronomante', items: [
     { type: 'habilidade', name: 'Palavra Arcana [forjuri]', system: { level: 'B' } }],
   async createEmbeddedDocuments(tipo, lista) { criadas.push(...lista); return lista.map((x) => ({ ...x, sheet: null })); } };
 const app = sf.abrirCriacaoDeMagia(ator);
-// Maior: três palavras (saeculorum + Magia Duradoura, que só fica registrada).
+// Maior: três palavras (saeculorum + Magia Duradoura duas vezes: o +1 de movimento dura um dia).
 Object.assign(app.forja, { palavra1: 'saeculorum', tier: 'Maior', palavra2: 'saeculorum', meta2i: 0, palavra3: 'saeculorum', meta3i: 0 });
 await app.render();
 app.forja.baseId = app.bases.find((x) => x.name === 'Velocidade')?.id;

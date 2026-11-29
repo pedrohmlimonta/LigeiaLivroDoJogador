@@ -189,6 +189,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       },
       {
@@ -310,6 +312,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "movement"
       },
       {
@@ -481,6 +485,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       }
     ],
@@ -722,6 +728,8 @@
                   "transforms": [],
                   "transformRounds": "0",
                   "transformKeepHp": false,
+                  "transformDurationMode": "rounds",
+                  "persistDurationMode": "rounds",
                   "actionCost": "standard"
                 },
                 {
@@ -843,6 +851,8 @@
                   "transforms": [],
                   "transformRounds": "0",
                   "transformKeepHp": false,
+                  "transformDurationMode": "rounds",
+                  "persistDurationMode": "rounds",
                   "actionCost": "movement"
                 }
               ],

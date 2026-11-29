@@ -210,6 +210,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       },
       {
@@ -403,6 +405,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       },
       {
@@ -580,7 +584,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       }
     ],
     "enchantments": [],
@@ -843,6 +849,8 @@
                   "transforms": [],
                   "transformRounds": "0",
                   "transformKeepHp": false,
+                  "transformDurationMode": "rounds",
+                  "persistDurationMode": "rounds",
                   "actionCost": "standard"
                 },
                 {
@@ -1036,6 +1044,8 @@
                   "transforms": [],
                   "transformRounds": "0",
                   "transformKeepHp": false,
+                  "transformDurationMode": "rounds",
+                  "persistDurationMode": "rounds",
                   "actionCost": "standard"
                 }
               ],

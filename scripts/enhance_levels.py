@@ -140,6 +140,7 @@ def _forma_animal(d):
         action("Forma Animal (1 PM, cena) — transformar-se numa Fera de Desafio até 2× Nível (arraste as fichas para esta ação; o dano sofrido na forma fica ao voltar)",
                level="B", can_roll=False, target_mode="self", include_self=True, cost_mp=1,
                action_cost="simple", transforms=[], transform_rounds=0, transform_keep_hp=False,
+               transform_duration_mode="scene",
                chain_actions=[cadeia_propria("habilidade", nome, 1, when="always", targets="pick")]),
         action("↳ Forma Animal: 1D em Força ou Agilidade na forma nova (mire o seu token transformado e escolha)",
                level="B", can_roll=False, target_mode="target", include_self=True, apply_all=False,

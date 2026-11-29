@@ -193,7 +193,8 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
            removes_effects=None, chain_actions=None, variable_cost=None,
            summons=None, action_cost=None, persist_sustain="none",
            summon_count=1, apply_all=True, transforms=None, transform_rounds=0,
-           transform_keep_hp=False):
+           transform_keep_hp=False, persist_duration_mode="rounds",
+           transform_duration_mode="rounds"):
     """Uma ação de item (schema do sistema, build 30).
 
     - level: "all"/"B"/"A"/"E" — nível em que a ação existe (habilidades).
@@ -216,6 +217,11 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
       entram (um dos benefícios, à escolha) — sistema de 29/11.
     - transforms: cardápio de formas (fichas) em que a ação transforma o
       alvo; transform_rounds (0 = até desfazer) e transform_keep_hp.
+    - persist_duration_mode / transform_duration_mode (sistema build 35):
+      como a área persistente e a transformação contam a duração —
+      rounds/scene/hour/day/week/month/year/permanent; a quantidade é
+      persist_rounds / transform_rounds (0 rodadas = até o fim da cena / até
+      desfazer).
     """
     dr = {"enabled": False, "resource": "mp", "from": "both", "ratio": "1"}
     if drain:
@@ -289,6 +295,8 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
         "transforms": [dict(x) for x in (transforms or [])],
         "transformRounds": _s(transform_rounds, "0"),
         "transformKeepHp": bool(transform_keep_hp),
+        "transformDurationMode": transform_duration_mode,
+        "persistDurationMode": persist_duration_mode,
         **({"actionCost": action_cost} if action_cost else {}),
     }
 
@@ -316,7 +324,7 @@ def variable_cost_field(cfg=None):
 
 def summon(actor_name="", actor_uuid="", count=1, disposition="same", rounds=0,
            give_control=True, hidden=False, enabled=True, use_global_count=True,
-           own_sheet=True, sustain="none"):
+           own_sheet=True, sustain="none", duration_mode="rounds"):
     """Uma criatura que a ação invoca (sistema build 30).
 
     Sem actor_uuid é um MARCADOR: diz qual criatura cabe ali; a ficha
@@ -329,6 +337,9 @@ def summon(actor_name="", actor_uuid="", count=1, disposition="same", rounds=0,
         # própria ao aparecer e pode pedir uma ação por rodada para ficar.
         "useGlobalCount": use_global_count, "ownSheet": own_sheet, "sustain": sustain,
         "disposition": disposition, "rounds": _s(rounds, "0"),
+        # Build 35: como a duração conta (rounds com 0 = até ser dispensada;
+        # scene, hour, day... permanent); a quantidade é `rounds`.
+        "durationMode": duration_mode,
         "giveControl": give_control, "hidden": hidden, "enabled": enabled,
     }
 

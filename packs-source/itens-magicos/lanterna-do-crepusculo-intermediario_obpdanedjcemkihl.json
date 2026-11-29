@@ -65,7 +65,7 @@
             "fxTarget": "emanacao:",
             "fxValue": "10",
             "fxAll": false,
-            "durationMode": "scene",
+            "durationMode": "hour",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -133,6 +133,8 @@
         "transforms": [],
         "transformRounds": "0",
         "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       },
       {
@@ -426,7 +428,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       }
     ],
     "enchantments": [],
@@ -549,7 +553,7 @@
                       "fxTarget": "emanacao:",
                       "fxValue": "10",
                       "fxAll": false,
-                      "durationMode": "scene",
+                      "durationMode": "hour",
                       "durationRounds": "1",
                       "resist": false,
                       "resistAttr": "vigor",
@@ -617,6 +621,8 @@
                   "transforms": [],
                   "transformRounds": "0",
                   "transformKeepHp": false,
+                  "transformDurationMode": "rounds",
+                  "persistDurationMode": "rounds",
                   "actionCost": "standard"
                 }
               ],

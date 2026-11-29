@@ -103,6 +103,11 @@ export function classificarItem(sys, natureza = "magical") {
     a.transforms ??= [];
     a.transformRounds ??= "0";
     a.transformKeepHp ??= false;
+    // Build 35: o modo da duração da área persistente, da transformação e de
+    // cada criatura conjurada (rodadas é o de antes).
+    a.persistDurationMode ??= "rounds";
+    a.transformDurationMode ??= "rounds";
+    for (const x of a.summons ?? []) x.durationMode ??= "rounds";
     const aps = a.appliesEffects ?? [];
     for (const ap of aps) {
       if (!POLARIDADES.has(ap.fxPolarity)) ap.fxPolarity = polaridadeAplicavel(ap, a, aps);

@@ -194,7 +194,8 @@
             "enabled": true,
             "useGlobalCount": true,
             "ownSheet": true,
-            "sustain": "none"
+            "sustain": "none",
+            "durationMode": "rounds"
           }
         ],
         "actionCost": "standard",
@@ -203,7 +204,9 @@
         "applyAllEffects": true,
         "transforms": [],
         "transformRounds": "0",
-        "transformKeepHp": false
+        "transformKeepHp": false,
+        "persistDurationMode": "rounds",
+        "transformDurationMode": "rounds"
       }
     ],
     "enchantments": [],
