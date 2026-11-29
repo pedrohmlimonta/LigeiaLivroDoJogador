@@ -24,7 +24,7 @@ jobs:
       - name: Gerar documentos dos packs
         run: python3 scripts/generate.py
 
-      - name: Testes (Criação de Magias e peculiaridades, Encantamento de Itens, Itens Mágicos, animações, dano escalonado, custo escolhido, invocação e economia de ações)
+      - name: Testes (Criação de Magias e peculiaridades, Encantamento de Itens, Itens Mágicos, animações, dano escalonado, custo escolhido, invocação, economia de ações e classe/dissipação/condicionais/transformação)
         run: |
           node tests/animacoes.test.mjs
           node tests/spellforge.test.mjs
@@ -34,6 +34,7 @@ jobs:
           node tests/invocacao.test.mjs
           node tests/acoes.test.mjs
           node tests/peculiaridades.test.mjs
+          node tests/efeitos.test.mjs
 
       - name: Compilar packs (LevelDB)
         run: |

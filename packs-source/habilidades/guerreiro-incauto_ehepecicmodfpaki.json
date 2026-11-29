@@ -176,7 +176,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "negative",
+            "fxNature": "natural"
           },
           {
             "label": "1D em ataques corpo a corpo",
@@ -203,7 +205,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -246,6 +250,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "free"
       },
       {
@@ -404,7 +412,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "negative",
+            "fxNature": "natural"
           },
           {
             "label": "1D em ataques corpo a corpo",
@@ -431,7 +441,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           },
           {
             "label": "+2 de dano nos ataques com arma",
@@ -458,7 +470,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -501,6 +515,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "free"
       }
     ],
@@ -521,6 +539,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

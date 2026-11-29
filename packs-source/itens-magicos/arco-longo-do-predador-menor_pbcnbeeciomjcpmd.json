@@ -185,6 +185,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       },
       {
@@ -257,7 +261,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -300,6 +306,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "movement"
       },
       {
@@ -467,6 +477,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       }
     ],
@@ -487,6 +501,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],
@@ -695,6 +718,10 @@
                   "summons": [],
                   "summonCount": "1",
                   "persistSustain": "none",
+                  "applyAllEffects": true,
+                  "transforms": [],
+                  "transformRounds": "0",
+                  "transformKeepHp": false,
                   "actionCost": "standard"
                 },
                 {
@@ -767,7 +794,9 @@
                       "fxAaPersist": true,
                       "fxEnchant": false,
                       "grantTempHp": "0",
-                      "fxSustain": "none"
+                      "fxSustain": "none",
+                      "fxPolarity": "positive",
+                      "fxNature": "natural"
                     }
                   ],
                   "lineWidth": "1.5",
@@ -810,6 +839,10 @@
                   "summons": [],
                   "summonCount": "1",
                   "persistSustain": "none",
+                  "applyAllEffects": true,
+                  "transforms": [],
+                  "transformRounds": "0",
+                  "transformKeepHp": false,
                   "actionCost": "movement"
                 }
               ],

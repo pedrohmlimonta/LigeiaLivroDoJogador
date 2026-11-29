@@ -109,6 +109,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -134,7 +138,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             }
           ],
           "costs": [],
@@ -142,6 +148,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.jahjfkjjlblkilng"

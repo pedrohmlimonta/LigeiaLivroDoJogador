@@ -90,7 +90,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -219,6 +221,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "simple"
       }
     ],
@@ -233,12 +239,114 @@
     "animOnActivate": true,
     "mode": "passive",
     "active": false,
-    "effects": [],
+    "effects": [
+      {
+        "type": "bonus",
+        "target": "esquiva",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Baluarte: penalidade 1 menor na Esquiva (vestindo armadura)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "conjuracao",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Baluarte: penalidade 1 menor na Conjuração (vestindo armadura)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "esquiva",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Baluarte: penalidade 1 menor na Esquiva (vestindo Cota de Malha)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Cota de Malha",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "conjuracao",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Baluarte: penalidade 1 menor na Conjuração (vestindo Cota de Malha)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Cota de Malha",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      }
+    ],
     "costs": [],
     "actionCost": "none",
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

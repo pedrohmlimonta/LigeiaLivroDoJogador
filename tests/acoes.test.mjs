@@ -50,7 +50,7 @@ ok(semAcao.length === 0, `toda habilidade, magia, equipamento, traço e complica
 
 console.log('2) Magias: o tempo de conjuração vira a ação');
 ok(doc('magias', 'Teletransporte').system.actions[0].actionCost === 'movement', 'Teletransporte (Movimento): ação de movimento');
-ok(doc('magias', 'Aumento Arcano').system.actions.every((a) => a.actionCost === 'simple'), 'Aumento Arcano (Ação Rápida): as cinco opções gastam a ação simples');
+ok(doc('magias', 'Aumento Arcano').system.actions.every((a) => a.actionCost === 'simple'), 'Aumento Arcano (Ação Rápida): os benefícios e a sobrevida gastam a ação simples');
 ok(doc('magias', 'Replicar').system.actions[0].actionCost === 'reaction' && doc('magias', 'Simular').system.actions[0].actionCost === 'reaction',
    'Replicar e Simular (Reação): reação');
 ok(doc('magias', 'Reviver').system.actions[0].actionCost === 'none' && doc('magias', 'Reparar').system.actions[0].actionCost === 'none',

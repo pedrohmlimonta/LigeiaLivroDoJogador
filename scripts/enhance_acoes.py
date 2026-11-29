@@ -43,7 +43,7 @@ O que esta passada faz:
 import re
 import unicodedata
 
-from builders import action, applies, effect, summon
+from builders import action, applies, effect, summon, remover, circunstancia
 
 CUSTOS_VALIDOS = ("none", "standard", "movement", "simple", "reaction", "free")
 ROTULO_CUSTO = {"none": "nenhuma", "standard": "ação padrão", "movement": "ação de movimento",
@@ -454,8 +454,15 @@ def _x_eximio(nome, s):
 
 
 def _x_companheiro(nome, s):
+    # (A) "Seu companheiro recebe 1D em Força, Vigor ou Agilidade, à sua
+    # escolha": a caixa de escolha do sistema (29/11) — mire o companheiro.
     return [_info("Companheiro Animal — ordenar a Ação de Companheiro (ação rápida)", "B", "simple"),
-            _info("Companheiro Animal (A) — ordenar a Ação de Companheiro com a ação livre", "A", "free")]
+            _info("Companheiro Animal (A) — ordenar a Ação de Companheiro com a ação livre", "A", "free"),
+            action("Companheiro Animal (A) — o companheiro fica mais forte: 1D em Força, Vigor ou Agilidade (mire o companheiro e escolha)",
+                   level="A", can_roll=False, target_mode="target", apply_all=False, action_cost="none",
+                   applies_effects=[applies(f"Companheiro Animal (A): 1D em {r} (permanente)", fx_type="dice",
+                                            fx_target=a, fx_value=1, duration_mode="scene")
+                                    for a, r in (("forca", "Força"), ("vigor", "Vigor"), ("agilidade", "Agilidade"))])]
 
 
 def _x_familiar(nome, s):
@@ -571,8 +578,24 @@ def _x_cacada(nome, s):
 
 
 def _x_furia_draconiana(nome, s):
-    s["effects"] += [_sit("bonus", "attack", 1, "Fúria Draconiana: +1 nos ataques (mais da metade dos PV perdidos — ligue)")]
-    return [_info("Fúria Draconiana — com mais da metade dos PV perdidos, +1 nos ataques (ligue o efeito)")]
+    # "Mais da metade dos PV perdidos" = PV abaixo de 50% do máximo: o efeito
+    # condicional do sistema (29/11) liga e desliga sozinho.
+    s["effects"] += [effect("bonus", "attack", 1,
+                            label="Fúria Draconiana: +1 nos ataques (com mais da metade dos PV perdidos)",
+                            conditional=circunstancia("resource", "hp", "lt", 50, percent=True))]
+    return [_info("Fúria Draconiana — +1 nos ataques enquanto tiver perdido mais da metade dos PV (automático)")]
+
+
+def _x_alma_entropica(nome, s):
+    # "Após um descanso longo, role 1d6": o dado de melhoria cai num atributo
+    # pelo resultado (6 = você escolhe) — a caixa de escolha (29/11) mostra os
+    # cinco; marque o sorteado. Dura até o próximo descanso (tire na ficha).
+    return [action("Alma Entrópica — após o descanso longo, role 1d6 e marque o atributo: 1 Percepção, 2 Vigor, 3 Força, 4 Agilidade, 5 Mente, 6 à escolha",
+                   can_roll=False, target_mode="self", include_self=True, apply_all=False, action_cost="none",
+                   applies_effects=[applies(f"Alma Entrópica: 1D em {r} (até o próximo descanso longo)",
+                                            fx_type="dice", fx_target=a, fx_value=1, duration_mode="scene")
+                                    for a, r in (("percepcao", "Percepção"), ("vigor", "Vigor"), ("forca", "Força"),
+                                                 ("agilidade", "Agilidade"), ("mente", "Mente"))])]
 
 
 def _x_resist_veneno(nome, s):
@@ -600,6 +623,7 @@ EXTRAS_TRACO = [
     (r"^filhos de illain$", _x_illain),
     (r"^cacada de sangue$", _x_cacada),
     (r"^furia draconiana$", _x_furia_draconiana),
+    (r"^alma entropica$", _x_alma_entropica),
     (r"^resistencia (?:ana|dos pequeninos)$", _x_resist_veneno),
     (r"^sangue ruim$", _x_sangue_ruim),
     (r"^camuflagem natural$", _x_rolagem_traco("agilidade", "esconder-se em terreno rochoso")),
@@ -640,13 +664,17 @@ _EQUIP = {
     "ariete de mao": lambda n: [_rolar("Derrubar a porta com o aríete (Força; até três aliados prestam auxílio)", "forca", custo="standard")],
     "caixa de fogo": lambda n: [_info("Acender uma tocha ou objeto com combustível (ação; sem combustível, uma cena)", custo="standard")],
     "propulsor de ar": lambda n: [_info("Saltar com o propulsor (+10m na distância do salto; gasta as duas cápsulas)")],
-    "kit de primeiros socorros": lambda n: [action("Cuidados médicos com o kit (Mente +1 — cura 1 PV) (consumível)",
+    # Cuidados médicos encerram o que o livro marca como "(Cuidados Médicos
+    # anula)" — a caixa mostra os efeitos do paciente para você marcar.
+    "kit de primeiros socorros": lambda n: [action("Cuidados médicos com o kit (Mente +1 — cura 1 PV; encerra o que Cuidados Médicos anula) (consumível)",
                                                    roll_attr="mente", roll_bonus=1, vs_difficulty=True,
                                                    fixed_difficulty=10, target_mode="target", include_self=True,
-                                                   is_melee=True, heal=1, action_cost="standard")],
-    "remedio": lambda n: [action("Tomar o remédio (equivale a cuidados médicos bem sucedidos — cura 1 PV) (consumível)",
+                                                   is_melee=True, heal=1, action_cost="standard",
+                                                   removes_effects=[remover("label", "cuidados médicos", polarity="negative", ask=True)])],
+    "remedio": lambda n: [action("Tomar o remédio (equivale a cuidados médicos bem sucedidos — cura 1 PV e encerra o que Cuidados Médicos anula) (consumível)",
                                  can_roll=False, target_mode="self", include_self=True, heal=1,
-                                 action_cost="simple")],
+                                 action_cost="simple",
+                                 removes_effects=[remover("label", "cuidados médicos", polarity="negative", ask=True)])],
     "estrepes": lambda n: [action("Espalhar os estrepes (até 6 espaços — quem entrar rola Agilidade Difícil ou fica Lento)",
                                   can_roll=False, target_mode="area", area="1.5", rng=5, persist_area=True,
                                   persist_rounds=0, persist_trigger="enter", action_cost="standard",
@@ -675,6 +703,9 @@ _COLATERAL = {
     "saeculorum": ("cond", "lento", None), "tenebrae": ("cond", "cego", "percepcao"),
     "traumato": ("cond", "atordoado", "mente"), "sonigu": ("cond_aura", "surdo", "percepcao"),
     "sorcdiron": ("menos2", "mente"),
+    # Déjà vu: "um inimigo aleatório da cena recebe um turno adicional" — o
+    # turno inteiro a mais do sistema (acao:turno), nesta rodada.
+    "pluribus": ("turno",),
 }
 _ROTULO_COND = {"pasmo": "Pasmo", "paralisado": "Paralisado", "lento": "Lento", "enfraquecido": "Enfraquecido",
                 "cego": "Cego", "atordoado": "Atordoado", "surdo": "Surdo"}
@@ -713,6 +744,11 @@ def _x_colateral(nome, s):
             return [action(f"Efeito Colateral: {rot}", target_mode="aura", area=1, include_self=True,
                            applies_effects=[ap], **base)]
         return [action(f"Efeito Colateral: {rot}", target_mode="self", include_self=True,
+                       applies_effects=[ap], **base)]
+    if k == "turno":
+        ap = applies("Déjà vu: um turno adicional (nesta rodada)", fx_type="action", fx_target="acao:turno",
+                     fx_value=1, duration_mode="rounds", duration_rounds=1)
+        return [action(f"Efeito Colateral: {rot} (mire o inimigo sorteado)", target_mode="target",
                        applies_effects=[ap], **base)]
     if k == "menos2":
         ap = applies("Reversão: -2 em todas as rolagens até o fim da cena (Mente anula)", fx_type="bonus",

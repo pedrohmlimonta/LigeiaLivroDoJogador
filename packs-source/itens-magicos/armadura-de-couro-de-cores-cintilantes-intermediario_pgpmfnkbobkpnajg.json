@@ -104,6 +104,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       },
       {
@@ -262,7 +266,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "negative",
+            "fxNature": "magical"
           }
         ],
         "lineWidth": "1.5",
@@ -391,7 +397,11 @@
         "summons": [],
         "actionCost": "simple",
         "summonCount": "1",
-        "persistSustain": "none"
+        "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false
       }
     ],
     "enchantments": [],
@@ -416,7 +426,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": "corte"
+        "damageType": "corte",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "rd",
@@ -428,7 +440,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": "perfuracao"
+        "damageType": "perfuracao",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "rd",
@@ -440,7 +454,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": "concussao"
+        "damageType": "concussao",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -452,7 +468,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "negative",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -464,7 +482,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "negative",
+        "nature": "natural"
       }
     ],
     "costs": [],
@@ -472,6 +492,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],
@@ -605,6 +634,10 @@
                   "summons": [],
                   "summonCount": "1",
                   "persistSustain": "none",
+                  "applyAllEffects": true,
+                  "transforms": [],
+                  "transformRounds": "0",
+                  "transformKeepHp": false,
                   "actionCost": "none"
                 }
               ],
@@ -619,7 +652,9 @@
                   "enabled": true,
                   "enchant": false,
                   "level": "all",
-                  "damageType": "corte"
+                  "damageType": "corte",
+                  "polarity": "positive",
+                  "nature": "natural"
                 },
                 {
                   "type": "rd",
@@ -631,7 +666,9 @@
                   "enabled": true,
                   "enchant": false,
                   "level": "all",
-                  "damageType": "perfuracao"
+                  "damageType": "perfuracao",
+                  "polarity": "positive",
+                  "nature": "natural"
                 },
                 {
                   "type": "rd",
@@ -643,7 +680,9 @@
                   "enabled": true,
                   "enchant": false,
                   "level": "all",
-                  "damageType": "concussao"
+                  "damageType": "concussao",
+                  "polarity": "positive",
+                  "nature": "natural"
                 },
                 {
                   "type": "bonus",
@@ -655,7 +694,9 @@
                   "enabled": true,
                   "enchant": false,
                   "level": "all",
-                  "damageType": ""
+                  "damageType": "",
+                  "polarity": "negative",
+                  "nature": "natural"
                 },
                 {
                   "type": "bonus",
@@ -667,7 +708,9 @@
                   "enabled": true,
                   "enchant": false,
                   "level": "all",
-                  "damageType": ""
+                  "damageType": "",
+                  "polarity": "negative",
+                  "nature": "natural"
                 }
               ],
               "description": "<p>Armadura feita de peças de couro firmemente costuradas com cânhamo ou outro tipo de costura durável.</p><p>Proteção: Corte, Perfuração e Concussão 1. Penalidade: -1 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: -</p>",

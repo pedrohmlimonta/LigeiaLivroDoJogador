@@ -105,6 +105,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       }
     ],
@@ -130,7 +134,9 @@
         "enabled": false,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -142,7 +148,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -154,7 +162,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -166,7 +176,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -178,7 +190,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -190,7 +204,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -202,7 +218,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       }
     ],
     "costs": [],
@@ -210,6 +228,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

@@ -21,9 +21,9 @@
     "descSpecial": "",
     "actions": [
       {
-        "label": "Cuidados médicos (Mente +1D — cura 1 PV)",
+        "label": "Cuidados médicos (Mente +1D — cura 1 PV; encerra o que Cuidados Médicos anula)",
         "level": "B",
-        "canRoll": true,
+        "canRoll": false,
         "rollAttr": "mente",
         "rollBonus": "0",
         "rollDice": "1",
@@ -61,7 +61,17 @@
           "from": "both",
           "ratio": "1"
         },
-        "removesEffects": [],
+        "removesEffects": [
+          {
+            "mode": "label",
+            "value": "cuidados médicos",
+            "count": "",
+            "polarity": "negative",
+            "nature": "any",
+            "ask": true,
+            "enabled": true
+          }
+        ],
         "chainActions": [],
         "showInSheet": false,
         "appliesEffects": [],
@@ -75,7 +85,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "KVloeGlgOVQ4Wlb4",
+          "id": "Yl52qqHHlJMP79I3",
           "label": "Medicina",
           "menu": "ontoken",
           "macro": {
@@ -191,12 +201,16 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       },
       {
-        "label": "Cuidados médicos (A — cura 2 PV)",
+        "label": "Cuidados médicos (A — cura 2 PV; encerra o que Cuidados Médicos anula)",
         "level": "A",
-        "canRoll": true,
+        "canRoll": false,
         "rollAttr": "mente",
         "rollBonus": "0",
         "rollDice": "1",
@@ -234,7 +248,17 @@
           "from": "both",
           "ratio": "1"
         },
-        "removesEffects": [],
+        "removesEffects": [
+          {
+            "mode": "label",
+            "value": "cuidados médicos",
+            "count": "",
+            "polarity": "negative",
+            "nature": "any",
+            "ask": true,
+            "enabled": true
+          }
+        ],
         "chainActions": [],
         "showInSheet": false,
         "appliesEffects": [],
@@ -248,7 +272,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "KFlgi9om1w8ux5lO",
+          "id": "mFyYxDIBIisVDHeJ",
           "label": "Medicina",
           "menu": "ontoken",
           "macro": {
@@ -364,6 +388,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       }
     ],
@@ -389,7 +417,9 @@
         "enabled": false,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -401,7 +431,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -413,7 +445,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -425,7 +459,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -437,7 +473,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -449,7 +487,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -461,7 +501,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       }
     ],
     "costs": [],
@@ -469,6 +511,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

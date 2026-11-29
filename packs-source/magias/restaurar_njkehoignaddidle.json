@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Restaurar (aliados na área — encerre uma condição física ou mental à sua escolha)",
+        "label": "Restaurar (aliados na área — marque os efeitos negativos do tipo de condição a encerrar)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "forca",
@@ -59,7 +59,17 @@
           "from": "both",
           "ratio": "1"
         },
-        "removesEffects": [],
+        "removesEffects": [
+          {
+            "mode": "all",
+            "value": "",
+            "count": "",
+            "polarity": "negative",
+            "nature": "any",
+            "ask": true,
+            "enabled": true
+          }
+        ],
         "chainActions": [],
         "showInSheet": false,
         "appliesEffects": [],
@@ -73,7 +83,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "EEE1UOucrxuOmObz",
+          "id": "cg1bFOX3wHGXb4F4",
           "label": "Restaurar",
           "menu": "ontoken",
           "macro": {
@@ -189,6 +199,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       }
     ],
@@ -216,6 +230,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

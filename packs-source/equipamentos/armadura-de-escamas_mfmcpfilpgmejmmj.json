@@ -104,6 +104,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       }
     ],
@@ -129,7 +133,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": "corte"
+        "damageType": "corte",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "rd",
@@ -141,7 +147,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": "perfuracao"
+        "damageType": "perfuracao",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "rd",
@@ -153,7 +161,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": "concussao"
+        "damageType": "concussao",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -165,7 +175,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "negative",
+        "nature": "natural"
       },
       {
         "type": "bonus",
@@ -177,7 +189,9 @@
         "enabled": true,
         "enchant": false,
         "level": "all",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "negative",
+        "nature": "natural"
       }
     ],
     "costs": [],
@@ -185,6 +199,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

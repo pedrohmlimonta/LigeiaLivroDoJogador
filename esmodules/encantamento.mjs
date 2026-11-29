@@ -54,6 +54,7 @@ import { animarItemEncantado, criarVerificador, contarAnimacoesAutomaticas } fro
 import { novaAcao, novoApplies, novaInvocacao, custoEscolhido, DTYPES, ATTRS, TRACOS_COM_PALAVRA,
          custoDaConjuracao } from "./spellforge.mjs";
 import { acoesDisparadas, normalizarAutoRefs, novoIdDocumento, lerRef } from "./referencias.mjs";
+import { classificarItem, regraDeAnular } from "./classes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -430,8 +431,11 @@ const REGRAS = {
   "inanis-anulacao": (c) => ({ info: `imune a áreas de magias do ${c.v.rotulo || "círculo do item"} ou inferior` }),
   "inanis-ferida-arcana": (c) => ({ arma: { extra: [{ formula: String(c.V), type: "", resource: "mp" }] } }),
   "inanis-magia-neutra": () => acaoInfo("saca uma carta: anula uma palavra arcana (1km)"),
-  "inanis-rompimento": () => ({ arma: { sufixo: "cancela as condições benéficas do alvo" },
-    obs: "Ao causar dano com a arma, todas as condições benéficas do alvo são canceladas (retire-as da ficha dele)." }),
+  // A dissipação do sistema (29/11) pela CLASSE do efeito: tudo o que é
+  // POSITIVO no alvo atingido sai.
+  "inanis-rompimento": () => ({ arma: { sufixo: "cancela os efeitos benéficos do alvo",
+    remove: [regraDeAnular({ mode: "all", polarity: "positive" })] },
+    obs: "Ao acertar com a arma, todos os efeitos benéficos (positivos) do alvo são cancelados — a ação ✦ já os tira da ficha dele." }),
   "inanis-sangramento-arcano": (c) => ({ arma: { aplica: [ap("Sangramento Arcano (−1 PM por rodada)", {
     fxType: "bonus", fxTarget: "all", fxValue: "0", tickAmount: "1", tickResource: "mp", ...resiste("vigor", c.CD) })] } }),
   "inanis-vazio": () => acaoInfo("aura de 10m sem magia (1 PM por rodada)"),
@@ -591,7 +595,10 @@ const REGRAS = {
   "vitae-regeneracao": () => ({ acao: { rotulo: "regeneração (com metade dos PV ou menos)",
     aplica: [ap("Regeneração (1 PV por rodada)", { fxType: "bonus", fxTarget: "all", fxValue: "0",
       tickHealAmount: "1", tickHealResource: "hp" })] } }),
-  "vitae-restauracao": () => acaoInfo("cancela uma condição mental ou física"),
+  // "Cancela automaticamente uma condição mental ou física": a caixa do
+  // sistema mostra os efeitos NEGATIVOS de quem bebe, para marcar um.
+  "vitae-restauracao": () => ({ acao: { rotulo: "cancela uma condição mental ou física (marque qual)",
+    remove: [regraDeAnular({ mode: "all", polarity: "negative", ask: true, count: 1 })] } }),
   "vitae-vivido": () => ({ info: "ao conjurar com este foco, aliados que o vejam recuperam 1 PV" }),
   "vitae-vitalidade": (c) => ({ efeitos: [ef("stat", "hp", c.V)] }),
 };
@@ -696,9 +703,10 @@ export function automatizada(regra) {
   if (!regra) return false;
   if (regra.efeitos?.length) return true;
   const a = regra.arma;
-  if (a && (a.extra?.length || a.aplica?.length || a.final || a.base || a.dreno)) return true;
+  if (a && (a.extra?.length || a.aplica?.length || a.final || a.base || a.dreno || a.remove?.length)) return true;
   const x = regra.acao;
-  return !!(x && (x.aplica?.length || x.heal || x.damage || x.movement || x.invoca?.length || x.custoEscolhido));
+  return !!(x && (x.aplica?.length || x.heal || x.damage || x.movement || x.invoca?.length || x.custoEscolhido
+    || x.remove?.length));
 }
 
 /* ------------------------------------------------------------------ */
@@ -778,6 +786,10 @@ function aplicarNaArma(a, arma) {
     const { label, ...resto } = e;
     a.appliesEffects.push(novoApplies(label, resto));
   }
+  // Dissipação (sistema de 29/11): o que o golpe tira do alvo atingido.
+  if (arma.remove?.length) {
+    a.removesEffects = [...(Array.isArray(a.removesEffects) ? a.removesEffects : []), ...arma.remove.map((r) => ({ ...r }))];
+  }
   if (arma.final && a.damageType !== "final") {
     // "Todo o dano base da arma é considerado dano final": o base sai como
     // final (fixo) e o escalonado continua do tipo da arma, à parte.
@@ -804,6 +816,8 @@ function acaoDaRegra(label, s, custo) {
     heal: s.heal ?? "", healResource: s.healResource ?? "hp",
     damage: s.damage ?? "", damageType: s.damageType ?? "", damageResource: "hp", scalingDamage: false,
     appliesEffects: (s.aplica ?? []).map(({ label: l, ...resto }) => novoApplies(l, resto)),
+    // Dissipação (sistema de 29/11): os efeitos que a ação tira do alvo.
+    removesEffects: (s.remove ?? []).map((r) => ({ ...r })),
   };
   if (s.movement) {
     extra.movement = { enabled: true, kind: "push", who: "targets", distance: "0", lateralSide: "right",
@@ -878,6 +892,11 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
     name: data.name,
     system: { actions: clone(sys.actions), effects: clone(sys.effects), description: sys.description ?? "", price: sys.price ?? "" },
   };
+  // CLASSE DOS EFEITOS (29/11): o que o item já fazia antes do encantamento
+  // é NATURAL (a espada, a armadura) — e as versões ✦ dos ataques copiam
+  // isso; o que as propriedades acrescentam é MÁGICO (no fim). Valores já
+  // escritos ficam.
+  classificarItem(sys, "natural");
 
   // A mesma propriedade em mais de uma palavra conta uma vez; as palavras
   // continuam na receita.
@@ -1031,6 +1050,7 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
 
   if (animar) animarItemEncantado(data, { existe: existe ?? criarVerificador() });
   for (const a of sys.actions) delete a._palavra;
+  classificarItem(sys, "magical");
   return data;
 }
 
@@ -1216,8 +1236,9 @@ function metros(f) {
 export function resumoDaAcao(a) {
   const p = [];
   const regiao = ["target", "area", "aura", "line", "cone", "lineCustom"].includes(a.targetMode);
-  if (a.canRoll) {
-    const def = regiao && a.defenseAttr
+  // Rola contra a defesa dos alvos OU contra a CD fixa (nunca as duas).
+  if (a.canRoll || a.vsDifficulty) {
+    const def = a.canRoll && regiao && a.defenseAttr
       ? ` contra ${ROTULO_ATTR[a.defenseAttr] ?? a.defenseAttr}${a.defenseAttr2 ? ` ou ${ROTULO_ATTR[a.defenseAttr2] ?? a.defenseAttr2}` : ""} dos alvos`
       : "";
     p.push(`rola ${ROTULO_ATTR[a.rollAttr] ?? a.rollAttr}${def}`);
@@ -1283,11 +1304,16 @@ export function resumoDaAcao(a) {
   }
   const tira = (a.removesEffects ?? []).filter((r) => r && r.enabled !== false).map((r) => {
     const quantos = String(r.count ?? "").trim() && String(r.count).trim() !== "0" ? `${formulaLegivel(r.count)} ` : "";
+    // A classe (sistema de 29/11): "efeitos negativos", "efeitos mágicos".
+    const classe = [{ positive: "positivos", negative: "negativos" }[r.polarity],
+      { magical: "mágicos", natural: "naturais" }[r.nature]].filter(Boolean).join(" e ");
+    const deClasse = classe ? ` ${classe}` : "";
+    const marca = r.ask ? " (os que você marcar)" : "";
     switch (r.mode) {
-      case "condition": return `${quantos}efeito de ${ROTULO_COND[r.value] ?? r.value}`;
-      case "mine": return `${quantos}efeitos que você aplicou`;
-      case "all": return quantos ? `${quantos}efeitos` : "todos os efeitos";
-      default: return `${quantos}"${r.value}"`;
+      case "condition": return `${quantos}efeito de ${ROTULO_COND[r.value] ?? r.value}${marca}`;
+      case "mine": return `${quantos}efeitos${deClasse} que você aplicou${marca}`;
+      case "all": return (quantos ? `${quantos}efeitos${deClasse}` : `todos os efeitos${deClasse}`) + marca;
+      default: return `${quantos}"${r.value}"${marca}`;
     }
   });
   if (tira.length) p.push(`tira dos alvos ${tira.join(" e ")}`);

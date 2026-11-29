@@ -133,7 +133,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "magical"
                 }
               ],
               "lineWidth": "1.5",
@@ -262,6 +264,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             },
             {
@@ -334,7 +340,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "magical"
                 },
                 {
                   "label": "Aura do Juramento: +1 dado nos ataques",
@@ -361,7 +369,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "magical"
                 }
               ],
               "lineWidth": "1.5",
@@ -490,6 +500,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -510,6 +524,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": ""

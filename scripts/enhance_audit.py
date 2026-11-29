@@ -28,7 +28,7 @@ rolagem) e a condição cairia no primeiro teste.
 """
 import re
 
-from builders import action, applies, effect
+from builders import action, applies, effect, circunstancia, auto_ativar
 
 
 # ---------------------------------------------------------------------------
@@ -364,7 +364,11 @@ def _marca_da_macula(d):
                     "A", efeitos=[applies("Dano contínuo necrótico (até uma magia cancelar)",
                                           fx_type="condition", fx_target="dano_continuo",
                                           duration_mode="scene", tick_amount=1,
-                                          tick_type="necrotico")]))
+                                          tick_type="necrotico",
+                                          # "Dura até que uma magia o cancele": é
+                                          # um efeito mágico — o Cancelar Magia o
+                                          # alcança.
+                                          fx_nature="magical")]))
 
 
 def _bastiao_de_esperanca(d):
@@ -415,9 +419,37 @@ def _atirador(d):
            _gasto("Atirador (A) — sem se mover no turno: acerto à distância vira crítico (1 PH)", "A", ph=1))
 
 
+# Armaduras do livro pelo nome: o efeito condicional "item ligado" casa por
+# TRECHO do nome (sem acento nem caixa), então "Armadura de" pega as quatro
+# armaduras (e as mágicas feitas delas) sem pegar a magia Armadura Arcana nem
+# a habilidade Combater sem Armadura. A penalidade delas é −N na Esquiva e na
+# Conjuração.
+ARMADURAS = (("Armadura de", "armadura"), ("Cota de Malha", "Cota de Malha"))
+ARMADURAS_LEVES = (("Armadura de Couro", "Armadura de Couro"), ("Armadura de Peles", "Armadura de Peles"))
+
+
+def _menos_penalidade(rotulo, armaduras, level="B"):
+    """+1 na Esquiva e na Conjuração enquanto uma das armaduras estiver ligada
+    (vestida) — a penalidade dela fica 1 menor (efeito condicional, 29/11)."""
+    return [effect("bonus", alvo, 1, level=level,
+                   label=f"{rotulo}: penalidade 1 menor na {rot} (vestindo {nome_rot})",
+                   conditional=circunstancia("itemActive", busca))
+            for busca, nome_rot in armaduras
+            for alvo, rot in (("esquiva", "Esquiva"), ("conjuracao", "Conjuração"))]
+
+
 def _baluarte(d):
+    d["system"]["effects"] = d["system"].get("effects", []) + _menos_penalidade("Baluarte", ARMADURAS)
     _acoes(d, _em_si("Baluarte (A) — ação rápida: dobrar a Proteção da armadura até sofrer dano (1 PH)", "A",
                      [_marca("Baluarte: Proteção da armadura dobrada (até sofrer dano)")], ph=1))
+
+
+def _usar_armaduras_leves(d):
+    """Penalidade 1 menor com armadura leve (2 no Avançado) — a Armadura de
+    Couro só tem 1 de penalidade, então o Avançado não passa disso nela."""
+    d["system"]["effects"] = (d["system"].get("effects", [])
+                              + _menos_penalidade("Usar Armaduras Leves", ARMADURAS_LEVES)
+                              + _menos_penalidade("Usar Armaduras Leves (A)", ARMADURAS_LEVES[1:], level="A"))
 
 
 def _cauda(d):
@@ -470,15 +502,30 @@ def _ferocidade_primitiva(d):
 
 
 def _forca_repentina(d):
-    def _f(nivel, attr, rotulo, dados, sobrevida):
-        return action(
-            f"Força Repentina ({nivel}) — PV = Nível: {dados}D em {rotulo} + {sobrevida} de sobrevida (cena)",
-            level=nivel, can_roll=False, target_mode="self", include_self=True,
-            applies_effects=[applies(f"Força Repentina: +{dados} dado(s) em {rotulo}",
-                                     fx_type="rollDice", fx_target=attr, fx_value=dados,
-                                     duration_mode="scene", grant_temp_hp=sobrevida)])
-    _acoes(d, _f("B", "forca", "Força", 1, 2), _f("B", "agilidade", "Agilidade", 1, 2),
-           _f("A", "forca", "Força", 2, 4), _f("A", "agilidade", "Agilidade", 2, 4))
+    """"Sempre que chegar a uma quantidade de PV igual ao seu Nível": a
+    ATIVAÇÃO AUTOMÁTICA do sistema (29/11) liga a habilidade quando os PV
+    caem ao Nível ou menos — e ela fica ligada (desligue na ficha no fim da
+    cena). Ao ligar, o sistema concede a sobrevida (2; 4 no Avançado). O 1D
+    (2D) "nas rolagens de Força ou Agilidade" é uma escolha: a ação pergunta
+    qual dos dois (caixa de escolha, 29/11)."""
+    s = d["system"]
+    s["mode"] = "active"
+    s["active"] = False
+    s["autoActivate"] = auto_ativar("resource", "hp", "lte", "@nivel", off=False)
+    s["effects"] = [
+        effect("tempHp", "all", 2, level="B", label="Força Repentina: 2 de sobrevida"),
+        effect("tempHp", "all", 2, level="A", label="Força Repentina (A): +2 de sobrevida (total 4)"),
+    ]
+
+    def _escolha(nivel, dados, rotulo):
+        return action(rotulo, level=nivel, can_roll=False, target_mode="self", include_self=True,
+                      apply_all=False, action_cost="none",
+                      applies_effects=[applies(f"Força Repentina: +{dados} dado(s) em {r} (cena)", fx_type="rollDice",
+                                               fx_target=a, fx_value=dados, duration_mode="scene")
+                                       for a, r in (("forca", "Força"), ("agilidade", "Agilidade"))])
+    _acoes(d,
+           _escolha("B", 1, "Força Repentina — PV no Nível: 1D em Força ou Agilidade até o fim da cena (marque qual; a sobrevida vem sozinha)"),
+           _escolha("A", 2, "Força Repentina (A) — PV no Nível: 2D em Força ou Agilidade até o fim da cena (marque qual; use esta no Avançado)"))
 
 
 def _furia(d):
@@ -629,6 +676,15 @@ def _tenacidade(d):
 
 
 def _juramento(d):
+    if "Justiça" in d["name"]:
+        # "3 Pontos: + metade do Nível nos ataques enquanto estiver com metade
+        # dos PV ou menos" — os Pontos de Juramento a ficha não conta (ligue o
+        # efeito ao chegar a 3); a metade dos PV, o efeito condicional confere.
+        _e = effect("bonus", "attack", "ceil(@nivel/2)", level="B",
+                    label="Juramento (3 Pontos): +metade do Nível nos ataques com PV na metade ou menos (ligue com 3+ Pontos)",
+                    conditional=circunstancia("resource", "hp", "lte", 50, percent=True))
+        _e["enabled"] = False
+        d["system"]["effects"] = d["system"].get("effects", []) + [_e]
     _acoes(d,
            action("Aura do Juramento (A — 3+ Pontos): aliados na aura recebem 1D nas defesas e ficam imunes a Abalado",
                   level="A", can_roll=False, target_mode="aura", area_filter="allies",
@@ -799,6 +855,7 @@ AUDIT = {
     "Ameaça Invisível": _ameaca_invisivel,
     "Atirador": _atirador,
     "Baluarte": _baluarte,
+    "Usar Armaduras Leves": _usar_armaduras_leves,
     "Cauda": _cauda,
     "Garras": _garras,
     "Combater às Cegas": _combater_as_cegas,

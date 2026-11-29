@@ -1,7 +1,39 @@
 # -*- coding: utf-8 -*-
 """Magias de exemplo (Círculo Menor) — parte 2 (majesto a vitae). Fonte: Sessão 11."""
-from builders import magia, effect, cost, action, applies, summon
+from builders import magia, effect, cost, action, applies, summon, remover, cadeia_propria
 from data_magias_1 import _m, IMG, IMG_DMG, IMG_BUFF, IMG_HEAL
+
+def _contra_a_vontade(involuntario):
+    """Num alvo involuntário, cada efeito "Vigor anula": no início do turno,
+    ele rola Vigor contra a Conjuração para se livrar da magia."""
+    if not involuntario:
+        return {}
+    return dict(resist=True, resist_attr="vigor")
+
+
+def _aumentar(involuntario=False):
+    sufixo = " (Vigor anula)" if involuntario else ""
+    kw = _contra_a_vontade(involuntario)
+    return [
+        applies(f"Aumentado: +1 categoria de tamanho{sufixo}", fx_type="size",
+                fx_target="shift", fx_value=1, duration_mode="scene", **kw),
+        applies(f"Aumentado: 1D Força{sufixo}", fx_type="dice", fx_target="forca",
+                fx_value=1, duration_mode="scene", **kw),
+        applies(f"Aumentado: 1D Vigor{sufixo}", fx_type="dice", fx_target="vigor",
+                fx_value=1, duration_mode="scene", **kw),
+    ]
+
+
+def _diminuir(involuntario=False):
+    sufixo = " (Vigor anula)" if involuntario else ""
+    kw = _contra_a_vontade(involuntario)
+    return [
+        applies(f"Diminuído: -1 categoria de tamanho{sufixo}", fx_type="size",
+                fx_target="shift", fx_value=-1, duration_mode="scene", **kw),
+        applies(f"Diminuído: 1D Agilidade{sufixo}", fx_type="dice",
+                fx_target="agilidade", fx_value=1, duration_mode="scene", **kw),
+    ]
+
 
 MAGIAS_2 = [
     # ------------------------------- MAJESTO ----------------------------
@@ -10,27 +42,22 @@ MAGIAS_2 = [
        "Aumenta em 2 categorias, 1D em Força, 2D em Vigor (apenas Círculo Intermediário ou Maior) (-3). Aumenta em 3 categorias, 2D em Força e Vigor (apenas Círculo Maior) (-5). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
        actions=[action("Aumentar (toque — 1D Força e Vigor)",
                        can_roll=False, cost_mp=1,
-                       applies_effects=[
-                           applies("Aumentado: +1 categoria de tamanho", fx_type="size",
-                                   fx_target="shift", fx_value=1, duration_mode="scene"),
-                           applies("Aumentado: 1D Força", fx_type="dice", fx_target="forca",
-                                   fx_value=1, duration_mode="scene"),
-                           applies("Aumentado: 1D Vigor", fx_type="dice", fx_target="vigor",
-                                   fx_value=1, duration_mode="scene"),
-                       ])],
+                       applies_effects=_aumentar()),
+                # O alvo que não aceita rola Vigor contra a Conjuração; se
+                # falhar, fica aumentado e pode tentar de novo (Vigor anula).
+                action("Aumentar num alvo involuntário — Conjuração vs Vigor, Vigor anula (toque — 1D Força e Vigor)",
+                       roll_attr="conjuracao", defense_attr="vigor", cost_mp=1,
+                       applies_effects=_aumentar(involuntario=True))],
        img=IMG_BUFF),
     _m("Diminuir", "majesto", "Ação", "Uma criatura ou objeto", "", "Toque", "Uma cena",
        "Você toca o alvo com um dos dedos enquanto sussurra a palavra majesto, encolhendo seu alvo a um tamanho incomum.\n\nEfeitos: Diminui em uma categoria o tamanho do alvo. Adicionalmente, criaturas afetadas por essa magia recebem 1D em Agilidade e rolagens para se esconder pela duração da magia.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "Diminui em 2 categorias, 1D em Agilidade e 2D em rolagens para esconder-se (apenas Círculo Intermediário ou Maior) (-2). Diminui em 3 categorias, 2D em Agilidade e rolagens para se esconder (apenas Círculo Maior) (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
        actions=[action("Diminuir (toque — 1D Agilidade)",
                        can_roll=False, cost_mp=1,
-                       applies_effects=[
-                           applies("Diminuído: -1 categoria de tamanho", fx_type="size",
-                                   fx_target="shift", fx_value=-1, duration_mode="scene"),
-                           applies("Diminuído: 1D Agilidade", fx_type="dice",
-                                   fx_target="agilidade", fx_value=1,
-                                   duration_mode="scene"),
-                       ])],
+                       applies_effects=_diminuir()),
+                action("Diminuir num alvo involuntário — Conjuração vs Vigor, Vigor anula (toque — 1D Agilidade)",
+                       roll_attr="conjuracao", defense_attr="vigor", cost_mp=1,
+                       applies_effects=_diminuir(involuntario=True))],
        img=IMG_BUFF),
     # -------------------------------- MENSO -----------------------------
     _m("Telecinésia", "menso", "Ação", "Uma criatura ou objeto", "", "3m x Círculo x Nível",
@@ -173,8 +200,22 @@ MAGIAS_2 = [
     _m("Transmutar Criatura", "sangon", "Ação", "Uma criatura", "", "Toque", "Cena",
        "Você pronuncia a palavra sangon enquanto toca uma criatura com a palma de sua mão, alterando sua estrutura física ou parte dela.\n\nEfeitos: Há duas formas de se transmutar uma criatura: a transmutação parcial e a completa. O alvo pode resistir à magia com uma rolagem bem sucedida de Vigor oposta a Conjuração, ou ficará transmutado pela duração da magia (Vigor anula). Na transmutação parcial, você altera apenas uma parte do corpo do alvo, transformando em parte de uma outra criatura. O alvo troca um de seus traços por um traço de uma criatura cujos Pontos de Criação custem no máximo a metade do seu nível (ou o mesmo valor em um custo negativo, caso o alvo seja um inimigo). Um mesmo alvo pode sofrer mais de uma transmutação parcial. Na transmutação completa, você altera totalmente a forma física do alvo para a forma física de uma criatura de Desafio 2 x Nível, mantendo apenas seus pontos de vida, pontos de magia, pontos heróicos e Mente originais. A criatura recebe um bônus para a rolagem igual à diferença entre seu Desafio atual e o Desafio da criatura na qual ela será transformada.\n\nConhecimento (Natureza) concede +1 em Conjuração para esta conjuração.",
        "O Desafio da Transmutação Completa aumenta em +2 (apenas Círculo Intermediário ou Maior) (-6). O Desafio da Transmutação Completa aumenta em +4 (apenas Círculo Maior) (-8). Apenas Parcial, aumentar +2 nos Pontos de Criação (-3). O alvo recebe o traço da outra criatura sem ter que perder um seu em troca (-2). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Transmutar Criatura (Conjuração vs Vigor)",
-                       roll_attr="conjuracao", defense_attr="vigor", cost_mp=1)]),
+       # COMPLETA: a transformação do sistema (29/11) — arraste para a ação as
+       # fichas das criaturas (Desafio até 2× Nível); ao conjurar, escolha em
+       # qual o alvo vira. Mantém os PV atuais (os PM, os PH e a Mente também,
+       # pelo livro: acerte à mão). Apague "Transformado em…" na ficha nova
+       # para desfazer (ou quando o alvo vencer o Vigor).
+       # PARCIAL: troca um traço — o marcador fica na ficha do alvo (Vigor
+       # anula a cada turno).
+       actions=[action("Transmutar Criatura — completa (Conjuração vs Vigor): o alvo vira uma criatura de Desafio até 2× Nível — arraste as fichas para esta ação",
+                       roll_attr="conjuracao", defense_attr="vigor", cost_mp=1,
+                       transforms=[], transform_rounds=0, transform_keep_hp=True),
+                action("Transmutar Criatura — parcial (Conjuração vs Vigor): troca um traço do alvo",
+                       roll_attr="conjuracao", defense_attr="vigor", cost_mp=1,
+                       applies_effects=[applies("Transmutado: um traço trocado (Vigor anula)",
+                                                fx_type="bonus", fx_target="all", fx_value=0,
+                                                duration_mode="scene", resist=True,
+                                                resist_attr="vigor")])]),
     # -------------------------------- SANKTA ----------------------------
     _m("Chama Sagrada", "sankta", "Ação", "Uma criatura", "", "5m x Círculo x Nível", "",
        "Pronunciando a palavra sankta, você faz com que uma chama desça sobre o alvo queimando sua carne e sua alma.\n\nDano: Radiante +1 (Esquiva).\n\nEfeitos: Criaturas com Corrupção 8 ou maior, que sofrerem dano, devem ser bem sucedidas em uma rolagem de Mente ou perderão 1 ponto de Corrupção (não funciona com criaturas com a mesma corrupção que você ou menor).\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração.",
@@ -186,9 +227,16 @@ MAGIAS_2 = [
     _m("Consagrar", "sankta", "Ação", "", "1m x Nível", "Emanação", "",
        "Sussurrando a palavra sankta, enquanto toca seu peito, você faz com que a área ao seu redor emane energia sagrada, afetando a você e seus aliados de forma positiva e ferindo seus inimigos.\n\nDano: Radiante +0 (Esquiva).\n\nEfeitos: Você e todos os seus aliados dentro da área cancelam condições de Controlado, Enfeitiçado e Abalado. Criaturas dentro da área, com Corrupção 6 ou mais, devem ser bem sucedidas em uma rolagem de Mente oposta a Conjuração para não perderem 1 ponto de Corrupção (não funciona com criaturas com a mesma corrupção que você ou menor).\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração.",
        "Dano: Radiante +1 (apenas Círculo Intermediário) (-). Dano: Radiante +2 (apenas Círculo Maior) (-). Criaturas afetadas ficam pasmas até o fim da cena (Mente anula) (apenas Círculo Intermediário ou Maior) (-2). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Consagrar (Conjuração vs Esquiva — emanação)",
-                       roll_attr="conjuracao", target_mode="aura", area=2,
-                       damage="0", damage_type="radiante", defense_attr="esquiva", cost_mp=1)],
+       # A emanação fere os inimigos e, em cadeia, você e os aliados nela
+       # cancelam Controlado (Dominado), Enfeitiçado e Abalado.
+       actions=[action("Consagrar (Conjuração vs Esquiva — emanação: fere os inimigos)",
+                       roll_attr="conjuracao", target_mode="aura", area=2, area_filter="enemies",
+                       damage="0", damage_type="radiante", defense_attr="esquiva", cost_mp=1,
+                       chain_actions=[cadeia_propria("magia", "Consagrar", 1)]),
+                action("↳ Consagrar: você e os aliados na emanação cancelam Controlado, Enfeitiçado e Abalado",
+                       can_roll=False, target_mode="aura", area=2, area_filter="allies", include_self=True,
+                       removes_effects=[remover("condition", "dominado"), remover("condition", "enfeiticado"),
+                                        remover("condition", "abalado")])],
        img=IMG_HEAL),
     # -------------------------------- SONIGU ----------------------------
     _m("Ensurdecer", "sonigu", "Ação", "", "1m x Nível", "3m x Círculo x Nível", "",
@@ -229,23 +277,28 @@ MAGIAS_2 = [
     _m("Aumento Arcano", "sorcdiron", "Ação Rápida", "Uma criatura", "", "Toque", "Uma cena",
        "Você toca seu alvo e pronuncia a palavra sorcdiron, aprimorando temporariamente alguma de suas qualidades.\n\nEfeitos: Você pode dar ao alvo um dos seguintes benefícios: 1 ponto de sobrevida para cada 2 pontos da sua rolagem de Conjuração acima de 10; bônus de +1 em ataques corpo a corpo; bônus de +1 em ataques à distância; bônus de +1 em Deslocamento; bônus de +1 na Iniciativa; bônus de +1 na Esquiva; bônus de +1 no Bloqueio; bônus de +1 em Conjuração.\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração.",
        "O alvo recebe dois efeitos à escolha do conjurador, em vez de um (apenas Círculo Intermediário ou Maior) (-4). O alvo recebe três efeitos à escolha do conjurador, em vez de um (apenas Círculo Maior) (-8). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
+       # "Um dos seguintes benefícios": a ação lista os sete bônus e, ao
+       # tocar, pergunta qual entra (sistema de 29/11: aplicar só os
+       # escolhidos). A sobrevida rola a Conjuração: fica numa ação à parte.
        actions=[
-           action("Aumento Arcano: +1 Esquiva (cena)", can_roll=False, cost_mp=1,
-                  applies_effects=[applies("Aumento Arcano: +1 Esquiva", fx_type="bonus",
-                                           fx_target="esquiva", fx_value=1,
-                                           duration_mode="scene")]),
-           action("Aumento Arcano: +1 Bloqueio (cena)", can_roll=False, cost_mp=1,
-                  applies_effects=[applies("Aumento Arcano: +1 Bloqueio", fx_type="bonus",
-                                           fx_target="bloqueio", fx_value=1,
-                                           duration_mode="scene")]),
-           action("Aumento Arcano: +1 ataques (cena)", can_roll=False, cost_mp=1,
-                  applies_effects=[applies("Aumento Arcano: +1 ataques", fx_type="bonus",
-                                           fx_target="attack", fx_value=1,
-                                           duration_mode="scene")]),
-           action("Aumento Arcano: +1 Conjuração (cena)", can_roll=False, cost_mp=1,
-                  applies_effects=[applies("Aumento Arcano: +1 Conjuração", fx_type="bonus",
-                                           fx_target="conjuracao", fx_value=1,
-                                           duration_mode="scene")]),
+           action("Aumento Arcano (toque — escolha o benefício: +1 em ataques corpo a corpo, à distância, Deslocamento, Iniciativa, Esquiva, Bloqueio ou Conjuração)",
+                  can_roll=False, cost_mp=1, apply_all=False,
+                  applies_effects=[
+                      applies("Aumento Arcano: +1 nos ataques corpo a corpo", fx_type="bonus",
+                              fx_target="attackMelee", fx_value=1, duration_mode="scene"),
+                      applies("Aumento Arcano: +1 nos ataques à distância", fx_type="bonus",
+                              fx_target="attackRanged", fx_value=1, duration_mode="scene"),
+                      applies("Aumento Arcano: +1 de Deslocamento", fx_type="stat",
+                              fx_target="deslocamento", fx_value=1, duration_mode="scene"),
+                      applies("Aumento Arcano: +1 na Iniciativa", fx_type="bonus",
+                              fx_target="iniciativa", fx_value=1, duration_mode="scene"),
+                      applies("Aumento Arcano: +1 na Esquiva", fx_type="bonus",
+                              fx_target="esquiva", fx_value=1, duration_mode="scene"),
+                      applies("Aumento Arcano: +1 no Bloqueio", fx_type="bonus",
+                              fx_target="bloqueio", fx_value=1, duration_mode="scene"),
+                      applies("Aumento Arcano: +1 na Conjuração", fx_type="bonus",
+                              fx_target="conjuracao", fx_value=1, duration_mode="scene"),
+                  ]),
            action("Aumento Arcano: sobrevida (1 por 2 acima de 10)",
                   roll_attr="conjuracao", vs_difficulty=True, fixed_difficulty=10,
                   target_mode="target", include_self=True, is_melee=True,
@@ -267,11 +320,14 @@ MAGIAS_2 = [
     _m("Melhoria Arcana", "sorcdiron", "Ação Rápida", "Uma criatura", "", "Toque", "Uma cena",
        "Enquanto profere a palavra sorcdiron e toca seu alvo, o mesmo sente uma energia percorrer seu corpo, aprimorando suas capacidades.\n\nEfeitos: O alvo recebe 1D em um atributo à escolha do conjurador.\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração.",
        "Sempre que o alvo rolar 1 em um dado, numa rolagem desse atributo, ele pode re-rolar o dado (apenas Círculo Intermediário ou Maior) (-4). Sempre que o alvo rolar 1 ou 2 em um dado, numa rolagem desse atributo, ele pode re-rolar o dado (apenas Círculo Intermediário ou Maior) (-8). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Melhoria Arcana (1D em um atributo — escolha ao aplicar)",
-                       can_roll=False, cost_mp=1,
-                       applies_effects=[applies("Melhoria Arcana: 1D no atributo (edite o alvo)",
-                                                fx_type="dice", fx_target="forca", fx_value=1,
-                                                duration_mode="scene")])],
+       # "1D em um atributo à escolha do conjurador": a ação pergunta qual.
+       actions=[action("Melhoria Arcana (toque — 1D no atributo que você escolher)",
+                       can_roll=False, cost_mp=1, apply_all=False,
+                       applies_effects=[applies(f"Melhoria Arcana: 1D em {rot}", fx_type="dice",
+                                                fx_target=alvo, fx_value=1, duration_mode="scene")
+                                        for alvo, rot in (("forca", "Força"), ("agilidade", "Agilidade"),
+                                                          ("vigor", "Vigor"), ("mente", "Mente"),
+                                                          ("percepcao", "Percepção"))])],
        img=IMG_BUFF),
     # ------------------------------- TENEBRAE ---------------------------
     _m("Cegueira", "tenebrae", "Ação", "Uma criatura", "", "5m x Círculo x Nível", "Uma cena",
@@ -327,9 +383,14 @@ MAGIAS_2 = [
     _m("Restaurar", "vitae", "Ação", "", "1m x Nível", "3m x Círculo x Nível", "",
        "Enquanto pronuncia a palavra vitae, você toca o solo em direção aos seus aliados, entrando em conexão com os mesmos e fazendo com que sua magia restaure suas condições físicas ou mentais.\n\nEfeitos: Você determina um tipo de condição física ou mental que esteja afetando um ou mais dos alvos. Essa condição é finalizada imediatamente.\n\nMedicina concede +1 em Conjuração para esta conjuração.",
        "Determine dois tipos de condições diferentes (apenas Círculo Intermediário ou Maior) (-4). Finaliza todas as condições negativas (apenas Círculo Maior) (-8). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Restaurar (aliados na área — encerre uma condição física ou mental à sua escolha)",
+       # "Você determina um tipo de condição que esteja afetando um ou mais
+       # dos alvos": anula os efeitos NEGATIVOS (a classe do sistema de 29/11)
+       # — a caixa mostra os de todos os aliados na área e você marca os do
+       # tipo escolhido.
+       actions=[action("Restaurar (aliados na área — marque os efeitos negativos do tipo de condição a encerrar)",
                        can_roll=False, target_mode="area", area=1, rng=6, area_filter="allies",
-                       include_self=True, cost_mp=1)],
+                       include_self=True, cost_mp=1,
+                       removes_effects=[remover("all", polarity="negative", ask=True)])],
        img=IMG_HEAL),
     _m("Reviver", "vitae", "Cena", "Uma criatura morta", "", "Toque", "",
        "Consumindo uma valiosa gema neste ritual arcano e pronunciando repetidamente a palavra vitae enquanto mantém contato físico com o alvo, você faz com que sua energia vital retorne a seu corpo.\n\nEfeitos: Você traz de volta à vida um alvo que tenha morrido há uma quantidade de dias igual ao seu nível. O alvo retorna com 1 ponto de vida. É necessário que o alvo tocado não tenha perdido nenhuma parte do corpo para que essa magia funcione.\n\nMedicina concede +1 em Conjuração para esta conjuração. Você precisa gastar 100.000 Vo em componentes especiais para realizar esta conjuração. Não há habilidade que possa anular a necessidade deles.",

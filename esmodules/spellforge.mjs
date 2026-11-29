@@ -29,6 +29,7 @@
 import { animarMagia, animarItem, limparAnimacoesAutomaticas, criarVerificador,
          contarAnimacoesAutomaticas } from "./animacoes.mjs";
 import { refAcao, lerRef, novoIdDocumento, normalizarAutoRefs } from "./referencias.mjs";
+import { classificarItem, regraDeAnular, rola } from "./classes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const PACK_MAGIAS = `${MODULE_ID}.magias`;
@@ -45,7 +46,9 @@ const PACK_MAGIAS = `${MODULE_ID}.magias`;
 /*   buff {...}       aprimoramento no alvo ou em você (em cadeia)     */
 /*   planar | eterea  teleporte / intangível no alvo ou em você        */
 /*   restauradora     tira uma condição (remoção de efeito do sistema) */
-/*   marcador         efeito-lembrete na cena (forma/traço alterado)   */
+/*   marcador         efeito-lembrete na cena (traço alterado)         */
+/*   metamorfica      TRANSFORMAÇÃO do sistema: o alvo (Conjuração vs  */
+/*                    Vigor) ou você vira uma das fichas do cardápio   */
 /*   telecinetica     imobilizado + ação de mover o alvo 5m            */
 /*   invisivel        alvos indefesos antes da rolagem; depois, sai    */
 /*   vampirica        dreno: o dano escalonado volta como PV           */
@@ -204,7 +207,7 @@ export const METAMAGIAS = {
       desc: "Transmuta o material de objetos-alvo (Conjuração vs 10 + Dureza; ±1 por 2 acima)." },
     { name: "Magia Deformante", lvl: "Básica", kind: "marcador", marcador: "Traço trocado (Magia Deformante)", resist: "vigor", alvoOuVoce: true,
       desc: "Troca um traço do alvo por um de outra criatura (até 2x Nível em Pontos de Criação) até o fim da cena (Vigor anula). Pode aplicar em você." },
-    { name: "Magia Metamórfica", lvl: "Básica", kind: "marcador", marcador: "Forma alterada (Magia Metamórfica)", resist: "vigor", alvoOuVoce: true,
+    { name: "Magia Metamórfica", lvl: "Básica", kind: "metamorfica", resist: "vigor", alvoOuVoce: true,
       desc: "Vigor oposto à Conjuração ou o alvo assume a forma de uma criatura de Desafio até 2 x Nível até o fim da cena (Vigor anula; ele soma a diferença de Desafio à rolagem). Pode aplicar em você." },
   ],
   sankta: [
@@ -384,7 +387,7 @@ export const QUANDO = {
 /** Metamagias que viram uma ação em cadeia (e por isso têm "Quando"). */
 export function encadeia(meta, escolha = {}) {
   if (!meta) return false;
-  if (["buff", "selfcond", "planar", "eterea", "restauradora"].includes(meta.kind)) return true;
+  if (["buff", "selfcond", "planar", "eterea", "restauradora", "metamorfica"].includes(meta.kind)) return true;
   return meta.kind === "marcador" && escolha.quem === "voce";
 }
 
@@ -667,6 +670,10 @@ export function novoApplies(label, extra = {}) {
     fxEnchant: false, grantTempHp: "0",
     // Build 31: ação que quem conjurou paga por turno para o efeito ficar.
     fxSustain: "none",
+    // 29/11: a CLASSE do efeito (positivo/negativo, mágico/natural) — vazia
+    // aqui, decidida no fim da criação (classes.mjs), que respeita o que já
+    // vier escrito.
+    fxPolarity: "", fxNature: "",
   }, extra);
 }
 
@@ -736,6 +743,10 @@ export function novaAcao(label, extra = {}) {
     // Build 31: a ação da rodada que ela gasta, quantas criaturas o cardápio
     // conjura e a sustentação da emanação.
     actionCost: "none", summonCount: "1", persistSustain: "none",
+    // 29/11: aplicar todos os efeitos (ou perguntar quais) e a transformação
+    // (cardápio de formas, duração em rodadas — 0 = até desfazer — e se a
+    // forma nova leva os PV atuais).
+    applyAllEffects: true, transforms: [], transformRounds: "0", transformKeepHp: false,
   }, extra);
   a.variableCost = { ...CUSTO_ESCOLHIDO_PADRAO, ...(a.variableCost ?? {}) };
   a.summons = (a.summons ?? []).map((x) => ({ ...novaInvocacao(), ...x }));
@@ -1033,7 +1044,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
     case "restauradora": {
       const cond = CONDICOES_NEGATIVAS[escolha?.condicao] ? escolha.condicao : "dano_continuo";
       encadearEfeito(`neutraliza ${CONDICOES_NEGATIVAS[cond]}`, {
-        removesEffects: [{ mode: "condition", value: cond, count: "1", enabled: true }],
+        removesEffects: [regraDeAnular({ mode: "condition", value: cond, count: "1" })],
       });
       break;
     }
@@ -1052,6 +1063,26 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           fxType: "bonus", fxTarget: "all", fxValue: "0", durationMode: "scene",
           resist: true, resistAttr: meta.resist || "vigor",
         }));
+      }
+      break;
+    }
+    case "metamorfica": {
+      // A TRANSFORMAÇÃO do sistema (29/11): a forma é uma das fichas do
+      // cardápio da sub-ação (marcadas na oficina, ou arrastadas depois para
+      // a ação, na ficha do item). No alvo, "Vigor oposto à Conjuração": a
+      // sub-ação rola a Conjuração (com o bônus desta conjuração) contra o
+      // Vigor de quem a magia atingiu, e transforma quem falhar. Em você, sem
+      // rolagem. Dura a cena (até desfazer: apagar o efeito "Transformado em…"
+      // na ficha da forma); como na Transmutar Criatura, a forma leva os PV.
+      const tf = { transforms: [], transformRounds: "0", transformKeepHp: true, _transforma: true };
+      if (quem === "voce") {
+        encadearEfeito(`você assume a forma de uma criatura de Desafio até 2× Nível até o fim da cena — ${ARRASTE_FORMAS}`, tf);
+      } else {
+        garantirInicial();
+        const bonus = (iniciais.find(rola) ?? iniciais[0])?.rollBonus ?? "0";
+        encadearEfeito(`Conjuração vs Vigor — o alvo assume a forma de uma criatura de Desafio até 2× Nível até o fim da cena (soma a diferença de Desafio ao Vigor) — ${ARRASTE_FORMAS}`, {
+          ...tf, canRoll: true, rollAttr: "conjuracao", rollBonus: String(bonus), defenseAttr: "vigor", defenseAttr2: "",
+        });
       }
       break;
     }
@@ -1549,7 +1580,7 @@ function somarCondicao(data, cond, { resist = null, rotulo = null, rodadas = 0 }
       durationMode: rodadas ? "rounds" : "scene", durationRounds: String(rodadas || 1),
       resist: !!resist, resistAttr: resist || "vigor",
       // Sem rolagem na ação, a "CD da conjuração" seria 0: CD fixa 10.
-      resistVsCast: !!a.canRoll, resistDc: a.canRoll ? "0" : "10",
+      resistVsCast: rola(a), resistDc: rola(a) ? "0" : "10",
     }));
   }
   return nome;
@@ -1561,7 +1592,7 @@ function somarLembrete(data, rotulo, { resist = null } = {}) {
   for (const a of lista) {
     (a.appliesEffects ??= []).push(novoApplies(rotulo, {
       fxType: "bonus", fxTarget: "all", fxValue: "0", durationMode: "scene",
-      resist: !!resist, resistAttr: resist || "vigor", resistVsCast: !!a.canRoll, resistDc: a.canRoll ? "0" : "10",
+      resist: !!resist, resistAttr: resist || "vigor", resistVsCast: rola(a), resistDc: rola(a) ? "0" : "10",
     }));
   }
   return lista.length ? rotulo : null;
@@ -1623,6 +1654,38 @@ function paraCriatura(data) {
     a.label = /\(/.test(a.label) ? a.label.replace("(", "(toque, em você ou numa criatura — ") : `${a.label} (toque, em você ou numa criatura)`;
   }
   return lista.length ? "o alvo passa a ser uma criatura tocada (você também pode)" : null;
+}
+
+/** O trecho do rótulo das ações que transformam (o cardápio de formas vai nelas). */
+export const ARRASTE_FORMAS = "arraste as fichas para esta ação";
+const RE_TRANSFORMA = /arraste as fichas para esta acao/;
+
+/**
+ * As ações que TRANSFORMAM o alvo (sistema de 29/11): a Transmutar Criatura
+ * completa do compêndio, a sub-ação da Magia Metamórfica, ou qualquer uma que
+ * já traga formas no cardápio.
+ */
+export function acoesQueTransformam(actions) {
+  return (actions ?? []).filter((a) => a && (a._transforma || (a.transforms ?? []).length > 0
+    || RE_TRANSFORMA.test(semAcento(a.label ?? ""))));
+}
+
+/** A magia (ou o que as metamagias escolhidas fazem nela) transforma alguém? */
+export function transformaNaMagia(base, metas = []) {
+  return acoesQueTransformam(base?.system?.actions).length > 0 || metas.some((m) => m?.kind === "metamorfica");
+}
+
+/** Põe as fichas escolhidas na oficina no cardápio de formas das ações que transformam. */
+function preencherFormas(data, formas) {
+  const fichas = (Array.isArray(formas) ? formas : []).filter((f) => f?.uuid);
+  const acoes = acoesQueTransformam(data.system.actions);
+  for (const a of acoes) {
+    a.transforms = Array.isArray(a.transforms) ? a.transforms : [];
+    for (const f of fichas) {
+      if (!a.transforms.some((t) => t.actorUuid === f.uuid)) a.transforms.push({ actorUuid: f.uuid, actorName: f.name ?? "", enabled: true });
+    }
+  }
+  return acoes;
 }
 
 /** Copia uma ação com o que ela dispara antes e em cadeia nos alvos (Míssil Mágico, efeitos a mais). */
@@ -1922,9 +1985,9 @@ export const REGRAS_PECULIARIDADES = [
   { magia: "aumentar", re: /^aumenta em 2 categorias/, grupo: "aumentar", aplicar: tamanhoDe(1, 2, { forca: 1, vigor: 2 }) },
   { magia: "aumentar", re: /^aumenta em 3 categorias/, grupo: "aumentar", aplicar: tamanhoDe(1, 3, { forca: 2, vigor: 2 }) },
   { magia: "diminuir", re: /^diminui em 2 categorias/, grupo: "diminuir",
-    aplicar: (data) => { const r = tamanhoDe(-1, 2, { agilidade: 1 })(data); trocarTexto(data, /1D Agilidade$/, "1D Agilidade (2D para se esconder)"); return r && `${r}; 2D para se esconder`; } },
+    aplicar: (data) => { const r = tamanhoDe(-1, 2, { agilidade: 1 })(data); trocarTexto(data, /1D Agilidade( \(Vigor anula\))?$/, "1D Agilidade (2D para se esconder)$1"); return r && `${r}; 2D para se esconder`; } },
   { magia: "diminuir", re: /^diminui em 3 categorias/, grupo: "diminuir",
-    aplicar: (data) => { const r = tamanhoDe(-1, 3, { agilidade: 2 })(data); trocarTexto(data, /2D Agilidade$/, "2D Agilidade (e para se esconder)"); return r && `${r}; 2D para se esconder`; } },
+    aplicar: (data) => { const r = tamanhoDe(-1, 3, { agilidade: 2 })(data); trocarTexto(data, /2D Agilidade( \(Vigor anula\))?$/, "2D Agilidade (e para se esconder)$1"); return r && `${r}; 2D para se esconder`; } },
   { magia: "empurrao cinetico", re: /^alvos de tamanho medio ou menor sao tambem derrubados/,
     aplicar: (data) => somarCondicao(data, "caido", { rotulo: "Caído (só quem é Médio ou menor)" }) },
   { magia: "telecinesia", re: /^voce pode mover o alvo (\d+)m/, grupo: "telecinesia",
@@ -1964,7 +2027,27 @@ export const REGRAS_PECULIARIDADES = [
     } },
   { magia: "simular", re: /falha critica, voce fica atordoado/,
     nota: "numa falha crítica nessa reação, você fica Atordoado até o fim da cena (Mente anula): marque à mão" },
-  { magia: "transmutar criatura", re: /./, nota: "muda o que a transmutação permite (Desafio, Pontos de Criação, traço) — o Mestre confere" },
+  { magia: "transmutar criatura", re: /^o desafio da transmutacao completa aumenta em \+(\d)/, grupo: "desafio-transmutacao",
+    aplicar: (data, { m }) => {
+      const lista = acoesQueTransformam(acoesDaMagia(data));
+      for (const a of lista) a.label = a.label.replace("Desafio até 2× Nível", `Desafio até 2× Nível +${m[1]}`);
+      return lista.length ? `a transmutação completa vai até uma criatura de Desafio 2× Nível +${m[1]}` : null;
+    } },
+  { magia: "transmutar criatura", re: /^apenas parcial/,
+    aplicar: (data) => {
+      const tirar = new Set(acoesQueTransformam(acoesDaMagia(data)));
+      if (!tirar.size) return null;
+      data.system.actions = data.system.actions.filter((a) => !tirar.has(a));
+      trocarTexto(data, "troca um traço do alvo", "troca um traço do alvo (+2 nos Pontos de Criação da outra criatura)");
+      return "só a transmutação parcial (a completa sai da magia), com +2 nos Pontos de Criação do traço";
+    } },
+  { magia: "transmutar criatura", re: /^o alvo recebe o traco da outra criatura sem ter que perder/,
+    aplicar: (data) => {
+      const n = trocarTexto(data, "troca um traço do alvo", "o alvo ganha um traço de outra criatura (sem perder um seu)")
+        + trocarTexto(data, "Transmutado: um traço trocado", "Transmutado: um traço a mais");
+      return n ? "na parcial, o alvo ganha o traço sem perder um seu" : null;
+    } },
+  { magia: "transmutar criatura", re: /./, nota: "muda o que a transmutação permite — o Mestre confere" },
   { magia: "transmutar materia", re: /^dureza anterior/, grupo: "dureza", nota: "a Dureza muda até esse tanto a cada 2 pontos acima" },
   { magia: "chama sagrada", re: /^o alvo perde (\d) pontos de corrupcao/, grupo: "corrupcao",
     nota: "a criatura perde esses pontos de Corrupção, em vez de 1 (à mão)" },
@@ -1974,20 +2057,30 @@ export const REGRAS_PECULIARIDADES = [
     nota: "as magias de sonigu também funcionam na área (todas, ou só as suas)" },
   { magia: "aumento arcano", re: /^o alvo recebe (dois|tres) efeitos/, grupo: "aumento", fase: "depois",
     aplicar: (data, { m }) => {
-      const lista = acoesIniciais(data);
-      if (lista.length < 2) return null;
-      for (const a of lista) {
-        duplicarAcao(data, a, `↳ ${a.label.replace(/^↳\s*/, "")} — efeito a mais da mesma conjuração (sem PM)`);
+      // A ação dos benefícios pergunta quais entram (caixa de escolha do
+      // sistema, 29/11): marque até N. A sobrevida, que rola à parte, ganha
+      // a cópia "efeito a mais" (sem PM e sem ação) para ser um dos N.
+      const [n, mais] = m[1] === "tres" ? ["três", "dois"] : ["dois", "um"];
+      const inic = acoesIniciais(data);
+      const escolha = inic.filter((a) => a.applyAllEffects === false && (a.appliesEffects ?? []).length > 1);
+      const sobrevida = inic.filter((a) => a.healResource === "hpTemp");
+      if (!escolha.length) return null;
+      for (const a of escolha) {
+        a.label = a.label.replace(/escolha o benefício/, `marque até ${n} benefícios`);
       }
-      const [total, mais] = m[1] === "tres" ? ["três", "dois"] : ["dois", "um"];
-      return `${total} efeitos por conjuração: depois do principal, use ${mais} dos botões "efeito a mais" (sem PM e sem ação)`;
+      for (const a of sobrevida) {
+        duplicarAcao(data, a, `↳ ${a.label.replace(/^↳\s*/, "")} — como efeito a mais da mesma conjuração (sem PM)`);
+      }
+      return `${n} efeitos por conjuração: na caixa, marque até ${n} benefícios${sobrevida.length ? ` — ou ${mais} e a sobrevida, no botão "efeito a mais" (sem PM e sem ação)` : ""}`;
     } },
   { magia: "melhoria arcana", re: /^sempre que o alvo rolar (1 ou 2|1) em um dado/, grupo: "melhoria",
     aplicar: (data, { m }) => {
       const efs = efeitosDe(data, (e) => e.fxType === "dice");
       const doisTambem = m[1] === "1 ou 2";
+      // Um por atributo, ao lado do 1D dele: na caixa de escolha, marque o
+      // 1D e a re-rolagem do mesmo atributo.
       for (const [a, e] of efs) {
-        a.appliesEffects.push(novoApplies(`Melhoria Arcana: re-rola os 1${doisTambem ? " e os 2" : ""} desse atributo (edite o alvo)`, {
+        a.appliesEffects.push(novoApplies(`Melhoria Arcana: re-rola os 1${doisTambem ? " e os 2" : ""} em ${ATTRS[e.fxTarget] ?? e.fxTarget} (marque junto do 1D)`, {
           fxType: "reroll1", fxTarget: e.fxTarget, fxValue: "1", fxAll: true, durationMode: e.durationMode,
         }));
       }
@@ -2016,14 +2109,19 @@ export const REGRAS_PECULIARIDADES = [
         fxType: "bonus", fxTarget: "all", fxValue: "0", tickHealAmount: "1", tickHealResource: "hp" }));
       return lista.length ? "o alvo regenera 1 PV por rodada até o fim da cena" : null;
     } },
-  { magia: "restaurar", re: /^determine dois tipos de condicoes/, nota: "encerre dois tipos de condição, em vez de um" },
+  { magia: "restaurar", re: /^determine dois tipos de condicoes/,
+    aplicar: (data) => (trocarTexto(data, "do tipo de condição", "de dois tipos de condição")
+      ? "marque os efeitos negativos de dois tipos de condição, em vez de um" : null) },
   { magia: "restaurar", re: /^finaliza todas as condicoes negativas/,
     aplicar: (data) => {
+      // A dissipação do sistema (29/11) pela CLASSE: todo efeito negativo de
+      // quem estiver na área sai, sem caixa para marcar.
       const lista = acoesDaMagia(data).filter((a) => a.targetMode !== "self");
       for (const a of lista) {
-        a.removesEffects = Object.keys(CONDICOES_NEGATIVAS).map((c) => ({ mode: "condition", value: c, count: "", enabled: true }));
+        a.removesEffects = [regraDeAnular({ mode: "all", polarity: "negative" })];
+        a.label = a.label.replace(/ — marque os efeitos negativos[^)]*/, " — encerra todos os efeitos negativos");
       }
-      return lista.length ? "tira todas as condições negativas dos aliados na área" : null;
+      return lista.length ? "encerra todos os efeitos negativos dos aliados na área, sem perguntar" : null;
     } },
   { magia: "reviver", re: /^traz o alvo de volta a vida com metade dos pontos de vida/, grupo: "reviver-pv",
     aplicar: (data) => (trocarTexto(data, "volta com 1 PV", "volta com metade dos PV — o sistema cura 1: acerte") ? "volta com metade dos PV (acerte os PV à mão: o sistema cura 1)" : null) },
@@ -2050,7 +2148,7 @@ export const REGRAS_PECULIARIDADES = [
       for (const a of lista) {
         (a.appliesEffects ??= []).push(novoApplies(nome, {
           fxType: "condition", fxTarget: "dano_continuo", durationMode: "scene",
-          resist: true, resistAttr: resist, resistVsCast: !!a.canRoll, resistDc: a.canRoll ? "0" : "10",
+          resist: true, resistAttr: resist, resistVsCast: rola(a), resistDc: rola(a) ? "0" : "10",
           tickAmount: "1", tickType: tipo,
         }));
       }
@@ -2219,9 +2317,11 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const bonusHab = mesmoNome ? [] : (state.bonusHabilidades ?? []).filter((b) => b?.nome);
   const deltaHab = bonusHab.reduce((t, b) => t + (Number(b.bonus) || 0), 0);
   const somaRolagem = delta + deltaHab;
+  // "Rola": contra a defesa do alvo ou contra a CD fixa (Curar contra 10) —
+  // o bônus da Conjuração vale nas duas.
   let temRolagem = false;
   for (const a of data.system.actions) {
-    if (a.canRoll) {
+    if (rola(a)) {
       temRolagem = true;
       const atual = Number(a.rollBonus || 0);
       a.rollBonus = Number.isFinite(atual) ? String(atual + somaRolagem)
@@ -2238,7 +2338,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     if (Number(a.costMp || 0) > 0) { a.costMp = String(pm); temCusto = true; }
   }
   if (!temCusto) {
-    const alvo = data.system.actions.find((a) => a.canRoll) ?? data.system.actions[0];
+    const alvo = data.system.actions.find(rola) ?? data.system.actions[0];
     if (alvo) alvo.costMp = String(pm);
   }
 
@@ -2248,7 +2348,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // área/alcance/alvos somam a base (duas vezes, o triplo; três, o quádruplo),
   // não dobram o dobrado; condições, efeitos em cadeia e o efeito em você não
   // se aplicam de novo.
-  const UMA_VEZ = ["condition", "selfcond", "buff", "planar", "eterea", "restauradora", "marcador",
+  const UMA_VEZ = ["condition", "selfcond", "buff", "planar", "eterea", "restauradora", "marcador", "metamorfica",
                    "telecinetica", "invisivel", "vampirica", "potencializada", "replicante"];
   const avisos = [];
   // As ações que uma metamagia cria levam a palavra dela (para a animação
@@ -2279,7 +2379,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // nascem com o alcance certo, no alvo certo.
   const prioridade = (m) => (m.kind === "damage" ? 0
     : ["area2x", "range2x", "aura"].includes(m.kind) ? 0.5
-      : ["condition", "mpdrain", "telecinetica", "marcador"].includes(m.kind) ? 1
+      : ["condition", "mpdrain", "telecinetica", "marcador", "metamorfica"].includes(m.kind) ? 1
         : ["multipla", "replicante"].includes(m.kind) ? 3 : 2);
   fila.sort((x, y) => prioridade(x[0]) - prioridade(y[0]));
   for (const [m, p, e] of fila) aplicar(m, p, e);
@@ -2300,6 +2400,14 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const invocadas = ajustarInvocacoes(data, mudancas, state.criaturas ?? state.criatura);
   const linhaInvoca = invocadas.length ? descreverInvocacoes(invocadas, data.system.actions) : "";
   for (const x of invocadas) delete x._requisito;
+  // TRANSFORMAÇÃO (29/11): as fichas marcadas na oficina entram no cardápio
+  // das ações que transformam (Transmutar Criatura, Magia Metamórfica).
+  const formasDaMagia = preencherFormas(data, state.formas);
+  const nomesFormas = [...new Set(formasDaMagia.flatMap((a) => (a.transforms ?? []).map((t) => t.actorName).filter(Boolean)))];
+  const linhaForma = formasDaMagia.length
+    ? (nomesFormas.length ? `Formas da transformação: ${nomesFormas.join(", ")} (escolhe-se na hora; apagar o efeito "Transformado em…" na ficha da forma desfaz)`
+      : "Transformação: arraste as fichas das formas para a ação, na ficha do item (escolhe-se na hora; apagar o efeito \"Transformado em…\" na ficha da forma desfaz)")
+    : "";
 
 
   // ECONOMIA DE AÇÕES (sistema build 31). O tempo de conjuração — a Magia
@@ -2425,6 +2533,7 @@ ${bonusHab.length ? `<p>Bônus de habilidades da ficha (na Conjuração): ${bonu
 ${linhaTempo}${linhaSustenta}
 ${linhaDano ? `<p>Dano: ${linhaDano}.</p>` : ""}
 ${linhaInvoca ? `<p>Invoca: ${esc(linhaInvoca)}.</p>` : ""}
+${linhaForma ? `<p>${esc(linhaForma)}.</p>` : ""}
 ${linhasApr ? `<p>Aprimoramentos do círculo (gratuitos):</p><ul>${linhasApr}</ul>` : ""}
 ${linhasPec ? `<p>Peculiaridades escolhidas (⚙ mudam a magia; ✎ ficam registradas — o Mestre arbitra):</p><ul>${linhasPec}</ul>` : ""}
 ${metas ? `<p>Metamagias:</p><ul>${metas}</ul>` : ""}
@@ -2435,6 +2544,8 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
   // Receita estruturada (para consulta ou reconstrução futura)
   const criaturas = (Array.isArray(state.criaturas) ? state.criaturas : state.criatura ? [state.criatura] : [])
     .filter((c) => c?.uuid).map((c) => ({ uuid: c.uuid, nome: c.name ?? "" }));
+  const formas = formasDaMagia.length ? (Array.isArray(state.formas) ? state.formas : [])
+    .filter((c) => c?.uuid).map((c) => ({ uuid: c.uuid, nome: c.name ?? "" })) : [];
   data.flags ??= {};
   data.flags[MODULE_ID] = {
     receita: {
@@ -2447,6 +2558,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
       escolhas: escolhas.map(({ texto, ...resto }) => resto),
       conjuracao: casting, ...(comoReacao ? { reacao: true } : {}),
       ...(criaturas.length ? { criatura: criaturas[0], criaturas } : {}),
+      ...(formas.length ? { formas } : {}),
     },
   };
 
@@ -2472,11 +2584,15 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
       }
     }
     delete a._palavra; delete a._antes; delete a._cadeia; delete a._interna; delete a._semVisual; delete a._ancora;
-    delete a._custoFixo;
+    delete a._custoFixo; delete a._transforma;
     delete a._copias; delete a._copiaDe; delete a._copiaMultipla;
     if (a.movement) { delete a.movement._distBase; delete a.movement._dimensional; }
   }
 
+  // CLASSE DOS EFEITOS (29/11): tudo o que a magia aplica é MÁGICO, e
+  // positivo ou negativo pelo que faz — é o que Cancelar Magia, Restaurar e o
+  // Rompimento leem para anular. O que já veio classificado fica.
+  classificarItem(data.system, "magical");
   return data;
 }
 
@@ -2576,6 +2692,9 @@ const EXPLICACAO = {
   marcador: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa.`
     : "No alvo, com Vigor oposto à Conjuração (anula): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa."),
+  metamorfica: (m, c) => (c.quem === "voce"
+    ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): você vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação; apagar o "Transformado em…" desfaz).`
+    : `Em cadeia (${QUANDO[c.quando].toLowerCase()}), em quem a magia atingiu: Conjuração contra o Vigor dele — quem falhar vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação).`),
   telecinetica: () => "Imobiliza (Força anula) e a magia ganha a ação de mover um alvo até 5m, para usar com a sua ação enquanto durar.",
   invisivel: () => "Antes da rolagem, os alvos ficam Indefesos (−3 na Esquiva, sem Bloqueio), sem rolagem nem CD; depois do ataque, o efeito sai sozinho.",
   vampirica: () => "A ação ganha dreno: você recupera PV igual ao dano escalonado que de fato passar.",
@@ -2637,6 +2756,9 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       escolha2: {}, escolha3: {}, escolha4: {}, escolha5: {},
       // Fichas do cardápio de criaturas que a magia invoca: [{ uuid, name }].
       criaturas: [],
+      // Fichas do cardápio de FORMAS das ações que transformam (Transmutar
+      // Criatura, Magia Metamórfica): [{ uuid, name }].
+      formas: [],
       // Saindo em ação rápida, conjurar como reação.
       reacao: false,
     };
@@ -2730,6 +2852,33 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         ${avulsas.length ? `<div class="sf-criaturas"><b>Arrastadas</b>${avulsas.map(linha).join("")}</div>` : ""}
         ${!suas.length && !conjuraveis.length && !avulsas.length ? `<p class="dica">Nenhuma ficha sua nem conjurável — arraste uma abaixo.</p>` : ""}
         <div class="sf-drop" data-sf-drop="criatura">…ou arraste para cá uma ficha (do mundo ou de um compêndio)</div>
+      </fieldset>`;
+  }
+
+  /**
+   * Fieldset do cardápio de FORMAS (sistema de 29/11), nas magias que
+   * transformam — a Transmutar Criatura completa, ou qualquer uma com a Magia
+   * Metamórfica: as fichas em que o alvo (ou você) pode virar. Ao usar a
+   * magia, escolhe-se na hora qual; sem nenhuma marcada, arraste-as depois
+   * para a ação, na ficha do item.
+   */
+  #formaBloco(base, metas) {
+    if (!base || !transformaNaMagia(base, metas)) return "";
+    const s = this.forja;
+    const marcadas = new Set(s.formas.map((c) => c.uuid));
+    const { suas, conjuraveis } = fichasParaInvocar(this.actor);
+    const linha = (a) => `<label class="pec"><input type="checkbox" name="forma" value="${esc(a.uuid)}" ${marcadas.has(a.uuid) ? "checked" : ""}> ${esc(a.name)}</label>`;
+    const avulsas = s.formas.filter((c) => ![...suas, ...conjuraveis].some((a) => a.uuid === c.uuid));
+    return `
+      <fieldset><legend>Formas da transformação</legend>
+        <p class="dica">A magia transforma (a ficha e o token viram os da criatura — Desafio até 2× Nível, salvo peculiaridade).
+          Marque as fichas do cardápio — ao usar a magia, escolhe-se na hora em qual virar. Para desfazer, apague o efeito
+          "Transformado em…" na ficha da forma. Sem nenhuma, arraste as fichas depois para a ação, na ficha do item.</p>
+        ${suas.length ? `<div class="sf-criaturas"><b>Suas fichas</b>${suas.map(linha).join("")}</div>` : ""}
+        ${conjuraveis.length ? `<div class="sf-criaturas"><b>Conjuráveis</b> <em>(marcadas pelo Narrador)</em>${conjuraveis.map(linha).join("")}</div>` : ""}
+        ${avulsas.length ? `<div class="sf-criaturas"><b>Arrastadas</b>${avulsas.map(linha).join("")}</div>` : ""}
+        ${!suas.length && !conjuraveis.length && !avulsas.length ? `<p class="dica">Nenhuma ficha sua nem conjurável — arraste uma abaixo.</p>` : ""}
+        <div class="sf-drop" data-sf-drop="forma">…ou arraste para cá uma ficha (do mundo ou de um compêndio)</div>
       </fieldset>`;
   }
 
@@ -2860,6 +3009,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         ${this.#metamagiaBloco(n, s[`palavra${n}`], s[`meta${n}i`], s[`escolha${n}`], { base, outra: metasEscolhidas.find((m) => m !== metaDe(n)) ?? null })}
       </fieldset>`).join("")}
       ${this.#criaturaBloco(base, mudancas, String(contagem))}
+      ${this.#formaBloco(base, metasEscolhidas)}
       <fieldset><legend>Nome e resumo</legend>
         <label>Nome da nova magia
           <input type="text" name="nome" value="${esc(s.nome)}" placeholder="${esc(base ? `${base.name} (${s.tier})` : "")}"></label>
@@ -2894,7 +3044,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       s.palavra1 = e.target.value; s.baseId = ""; s.pecsMarcadas.clear(); s.pecEscolhas = {};
       this.render();
     });
-    on('select[name=baseId]', "change", (e) => { s.baseId = e.target.value; s.pecsMarcadas.clear(); s.pecEscolhas = {}; s.criaturas = []; this.render(); });
+    on('select[name=baseId]', "change", (e) => { s.baseId = e.target.value; s.pecsMarcadas.clear(); s.pecEscolhas = {}; s.criaturas = []; s.formas = []; this.render(); });
     on('input[name=pec]', "change", (e) => {
       const i = Number(e.target.value);
       if (e.target.checked) {
@@ -2959,6 +3109,25 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       if (!s.criaturas.some((c) => c.uuid === ficha.uuid)) s.criaturas.push({ uuid: ficha.uuid, name: ficha.name });
       this.render();
     });
+    on('input[name=forma]', "change", (e) => {
+      const uuid = e.target.value;
+      if (e.target.checked) {
+        const ator = [...(globalThis.game?.actors ?? [])].find((a) => a.uuid === uuid);
+        if (!s.formas.some((c) => c.uuid === uuid)) s.formas.push({ uuid, name: ator?.name ?? uuid });
+      } else {
+        s.formas = s.formas.filter((c) => c.uuid !== uuid);
+      }
+    });
+    on('[data-sf-drop=forma]', "dragover", (e) => { e.preventDefault(); e.currentTarget.classList.add("sobre"); });
+    on('[data-sf-drop=forma]', "dragleave", (e) => e.currentTarget.classList.remove("sobre"));
+    on('[data-sf-drop=forma]', "drop", async (e) => {
+      e.preventDefault();
+      e.currentTarget.classList.remove("sobre");
+      const ficha = await fichaArrastada(e);
+      if (!ficha) return ui.notifications.warn("Arraste uma ficha (personagem, NPC ou veículo).");
+      if (!s.formas.some((c) => c.uuid === ficha.uuid)) s.formas.push({ uuid: ficha.uuid, name: ficha.name });
+      this.render();
+    });
     on('[data-action=cancelar]', "click", () => this.close());
     on('[data-action=criar]', "click", () => this.criar());
   }
@@ -2973,13 +3142,16 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       criaturas: invocaCriatura(base) ? s.criaturas : [], reacao: s.reacao,
       bonusHabilidades: bonusDeHabilidades(base, this.actor),
     };
+    const metasDaForja = [];
     for (let n = 2; n <= circ; n++) {
       const palavra = s[`palavra${n}`];
       if (!palavra) return ui.notifications.warn(`Escolha a ${ORDINAL[n].toLowerCase()} palavra arcana.`);
       const meta = (METAMAGIAS[palavra] ?? [])[s[`meta${n}i`]];
       if (!meta) return ui.notifications.warn(`Escolha a metamagia da ${ORDINAL[n].toLowerCase()} palavra.`);
       Object.assign(estado, { [`palavra${n}`]: palavra, [`meta${n}`]: meta, [`escolha${n}`]: s[`escolha${n}`] });
+      metasDaForja.push(meta);
     }
+    estado.formas = transformaNaMagia(base, metasDaForja) ? s.formas : [];
 
     const pecsAll = parsePeculiaridades(base);
     estado.pecs = [...s.pecsMarcadas].sort((a, b) => a - b).map((i) => (pecsAll[i]

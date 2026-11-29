@@ -84,7 +84,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           },
           {
             "label": "✦ Determinação: imune a Pasmo",
@@ -111,7 +113,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           },
           {
             "label": "✦ Determinação: imune a Dominado",
@@ -138,7 +142,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           },
           {
             "label": "✦ Determinação: imune a Atordoado",
@@ -165,7 +171,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           },
           {
             "label": "✦ Determinação: imune a Enfeitiçado",
@@ -192,7 +200,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           }
         ],
         "lineWidth": "1.5",
@@ -321,7 +331,11 @@
         "summons": [],
         "actionCost": "free",
         "summonCount": "1",
-        "persistSustain": "none"
+        "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false
       }
     ],
     "enchantments": [],

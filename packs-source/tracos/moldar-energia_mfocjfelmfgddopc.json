@@ -12,7 +12,7 @@
       {
         "label": "Moldar Energia (Mente vs Normal; 1 PM + 1 por ponto de peso)",
         "level": "all",
-        "canRoll": true,
+        "canRoll": false,
         "rollAttr": "mente",
         "rollBonus": "0",
         "rollDice": "0",
@@ -180,6 +180,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       }
     ],
@@ -200,6 +204,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

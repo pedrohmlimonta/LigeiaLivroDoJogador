@@ -48,7 +48,7 @@
           "isWeapon": false,
           "actions": [
             {
-              "label": "Fúria Draconiana — com mais da metade dos PV perdidos, +1 nos ataques (ligue o efeito)",
+              "label": "Fúria Draconiana — +1 nos ataques enquanto tiver perdido mais da metade dos PV (automático)",
               "level": "all",
               "canRoll": false,
               "rollAttr": "forca",
@@ -132,6 +132,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -153,11 +157,22 @@
               "value": "1",
               "rerollAll": false,
               "vulnPercent": false,
-              "label": "Fúria Draconiana: +1 nos ataques (mais da metade dos PV perdidos — ligue)",
-              "enabled": false,
+              "label": "Fúria Draconiana: +1 nos ataques (com mais da metade dos PV perdidos)",
+              "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural",
+              "conditional": {
+                "enabled": true,
+                "kind": "resource",
+                "target": "hp",
+                "op": "lt",
+                "value": "50",
+                "percent": true,
+                "who": "self"
+              }
             }
           ],
           "costs": [],
@@ -165,6 +180,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.fpffgfdicdileeed"
@@ -262,6 +286,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -282,6 +310,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.ljgeanafifjjfglb"
@@ -379,6 +416,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -404,7 +445,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": "fogo"
+              "damageType": "fogo",
+              "polarity": "positive",
+              "nature": "natural"
             }
           ],
           "costs": [],
@@ -412,6 +455,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.jccdecpmcfhhdllj"
@@ -509,6 +561,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -534,7 +590,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             }
           ],
           "costs": [],
@@ -542,6 +600,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.abpbbfnldaelclln"

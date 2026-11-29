@@ -326,7 +326,7 @@ ok(d.system.actions[0].damage === '4' && sub?.damage === '2' && sub.damageType =
    'Magia Potencializada: dano base dobrado (2 → 4) e, em cadeia, você sofre o dano base (2) como dano final');
 d = await com('curar', 'vitae', 'vitae', MM('vitae', 'Magia Restauradora'), { condicao: 'enfraquecido' });
 sub = d.system.actions[1];
-ok(JSON.stringify(sub.removesEffects) === JSON.stringify([{ mode: 'condition', value: 'enfraquecido', count: '1', enabled: true }]),
+ok(JSON.stringify(sub.removesEffects) === JSON.stringify([{ mode: 'condition', value: 'enfraquecido', count: '1', polarity: 'any', nature: 'any', ask: false, enabled: true }]),
    'Magia Restauradora: tira um efeito da condição escolhida na criação (Enfraquecido)');
 d = await com(descritiva('imagem-ilusoria'), 'iluzio', 'vitae', MM('vitae', 'Magia Curativa'), { quem: 'voce' });
 a = d.system.actions[0];

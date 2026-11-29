@@ -15,9 +15,9 @@
     "description": "<p>Ataduras, unguentos, bandagens, pinças, lâminas devidamente higienizadas e frascos alquímicos que aceleram a cicatrização.</p><p>Propriedade: quando você realiza uma rolagem de cuidados médicos para cuidar de um aliado usando esse kit, você recebe +1 nessa rolagem. Este item é consumido quando utilizado.</p>",
     "actions": [
       {
-        "label": "Cuidados médicos com o kit (Mente +1 — cura 1 PV) (consumível)",
+        "label": "Cuidados médicos com o kit (Mente +1 — cura 1 PV; encerra o que Cuidados Médicos anula) (consumível)",
         "level": "all",
-        "canRoll": true,
+        "canRoll": false,
         "rollAttr": "mente",
         "rollBonus": "1",
         "rollDice": "0",
@@ -55,7 +55,17 @@
           "from": "both",
           "ratio": "1"
         },
-        "removesEffects": [],
+        "removesEffects": [
+          {
+            "mode": "label",
+            "value": "cuidados médicos",
+            "count": "",
+            "polarity": "negative",
+            "nature": "any",
+            "ask": true,
+            "enabled": true
+          }
+        ],
         "chainActions": [],
         "showInSheet": false,
         "appliesEffects": [],
@@ -69,7 +79,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "RknkRoIgend4YFlY",
+          "id": "Tr2eRB7TabgbDMyl",
           "label": "Kit de Primeiros Socorros",
           "menu": "ontoken",
           "macro": {
@@ -185,6 +195,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       }
     ],
@@ -205,6 +219,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

@@ -81,6 +81,21 @@ VC_BONUS = ("damageBonus", "healBonus", "areaBonus", "rangeBonus", "rollBonus")
 # Alvos de imunidade: "dano:<tipo>", "condicao:<id>", "efeito:<trecho do nome>",
 # "item:<nome>"; sem prefixo, é tipo de dano.
 IMMUNE_KINDS = {"dano", "condicao", "efeito", "item"}
+# Sistema de 29/11 — a CLASSE dos efeitos (dois eixos de polos opostos), o que
+# a dissipação filtra, os efeitos condicionais / a ativação automática, a
+# escolha dos efeitos e a transformação.
+POLARIDADES = {"none", "positive", "negative"}
+NATUREZAS = {"none", "magical", "natural"}
+REMOVE_POLARIDADES = POLARIDADES | {"any"}
+REMOVE_NATUREZAS = NATUREZAS | {"any"}
+COND_KINDS = {"resource", "attribute", "condition", "itemActive", "itemUsed"}
+COND_OPS = {"lte", "lt", "eq", "gte", "gt", "ne"}
+COND_WHO = {"self", "caster"}
+COND_RESOURCES = {"hp", "mp", "heroic", "hpTemp"}
+# Condições que AJUDAM quem as tem (as demais atrapalham): a polaridade de um
+# efeito de condição tem de bater com isto (enhance_classes.py / classes.mjs).
+COND_POSITIVAS = {"cobertura_parcial", "cobertura_completa", "intangivel", "invisivel",
+                  "oculto", "vendo_invisivel", "vendo_oculto"}
 
 
 def ler_ref(ref):
@@ -165,8 +180,53 @@ def _erro_imunidade(t):
     return ""
 
 
+def validar_condicional(v, onde, c, campo="conditional", auto=False):
+    """A circunstância de um efeito condicional (ou da ativação automática do
+    item): o que se observa, como compara, de quem é."""
+    if c is None:
+        return
+    if not isinstance(c, dict):
+        v.err(onde, f"{campo} deveria ser objeto")
+        return
+    if not isinstance(c.get("enabled", False), bool):
+        v.err(onde, f"{campo}.enabled deveria ser bool")
+    kind = c.get("kind", "resource")
+    v.choice(onde, f"{campo}.kind", kind, COND_KINDS)
+    v.choice(onde, f"{campo}.op", c.get("op", "lte"), COND_OPS)
+    if auto:
+        if not isinstance(c.get("off", True), bool):
+            v.err(onde, f"{campo}.off deveria ser bool")
+    else:
+        v.choice(onde, f"{campo}.who", c.get("who", "self"), COND_WHO)
+    if not isinstance(c.get("percent", False), bool):
+        v.err(onde, f"{campo}.percent deveria ser bool")
+    if not c.get("enabled"):
+        return
+    t = c.get("target", "")
+    if kind == "resource":
+        v.choice(onde, f"{campo}.target", t, COND_RESOURCES)
+        v.formula(onde, f"{campo}.value", c.get("value", "0"))
+    elif kind == "attribute":
+        v.choice(onde, f"{campo}.target", t, set(ROLL_TARGETS) - {"all"})
+        v.formula(onde, f"{campo}.value", c.get("value", "0"))
+        if c.get("percent"):
+            v.err(onde, f"{campo}: porcentagem só vale para recurso (PV, PM...)")
+    elif kind == "condition":
+        if t not in CONDS:
+            v.err(onde, f"{campo} pela condição {t!r} (inexistente)")
+    elif not str(t).strip():
+        v.err(onde, f"{campo} por item sem o nome do item: valeria qualquer item da ficha")
+
+
 def validar_efeito(v, onde, e, leveled):
     v.choice(onde, "effect.type", e.get("type"), EFFECT_TYPES)
+    v.choice(onde, "effect.polarity", e.get("polarity", "none"), POLARIDADES)
+    v.choice(onde, "effect.nature", e.get("nature", "none"), NATUREZAS)
+    if e.get("type") == "condition" and e.get("polarity") in ("positive", "negative"):
+        esperado = "positive" if e.get("target") in COND_POSITIVAS else "negative"
+        if e.get("polarity") != esperado:
+            v.err(onde, f"efeito de condição {e.get('target')!r} com polaridade {e.get('polarity')!r} (é {esperado})")
+    validar_condicional(v, onde, e.get("conditional"), "effect.conditional")
     v.choice(onde, "effect.level", e.get("level", "all"), LEVELS)
     v.formula(onde, "effect.value", e.get("value"))
     t, tp = e.get("target", "all"), e.get("type")
@@ -206,6 +266,13 @@ def validar_custo(v, onde, c):
 
 def validar_aplicavel(v, onde, ap):
     v.choice(onde, "applies.fxType", ap.get("fxType"), APPLIES_TYPES)
+    v.choice(onde, "applies.fxPolarity", ap.get("fxPolarity", "none"), POLARIDADES)
+    v.choice(onde, "applies.fxNature", ap.get("fxNature", "none"), NATUREZAS)
+    if ap.get("fxType") == "condition" and ap.get("fxPolarity") in ("positive", "negative"):
+        esperado = "positive" if ap.get("fxTarget") in COND_POSITIVAS else "negative"
+        if ap.get("fxPolarity") != esperado:
+            v.err(onde, f"applies de condição {ap.get('fxTarget')!r} com polaridade {ap.get('fxPolarity')!r} (é {esperado})")
+    validar_condicional(v, onde, ap.get("conditional"), "applies.conditional")
     v.choice(onde, "applies.durationMode", ap.get("durationMode"), {"rounds", "scene"})
     v.choice(onde, "applies.tickResource", ap.get("tickResource", "hp"), RES3)
     v.choice(onde, "applies.tickHealResource", ap.get("tickHealResource", "hp"), RES3)
@@ -294,8 +361,12 @@ def validar_acao(v, onde, a):
     v.choice(onde, "action.healResource", a.get("healResource", "hp"), RES3 | {"hpTemp"})
     v.choice(onde, "action.persistTrigger", a.get("persistTrigger", "both"), {"turn", "enter", "both"})
     v.choice(onde, "action.animPlacement", a.get("animPlacement", "target"), {"cast", "target", "ranged"})
-    if a.get("canRoll"):
+    if a.get("canRoll") or a.get("vsDifficulty"):
         v.choice(onde, "action.rollAttr", a.get("rollAttr"), ATTACK_ATTRS)
+    # CD fixa OU a defesa do alvo: com as duas, o sistema exige as duas (o
+    # Curar contra CD 10 e também contra a Esquiva de quem recebe a cura).
+    if a.get("canRoll") and a.get("vsDifficulty"):
+        v.err(onde, "ação contra CD fixa que também rola a defesa do alvo (canRoll e vsDifficulty juntos): é uma ou a outra")
     v.choice(onde, "action.defenseAttr", a.get("defenseAttr", "esquiva"), DEFENSE_ATTRS)
     v.choice(onde, "action.defenseAttr2", a.get("defenseAttr2", ""), DEFENSE_ATTRS)
     dt = a.get("damageType", "")
@@ -326,12 +397,39 @@ def validar_acao(v, onde, a):
         modo = rm.get("mode", "label")
         v.choice(onde, f"removesEffects[{i}].mode", modo, REMOVE_MODES)
         v.formula(onde, f"removesEffects[{i}].count", rm.get("count", ""))
+        v.choice(onde, f"removesEffects[{i}].polarity", rm.get("polarity", "any"), REMOVE_POLARIDADES)
+        v.choice(onde, f"removesEffects[{i}].nature", rm.get("nature", "any"), REMOVE_NATUREZAS)
+        if not isinstance(rm.get("ask", False), bool):
+            v.err(onde, f"removesEffects[{i}].ask deveria ser bool")
         if modo == "condition" and rm.get("value") not in CONDS:
             v.err(onde, f"removesEffects[{i}] pela condição {rm.get('value')!r} (inexistente)")
         if modo == "label" and not str(rm.get("value", "")).strip():
             v.err(onde, f"removesEffects[{i}] pelo nome, mas sem nome: não removeria nada")
     if "showInSheet" in a and not isinstance(a.get("showInSheet"), bool):
         v.err(onde, "action.showInSheet deveria ser bool")
+    # Aplicar todos os efeitos, ou perguntar quais (29/11).
+    if not isinstance(a.get("applyAllEffects", True), bool):
+        v.err(onde, "action.applyAllEffects deveria ser bool")
+    elif a.get("applyAllEffects") is False and len(a.get("appliesEffects", [])) < 2:
+        v.err(onde, "ação que pergunta quais efeitos aplicar com menos de dois: não há o que escolher")
+    # Transformação (29/11): o cardápio de formas, a duração e os PV.
+    tfs = a.get("transforms", [])
+    if not isinstance(tfs, list):
+        v.err(onde, "action.transforms deveria ser lista")
+        tfs = []
+    for j, tf in enumerate(tfs):
+        if not isinstance(tf, dict):
+            v.err(onde, f"transforms[{j}] deveria ser objeto")
+            continue
+        v.string(onde, f"transforms[{j}].actorUuid", tf.get("actorUuid", ""))
+        v.string(onde, f"transforms[{j}].actorName", tf.get("actorName", ""))
+        if tf.get("actorUuid") and not re.match(r"^(Compendium\.|Actor\.)", tf["actorUuid"]):
+            v.err(onde, f"transforms[{j}].actorUuid {tf['actorUuid']!r} não parece um UUID de ficha")
+        if not isinstance(tf.get("enabled", True), bool):
+            v.err(onde, f"transforms[{j}].enabled deveria ser bool")
+    v.formula(onde, "action.transformRounds", a.get("transformRounds", "0"))
+    if not isinstance(a.get("transformKeepHp", False), bool):
+        v.err(onde, "action.transformKeepHp deveria ser bool")
     validar_custo_escolhido(v, onde, a)
     validar_invocacoes(v, onde, a)
     if "actionCost" not in a:
@@ -364,7 +462,7 @@ def validar_acao(v, onde, a):
         # Sem rolagem, a "CD = resultado da conjuração/ataque" vira 0 e a
         # condição cai no primeiro teste: use CD fixa ou "refazer a cada rodada".
         if (ap.get("resist") and ap.get("resistVsCast") and not ap.get("resistReroll")
-                and not a.get("canRoll")):
+                and not (a.get("canRoll") or a.get("vsDifficulty"))):
             v.err(onde, f"aplica {ap.get('label', '')[:30]!r} com resistência contra a rolagem, "
                         "mas a ação não rola: a CD seria 0")
 
@@ -485,6 +583,30 @@ def validar_auto_refs(v, onde, doc):
                 v.err(lugar, f"a ação disparada {alvo.get('label', '')[:30]!r} cobra {alvo.get('costMp')} PM: a mana sai só na ação que se usa")
 
 
+def validar_classes(v, onde, tipo, s):
+    """Todo efeito do compêndio sai CLASSIFICADO (sistema de 29/11): sem
+    classe, ele escapa de Cancelar Magia, de Restaurar e do Rompimento. O que
+    uma magia aplica é mágico; "none" na polaridade só no que não ajuda nem
+    atrapalha (o filtro de área, o lembrete)."""
+    for i, a in enumerate(s.get("actions", [])):
+        for j, ap in enumerate(a.get("appliesEffects", [])):
+            lugar = f"{onde} › ação[{i}] › aplica[{j}] {ap.get('label', '')[:30]}"
+            if ap.get("fxNature") not in ("magical", "natural"):
+                v.err(lugar, f"efeito sem natureza (fxNature {ap.get('fxNature')!r}): nenhuma dissipação por natureza o alcança")
+            elif tipo == "magia" and ap.get("fxNature") != "magical":
+                v.err(lugar, "efeito de magia que não é mágico: Cancelar Magia não o anularia")
+            if ap.get("fxPolarity") not in ("positive", "negative") and ap.get("fxType") != "areaFilter":
+                v.err(lugar, f"efeito sem polaridade (fxPolarity {ap.get('fxPolarity')!r}): Restaurar e o Rompimento não o veem")
+    for e in s.get("effects", []):
+        lugar = f"{onde} › efeito {e.get('label', '')[:30]}"
+        if e.get("nature") not in ("magical", "natural"):
+            v.err(lugar, f"efeito de item sem natureza ({e.get('nature')!r})")
+        elif tipo == "magia" and e.get("nature") != "magical":
+            v.err(lugar, "efeito de magia que não é mágico")
+        if e.get("polarity") not in ("positive", "negative") and e.get("type") not in ("areaFilter", "info"):
+            v.err(lugar, f"efeito de item sem polaridade ({e.get('polarity')!r})")
+
+
 def validar_sistema(v, onde, tipo, s):
     validar_escalonamento(v, onde, tipo, s)
     leveled = tipo in ("habilidade", "complicacao")
@@ -506,6 +628,12 @@ def validar_sistema(v, onde, tipo, s):
             v.err(onde, "sustain do item deveria ser {enabled, action}")
         else:
             v.choice(onde, "sustain.action", sus.get("action", "simple"), ACTION_COSTS)
+        # Ativação automática (29/11): o item se liga sozinho — só faz sentido
+        # num item que se liga (modo ativo).
+        auto = s.get("autoActivate")
+        validar_condicional(v, onde, auto, "autoActivate", auto=True)
+        if isinstance(auto, dict) and auto.get("enabled") and s.get("mode") != "active":
+            v.err(onde, "ativação automática num item passivo (ele não liga nem desliga)")
     if tipo in TIPOS_COM_ACAO and not s.get("actions"):
         v.err(onde, "item sem nenhuma ação (todo item de jogo tem a dele: executar o efeito ou rolar)")
     for e in s.get("effects", []):
@@ -514,6 +642,7 @@ def validar_sistema(v, onde, tipo, s):
         validar_custo(v, f"{onde} › custo", c)
     for i, a in enumerate(s.get("actions", [])):
         validar_acao(v, f"{onde} › ação[{i}] {a.get('label', '')[:34]}", a)
+    validar_classes(v, onde, tipo, s)
     if tipo == "equipamento":
         if not isinstance(s.get("qty"), int):
             v.err(onde, "qty deveria ser inteiro")

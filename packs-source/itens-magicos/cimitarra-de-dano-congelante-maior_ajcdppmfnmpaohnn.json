@@ -207,6 +207,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       },
       {
@@ -403,6 +407,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
       }
     ],
@@ -423,6 +431,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],
@@ -653,6 +670,10 @@
                   "summons": [],
                   "summonCount": "1",
                   "persistSustain": "none",
+                  "applyAllEffects": true,
+                  "transforms": [],
+                  "transformRounds": "0",
+                  "transformKeepHp": false,
                   "actionCost": "standard"
                 }
               ],

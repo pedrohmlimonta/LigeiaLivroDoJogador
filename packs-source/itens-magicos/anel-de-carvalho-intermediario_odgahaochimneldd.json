@@ -84,7 +84,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           },
           {
             "label": "Carvalho: Proteção 2 (Perfuração)",
@@ -111,7 +113,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           },
           {
             "label": "Carvalho: Proteção 2 (Concussão)",
@@ -138,7 +142,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           }
         ],
         "lineWidth": "1.5",
@@ -267,7 +273,11 @@
         "summons": [],
         "actionCost": "none",
         "summonCount": "1",
-        "persistSustain": "none"
+        "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false
       }
     ],
     "enchantments": [],

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Habilidades — parte 2 (F–M). Fonte: Livro de Regras, Sessão 9."""
-from builders import habilidade, effect, cost, action, applies
+from builders import habilidade, effect, cost, action, applies, circunstancia
 from data_habilidades_1 import IMG
 
 IDIOMAS = [
@@ -186,9 +186,12 @@ HABILIDADES_2 = [
             action("Grito de Guerra — 1D de ataque aos aliados (cena)",
                    can_roll=False, target_mode="aura", area_filter="allies",
                    include_self=True, area=20,
-                   applies_effects=[applies("Grito de Guerra: +1 dado em ataques",
+                   # "...ou até que você chegue a 0 pontos de vida": a
+                   # circunstância é de quem GRITOU (who="caster").
+                   applies_effects=[applies("Grito de Guerra: +1 dado em ataques (até o fim da cena ou até quem gritou chegar a 0 PV)",
                                             fx_type="rollDice", fx_target="attack",
-                                            fx_value=1, duration_mode="scene")]),
+                                            fx_value=1, duration_mode="scene",
+                                            conditional=circunstancia("resource", "hp", "gt", 0, who="caster"))]),
             action("Grito de Guerra (A) — amedrontar inimigos (Vigor vs Mente)",
                    level="A", roll_attr="vigor", target_mode="aura",
                    area_filter="enemies", area=20, defense_attr="mente",

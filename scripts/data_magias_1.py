@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Magias de exemplo (Círculo Menor) — parte 1 (acida a lumo). Fonte: Sessão 11."""
-from builders import magia, effect, cost, action, applies, summon, make_id
+from builders import magia, effect, cost, action, applies, summon, make_id, remover
 
 IMG = "icons/svg/daze.svg"
 IMG_DMG = "icons/svg/explosion.svg"
@@ -324,8 +324,17 @@ MAGIAS_1 = [
        "Uma área de efeito, um item mágico, uma criatura afetada", "", "5m x Círculo x Nível", "",
        "Você pronuncia a palavra inanis, enquanto um efeito mágico visível se torna seu foco visual. O seu poder arcano segue como uma onda neutralizando a magia.\n\nEfeitos: Esta magia anula permanentemente uma área de efeito de magia. Ela também neutraliza um item mágico pelo resto da cena. Conjuradores das áreas de efeito podem tentar mantê-la caso sejam bem sucedidos em uma rolagem de Conjuração oposta a Conjuração. Itens mágicos têm +2 de bônus nessa rolagem para cada propriedade mágica contida nele.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Cancelar Magia (Conjuração vs Conjuração)",
-                       roll_attr="conjuracao", defense_attr="conjuracao", rng=10, cost_mp=1)]),
+       # Anula os efeitos MÁGICOS (sistema de 29/11: a classe dos efeitos) —
+       # uma caixa mostra os que o alvo carrega e você marca os da magia a
+       # cancelar. Num inimigo, ele resiste com a Conjuração; num aliado, não.
+       # A área no mapa e o item mágico ficam com a mesa (o sistema anula só
+       # efeitos postos em fichas).
+       actions=[action("Cancelar Magia (Conjuração vs Conjuração — anule os efeitos mágicos do alvo; área no mapa ou item mágico, com o Mestre)",
+                       roll_attr="conjuracao", defense_attr="conjuracao", rng=10, cost_mp=1,
+                       removes_effects=[remover("all", nature="magical", ask=True)]),
+                action("Cancelar Magia num aliado (sem rolagem contra ele — anule os efeitos mágicos que o afetam)",
+                       can_roll=False, target_mode="target", include_self=True, rng=10, cost_mp=1,
+                       removes_effects=[remover("all", nature="magical", ask=True)])]),
     _m("Queimar Magia", "inanis", "Ação", "Uma criatura", "", "Toque", "",
        "Você pronuncia a palavra inanis, enquanto mira um alvo, fazendo com que sua energia arcana queime, deixando seu corpo.\n\nEfeitos: O alvo deve ser bem sucedido em uma rolagem de Agilidade oposta a Conjuração, para não ser tocado por você e perder 2 pontos de magia.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "O alvo perde 4 pontos de magia (apenas Círculo Intermediário) (-). O alvo perde 6 pontos de magia (apenas Círculo Maior) (-). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
@@ -361,9 +370,21 @@ MAGIAS_1 = [
     _m("Teletransporte", "krucigon", "Movimento", "Uma criatura ou objeto", "", "Toque", "",
        "Enquanto sussurra a palavra krucigon, você rasga o véu etéreo, permitindo que você, uma criatura ou um objeto no qual tocar viaje através dos planos.\n\nEfeitos: O alvo é teleportado até uma distância igual a 10m x Círculo x Nível, à sua escolha, em terra firme, para onde você possa ver.\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração.",
        "Teleporta o alvo para qualquer lugar do mesmo plano, que você já tenha visitado (apenas Círculo Intermediário ou Maior) (-4). Teleporta o alvo para outro plano, que você já tenha visitado (apenas Círculo Maior) (-6). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
+       # Você, quem aceita ir (sem rolagem) ou quem não aceita: o alvo
+       # involuntário rola Vigor contra a sua Conjuração — se vencer, não sai
+       # do lugar (Vigor anula). O teleporte só leva quem foi atingido.
        actions=[action("Teletransporte (10m x Círculo x Nível)",
                        can_roll=False, target_mode="self", include_self=True, cost_mp=1,
                        movement={"kind": "teleport", "who": "self",
+                                 "distance": "10*@nivel"}),
+                action("Teletransporte num alvo voluntário (toque — leva a criatura ou o objeto até 10m x Círculo x Nível)",
+                       can_roll=False, target_mode="target", is_melee=True, cost_mp=1,
+                       movement={"kind": "teleport", "who": "targets",
+                                 "distance": "10*@nivel"}),
+                action("Teletransporte num alvo involuntário — Conjuração vs Vigor, Vigor anula (toque — até 10m x Círculo x Nível)",
+                       roll_attr="conjuracao", defense_attr="vigor", target_mode="target",
+                       is_melee=True, cost_mp=1,
+                       movement={"kind": "teleport", "who": "targets",
                                  "distance": "10*@nivel"})],
        img=IMG_BUFF),
     _m("Invocar", "krucigon", "Ação", "Espaço vazio", "", "Adjacente",

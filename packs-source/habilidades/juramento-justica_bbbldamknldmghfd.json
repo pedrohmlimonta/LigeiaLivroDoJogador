@@ -90,7 +90,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           }
         ],
         "lineWidth": "1.5",
@@ -219,6 +221,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       },
       {
@@ -291,7 +297,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           },
           {
             "label": "Aura do Juramento: +1 dado nos ataques",
@@ -318,7 +326,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
           }
         ],
         "lineWidth": "1.5",
@@ -447,6 +457,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       }
     ],
@@ -461,12 +475,45 @@
     "animOnActivate": true,
     "mode": "passive",
     "active": false,
-    "effects": [],
+    "effects": [
+      {
+        "type": "bonus",
+        "target": "attack",
+        "value": "ceil(@nivel/2)",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Juramento (3 Pontos): +metade do Nível nos ataques com PV na metade ou menos (ligue com 3+ Pontos)",
+        "enabled": false,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "magical",
+        "conditional": {
+          "enabled": true,
+          "kind": "resource",
+          "target": "hp",
+          "op": "lte",
+          "value": "50",
+          "percent": true,
+          "who": "self"
+        }
+      }
+    ],
     "costs": [],
     "actionCost": "none",
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

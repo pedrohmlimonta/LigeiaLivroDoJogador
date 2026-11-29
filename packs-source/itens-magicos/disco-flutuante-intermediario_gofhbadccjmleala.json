@@ -185,7 +185,11 @@
         "summons": [],
         "actionCost": "none",
         "summonCount": "1",
-        "persistSustain": "none"
+        "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false
       }
     ],
     "enchantments": [],

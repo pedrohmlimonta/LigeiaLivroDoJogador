@@ -17,6 +17,7 @@ from builders import action, effect
 from enhance_levels import apply_level_upgrades
 from enhance_dano import aplicar_escalonamento
 import enhance_acoes
+import enhance_classes
 
 ATTR_LABEL = {
     "forca": "Força", "agilidade": "Agilidade", "vigor": "Vigor",
@@ -256,6 +257,9 @@ def enhance(doc):
     # todo item, sustentação e bônus de uma habilidade em outra — ver
     # enhance_acoes.py.
     enhance_acoes.aplicar(t, doc["name"], doc["system"], doc.get("_id", ""), doc)
+    # Classe dos efeitos (positivo/negativo × mágico/natural), que as
+    # dissipações leem — ver enhance_classes.py.
+    enhance_classes.classificar(t, doc["name"], doc["system"])
     # Snapshots embutidos nas definições (traços de raça/herança/carreira e
     # habilidades-chave de vocação) recebem os mesmos aprimoramentos.
     #
@@ -279,6 +283,7 @@ def enhance(doc):
             _niveis_explicitos(sub)
             aplicar_escalonamento(sub)
             enhance_acoes.aplicar(tipo, sub["name"], sub["system"])
+            enhance_classes.classificar(tipo, sub["name"], sub["system"])
     return doc
 
 

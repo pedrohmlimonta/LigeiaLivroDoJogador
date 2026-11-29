@@ -66,8 +66,35 @@ def base_doc(name, itype, img, system, sort=0):
 #  Efeitos, custos, ações
 # ---------------------------------------------------------------------------
 
+def cadeia_propria(tipo, nome, indice, when="always", targets="own"):
+    """Ação em cadeia para OUTRA ação do próprio item: a referência leva o id
+    do item (o mesmo que o gerador dá a ele), senão a ficha não a reconhece."""
+    return {"ref": f"action|{make_id(tipo, nome)}|{indice}|{nome}",
+            "when": when, "targets": targets, "enabled": True}
+
+
+def circunstancia(kind="resource", target="hp", op="lte", value=0, percent=False, who="self"):
+    """A circunstância de um efeito CONDICIONAL ou da ativação automática
+    (sistema de 29/11): o que se observa — recurso (hp/mp/heroic/hpTemp, valor
+    ou % do máximo), atributo, condição marcada, item ligado ou ação de um item
+    usada —, como se compara e de quem (quem carrega ou quem aplicou)."""
+    return {"enabled": True, "kind": kind, "target": target, "op": op,
+            "value": _s(value), "percent": bool(percent), "who": who}
+
+
+def remover(mode="all", value="", count="", polarity="any", nature="any", ask=False):
+    """Uma regra de ANULAR efeitos (removesEffects): o modo (pelo nome, pela
+    condição, os que eu apliquei, todos), os filtros de classe — polaridade
+    (positive/negative/none) e natureza (magical/natural/none), "any" não
+    filtra — e se a ação PERGUNTA quais tirar (até `count`; vazio = sem
+    limite)."""
+    return {"mode": mode, "value": value, "count": _s(count, ""), "polarity": polarity,
+            "nature": nature, "ask": bool(ask), "enabled": True}
+
+
 def effect(etype, target, value, level="all", label="", damage_type="",
-           enabled=True, reroll_all=False, vuln_percent=False, enchant=False):
+           enabled=True, reroll_all=False, vuln_percent=False, enchant=False,
+           polarity="", nature="", conditional=None):
     """Efeito mecânico de item.
 
     Tipos: dice, rollDice, bonus, attr, stat, set, damage, rd, vuln,
@@ -87,6 +114,11 @@ def effect(etype, target, value, level="all", label="", damage_type="",
         "enchant": enchant,
         "level": level,
         "damageType": damage_type,
+        # Classificação (vazia = o enhance_classes.py decide pelo efeito e
+        # pelo item) e circunstância em que o efeito vale.
+        "polarity": polarity,
+        "nature": nature,
+        **({"conditional": conditional} if conditional else {}),
     }
 
 
@@ -100,7 +132,8 @@ def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
             resist_attr="vigor", resist_vs_cast=True, resist_dc=0,
             resist_reroll=False, tick_amount=0, tick_type="",
             tick_resource="hp", tick_heal_amount=0, tick_heal_resource="hp",
-            fx_enchant=False, grant_temp_hp=0, fx_sustain="none"):
+            fx_enchant=False, grant_temp_hp=0, fx_sustain="none",
+            fx_polarity="", fx_nature="", conditional=None):
     """Efeito aplicado ao alvo quando a ação acerta (vira efeito ativo com
     duração). fx_value aceita fórmula com @variáveis do CONJURADOR."""
     return {
@@ -131,6 +164,11 @@ def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
         # Sistema build 31: ação que quem conjurou paga a cada turno para o
         # efeito continuar no alvo ("none" = não precisa sustentar).
         "fxSustain": fx_sustain,
+        # Classificação (vazia = o enhance_classes.py decide): é o que as
+        # dissipações leem — Cancelar Magia (mágicos), Restaurar (negativos).
+        "fxPolarity": fx_polarity,
+        "fxNature": fx_nature,
+        **({"conditional": conditional} if conditional else {}),
     }
 
 
@@ -154,7 +192,8 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
            pre_activations=None, skip_roll_dialog=True, drain=None,
            removes_effects=None, chain_actions=None, variable_cost=None,
            summons=None, action_cost=None, persist_sustain="none",
-           summon_count=1):
+           summon_count=1, apply_all=True, transforms=None, transform_rounds=0,
+           transform_keep_hp=False):
     """Uma ação de item (schema do sistema, build 30).
 
     - level: "all"/"B"/"A"/"E" — nível em que a ação existe (habilidades).
@@ -173,6 +212,10 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
       standard/movement/simple/reaction/free/none). Sem ele, o
       enhance_acoes.py decide pelo livro (ativação, texto, tipo da ação).
     - persist_sustain: ação por turno para a emanação continuar de pé.
+    - apply_all: False = a ação PERGUNTA na hora quais dos efeitos aplicados
+      entram (um dos benefícios, à escolha) — sistema de 29/11.
+    - transforms: cardápio de formas (fichas) em que a ação transforma o
+      alvo; transform_rounds (0 = até desfazer) e transform_keep_hp.
     """
     dr = {"enabled": False, "resource": "mp", "from": "both", "ratio": "1"}
     if drain:
@@ -242,6 +285,10 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
         "summons": [dict(x) for x in (summons or [])],
         "summonCount": _s(summon_count, "1"),
         "persistSustain": persist_sustain,
+        "applyAllEffects": bool(apply_all),
+        "transforms": [dict(x) for x in (transforms or [])],
+        "transformRounds": _s(transform_rounds, "0"),
+        "transformKeepHp": bool(transform_keep_hp),
         **({"actionCost": action_cost} if action_cost else {}),
     }
 
@@ -286,7 +333,18 @@ def summon(actor_name="", actor_uuid="", count=1, disposition="same", rounds=0,
     }
 
 
-def _activatable(mode, effects, costs):
+AUTO_ATIVACAO_DESLIGADA = {"enabled": False, "kind": "resource", "target": "hp", "op": "lte",
+                           "value": "0", "percent": False, "off": True}
+
+
+def auto_ativar(kind="resource", target="hp", op="lte", value=0, percent=False, off=True):
+    """O item se LIGA SOZINHO quando a circunstância acontece (e desliga quando
+    ela passa, com off=True) — sistema de 29/11."""
+    return {"enabled": True, "kind": kind, "target": target, "op": op,
+            "value": _s(value), "percent": bool(percent), "off": bool(off)}
+
+
+def _activatable(mode, effects, costs, auto=None):
     """Campos comuns dos itens ativáveis (inclui os novos da v22).
 
     mode=None = automático: o enhance.py decide passive/active pelos efeitos
@@ -307,6 +365,7 @@ def _activatable(mode, effects, costs):
         # item ligado (uma ação por turno para continuar ligado).
         "actionCost": "none",
         "sustain": {"enabled": False, "action": "simple"},
+        "autoActivate": dict(auto) if auto else dict(AUTO_ATIVACAO_DESLIGADA),
     }
 
 
@@ -332,7 +391,7 @@ def habilidade(name, lists, desc_b, desc_a, cost_b, cost_a, cost_e=0,
                desc_e="", prereq="", activation="", target="", area="",
                rng="", duration="", mode=None, effects=None, costs=None,
                actions=None, img="icons/svg/book.svg", sort=0,
-               costs_cumulative=False):
+               costs_cumulative=False, auto_activate=None):
     xb, xa, xe = _xp_habilidade(cost_b, cost_a, cost_e)
     so_epica = not cost_b and not cost_a and bool(cost_e)
     system = {
@@ -349,7 +408,7 @@ def habilidade(name, lists, desc_b, desc_a, cost_b, cost_a, cost_e=0,
         "descAdvanced": p(desc_a),
         "descSpecial": p(desc_e) if desc_e else "",
         "actions": actions or [],
-        **_activatable(mode, effects, costs),
+        **_activatable(mode, effects, costs, auto_activate),
     }
     system["costsCumulative"] = costs_cumulative
     return base_doc(name, "habilidade", img, system, sort)
@@ -418,13 +477,13 @@ def equipamento(name, category, price, weight, description, notes="",
 
 def traco(name, source, description, is_weapon=False, mode=None,
           effects=None, costs=None, actions=None, img="icons/svg/aura.svg",
-          sort=0):
+          sort=0, auto_activate=None):
     system = {
         "source": source,
         "description": p(description),
         "isWeapon": is_weapon,
         "actions": actions or [],
-        **_activatable(mode, effects, costs),
+        **_activatable(mode, effects, costs, auto_activate),
     }
     return base_doc(name, "traco", img, system, sort)
 

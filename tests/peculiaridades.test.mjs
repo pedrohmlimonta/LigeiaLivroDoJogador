@@ -161,7 +161,11 @@ ok(d.system.actions[0].actionCost === 'simple' && d.system.actions.find((x) => /
    '…com a Magia Acelerada, conjurar sai na ação rápida, mas mover a terra continua sendo a sua ação');
 d = await criar('Aumento Arcano', 'Maior', [/três efeitos/]);
 const amais = d.system.actions.filter((x) => /efeito a mais/.test(x.label));
-ok(amais.length === 5 && amais.every((x) => x.costMp === '0' && x.actionCost === 'none'), 'Aumento Arcano (três efeitos): os efeitos a mais da mesma conjuração, sem PM nem ação');
+ok(/marque até três benefícios/.test(d.system.actions[0].label) && d.system.actions[0].applyAllEffects === false
+   && d.system.actions[0].appliesEffects.length === 7,
+   'Aumento Arcano (três efeitos): a caixa de escolha dos benefícios pede até três');
+ok(amais.length === 1 && amais[0].healResource === 'hpTemp' && amais[0].costMp === '0' && amais[0].actionCost === 'none',
+   '…e a sobrevida ganha o "efeito a mais" da mesma conjuração, sem PM nem ação');
 d = await criar('Barreira Arcana', 'Maior', [/Alcance \(Aura\)/, /atordoados/, /pasmos/]);
 a = d.system.actions[0];
 ok(a.targetMode === 'aura' && a.persistArea && efeitos(d).length === 1 && efeitos(d)[0].fxTarget === 'atordoado' && efeitos(d)[0].resistAttr === 'mente',
@@ -181,7 +185,13 @@ ok(d.system.actions[0].targetMode === 'target' && d.system.actions[0].isMelee &&
 d = await criar('Toque Vampírico', 'Menor', [/pontos de magia, em vez/]);
 ok(d.system.actions[0].drain.resource === 'mp', 'Toque Vampírico: o dreno devolve PM');
 d = await criar('Restaurar', 'Maior', [/todas as condições/]);
-ok(d.system.actions[0].removesEffects.length === Object.keys(sf.CONDICOES_NEGATIVAS).length, 'Restaurar: tira todas as condições negativas');
+let r = d.system.actions[0].removesEffects;
+ok(r.length === 1 && r[0].mode === 'all' && r[0].polarity === 'negative' && r[0].nature === 'any' && !r[0].ask
+   && /encerra todos os efeitos negativos/.test(d.system.actions[0].label),
+   'Restaurar (todas as condições negativas): tira todo efeito NEGATIVO de quem está na área, sem caixa');
+d = await criar('Restaurar', 'Intermediária', [/dois tipos/]);
+ok(/de dois tipos de condição/.test(d.system.actions[0].label) && d.system.actions[0].removesEffects[0].ask,
+   'Restaurar (dois tipos): marque os efeitos negativos de dois tipos de condição');
 d = await criar('Curar', 'Maior', [/regeneração/]);
 ok(efeitos(d).some((e) => e.tickHealAmount === '1' && e.fxType === 'bonus'), 'Curar: regeneração de 1 PV por rodada até o fim da cena');
 d = await criar('Reparar', 'Maior', [/Repara 5/]);
@@ -214,10 +224,13 @@ d = await criar('Tempestade Mental', 'Menor', [/cai no chão/]);
 ok(efeitos(d).some((e) => e.fxTarget === 'caido'), 'Tempestade Mental: o alvo cai no chão');
 d = await criar('Força da Natureza', 'Menor', [/afeta você/]);
 ok(d.system.actions[0].persistAffectsSelf && d.system.actions[0].range === '1', 'Força da Natureza: o terreno afeta você (e a emanação é em volta de você)');
+const porAcao = (d) => d.system.actions.map((x) => (x.appliesEffects ?? []).map((e) => e.fxValue).join()).join('|');
 d = await criar('Aumentar', 'Maior', [/3 categorias/]);
-ok(efeitos(d).map((e) => e.fxValue).join() === '3,2,2', 'Aumentar: +3 categorias, 2D em Força e Vigor');
+ok(porAcao(d) === '3,2,2|3,2,2' && /involuntário — Conjuração vs Vigor, Vigor anula \(toque — 2D em Força, 2D em Vigor; \+3 categorias/.test(d.system.actions[1].label),
+   'Aumentar: +3 categorias, 2D em Força e Vigor — também na ação do alvo involuntário (Vigor anula)');
 d = await criar('Diminuir', 'Intermediária', [/2 categorias/]);
-ok(efeitos(d).map((e) => e.fxValue).join() === '-2,1', 'Diminuir: −2 categorias, 1D em Agilidade');
+ok(porAcao(d) === '-2,1|-2,1' && d.system.actions[1].appliesEffects[1].label === 'Diminuído: 1D Agilidade (2D para se esconder) (Vigor anula)',
+   'Diminuir: −2 categorias, 1D em Agilidade (2D para se esconder) — nas duas ações');
 
 console.log('6) As registradas (✎): só o bônus e a anotação');
 d = await criar('Corrosão', 'Menor', [/terreno/, /Dureza/]);

@@ -1024,7 +1024,8 @@ export function visualDeItem(a, data) {
 
   const playOn = playOnPadrao(forma, ofensiva);
   const elem = elementoDe(a);
-  const depoisDoAcerto = !a.canRoll; // complemento de um golpe que já acertou
+  // Complemento de um golpe que já acertou (não rola nada: nem defesa, nem CD).
+  const depoisDoAcerto = !a.canRoll && !a.vsDifficulty;
   if (elem && !FISICOS.has(elem)) {
     const dano = (causaDano(a) || drenaPM(a)) && !depoisDoAcerto;
     return { lista: deElemento(ELEMENTOS[elem], forma, dano), nome: ELEMENTOS[elem].nome, playOn, size };

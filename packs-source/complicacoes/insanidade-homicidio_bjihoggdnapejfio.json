@@ -23,7 +23,7 @@
       {
         "label": "Insanidade [Homicídio] — conter o impulso (Mente Difícil)",
         "level": "B",
-        "canRoll": true,
+        "canRoll": false,
         "rollAttr": "mente",
         "rollBonus": "0",
         "rollDice": "0",
@@ -105,6 +105,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       }
     ],
@@ -130,7 +134,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "none",
+        "nature": "natural"
       }
     ],
     "costs": [],
@@ -138,6 +144,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

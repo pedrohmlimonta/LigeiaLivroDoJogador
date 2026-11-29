@@ -8,7 +8,7 @@ Duas camadas:
      perícia) ganha ações "Ativar (B/A/E)" que aplicam os efeitos do nível
      como efeitos ativos até o fim da cena, com os custos respectivos.
 """
-from builders import action, applies, effect
+from builders import action, applies, effect, remover, cadeia_propria
 from enhance_audit import apply_audit
 
 _N = {"forca": "Força", "agilidade": "Agilidade", "mente": "Mente",
@@ -26,17 +26,24 @@ def _marcar_A_por_label(doc):
             a["level"] = "A"
 
 
+# "(Cuidados Médicos anula)", "Cego (até cuidados médicos)": os cuidados médicos
+# bem sucedidos encerram esses efeitos — a caixa mostra os que o paciente tem.
+ANULA_CUIDADOS = remover("label", "cuidados médicos", polarity="negative", ask=True)
+
+
 def _medicina(doc):
     for a in doc["system"]["actions"]:
         if a["label"].startswith("Medicina — rolar"):
-            a.update({"label": "Cuidados médicos (Mente +1D — cura 1 PV)",
+            a.update({"label": "Cuidados médicos (Mente +1D — cura 1 PV; encerra o que Cuidados Médicos anula)",
                       "vsDifficulty": True, "fixedDifficulty": "8",
                       "targetMode": "target", "includeSelf": True,
-                      "heal": "1", "healResource": "hp"})
+                      "heal": "1", "healResource": "hp",
+                      "removesEffects": [dict(ANULA_CUIDADOS)]})
     doc["system"]["actions"].append(action(
-        "Cuidados médicos (A — cura 2 PV)", level="A",
+        "Cuidados médicos (A — cura 2 PV; encerra o que Cuidados Médicos anula)", level="A",
         roll_attr="mente", roll_dice=1, vs_difficulty=True, fixed_difficulty=8,
-        target_mode="target", include_self=True, heal=2, heal_resource="hp"))
+        target_mode="target", include_self=True, heal=2, heal_resource="hp",
+        removes_effects=[dict(ANULA_CUIDADOS)]))
 
 
 LEVEL_UPGRADES = {
@@ -115,35 +122,44 @@ LEVEL_UPGRADES = {
 }
 
 def _forma_animal(d):
+    """Forma Animal (Druida): a TRANSFORMAÇÃO do sistema (29/11). Arraste para
+    a ação as fichas das feras em que o druida pode virar (Desafio até 2×
+    Nível); ao usar, escolha em qual. Em cadeia, você mira o seu token já
+    transformado e escolhe o 1D da forma nova (Força ou Agilidade) — os
+    efeitos ficam na ficha da forma e somem com ela. No Avançado, o benefício
+    da forma é outra escolha, no botão dele.
+
+    O que o sistema ainda não faz sozinho: manter a Mente e os PM do druida
+    na forma (a cópia é a da fera) e trazer de volta o dano sofrido na forma
+    ("todo o dano sofrido permanece") — desconte nos PV ao voltar."""
     s = d["system"]
-    s["costs"] = []          # o custo passa para as ações
+    s["costs"] = []          # o custo passa para a ação
     s["mode"] = "passive"
+    nome = d["name"]
     s["actions"] += [
-        action("Forma Animal (1 PM, cena) — forma com 1D em Força", level="B",
-               can_roll=False, target_mode="self", include_self=True, cost_mp=1,
-               applies_effects=[applies("Forma Animal: 1D Força", fx_type="dice",
-                                        fx_target="forca", fx_value=1, duration_mode="scene")]),
-        action("Forma Animal (1 PM, cena) — forma com 1D em Agilidade", level="B",
-               can_roll=False, target_mode="self", include_self=True, cost_mp=1,
-               applies_effects=[applies("Forma Animal: 1D Agilidade", fx_type="dice",
-                                        fx_target="agilidade", fx_value=1, duration_mode="scene")]),
-        action("Benefício (A): 1D em Percepção", level="A",
-               can_roll=False, target_mode="self", include_self=True,
+        action("Forma Animal (1 PM, cena) — transformar-se numa Fera de Desafio até 2× Nível (arraste as fichas para esta ação; o dano sofrido na forma fica ao voltar)",
+               level="B", can_roll=False, target_mode="self", include_self=True, cost_mp=1,
+               action_cost="simple", transforms=[], transform_rounds=0, transform_keep_hp=False,
+               chain_actions=[cadeia_propria("habilidade", nome, 1, when="always", targets="pick")]),
+        action("↳ Forma Animal: 1D em Força ou Agilidade na forma nova (mire o seu token transformado e escolha)",
+               level="B", can_roll=False, target_mode="target", include_self=True, apply_all=False,
+               action_cost="none",
+               applies_effects=[applies("Forma Animal: 1D Força", fx_type="dice", fx_target="forca",
+                                        fx_value=1, duration_mode="scene"),
+                                applies("Forma Animal: 1D Agilidade", fx_type="dice", fx_target="agilidade",
+                                        fx_value=1, duration_mode="scene")]),
+        action("Forma Animal (A) — um benefício na forma nova (mire o seu token transformado e escolha)",
+               level="A", can_roll=False, target_mode="target", include_self=True, apply_all=False,
+               action_cost="none",
                applies_effects=[applies("Forma Animal (A): 1D Percepção", fx_type="dice",
-                                        fx_target="percepcao", fx_value=1, duration_mode="scene")]),
-        action("Benefício (A): +3m de Deslocamento", level="A",
-               can_roll=False, target_mode="self", include_self=True,
-               applies_effects=[applies("Forma Animal (A): +3m Deslocamento", fx_type="stat",
-                                        fx_target="deslocamento", fx_value=3, duration_mode="scene")]),
-        action("Benefício (A): Proteção 2 (corte/perfuração/concussão)", level="A",
-               can_roll=False, target_mode="self", include_self=True,
-               applies_effects=[applies(f"Forma Animal (A): RD 2 {t}", fx_type="rd",
-                                        fx_target=t, fx_value=2, duration_mode="scene")
-                                for t in ("corte", "perfuracao", "concussao")]),
-        action("Benefício (A): +2 nos ataques", level="A",
-               can_roll=False, target_mode="self", include_self=True,
-               applies_effects=[applies("Forma Animal (A): +2 ataque", fx_type="bonus",
-                                        fx_target="attack", fx_value=2, duration_mode="scene")]),
+                                        fx_target="percepcao", fx_value=1, duration_mode="scene"),
+                                applies("Forma Animal (A): +3m Deslocamento", fx_type="stat",
+                                        fx_target="deslocamento", fx_value=3, duration_mode="scene")]
+               + [applies(f"Forma Animal (A): Proteção 2 — {r} (marque as três)", fx_type="rd",
+                          fx_target=t, fx_value=2, duration_mode="scene")
+                  for t, r in (("corte", "corte"), ("perfuracao", "perfuração"), ("concussao", "concussão"))]
+               + [applies("Forma Animal (A): +2 nos ataques", fx_type="bonus",
+                          fx_target="attack", fx_value=2, duration_mode="scene")]),
     ]
 
 
@@ -184,9 +200,18 @@ def _zona_de_ameaca(d):
 
 
 def _impulso_de_combate(d):
+    """"Uma quantidade de ataques adicionais igual a metade dos PH gastos desde
+    o último descanso": cada ataque é uma ação padrão, então cada ataque a
+    mais é +1 ação padrão nesta rodada. A caixa (aplicar só os escolhidos,
+    sistema de 29/11) pergunta quantos — deixe marcados os que você tem."""
     d["system"]["actions"].append(action(
-        "Impulso de Combate (1 PH) — ataques extras = metade dos PH gastos desde o descanso",
-        level="B", can_roll=False, target_mode="none", cost_heroic=1))
+        "Impulso de Combate (1 PH) — ataques extras nesta rodada: marque quantos (metade dos PH gastos desde o descanso, para cima)",
+        level="B", can_roll=False, target_mode="self", include_self=True, cost_heroic=1,
+        action_cost="none", apply_all=False,
+        applies_effects=[applies(f"Impulso de Combate: +1 ação padrão — {n}º ataque extra (nesta rodada)",
+                                 fx_type="action", fx_target="acao:standard", fx_value=1,
+                                 duration_mode="rounds", duration_rounds=1)
+                         for n in range(1, 6)]))
 
 
 LEVEL_UPGRADES.update({
@@ -296,7 +321,7 @@ def _gerar_acoes_ativacao(doc):
             fx.append(applies(e.get("label") or f"{doc['name']} ({lv})",
                               fx_type=e["type"], fx_target=e["target"],
                               fx_value=e["value"], fx_all=e.get("rerollAll", False),
-                              duration_mode="scene"))
+                              duration_mode="scene", conditional=e.get("conditional")))
         if not fx:
             continue
         sysd["actions"].append(action(

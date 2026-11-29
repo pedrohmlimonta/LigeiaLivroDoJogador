@@ -90,7 +90,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           },
           {
             "label": "Pressão de Aço: +@nivel no ataque",
@@ -117,7 +119,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -160,6 +164,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "movement"
       },
       {
@@ -318,7 +326,9 @@
             "fxAaPersist": true,
             "fxEnchant": false,
             "grantTempHp": "0",
-            "fxSustain": "none"
+            "fxSustain": "none",
+            "fxPolarity": "negative",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -447,6 +457,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       }
     ],
@@ -472,7 +486,9 @@
         "enabled": true,
         "enchant": false,
         "level": "B",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       },
       {
         "type": "crit",
@@ -484,7 +500,9 @@
         "enabled": true,
         "enchant": false,
         "level": "A",
-        "damageType": ""
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
       }
     ],
     "costs": [],
@@ -492,6 +510,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

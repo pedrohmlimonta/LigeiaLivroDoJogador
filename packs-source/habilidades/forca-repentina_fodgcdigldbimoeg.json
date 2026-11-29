@@ -21,7 +21,7 @@
     "descSpecial": "",
     "actions": [
       {
-        "label": "Força Repentina (B) — PV = Nível: 1D em Força + 2 de sobrevida (cena)",
+        "label": "Força Repentina — PV no Nível: 1D em Força ou Agilidade até o fim da cena (marque qual; a sobrevida vem sozinha)",
         "level": "B",
         "canRoll": false,
         "rollAttr": "forca",
@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Força Repentina: +1 dado(s) em Força",
+            "label": "Força Repentina: +1 dado(s) em Força (cena)",
             "fxType": "rollDice",
             "fxTarget": "forca",
             "fxValue": "1",
@@ -89,185 +89,13 @@
             "fxAaName": "",
             "fxAaPersist": true,
             "fxEnchant": false,
-            "grantTempHp": "2",
-            "fxSustain": "none"
-          }
-        ],
-        "lineWidth": "1.5",
-        "coneAngle": "45",
-        "isWeapon": false,
-        "isMelee": false,
-        "range": "0",
-        "area": "0",
-        "macroUuid": "",
-        "macroName": "",
-        "macroEnabled": true,
-        "aaConfig": {
-          "id": "xFZDI9xnyQEjBdAW",
-          "label": "Força Repentina",
-          "menu": "ontoken",
-          "macro": {
-            "enable": false,
-            "name": "",
-            "args": "",
-            "playWhen": "0"
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           },
-          "soundOnly": {
-            "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
-              "startTime": 0,
-              "volume": 0.75,
-              "repeat": 1,
-              "repeatDelay": 250
-            }
-          },
-          "metaData": {
-            "origem": "ligeia-livro-do-jogador",
-            "automatica": true,
-            "chave": "static.generic.outpulse.02.whiteblue",
-            "nome": "Força Repentina"
-          },
-          "isEnabled": true,
-          "isCustomized": true,
-          "fromAmmo": false,
-          "version": 5,
-          "primary": {
-            "video": {
-              "dbSection": "static",
-              "menuType": "generic",
-              "animation": "outpulse",
-              "variant": "02",
-              "color": "whiteblue",
-              "enableCustom": false,
-              "customPath": ""
-            },
-            "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
-              "startTime": 0,
-              "volume": 0.75,
-              "repeat": 1,
-              "repeatDelay": 250
-            },
-            "options": {
-              "contrast": 0,
-              "hue": 0,
-              "saturate": 0,
-              "tint": false,
-              "tintColor": "#FFFFFF",
-              "delay": 1,
-              "elevation": 1000,
-              "isWait": false,
-              "opacity": 1,
-              "playbackRate": 1,
-              "repeat": 1,
-              "repeatDelay": 1,
-              "zIndex": 1,
-              "addTokenWidth": false,
-              "anchor": "0.5",
-              "fadeIn": 250,
-              "fadeOut": 500,
-              "isMasked": false,
-              "isRadius": false,
-              "persistent": false,
-              "playOn": "source",
-              "size": 1,
-              "unbindAlpha": false,
-              "unbindVisibility": false
-            }
-          },
-          "source": {
-            "enable": false
-          },
-          "secondary": {
-            "enable": false
-          },
-          "target": {
-            "enable": false
-          }
-        },
-        "aaName": "Força Repentina (automática)",
-        "aaEnabled": true,
-        "animFile": "",
-        "animPlacement": "target",
-        "animScale": "1",
-        "animEnabled": true,
-        "animAttach": false,
-        "costMp": "0",
-        "costHp": "0",
-        "costHeroic": "0",
-        "persistArea": false,
-        "persistRounds": "1",
-        "persistAffectsSelf": false,
-        "persistRerollAttack": false,
-        "persistTrigger": "both",
-        "variableCost": {
-          "enabled": false,
-          "resource": "mp",
-          "min": "1",
-          "max": "",
-          "label": "",
-          "damageBonus": "",
-          "healBonus": "",
-          "areaBonus": "",
-          "rangeBonus": "",
-          "rollBonus": ""
-        },
-        "summons": [],
-        "summonCount": "1",
-        "persistSustain": "none",
-        "actionCost": "none"
-      },
-      {
-        "label": "Força Repentina (B) — PV = Nível: 1D em Agilidade + 2 de sobrevida (cena)",
-        "level": "B",
-        "canRoll": false,
-        "rollAttr": "forca",
-        "rollBonus": "0",
-        "rollDice": "0",
-        "vsDifficulty": false,
-        "fixedDifficulty": "8",
-        "difficultyAttr": "nenhum",
-        "targetMode": "self",
-        "includeSelf": true,
-        "areaFilter": "all",
-        "defenseAttr": "esquiva",
-        "defenseAttr2": "",
-        "damage": "",
-        "damageType": "",
-        "damageResource": "hp",
-        "scalingDamage": false,
-        "heal": "",
-        "healResource": "hp",
-        "scalingHeal": false,
-        "tempStack": false,
-        "skipRollDialog": true,
-        "extraDamage": [],
-        "movement": {
-          "enabled": false,
-          "kind": "push",
-          "who": "targets",
-          "distance": "0",
-          "lateralSide": "right",
-          "ignoreWalls": false,
-          "snap": true
-        },
-        "preActivations": [],
-        "drain": {
-          "enabled": false,
-          "resource": "mp",
-          "from": "both",
-          "ratio": "1"
-        },
-        "removesEffects": [],
-        "chainActions": [],
-        "showInSheet": false,
-        "appliesEffects": [
           {
-            "label": "Força Repentina: +1 dado(s) em Agilidade",
+            "label": "Força Repentina: +1 dado(s) em Agilidade (cena)",
             "fxType": "rollDice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -290,8 +118,10 @@
             "fxAaName": "",
             "fxAaPersist": true,
             "fxEnchant": false,
-            "grantTempHp": "2",
-            "fxSustain": "none"
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -304,7 +134,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "D6MdrrCy9JwhYcqO",
+          "id": "6RY7PTHvGoxP6JDj",
           "label": "Força Repentina",
           "menu": "ontoken",
           "macro": {
@@ -420,10 +250,14 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": false,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       },
       {
-        "label": "Força Repentina (A) — PV = Nível: 2D em Força + 4 de sobrevida (cena)",
+        "label": "Força Repentina (A) — PV no Nível: 2D em Força ou Agilidade até o fim da cena (marque qual; use esta no Avançado)",
         "level": "A",
         "canRoll": false,
         "rollAttr": "forca",
@@ -468,7 +302,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Força Repentina: +2 dado(s) em Força",
+            "label": "Força Repentina: +2 dado(s) em Força (cena)",
             "fxType": "rollDice",
             "fxTarget": "forca",
             "fxValue": "2",
@@ -491,185 +325,13 @@
             "fxAaName": "",
             "fxAaPersist": true,
             "fxEnchant": false,
-            "grantTempHp": "4",
-            "fxSustain": "none"
-          }
-        ],
-        "lineWidth": "1.5",
-        "coneAngle": "45",
-        "isWeapon": false,
-        "isMelee": false,
-        "range": "0",
-        "area": "0",
-        "macroUuid": "",
-        "macroName": "",
-        "macroEnabled": true,
-        "aaConfig": {
-          "id": "54aribFokDoMaXRb",
-          "label": "Força Repentina",
-          "menu": "ontoken",
-          "macro": {
-            "enable": false,
-            "name": "",
-            "args": "",
-            "playWhen": "0"
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           },
-          "soundOnly": {
-            "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
-              "startTime": 0,
-              "volume": 0.75,
-              "repeat": 1,
-              "repeatDelay": 250
-            }
-          },
-          "metaData": {
-            "origem": "ligeia-livro-do-jogador",
-            "automatica": true,
-            "chave": "static.generic.outpulse.02.whiteblue",
-            "nome": "Força Repentina"
-          },
-          "isEnabled": true,
-          "isCustomized": true,
-          "fromAmmo": false,
-          "version": 5,
-          "primary": {
-            "video": {
-              "dbSection": "static",
-              "menuType": "generic",
-              "animation": "outpulse",
-              "variant": "02",
-              "color": "whiteblue",
-              "enableCustom": false,
-              "customPath": ""
-            },
-            "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
-              "startTime": 0,
-              "volume": 0.75,
-              "repeat": 1,
-              "repeatDelay": 250
-            },
-            "options": {
-              "contrast": 0,
-              "hue": 0,
-              "saturate": 0,
-              "tint": false,
-              "tintColor": "#FFFFFF",
-              "delay": 1,
-              "elevation": 1000,
-              "isWait": false,
-              "opacity": 1,
-              "playbackRate": 1,
-              "repeat": 1,
-              "repeatDelay": 1,
-              "zIndex": 1,
-              "addTokenWidth": false,
-              "anchor": "0.5",
-              "fadeIn": 250,
-              "fadeOut": 500,
-              "isMasked": false,
-              "isRadius": false,
-              "persistent": false,
-              "playOn": "source",
-              "size": 1,
-              "unbindAlpha": false,
-              "unbindVisibility": false
-            }
-          },
-          "source": {
-            "enable": false
-          },
-          "secondary": {
-            "enable": false
-          },
-          "target": {
-            "enable": false
-          }
-        },
-        "aaName": "Força Repentina (automática)",
-        "aaEnabled": true,
-        "animFile": "",
-        "animPlacement": "target",
-        "animScale": "1",
-        "animEnabled": true,
-        "animAttach": false,
-        "costMp": "0",
-        "costHp": "0",
-        "costHeroic": "0",
-        "persistArea": false,
-        "persistRounds": "1",
-        "persistAffectsSelf": false,
-        "persistRerollAttack": false,
-        "persistTrigger": "both",
-        "variableCost": {
-          "enabled": false,
-          "resource": "mp",
-          "min": "1",
-          "max": "",
-          "label": "",
-          "damageBonus": "",
-          "healBonus": "",
-          "areaBonus": "",
-          "rangeBonus": "",
-          "rollBonus": ""
-        },
-        "summons": [],
-        "summonCount": "1",
-        "persistSustain": "none",
-        "actionCost": "none"
-      },
-      {
-        "label": "Força Repentina (A) — PV = Nível: 2D em Agilidade + 4 de sobrevida (cena)",
-        "level": "A",
-        "canRoll": false,
-        "rollAttr": "forca",
-        "rollBonus": "0",
-        "rollDice": "0",
-        "vsDifficulty": false,
-        "fixedDifficulty": "8",
-        "difficultyAttr": "nenhum",
-        "targetMode": "self",
-        "includeSelf": true,
-        "areaFilter": "all",
-        "defenseAttr": "esquiva",
-        "defenseAttr2": "",
-        "damage": "",
-        "damageType": "",
-        "damageResource": "hp",
-        "scalingDamage": false,
-        "heal": "",
-        "healResource": "hp",
-        "scalingHeal": false,
-        "tempStack": false,
-        "skipRollDialog": true,
-        "extraDamage": [],
-        "movement": {
-          "enabled": false,
-          "kind": "push",
-          "who": "targets",
-          "distance": "0",
-          "lateralSide": "right",
-          "ignoreWalls": false,
-          "snap": true
-        },
-        "preActivations": [],
-        "drain": {
-          "enabled": false,
-          "resource": "mp",
-          "from": "both",
-          "ratio": "1"
-        },
-        "removesEffects": [],
-        "chainActions": [],
-        "showInSheet": false,
-        "appliesEffects": [
           {
-            "label": "Força Repentina: +2 dado(s) em Agilidade",
+            "label": "Força Repentina: +2 dado(s) em Agilidade (cena)",
             "fxType": "rollDice",
             "fxTarget": "agilidade",
             "fxValue": "2",
@@ -692,8 +354,10 @@
             "fxAaName": "",
             "fxAaPersist": true,
             "fxEnchant": false,
-            "grantTempHp": "4",
-            "fxSustain": "none"
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",
@@ -706,7 +370,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "vXFrWRRk6DjmC3jN",
+          "id": "Q4PFtH3cgEqlBvMM",
           "label": "Força Repentina",
           "menu": "ontoken",
           "macro": {
@@ -822,6 +486,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": false,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       }
     ],
@@ -834,14 +502,52 @@
     "fxAaName": "",
     "fxAaPersist": true,
     "animOnActivate": true,
-    "mode": "passive",
+    "mode": "active",
     "active": false,
-    "effects": [],
+    "effects": [
+      {
+        "type": "tempHp",
+        "target": "all",
+        "value": "2",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Força Repentina: 2 de sobrevida",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
+      },
+      {
+        "type": "tempHp",
+        "target": "all",
+        "value": "2",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Força Repentina (A): +2 de sobrevida (total 4)",
+        "enabled": true,
+        "enchant": false,
+        "level": "A",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
+      }
+    ],
     "costs": [],
     "actionCost": "none",
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": true,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "@nivel",
+      "percent": false,
+      "off": false
     }
   },
   "effects": [],

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Habilidades — parte 3 (O–Z). Fonte: Livro de Regras, Sessão 9."""
-from builders import habilidade, effect, cost, action, applies
+from builders import habilidade, effect, cost, action, applies, circunstancia
 from data_habilidades_1 import IMG
 
 PALAVRAS_ARCANAS = [
@@ -325,6 +325,10 @@ HABILIDADES_3 = [
                    label="Reação Furiosa: +metade do Nível vs quem te feriu (ligue quando valer)"),
             effect("crit", "attackMelee", 1, level="A",
                    label="Reação Furiosa (A): crítico 11-12 ferido (10-12 com PV ≤ Nível)"),
+            # "10-12 com PV ≤ Nível": mais 1 na margem do crítico, condicional.
+            effect("crit", "attackMelee", 1, level="A",
+                   label="Reação Furiosa (A): com PV ≤ Nível, crítico 10-12",
+                   conditional=circunstancia("resource", "hp", "lte", "@nivel")),
         ],
         img=IMG["combate"],
     ),

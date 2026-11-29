@@ -1,15 +1,15 @@
-2026/11/23-02:16:40.220923 7fdc37fff6c0 Recovering log #119
-2026/11/23-02:16:40.221644 7fdc37fff6c0 Delete type=0 #119
-2026/11/23-02:16:40.221653 7fdc37fff6c0 Delete type=3 #117
-2026/11/23-02:16:40.222576 7fdc367fc6c0 Level-0 table #125: started
-2026/11/23-02:16:40.222941 7fdc367fc6c0 Level-0 table #125: 6526 bytes OK
-2026/11/23-02:16:40.223122 7fdc367fc6c0 Delete type=0 #123
-2026/11/23-02:16:40.223178 7fdc367fc6c0 Manual compaction at level-0 from '!items!amiohbgbbnanbgge' @ 72057594037927935 : 1 .. '!items!mleoeagapgoanbkd' @ 0 : 0; will stop at (end)
-2026/11/23-02:16:40.223208 7fdc367fc6c0 Manual compaction at level-1 from '!items!amiohbgbbnanbgge' @ 72057594037927935 : 1 .. '!items!mleoeagapgoanbkd' @ 0 : 0; will stop at '!items!mleoeagapgoanbkd' @ 324 : 1
-2026/11/23-02:16:40.223210 7fdc367fc6c0 Compacting 1@1 + 1@2 files
-2026/11/23-02:16:40.223574 7fdc367fc6c0 Generated table #126@1: 14 keys, 6526 bytes
-2026/11/23-02:16:40.223577 7fdc367fc6c0 Compacted 1@1 + 1@2 files => 6526 bytes
-2026/11/23-02:16:40.223785 7fdc367fc6c0 compacted to: files[ 0 0 1 0 0 0 0 ]
-2026/11/23-02:16:40.223800 7fdc367fc6c0 Delete type=2 #121
-2026/11/23-02:16:40.223894 7fdc367fc6c0 Delete type=2 #125
-2026/11/23-02:16:40.224012 7fdc367fc6c0 Manual compaction at level-1 from '!items!mleoeagapgoanbkd' @ 324 : 1 .. '!items!mleoeagapgoanbkd' @ 0 : 0; will stop at (end)
+2026/11/29-09:50:51.582223 7f46313fd6c0 Recovering log #4
+2026/11/29-09:50:51.582963 7f46313fd6c0 Delete type=3 #2
+2026/11/29-09:50:51.583038 7f46313fd6c0 Delete type=0 #4
+2026/11/29-09:50:51.584019 7f4613fff6c0 Level-0 table #9: started
+2026/11/29-09:50:51.584374 7f4613fff6c0 Level-0 table #9: 6518 bytes OK
+2026/11/29-09:50:51.584569 7f4613fff6c0 Delete type=0 #7
+2026/11/29-09:50:51.584642 7f4613fff6c0 Manual compaction at level-0 from '!items!amiohbgbbnanbgge' @ 72057594037927935 : 1 .. '!items!mleoeagapgoanbkd' @ 0 : 0; will stop at (end)
+2026/11/29-09:50:51.584676 7f4613fff6c0 Manual compaction at level-1 from '!items!amiohbgbbnanbgge' @ 72057594037927935 : 1 .. '!items!mleoeagapgoanbkd' @ 0 : 0; will stop at '!items!mleoeagapgoanbkd' @ 16 : 1
+2026/11/29-09:50:51.584678 7f4613fff6c0 Compacting 1@1 + 1@2 files
+2026/11/29-09:50:51.585018 7f4613fff6c0 Generated table #10@1: 14 keys, 6518 bytes
+2026/11/29-09:50:51.585022 7f4613fff6c0 Compacted 1@1 + 1@2 files => 6518 bytes
+2026/11/29-09:50:51.585197 7f4613fff6c0 compacted to: files[ 0 0 1 0 0 0 0 ]
+2026/11/29-09:50:51.585215 7f4613fff6c0 Delete type=2 #5
+2026/11/29-09:50:51.585310 7f4613fff6c0 Delete type=2 #9
+2026/11/29-09:50:51.585442 7f4613fff6c0 Manual compaction at level-1 from '!items!mleoeagapgoanbkd' @ 16 : 1 .. '!items!mleoeagapgoanbkd' @ 0 : 0; will stop at (end)

@@ -118,6 +118,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -143,7 +147,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -155,7 +161,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -167,7 +175,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -179,7 +189,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -191,7 +203,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -203,7 +217,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -215,7 +231,9 @@
               "enabled": false,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -227,7 +245,9 @@
               "enabled": false,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -239,7 +259,9 @@
               "enabled": false,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -251,7 +273,9 @@
               "enabled": false,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -263,7 +287,9 @@
               "enabled": false,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -275,7 +301,9 @@
               "enabled": false,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             }
           ],
           "costs": [],
@@ -283,6 +311,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.pcllhdjdcgjmffhn"
@@ -298,7 +335,7 @@
             {
               "label": "Moldar Energia (Mente vs Normal; 1 PM + 1 por ponto de peso)",
               "level": "all",
-              "canRoll": true,
+              "canRoll": false,
               "rollAttr": "mente",
               "rollBonus": "0",
               "rollDice": "0",
@@ -466,6 +503,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "standard"
             }
           ],
@@ -486,6 +527,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.mfocjfelmfgddopc"
@@ -583,6 +633,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -608,7 +662,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -620,7 +676,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             },
             {
               "type": "bonus",
@@ -632,7 +690,9 @@
               "enabled": true,
               "enchant": false,
               "level": "all",
-              "damageType": ""
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
             }
           ],
           "costs": [],
@@ -640,6 +700,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.obgehifcmljleohb"

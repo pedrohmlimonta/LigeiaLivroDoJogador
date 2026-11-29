@@ -144,7 +144,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "ceil(@nivel/2)",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: -1D Mente",
@@ -171,7 +173,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "negative",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: RD corte (metade do Nível)",
@@ -198,7 +202,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: RD perfuração (metade do Nível)",
@@ -225,7 +231,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: RD concussão (metade do Nível)",
@@ -252,7 +260,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 }
               ],
               "lineWidth": "1.5",
@@ -381,6 +391,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "free"
             },
             {
@@ -453,7 +467,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "@nivel",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: -1D Mente",
@@ -480,7 +496,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "negative",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: RD corte (Nível)",
@@ -507,7 +525,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: RD perfuração (Nível)",
@@ -534,7 +554,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 },
                 {
                   "label": "Fúria: RD concussão (Nível)",
@@ -561,7 +583,9 @@
                   "fxAaPersist": true,
                   "fxEnchant": false,
                   "grantTempHp": "0",
-                  "fxSustain": "none"
+                  "fxSustain": "none",
+                  "fxPolarity": "positive",
+                  "fxNature": "natural"
                 }
               ],
               "lineWidth": "1.5",
@@ -690,6 +714,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "free"
             },
             {
@@ -777,6 +805,10 @@
               "summons": [],
               "summonCount": "1",
               "persistSustain": "none",
+              "applyAllEffects": true,
+              "transforms": [],
+              "transformRounds": "0",
+              "transformKeepHp": false,
               "actionCost": "none"
             }
           ],
@@ -797,6 +829,15 @@
           "sustain": {
             "enabled": false,
             "action": "simple"
+          },
+          "autoActivate": {
+            "enabled": false,
+            "kind": "resource",
+            "target": "hp",
+            "op": "lte",
+            "value": "0",
+            "percent": false,
+            "off": true
           }
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.habilidades.Item.nhhlhdolopebcfpi"

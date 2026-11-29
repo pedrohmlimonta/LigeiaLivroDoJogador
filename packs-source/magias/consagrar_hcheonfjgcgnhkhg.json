@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Consagrar (Conjuração vs Esquiva — emanação)",
+        "label": "Consagrar (Conjuração vs Esquiva — emanação: fere os inimigos)",
         "level": "all",
         "canRoll": true,
         "rollAttr": "conjuracao",
@@ -30,7 +30,7 @@
         "difficultyAttr": "nenhum",
         "targetMode": "aura",
         "includeSelf": false,
-        "areaFilter": "all",
+        "areaFilter": "enemies",
         "defenseAttr": "esquiva",
         "defenseAttr2": "",
         "damage": "0",
@@ -60,7 +60,14 @@
           "ratio": "1"
         },
         "removesEffects": [],
-        "chainActions": [],
+        "chainActions": [
+          {
+            "ref": "action|hcheonfjgcgnhkhg|1|Consagrar",
+            "when": "always",
+            "targets": "own",
+            "enabled": true
+          }
+        ],
         "showInSheet": false,
         "appliesEffects": [],
         "lineWidth": "1.5",
@@ -73,7 +80,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "dvuIStohyWzLE6bj",
+          "id": "mskNTGyTYlmQx7c6",
           "label": "Consagrar",
           "menu": "ontoken",
           "macro": {
@@ -189,7 +196,216 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "standard"
+      },
+      {
+        "label": "↳ Consagrar: você e os aliados na emanação cancelam Controlado, Enfeitiçado e Abalado",
+        "level": "all",
+        "canRoll": false,
+        "rollAttr": "forca",
+        "rollBonus": "0",
+        "rollDice": "0",
+        "vsDifficulty": false,
+        "fixedDifficulty": "8",
+        "difficultyAttr": "nenhum",
+        "targetMode": "aura",
+        "includeSelf": true,
+        "areaFilter": "allies",
+        "defenseAttr": "esquiva",
+        "defenseAttr2": "",
+        "damage": "",
+        "damageType": "",
+        "damageResource": "hp",
+        "scalingDamage": false,
+        "heal": "",
+        "healResource": "hp",
+        "scalingHeal": false,
+        "tempStack": false,
+        "skipRollDialog": true,
+        "extraDamage": [],
+        "movement": {
+          "enabled": false,
+          "kind": "push",
+          "who": "targets",
+          "distance": "0",
+          "lateralSide": "right",
+          "ignoreWalls": false,
+          "snap": true
+        },
+        "preActivations": [],
+        "drain": {
+          "enabled": false,
+          "resource": "mp",
+          "from": "both",
+          "ratio": "1"
+        },
+        "removesEffects": [
+          {
+            "mode": "condition",
+            "value": "dominado",
+            "count": "",
+            "polarity": "any",
+            "nature": "any",
+            "ask": false,
+            "enabled": true
+          },
+          {
+            "mode": "condition",
+            "value": "enfeiticado",
+            "count": "",
+            "polarity": "any",
+            "nature": "any",
+            "ask": false,
+            "enabled": true
+          },
+          {
+            "mode": "condition",
+            "value": "abalado",
+            "count": "",
+            "polarity": "any",
+            "nature": "any",
+            "ask": false,
+            "enabled": true
+          }
+        ],
+        "chainActions": [],
+        "showInSheet": false,
+        "appliesEffects": [],
+        "lineWidth": "1.5",
+        "coneAngle": "45",
+        "isWeapon": false,
+        "isMelee": false,
+        "range": "0",
+        "area": "@nivel",
+        "macroUuid": "",
+        "macroName": "",
+        "macroEnabled": true,
+        "aaConfig": {
+          "id": "Gd5Yip5r9uzvqQbt",
+          "label": "Consagrar",
+          "menu": "ontoken",
+          "macro": {
+            "enable": false,
+            "name": "",
+            "args": "",
+            "playWhen": "0"
+          },
+          "soundOnly": {
+            "sound": {
+              "enable": false,
+              "file": "",
+              "delay": 0,
+              "startTime": 0,
+              "volume": 0.75,
+              "repeat": 1,
+              "repeatDelay": 250
+            }
+          },
+          "metaData": {
+            "origem": "ligeia-livro-do-jogador",
+            "automatica": true,
+            "chave": "static.spell.spiritguardians.01.yellowblue",
+            "nome": "Radiante"
+          },
+          "isEnabled": true,
+          "isCustomized": true,
+          "fromAmmo": false,
+          "version": 5,
+          "primary": {
+            "video": {
+              "dbSection": "static",
+              "menuType": "spell",
+              "animation": "spiritguardians",
+              "variant": "01",
+              "color": "yellowblue",
+              "enableCustom": false,
+              "customPath": ""
+            },
+            "sound": {
+              "enable": false,
+              "file": "",
+              "delay": 0,
+              "startTime": 0,
+              "volume": 0.75,
+              "repeat": 1,
+              "repeatDelay": 250
+            },
+            "options": {
+              "contrast": 0,
+              "hue": 0,
+              "saturate": 0,
+              "tint": false,
+              "tintColor": "#FFFFFF",
+              "delay": 1,
+              "elevation": 1000,
+              "isWait": false,
+              "opacity": 1,
+              "playbackRate": 1,
+              "repeat": 1,
+              "repeatDelay": 1,
+              "zIndex": 1,
+              "addTokenWidth": false,
+              "anchor": "0.5",
+              "fadeIn": 250,
+              "fadeOut": 500,
+              "isMasked": false,
+              "isRadius": false,
+              "persistent": false,
+              "playOn": "source",
+              "size": 2.5,
+              "unbindAlpha": false,
+              "unbindVisibility": false
+            }
+          },
+          "source": {
+            "enable": false
+          },
+          "secondary": {
+            "enable": false
+          },
+          "target": {
+            "enable": false
+          }
+        },
+        "aaName": "Consagrar (automática)",
+        "aaEnabled": true,
+        "animFile": "",
+        "animPlacement": "target",
+        "animScale": "1",
+        "animEnabled": true,
+        "animAttach": false,
+        "costMp": "0",
+        "costHp": "0",
+        "costHeroic": "0",
+        "persistArea": false,
+        "persistRounds": "1",
+        "persistAffectsSelf": false,
+        "persistRerollAttack": false,
+        "persistTrigger": "both",
+        "variableCost": {
+          "enabled": false,
+          "resource": "mp",
+          "min": "1",
+          "max": "",
+          "label": "",
+          "damageBonus": "",
+          "healBonus": "",
+          "areaBonus": "",
+          "rangeBonus": "",
+          "rollBonus": ""
+        },
+        "summons": [],
+        "summonCount": "1",
+        "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
+        "actionCost": "none"
       }
     ],
     "enchantments": [],
@@ -216,6 +432,15 @@
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],

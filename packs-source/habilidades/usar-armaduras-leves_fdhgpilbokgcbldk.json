@@ -105,6 +105,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       },
       {
@@ -192,6 +196,10 @@
         "summons": [],
         "summonCount": "1",
         "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
         "actionCost": "none"
       }
     ],
@@ -206,12 +214,160 @@
     "animOnActivate": true,
     "mode": "passive",
     "active": false,
-    "effects": [],
+    "effects": [
+      {
+        "type": "bonus",
+        "target": "esquiva",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Usar Armaduras Leves: penalidade 1 menor na Esquiva (vestindo Armadura de Couro)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de Couro",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "conjuracao",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Usar Armaduras Leves: penalidade 1 menor na Conjuração (vestindo Armadura de Couro)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de Couro",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "esquiva",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Usar Armaduras Leves: penalidade 1 menor na Esquiva (vestindo Armadura de Peles)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de Peles",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "conjuracao",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Usar Armaduras Leves: penalidade 1 menor na Conjuração (vestindo Armadura de Peles)",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de Peles",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "esquiva",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Usar Armaduras Leves (A): penalidade 1 menor na Esquiva (vestindo Armadura de Peles)",
+        "enabled": true,
+        "enchant": false,
+        "level": "A",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de Peles",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      },
+      {
+        "type": "bonus",
+        "target": "conjuracao",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Usar Armaduras Leves (A): penalidade 1 menor na Conjuração (vestindo Armadura de Peles)",
+        "enabled": true,
+        "enchant": false,
+        "level": "A",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "conditional": {
+          "enabled": true,
+          "kind": "itemActive",
+          "target": "Armadura de Peles",
+          "op": "lte",
+          "value": "0",
+          "percent": false,
+          "who": "self"
+        }
+      }
+    ],
     "costs": [],
     "actionCost": "none",
     "sustain": {
       "enabled": false,
       "action": "simple"
+    },
+    "autoActivate": {
+      "enabled": false,
+      "kind": "resource",
+      "target": "hp",
+      "op": "lte",
+      "value": "0",
+      "percent": false,
+      "off": true
     }
   },
   "effects": [],
