@@ -288,6 +288,11 @@ def validar_aplicavel(v, onde, ap):
         v.err(onde, f"applies {tp} com tipo {t!r}")
     if tp == "damage" and not (t == "arma" or t.startswith("arma:")):
         v.err(onde, f"applies damage com alvo {t!r} (use 'arma' ou 'arma:<tag>')")
+    # Dano contínuo e cura contínua nunca passam de 1 por turno (regra da
+    # mesa): nem mais, nem fórmula.
+    for campo in ("tickAmount", "tickHealAmount"):
+        if str(ap.get(campo, "0")).strip() not in ("0", "1", ""):
+            v.err(onde, f"applies.{campo}={ap.get(campo)!r}: contínuo é sempre 1 por turno (ou 0)")
     if tp == "restore" and (str(ap.get("tickHealAmount", "0")) not in ("0", "")):
         v.err(onde, "applies restore é instantâneo e não gera efeito duradouro: a regeneração (tickHeal) nunca roda")
     if tp in ("bonus", "dice", "rollDice", "attr", "reroll1", "reroll6", "crit", "fumble", "autocrit") and not _alvo_rolagem(t):

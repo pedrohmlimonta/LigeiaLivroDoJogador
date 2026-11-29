@@ -201,7 +201,7 @@ export const METAMAGIAS = {
   ],
   saeculorum: [
     { name: "Magia Duradoura", lvl: "Básica", kind: "duradoura",
-      desc: "Prolonga a duração (turno→rodada; rodada→cena; cena→hora; hora→dia...). A sustentável deixa de ser sustentável e dura uma cena (de novo: uma hora; depois, um dia). Numa magia de dano sem duração, o alvo sofre 1 de dano contínuo do tipo da magia por uma cena (Vigor anula; o psíquico, Mente); a que já deixa dano contínuo ou efeito de cena faz eles durarem mais." },
+      desc: "Prolonga a duração (turno→rodada; rodada→cena; cena→hora; hora→dia...). A sustentável deixa de ser sustentável e dura uma cena (de novo: uma hora; depois, um dia). Numa magia de dano sem duração, o alvo sofre 1 de dano contínuo do tipo da magia por uma cena (Vigor anula; o psíquico, Mente); numa de cura sem duração, quem recebe recupera 1 PV por turno (cura contínua) pelo mesmo tempo; a que já deixa dano contínuo ou efeito de cena faz eles durarem mais." },
     { name: "Magia Acelerada", lvl: "Básica", kind: "acelerada",
       desc: "Reduz o tempo de conjuração (hora→cena; cena→rodada; rodada→ação; ação→rápida...) — ou, numa magia sustentável, a ação de sustentar (até a ação rápida; sustentar nunca é reação): uma das duas, a cada vez que for aplicada. Saindo em ação rápida, você pode escolher conjurá-la como reação." },
   ],
@@ -1867,7 +1867,9 @@ function duracaoDoEfeito(e, modo) {
  *     Duradoura para queimar a cena: com ela, queimam a hora;
  *   - a magia de DANO que não tem duração nenhuma (o Míssil Mágico) deixa 1
  *     de dano contínuo do tipo dela (o que a metamagia de dano deu, se deu)
- *     por uma cena — Vigor anula; o psíquico, Mente.
+ *     por uma cena — Vigor anula; o psíquico, Mente;
+ *   - a de CURA sem duração (o Curar) deixa a cura contínua: 1 PV por turno
+ *     de quem recebeu, pela mesma duração. Contínuos nunca passam de 1.
  * Fica como está: o que dura rodadas (os pulsos das áreas, os marcadores de
  * um instante), o permanente e o que pesa em você (o Pasmo da Magia Furtiva,
  * o Atordoado do Revelar Passado).
@@ -1948,7 +1950,8 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
   if (eraSustentavel) partes.push(`deixa de ser sustentável e dura ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
   else if (passagens.size) partes.push(`o que ela deixa de pé dura mais (${[...passagens].join("; ")})`);
   const modoTexto = modoDaDuracao(sys.duration);
-  // Sem duração nenhuma e com dano: o dano contínuo do tipo da magia.
+  // Sem duração nenhuma e com dano: o dano contínuo do tipo da magia (e, na
+  // de cura, a cura contínua). Os dois nunca passam de 1 por turno.
   if (!prolongou && !modoTexto) {
     const tipos = [];
     for (const a of sys.actions) {
@@ -1964,8 +1967,31 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
       tipos.push(`${rotuloDoContinuo(tipo, null).toLowerCase()} (${ATTRS[resist]} anula)`);
     }
     if (tipos.length) partes.push(`o alvo sofre 1 de ${[...new Set(tipos)].join(" / ")} por ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
+    // ...e a de CURA sem duração (o Curar): a cura contínua — 1 PV no começo
+    // de cada turno de quem recebeu, enquanto durar.
+    let curas = 0;
+    for (const a of sys.actions) {
+      if (a.targetMode === "none" || !curaDeVida(a)) continue;
+      if ((a.appliesEffects ?? []).some((e) => Number(e.tickHealAmount) > 0)) continue;
+      (a.appliesEffects ??= []).push(novoApplies(ROTULO_CURA_CONTINUA, {
+        fxType: "bonus", fxTarget: "all", fxValue: "0", durationMode: degrau("scene", n - 1), durationRounds: "1",
+        tickHealAmount: "1", tickHealResource: "hp",
+      }));
+      curas++;
+    }
+    if (curas) partes.push(`quem recebe a cura recupera 1 PV por turno (cura contínua) por ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
   }
   return partes.join("; ");
+}
+
+/** O nome do efeito de cura contínua que a Magia Duradoura deixa. */
+export const ROTULO_CURA_CONTINUA = "Cura contínua (1 PV por turno)";
+
+/** A ação cura PV (a cura dela; a sobrevida e os PM não contam)? */
+function curaDeVida(a) {
+  const h = String(a.heal ?? "").trim();
+  if (!h || (a.healResource ?? "hp") !== "hp") return false;
+  return h !== "0" || !!a.scalingHeal;
 }
 
 /** Copia uma ação com o que ela dispara antes e em cadeia nos alvos (Míssil Mágico, efeitos a mais). */
@@ -2755,7 +2781,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   if (duradouras) {
     feitoDuradoura = aplicarDuradoura(data, duradouras, { eraSustentavel });
     if (!feitoDuradoura && data.system.duration === duracaoBase) {
-      avisos.push("Magia Duradoura: esta magia não tem duração nem dano — não há o que prolongar (registrada na receita).");
+      avisos.push("Magia Duradoura: esta magia não tem duração, dano nem cura — não há o que prolongar (registrada na receita).");
     }
   }
   for (const a of internas) {
@@ -3004,7 +3030,7 @@ const EXPLICACAO = {
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa.`
     : "No alvo, com Vigor oposto à Conjuração (anula): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa."),
   acelerada: () => "Um passo a menos no tempo de conjuração (ação → ação rápida); numa magia sustentável, escolha abaixo se reduz a conjuração ou a ação de sustentar (até a ação rápida; sustentar nunca é reação).",
-  duradoura: () => "Um degrau a mais na duração: a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia); o que dura uma cena passa a durar uma hora; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente).",
+  duradoura: () => "Um degrau a mais na duração: a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia); o que dura uma cena passa a durar uma hora; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente), e uma de cura, a cura contínua (1 PV por turno).",
   metamorfica: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): você vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação; apagar o "Transformado em…" desfaz).`
     : `Em cadeia (${QUANDO[c.quando].toLowerCase()}), em quem a magia atingiu: Conjuração contra o Vigor dele — quem falhar vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação).`),
@@ -3043,10 +3069,10 @@ function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}, ...co
     if (contexto.duradoura) return "com a Magia Duradoura a magia deixa de ser sustentável: reduzir a ação de sustentar não muda nada.";
   }
   if (meta.kind === "duradoura") {
-    const algo = String(base.system?.duration ?? "").trim() || acoes.some((a) => causaDanoDeVida(a) || a.persistArea || (a.summons ?? []).length
+    const algo = String(base.system?.duration ?? "").trim() || acoes.some((a) => causaDanoDeVida(a) || curaDeVida(a) || a.persistArea || (a.summons ?? []).length
       || (a.appliesEffects ?? []).some((e) => !["rounds"].includes(e.durationMode)) || acoesQueTransformam([a]).length)
       || CRIAM_ATAQUE.includes(outra?.kind);
-    if (!algo) return "esta magia não tem duração nem dano: a Magia Duradoura não muda nada (fica registrada).";
+    if (!algo) return "esta magia não tem duração, dano nem cura: a Magia Duradoura não muda nada (fica registrada).";
   }
   if (meta.kind === "invisivel") {
     const rola = acoes.some((a) => a.canRoll && !["self", "none"].includes(a.targetMode)) || CRIAM_ATAQUE.includes(outra?.kind);

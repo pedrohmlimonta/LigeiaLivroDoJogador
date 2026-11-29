@@ -325,7 +325,7 @@ app2.forja.baseId = app2.bases.find((x) => x.name === 'Transmutar Matéria')?.id
 await app2.render();
 ok(!app2.element.filho.innerHTML.includes('Formas da transformação'), '…e não aparece nas que não transformam (Transmutar Matéria)');
 
-console.log('9) CD fixa OU a defesa do alvo — uma rolagem só');
+console.log('8) CD fixa OU a defesa do alvo — uma rolagem só');
 // O sistema rola a defesa sempre que canRoll está ligado; com a CD marcada
 // junto, exigia as duas (o Curar contra 10 E a Esquiva de quem recebe a cura).
 const comCD = [];
@@ -377,7 +377,7 @@ ok(migrados === 3 && [doCompendio, criadaNaOficina, pelaNome].every((x) => x.upd
    'ao abrir o mundo, o Mestre acerta as cópias do módulo (do compêndio, da oficina, pelo nome) — a ação caseira com outro nome não é tocada');
 ok(await mig.migrarMundo({ ...mundo, user: { isGM: false, id: 'p1' } }) === 0, '…e só o Mestre ativo faz isso');
 
-console.log('10) Alvo involuntário: Vigor contra a Conjuração (Vigor anula)');
+console.log('9) Alvo involuntário: Vigor contra a Conjuração (Vigor anula)');
 const tp = doc('magias', 'Teletransporte').system.actions;
 ok(tp.length === 3 && tp[0].targetMode === 'self' && !tp[0].canRoll && tp[0].movement.who === 'self',
    'Teletransporte em você: sem rolagem');
@@ -401,7 +401,7 @@ ok(d.system.actions[2].canRoll && d.system.actions[2].defenseAttr === 'vigor' &&
    && d.system.actions[0].movement.distance === '2*(20*@nivel)',
    'Teletransporte + Magia Dimensional: o toque do involuntário passa a ter alcance (6m × Nível) e continua contra o Vigor');
 
-console.log('11) Saeculorum: a Acelerada na sustentação e a Duradoura (durações do sistema build 35)');
+console.log('10) Saeculorum: a Acelerada na sustentação e a Duradoura (durações do sistema build 35)');
 const DUR = sf.METAMAGIAS.saeculorum.find((m) => m.name === 'Magia Duradoura');
 const ACEL = sf.METAMAGIAS.saeculorum.find((m) => m.name === 'Magia Acelerada');
 const comMetas = (nome, tier, metas = [], res = []) => {
@@ -505,6 +505,23 @@ ok(!d.system.actions[0].appliesEffects.some((e) => e.fxTarget === 'dano_continuo
 d = await sx('Revelar Passado', 'Intermediária', [['saeculorum', DUR]]);
 ok(d.system.actions.flatMap((x) => x.appliesEffects ?? []).every((e) => e.durationMode === 'rounds') && /não há o que prolongar/.test(d.system.description),
    'o que dura rodadas fica (o transe do Revelar Passado): sem duração nem dano, a Duradoura fica registrada');
+// A cura: no Curar (sem duração), a Duradoura deixa a cura contínua.
+d = await sx('Curar', 'Intermediária', [['saeculorum', DUR]]);
+fx = d.system.actions[0].appliesEffects.filter((e) => Number(e.tickHealAmount) > 0);
+ok(fx.length === 1 && fx[0].label === sf.ROTULO_CURA_CONTINUA && fx[0].tickHealAmount === '1' && fx[0].tickHealResource === 'hp'
+   && fx[0].durationMode === 'scene' && fx[0].fxPolarity === 'positive' && fx[0].fxNature === 'magical' && d.system.actions[0].heal !== '',
+   'Curar + Duradoura: cura na hora e deixa a cura contínua — 1 PV por turno por uma cena');
+d = await sx('Curar', 'Maior', [['saeculorum', DUR], ['saeculorum', DUR]]);
+ok(d.system.actions[0].appliesEffects.find((e) => e.label === sf.ROTULO_CURA_CONTINUA)?.durationMode === 'hour', '…duas vezes: a cura contínua dura uma hora');
+d = await sx('Curar', 'Maior', [['saeculorum', DUR], ['saeculorum', DUR]], [/regeneração/]);
+fx = d.system.actions.flatMap((x) => x.appliesEffects ?? []).filter((e) => Number(e.tickHealAmount) > 0);
+ok(fx.length === 1 && fx[0].durationMode === 'day' && /por um dia/.test(fx[0].label),
+   'Curar com a regeneração da peculiaridade (até o fim da cena): a Duradoura só a estende (duas vezes: um dia) — sem outra por cima');
+const ticks = [];
+for (const docs of Object.values(PACKS)) for (const d0 of docs) for (const a0 of d0.system.actions ?? []) for (const e of a0.appliesEffects ?? []) ticks.push(e.tickAmount, e.tickHealAmount);
+ok(ticks.length > 1500 && ticks.every((t) => ['0', '1', '', undefined].includes(t))
+   && criadasSaec.flatMap((x) => x.system.actions).flatMap((x) => x.appliesEffects ?? []).every((e) => ['0', '1'].includes(String(e.tickAmount)) && ['0', '1'].includes(String(e.tickHealAmount))),
+   'dano contínuo e cura contínua nunca passam de 1 por turno (compêndio e magias criadas)');
 // A janela: a Acelerada pergunta o que reduz, na sustentável.
 const ator2 = { name: 'Cronomante', id: 'c2', items: [{ type: 'habilidade', name: 'Palavra Arcana [forjuri]', system: { level: 'B' } },
   { type: 'habilidade', name: 'Palavra Arcana [saeculorum]', system: { level: 'B' } }],
@@ -532,7 +549,7 @@ app4.forja.meta2i = sf.METAMAGIAS.saeculorum.findIndex((m) => m.kind === 'aceler
 await app4.render();
 ok(!app4.element.filho.innerHTML.includes('name="escolha2-acelerada"'), '…e não pergunta na que não é sustentável');
 
-console.log('12) Tudo isso passa no validador do schema do sistema');
+console.log('11) Tudo isso passa no validador do schema do sistema');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'efeitos-'));
 fs.mkdirSync(`${tmp}/packs-source/criadas`, { recursive: true });
 let n = 0;
@@ -564,6 +581,17 @@ catch (e) { codigo = e.status; saida = `${e.stdout}${e.stderr}`; }
 ok(codigo === 0, `${n} documentos (cada magia com a Metamórfica no alvo e em você, transmutações, Restaurar, Aumento Arcano, arma encantada, as de saeculorum): ${saida.trim().split('\n')[0]}`);
 if (codigo) console.log(saida.split('\n').slice(0, 15).join('\n'));
 fs.rmSync(tmp, { recursive: true, force: true });
+// E o validador recusa o contínuo acima de 1.
+const tmp3 = fs.mkdtempSync(path.join(os.tmpdir(), 'efeitos-tick-'));
+fs.mkdirSync(`${tmp3}/packs-source/criadas`, { recursive: true });
+const forte = JSON.parse(JSON.stringify(doc('magias', 'Esfera Ígnea')));
+forte.system.actions[0].appliesEffects[0].tickAmount = '2';
+fs.writeFileSync(`${tmp3}/packs-source/criadas/0.json`, JSON.stringify(forte));
+saida = ''; codigo = 0;
+try { saida = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(path.join(raiz, 'scripts'))}); import validate; sys.exit(validate.main(${JSON.stringify(tmp3)}))`], { encoding: 'utf8' }); }
+catch (e) { codigo = e.status; saida = `${e.stdout}${e.stderr}`; }
+ok(codigo === 1 && /contínuo é sempre 1 por turno/.test(saida), 'o validador recusa dano contínuo de 2 por turno');
+fs.rmSync(tmp3, { recursive: true, force: true });
 // E o validador recusa a ação que pede as duas.
 const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'efeitos-cd-'));
 fs.mkdirSync(`${tmp2}/packs-source/criadas`, { recursive: true });
