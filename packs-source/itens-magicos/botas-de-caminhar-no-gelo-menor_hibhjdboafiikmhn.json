@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "700 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 700,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Botas e Sandálias</b>: São itens que podem ser equipados nos pés.</p><hr><h3>✦ Encantamento — Item Menor (glacios)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Caminhar no Gelo</b> (glacios · Constante · +700 Vo · <b>1 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Enquanto estiver vestindo um item com essa propriedade, você pode caminhar em supercífies escorregadias normalmente, sem sofrer o risco de deslizar, nem penalidades de terreno difícil.</li></ul><p>Preço das propriedades: +700 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 2 (700 Vo).</p>",
     "actions": [
@@ -281,7 +287,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Botas e Sandálias</b>: São itens que podem ser equipados nos pés.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

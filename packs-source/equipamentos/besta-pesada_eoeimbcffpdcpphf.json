@@ -17,7 +17,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 1,
-    "price": "45 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 45,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Duas Mãos, Artilharia, Alcance 30m, Recarga",
     "description": "<p>Grupo: Bestas. Ataque: Agilidade. Dano Base: Perfuração +4. Propriedades: Militar, Duas Mãos, Artilharia, Alcance 30m, Recarga.</p>",
     "actions": [

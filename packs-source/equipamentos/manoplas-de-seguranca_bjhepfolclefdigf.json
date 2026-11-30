@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "15 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 15,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Luvas de ligas de aço que possuem elos onde pode ser preso firmemente o cabo da arma.</p><p>Propriedade: enquanto estiver usando este acessório, tentativas de desarmá-lo fracassam automaticamente.</p>",
     "actions": [

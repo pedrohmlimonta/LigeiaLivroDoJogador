@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "400.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 400000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p><hr><h3>✦ Encantamento — Item Maior (mortis)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Pragas</b> (mortis · Ação · Desafio 15 · +400.000 Vo · <b>PM à escolha</b>)<br>Este cubo do tamanho de um punho possui entalhes de pragas em cada um de seus lados. Você pode gastar uma quantidade de pontos de magia e colocá-lo no chão enquanto pronuncia a palavra ou frase chave para ativá-lo. Quando ativado, o cubo libera uma praga que alcança uma quantidade de metros igual a 100 multiplicado pela quantidade de pontos de magia gastos. Todas as criaturas dentro do alcance, exceto você, são testadas contra uma doença cujo desafio depende do valor do item.<br><em>Corrupção: +1 depois de 3 dias portando.</em></li></ul><p>Preço das propriedades: +400.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 14 (400.000 Vo).</p>",
     "actions": [
@@ -251,7 +257,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

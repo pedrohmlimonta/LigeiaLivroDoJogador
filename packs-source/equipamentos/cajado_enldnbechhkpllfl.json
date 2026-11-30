@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "20 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 20,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Uma haste longa de madeira, metal ou qualquer outro tipo de material rígido. Normalmente possui alguma joia incrustada em uma de suas extremidades.</p><p>Propriedade: um objeto utilizado por conjuradores como componente para a conjuração de magias de Círculo Maior. Pode ser usado como arma de duas mãos, com dano base Concussão +1. Como foco, pode ser empunhado com uma mão.</p>",
     "actions": [

@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "14.002 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 14002,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Bolsa grande de couro contendo vários compartimentos.</p><p>Propriedade: esta bolsa contém compartimentos usados para guardar itens que não estejam em uso.</p><hr><h3>✦ Encantamento — Item Intermediário (majesto)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Extradimensional</b> (majesto · Constante · 10 Pontos de Peso · +14.000 Vo · <b>2 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>As dimensões dentro desse item foram magicamente alteradas para que dentro dele coubesse muito mais que o normal, sem que pesasse nada mais que seu próprio peso. Você pode guardar dentro desse item, uma quantidade de peso que depende do preço do item. Esse peso não é somado a sua carga.</li></ul><p>Preço das propriedades: +14.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 8 (14.000 Vo).</p>",
     "actions": [
@@ -482,7 +488,13 @@
               ],
               "effects": [],
               "description": "<p>Bolsa grande de couro contendo vários compartimentos.</p><p>Propriedade: esta bolsa contém compartimentos usados para guardar itens que não estejam em uso.</p>",
-              "price": "2 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 2,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

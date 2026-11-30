@@ -425,17 +425,18 @@ def habilidade(name, lists, desc_b, desc_a, cost_b, cost_a, cost_e=0,
     return base_doc(name, "habilidade", img, system, sort)
 
 
-def complicacao(name, lists, desc_b, desc_a, xp_b=0, xp_a=0, xp_e=0, desc_e="",
+def complicacao(name, lists, desc_b, desc_a, xp=0, desc_e="",
                 prereq="", activation="", target="", area="", rng="",
                 duration="", mode=None, effects=None, costs=None,
                 actions=None, img="icons/svg/downgrade.svg", sort=0):
-    # XP concedido (string): complicações do Avulso 09 têm um nível só, então
-    # Avançado/Épico ficam "0" (vazio daria XP da tabela por nível inexistente).
+    # XP concedido (sistema build 36): UM valor só, e é XP DE CRIAÇÃO de
+    # personagem — engrossa o bolso dos 60 da criação, não o XP de progresso.
+    # Sempre escrito: vazio faria o sistema usar o padrão dele (20), e há
+    # complicações de 10. O nível fica "B" (o campo é do maquinário comum com
+    # as habilidades; complicação não tem nível).
     system = {
         "level": "B",
-        "xpBasic": str(xp_b) if xp_b else "",
-        "xpAdvanced": str(xp_a) if xp_a else "0",
-        "xpSpecial": str(xp_e) if xp_e else "0",
+        "xp": _s(xp),
         "prereq": prereq,
         "lists": lists,
         "activation": activation,
@@ -468,16 +469,46 @@ def magia(name, word, tier, casting, target, area, rng, duration, desc,
     return base_doc(name, "magia", img, system, sort)
 
 
+# MOEDAS (sistema build 37): 1 platina = 10 ouro = 100 prata = 1000 cobre. O
+# livro escreve Vp (platina), Vo (ouro), Va (prata), Vc (cobre) e Vn (níquel,
+# 5 de cobre) — o sistema não tem níquel, então o Vn vira cobre.
+MOEDAS = ("platina", "ouro", "prata", "cobre")
+_MOEDA_DO_LIVRO = {"vp": "platina", "vo": "ouro", "va": "prata", "vc": "cobre"}
+
+
+def custo_em_moedas(texto):
+    """O preço do livro nas quatro peças do sistema.
+
+    "25 Vo" → 25 de ouro; "1.000 Vo" → 1000 de ouro; "3 Vn" → 15 de cobre;
+    "1 Vn por Km" → 5 de cobre (o preço de uma unidade); "—", "" ou um número
+    sem moeda → tudo zero (custo zero é um preço: não cobra nada)."""
+    c = {k: 0 for k in MOEDAS}
+    m = re.match(r"^\s*(\d[\d.]*)\s*(V[pocan])\b", str(texto or ""), re.I)
+    if not m:
+        return c
+    n = int(m.group(1).replace(".", ""))
+    k = m.group(2).lower()
+    if k == "vn":
+        c["cobre"] = 5 * n
+    else:
+        c[_MOEDA_DO_LIVRO[k]] = n
+    return c
+
+
 def equipamento(name, category, price, weight, description, notes="",
                 tags=None, qty=1, mode=None, effects=None, costs=None,
                 actions=None, img="icons/svg/item-bag.svg", sort=0):
+    # O preço do livro vira o CUSTO em moedas, que é o que a ficha cobra ao
+    # arrastar o item; o texto livre de antes (`price`) fica vazio — com
+    # conteúdo, a ficha o mostraria como "preço antigo".
     system = {
         "category": category,
         "tags": tags or [],
         "tagsExtra": "",
         "qty": qty,
         "weight": weight,
-        "price": price,
+        "price": "",
+        "cost": custo_em_moedas(price),
         "notes": notes,
         "description": p(description),
         "actions": actions or [],
@@ -526,14 +557,20 @@ def key_skill_snapshot(hab_doc, in_pack=True):
 
 def definicao(name, itype, description, skill_list=None, granted=None,
               key_skills=None, img="icons/svg/mystery-man.svg", sort=0,
-              size=None, **extra):
+              size=None, progression_list=None, **extra):
     """Item de definição: raca, heranca, vocacao, organizacao ou carreira.
 
     - raca: size ("pequeno"/"medio"/...) + moveBonus (ajuste por cima do
       deslocamento da categoria; o livro dá o total, então moveBonus =
-      bônus do livro - move da categoria).
-    - vocacao: hpBonus/mpBonus (aceitam fórmula).
+      bônus do livro - move da categoria) + creationXp (o XP DE RAÇA, por
+      cima dos 60 da criação: um bolso que nunca custa o dobro).
+    - vocacao: hpBonus/mpBonus (aceitam fórmula); skill_list é a lista de
+      habilidades INICIAIS (com a chave) e progression_list a LISTA DE
+      PROGRESSÃO (sistema build 36: dá acesso, mas custa o dobro quando paga
+      com o XP de criação).
     """
+    if progression_list and itype != "vocacao":
+        raise ValueError(f"{name}: só a vocação tem lista de progressão no sistema")
     system = {
         "description": p(description),
         "skillList": skill_list or [],
@@ -542,7 +579,12 @@ def definicao(name, itype, description, skill_list=None, granted=None,
     if itype == "raca":
         system["size"] = size or "medio"
         system["moveBonus"] = _s(extra.pop("moveBonus", 0))
+        system["creationXp"] = _s(extra.pop("creationXp", 0))
+    if itype == "heranca":
+        # Sistema build 37: o custo da herança, pago com XP de criação.
+        system["cost"] = _s(extra.pop("cost", 0))
     if itype == "vocacao":
+        system["progressionList"] = progression_list or []
         system["hpBonus"] = _s(extra.pop("hpBonus", 0))
         system["mpBonus"] = _s(extra.pop("mpBonus", 0))
         system["keySkills"] = [key_skill_snapshot(h, in_pack=not h.get("_generic"))

@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2.000.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 2000000,
+      "prata": 1,
+      "cobre": 0
+    },
     "notes": "Simples, Uma Mão, Arremesso, Alcance 5m",
     "description": "<p>Grupo: Dardos. Ataque: Agilidade. Dano Base: Perfuração +1. Propriedades: Simples, Uma Mão, Arremesso, Alcance 5m.</p><hr><h3>✦ Encantamento — Item Maior (pluribus)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Seta Fantasma</b> (pluribus · Constante · +2.000.000 Vo · <b>3 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Quando você ataca com uma arma com essa propriedade, você pode gastar 1 ponto de magia para fazer um segundo ataque contra um alvo adicional até 3m do primeiro.</li></ul><p>Preço das propriedades: +2.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 18 (2.000.000 Vo).</p>",
     "actions": [
@@ -864,7 +870,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Dardos. Ataque: Agilidade. Dano Base: Perfuração +1. Propriedades: Simples, Uma Mão, Arremesso, Alcance 5m.</p>",
-              "price": "1 Va"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 1,
+                "cobre": 0
+              }
             }
           }
         }

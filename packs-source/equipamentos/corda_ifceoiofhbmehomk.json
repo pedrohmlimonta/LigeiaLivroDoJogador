@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 1,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Corda feita em cânhamo trançado.</p><p>Propriedade: corda de 15m de comprimento com Dureza 2.</p>",
     "actions": [

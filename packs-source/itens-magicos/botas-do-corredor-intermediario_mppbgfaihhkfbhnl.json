@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "21.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 21000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Botas e Sandálias</b>: São itens que podem ser equipados nos pés.</p><hr><h3>✦ Encantamento — Item Intermediário (sorcdiron)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Corredor</b> (sorcdiron · Constante · +2 em Deslocamento · +21.000 Vo · <b>2 PM por uso</b>)<br>Enquanto estiver usando estas botas, você recebe 1/2/3 pontos em seu Deslocamento (dependendo do preço do item) e 1D em Esquiva contra reações de ataque.</li></ul><p>Preço das propriedades: +21.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 9 (21.000 Vo).</p>",
     "actions": [
@@ -310,7 +316,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Botas e Sandálias</b>: São itens que podem ser equipados nos pés.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

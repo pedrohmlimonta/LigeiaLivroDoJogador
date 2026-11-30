@@ -5,7 +5,7 @@
   "type": "vocacao",
   "img": "icons/svg/combat.svg",
   "system": {
-    "description": "<p>Mestres das armas e das táticas, versáteis em qualquer estilo de combate.</p><p>Bônus de Pontos de Vida: +3. Bônus de Pontos de Magia: +0. Habilidade-chave: Impulso de Combate (vem com o personagem, sem custo de XP). A lista inclui as habilidades iniciais e as de progressão.</p>",
+    "description": "<p>Mestres das armas e das táticas, versáteis em qualquer estilo de combate.</p><p>Bônus de Pontos de Vida: +3. Bônus de Pontos de Magia: +0. Habilidade-chave: Impulso de Combate (vem com o personagem, sem custo de XP no Básico).</p><p>Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou depois pelo custo normal, e a Lista de Progressão, que dá acesso como a outra mas custa o dobro quando paga com o XP de criação de personagem (com XP de progresso, o custo normal).</p>",
     "skillList": [
       "Impulso de Combate",
       "Atletismo",
@@ -22,7 +22,10 @@
       "Usar Armas [Simples]",
       "Usar Armas [Uma Mão]",
       "Usar Escudos",
-      "Veículos [Terrestres]",
+      "Veículos [Terrestres]"
+    ],
+    "grantedTraits": [],
+    "progressionList": [
       "Acrobacia",
       "Alerta",
       "Carisma",
@@ -39,7 +42,6 @@
       "Táticas de Grupo",
       "Velocidade de Ataque"
     ],
-    "grantedTraits": [],
     "hpBonus": "3",
     "mpBonus": "0",
     "keySkills": [

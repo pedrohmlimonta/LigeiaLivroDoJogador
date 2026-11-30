@@ -6,9 +6,7 @@
   "img": "icons/svg/downgrade.svg",
   "system": {
     "level": "B",
-    "xpBasic": "10",
-    "xpAdvanced": "0",
-    "xpSpecial": "0",
+    "xp": "10",
     "prereq": "Palavra Arcana [pluribus]",
     "lists": "Palavra Arcana",
     "activation": "",
@@ -16,12 +14,12 @@
     "area": "",
     "range": "",
     "duration": "",
-    "descBasic": "<p>Quando você conjura magias compostas por uma determinada palavra arcana, ela sempre foge ao seu controle e produz um efeito prejudicial a você e/ou pessoas próximas.</p><p>Quando você conjura magias compostas pela palavra arcana pluribus e o resultado da Conjuração é 12 ou menor, a magia produz um efeito colateral, independente dela funcionar ou não.</p><p>Efeito Colateral — Déjà vu: Um inimigo aleatório da cena recebe um turno adicional.</p><p>Regra: cada jogador pode escolher apenas uma complicação, durante a criação do personagem. Para se livrar dela: pague pontos de experiência iguais aos pontos de antecedentes concedidos, ou cumpra uma missão específica para isso (Avulso 09).</p>",
+    "descBasic": "<p>Quando você conjura magias compostas por uma determinada palavra arcana, ela sempre foge ao seu controle e produz um efeito prejudicial a você e/ou pessoas próximas.</p><p>Quando você conjura magias compostas pela palavra arcana pluribus e o resultado da Conjuração é 12 ou menor, a magia produz um efeito colateral, independente dela funcionar ou não.</p><p>Efeito Colateral — Déjà vu: Um inimigo aleatório da cena recebe um turno adicional.</p><p>Concede 10 de XP de criação de personagem (pontos de antecedentes): entra no bolso dos 60 da criação, não no XP de progresso.</p><p>Regra: cada jogador pode escolher apenas uma complicação, durante a criação do personagem. Para se livrar dela: pague pontos de experiência iguais aos pontos de antecedentes concedidos, ou cumpra uma missão específica para isso (Avulso 09).</p>",
     "descAdvanced": "",
     "descSpecial": "",
     "actions": [
       {
-        "label": "Efeito Colateral: Déjà vu — Um inimigo aleatório da cena recebe um turno adicional (mire o inimigo sorteado)",
+        "label": "Efeito Colateral: Déjà vu — Um inimigo aleatório da cena recebe um turno adicional. Concede 10 de XP de criação de personagem (pontos de antecedentes): entra no bolso dos 60 da criação, não no XP de progresso (mire o inimigo sorteado)",
         "level": "B",
         "canRoll": false,
         "rollAttr": "forca",
@@ -105,7 +103,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "Y6Cpn9huu7VGjf9x",
+          "id": "jHA2oCIo0MHqgkOp",
           "label": "Efeito Colateral [pluribus]",
           "menu": "ontoken",
           "macro": {

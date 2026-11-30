@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 1,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Um recipiente contendo uma pederneira e um isqueiro.</p><p>Propriedade: pode ser usado para acender tochas ou qualquer outro objeto contendo combustível, gastando uma ação. Objetos sem combustível levam uma cena para pegar fogo.</p>",
     "actions": [

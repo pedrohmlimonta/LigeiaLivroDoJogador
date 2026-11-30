@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "15 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 15,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Cápsulas do tamanho de uma tocha, mecanicamente trancadas e contendo uma válvula em uma de suas extremidades, que podem ser anexadas a um propulsor de ar.</p><p>Propriedade: contém gás suficiente para uma aventura. (Diário do Oráculo — Obras-primas: Itens Mecânicos)</p>",
     "actions": [

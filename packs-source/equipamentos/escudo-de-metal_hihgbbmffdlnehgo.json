@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 1,
-    "price": "15 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 15,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Deflexão",
     "description": "<p>Uma base metálica cuja parte traseira possui tiras de couro ou elos de aço usadas para prendê-lo ao braço.</p><p>Propriedade: Deflexão (resultados iguais em uma rolagem de Bloqueio reduzem 1 ponto no dano bruto sofrido).</p>",
     "actions": [

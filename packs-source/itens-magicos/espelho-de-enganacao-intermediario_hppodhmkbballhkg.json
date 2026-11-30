@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "120.005 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 120005,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Base de aço espelhado, com cabo inteiriço.</p><p>Propriedade: usado para refletir imagens, pode ser utilizado como foco para magias compostas por iluzio. Para ser usado como foco, deve ser empunhado com uma mão.</p><hr><h3>✦ Encantamento — Item Intermediário (iluzio)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Enganação</b> (iluzio · Constante · Conjuração +2 · +120.000 Vo · <b>2 PM por uso</b>)<br>Quando conjura uma magia composta pela palavra arcana iluzio usando esse item como foco, você recebe um bônus para a rolagem de conjuração, dependendo do valor do item.</li></ul><p>Preço das propriedades: +120.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 12 (120.000 Vo).</p>",
     "actions": [
@@ -482,7 +488,13 @@
               ],
               "effects": [],
               "description": "<p>Base de aço espelhado, com cabo inteiriço.</p><p>Propriedade: usado para refletir imagens, pode ser utilizado como foco para magias compostas por iluzio. Para ser usado como foco, deve ser empunhado com uma mão.</p>",
-              "price": "5 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 5,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

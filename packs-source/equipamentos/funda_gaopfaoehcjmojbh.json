@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "3 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 3,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Simples, Uma Mão, Artilharia, Alcance 5m",
     "description": "<p>Grupo: Fundas. Ataque: Agilidade. Dano Base: Concussão +1. Propriedades: Simples, Uma Mão, Artilharia, Alcance 5m.</p>",
     "actions": [

@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 1,
-    "price": "10 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 10,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Um punhal, uma escova de cerdas de aço e um esticador.</p><p>Propriedade: permite extrair e preparar couro de criaturas. A extração e preparo permite o gasto de 10 Vo a mais por dia de criação de um item de couro.</p>",
     "actions": [

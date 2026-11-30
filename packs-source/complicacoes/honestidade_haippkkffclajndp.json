@@ -6,9 +6,7 @@
   "img": "icons/svg/downgrade.svg",
   "system": {
     "level": "B",
-    "xpBasic": "10",
-    "xpAdvanced": "0",
-    "xpSpecial": "0",
+    "xp": "10",
     "prereq": "",
     "lists": "",
     "activation": "",
@@ -16,7 +14,7 @@
     "area": "",
     "range": "",
     "duration": "",
-    "descBasic": "<p>Você é incapaz de trapacear ou mentir, dizendo a verdade mesmo que isso possa colocar em risco a sua vida e a de seus companheiros.</p><p>Você é incapaz de roubar, trapacear, mentir ou desobedecer leis locais, e tentará impedir que seus companheiros os façam. Caso você não seja capaz de impedir que um companheiro seu o faça, você perderá 1 ponto heróico.</p><p>Regra: cada jogador pode escolher apenas uma complicação, durante a criação do personagem. Para se livrar dela: pague pontos de experiência iguais aos pontos de antecedentes concedidos, ou cumpra uma missão específica para isso (Avulso 09).</p>",
+    "descBasic": "<p>Você é incapaz de trapacear ou mentir, dizendo a verdade mesmo que isso possa colocar em risco a sua vida e a de seus companheiros.</p><p>Você é incapaz de roubar, trapacear, mentir ou desobedecer leis locais, e tentará impedir que seus companheiros os façam. Caso você não seja capaz de impedir que um companheiro seu o faça, você perderá 1 ponto heróico.</p><p>Concede 10 de XP de criação de personagem (pontos de antecedentes): entra no bolso dos 60 da criação, não no XP de progresso.</p><p>Regra: cada jogador pode escolher apenas uma complicação, durante a criação do personagem. Para se livrar dela: pague pontos de experiência iguais aos pontos de antecedentes concedidos, ou cumpra uma missão específica para isso (Avulso 09).</p>",
     "descAdvanced": "",
     "descSpecial": "",
     "actions": [

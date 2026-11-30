@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "400.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 400000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Luvas e Manoplas</b>: São itens que podem ser equipados nas mãos.</p><hr><h3>✦ Encantamento — Item Maior (acida)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Penetração Ácida</b> (acida · Constante · +400.000 Vo · <b>3 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Enquanto estiver vestindo um item com essa propriedade, seus ataques e magias ignoram proteção contra ácido.</li></ul><p>Preço das propriedades: +400.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 14 (400.000 Vo).</p>",
     "actions": [
@@ -281,7 +287,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Luvas e Manoplas</b>: São itens que podem ser equipados nas mãos.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

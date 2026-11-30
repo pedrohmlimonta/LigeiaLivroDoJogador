@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "5 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 5,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Deflexão",
     "description": "<p>Uma base de madeira cuja parte traseira possui tiras de couro usadas para prendê-lo ao braço.</p><p>Propriedade: Deflexão (resultados iguais em uma rolagem de Bloqueio reduzem 1 ponto no dano bruto sofrido).</p>",
     "actions": [

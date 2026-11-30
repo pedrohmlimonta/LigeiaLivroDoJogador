@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "5 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 5,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Comida desidratada, que resiste mais ao tempo que comida normal.</p><p>Propriedade: refeição suficiente para um personagem por um dia.</p>",
     "actions": [

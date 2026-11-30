@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 2,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Peça de metal com quatro ganchos, usada para amarrar a uma corda ou corrente.</p><p>Propriedade: caso seja usado amarrado a uma corda ou corrente, concede +1 em rolagens para escalar.</p>",
     "actions": [

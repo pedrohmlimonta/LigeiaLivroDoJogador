@@ -5,8 +5,28 @@
   "type": "raca",
   "img": "icons/svg/mystery-man.svg",
   "system": {
-    "description": "<p>Versáteis e ambiciosos, os humanos se adaptam a qualquer caminho.</p><p>Características — Dado de Melhoria: Um atributo à escolha. Bônus de Deslocamento: +5m. Tamanho: Médio. Idiomas Iniciais: Regional e um à escolha. Corrupção: +0.</p>",
+    "description": "<p>Versáteis e ambiciosos, os humanos se adaptam a qualquer caminho.</p><p>Características — Dado de Melhoria: Um atributo à escolha. Bônus de Deslocamento: +5m. Tamanho: Médio. Idiomas Iniciais: Regional e um à escolha. Corrupção: +0.</p><p>XP de raça: 20 — os pontos de antecedentes a mais do traço Versátil, num bolso próprio da criação: o que sai dele nunca custa o dobro, nem fora das listas; esgotado, a compra seguinte sai do XP de criação ou do de progresso.</p>",
     "skillList": [
+      "Idioma Adicional [Abissal]",
+      "Idioma Adicional [Aglaope Rúnico]",
+      "Idioma Adicional [Aisengardiano]",
+      "Idioma Adicional [Altarano]",
+      "Idioma Adicional [Anão]",
+      "Idioma Adicional [Celestial]",
+      "Idioma Adicional [Código dos Ladrões]",
+      "Idioma Adicional [Dracônico]",
+      "Idioma Adicional [Eddano]",
+      "Idioma Adicional [Gigante]",
+      "Idioma Adicional [Gnomo]",
+      "Idioma Adicional [Goblinóide]",
+      "Idioma Adicional [Infernal]",
+      "Idioma Adicional [Mistanni]",
+      "Idioma Adicional [Orc]",
+      "Idioma Adicional [Otherano]",
+      "Idioma Adicional [Primordial]",
+      "Idioma Adicional [Sameriano]",
+      "Idioma Adicional [Sarunniano]",
+      "Idioma Adicional [Élfico]",
       "Ofícios",
       "Sobrevivência"
     ],
@@ -16,7 +36,7 @@
         "img": "icons/svg/aura.svg",
         "system": {
           "source": "race",
-          "description": "<p>Você recebe 20 pontos de antecedentes adicionais na criação do personagem. Você pode gastar esses pontos adicionais para comprar habilidades de outras vocações ou raças como se fossem da sua lista (sem ter que pagar o dobro).</p><p>Raça: humano.</p>",
+          "description": "<p>Você recebe 20 pontos de antecedentes adicionais na criação do personagem. Você pode gastar esses pontos adicionais para comprar habilidades de outras vocações ou raças como se fossem da sua lista (sem ter que pagar o dobro).</p><p>Na ficha, estes 20 pontos são o XP de raça do Humano: um bolso à parte na compra das habilidades, que nunca custa o dobro.</p><p>Raça: humano.</p>",
           "isWeapon": false,
           "actions": [
             {
@@ -363,7 +383,8 @@
       }
     ],
     "size": "medio",
-    "moveBonus": "0"
+    "moveBonus": "0",
+    "creationXp": "20"
   },
   "effects": [],
   "folder": null,
@@ -371,7 +392,17 @@
   "ownership": {
     "default": 0
   },
-  "flags": {},
+  "flags": {
+    "ligeia-livro-do-jogador": {
+      "dadoDeMelhoria": [
+        "forca",
+        "agilidade",
+        "vigor",
+        "mente",
+        "percepcao"
+      ]
+    }
+  },
   "_stats": {
     "coreVersion": "13"
   }

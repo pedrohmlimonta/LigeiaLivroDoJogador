@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 1,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Feito em papel, usado para escrever mensagens e magias.</p><p>Propriedade: item utilizado para escrever mensagens e armazenar magias. Para armazenar uma magia em um pergaminho, o conjurador deve pagar os pontos de magia necessários para conjurá-la. O processo requer uma hora para concluir a tarefa. Após armazenada no pergaminho, a magia não consome pontos de magia para ser conjurada, queimando o pergaminho na conjuração.</p>",
     "actions": [

@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "200.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 200000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Pedras Iônicas</b>: Pedras que orbitam ao redor de quem as usa.</p><hr><h3>✦ Encantamento — Item Maior (menso)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Equilíbrio</b> (menso · Constante · Bônus de +3 · +200.000 Vo · <b>3 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Ao segurar essa pequena pedra por um instante, apertada em sua mão, e soltá-la, ela entrará em órbita em torno da sua cabeça, te concedendo um bônus em rolagens acrobáticas enquanto estiver em órbita, que depende do valor do item. A pedra permanece em órbita até que seja apanhada de volta. Você pode ter até três pedras iônicas em órbita, mas bônus em um mesmo tipo de rolagem não se acumulam.</li></ul><p>Preço das propriedades: +200.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 13 (200.000 Vo).</p>",
     "actions": [
@@ -281,7 +287,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Pedras Iônicas</b>: Pedras que orbitam ao redor de quem as usa.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

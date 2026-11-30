@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "20 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 20,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Uma esfera em material mineral. Pode ser transparente ou opaca.</p><p>Propriedade: um objeto utilizado por conjuradores como componente para a conjuração de magias de Círculo Maior. Deve ser empunhado com uma das mãos.</p>",
     "actions": [

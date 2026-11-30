@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Raças (Sessão 4) e Heranças (Sessão 5) como itens de definição."""
+import re
+
 from builders import definicao
 from data_tracos import TRACOS
 from data_tracos_2 import TRACOS_2
@@ -17,6 +19,12 @@ def _carac_raca(dado, desloc, tamanho, idiomas, corrupcao):
 
 
 IMG_RACA_DEF = "icons/svg/mystery-man.svg"
+# XP DE RAÇA (sistema build 36): os pontos de antecedentes que um traço da
+# raça dá a mais na criação ficam em system.creationXp — um bolso próprio,
+# que nunca custa o dobro, nem fora das listas.
+_XP_RACA = ("\n\nXP de raça: {xp} — os pontos de antecedentes a mais do traço {traco}, num "
+            "bolso próprio da criação: o que sai dele nunca custa o dobro, nem fora das "
+            "listas; esgotado, a compra seguinte sai do XP de criação ou do de progresso.")
 IMG_HERANCA_DEF = "icons/svg/eye.svg"
 
 _ELFO_ARMAS = ["Usar Armas (Arcos)", "Usar Armas (Lâminas Grandes)", "Usar Armas (Lâminas Pequenas)"]
@@ -119,21 +127,23 @@ RACAS = [
     definicao(
         "Humano", "raca",
         "Versáteis e ambiciosos, os humanos se adaptam a qualquer caminho.\n\n"
-        + _carac_raca("Um atributo à escolha", 5, "Médio", "Regional e um à escolha", "+0"),
-        skill_list=["Ofícios", "Sobrevivência"],
+        + _carac_raca("Um atributo à escolha", 5, "Médio", "Regional e um à escolha", "+0")
+        + _XP_RACA.format(xp=20, traco="Versátil"),
+        skill_list=["Idioma Adicional (Qualquer)", "Ofícios", "Sobrevivência"],
         granted=_g("Versátil", "Sangue Aagn"),
-        size="medio", moveBonus=0, img=IMG_RACA_DEF,
+        size="medio", moveBonus=0, creationXp=20, img=IMG_RACA_DEF,
     ),
     definicao(
         "Meio-elfo", "raca",
         "Filhos de dois mundos, combinam a graça élfica com a versatilidade humana.\n\n"
         + _carac_raca("Agilidade, Percepção ou Mente", 5, "Médio",
-                      "Regional, Élfico e mais um à escolha", "+0"),
+                      "Regional, Élfico e mais um à escolha", "+0")
+        + _XP_RACA.format(xp=10, traco="Versatilidade dos Humanos"),
         skill_list=["Carisma", "Conhecimento (Arcano)", "Conhecimento (História)",
-                    "Conhecimento (Natureza)", "Ofícios"],
+                    "Conhecimento (Natureza)", "Idioma Adicional (Qualquer)", "Ofícios"],
         granted=_g("Visão no Escuro (10m)", "Ancestral Faerian", "Versatilidade dos Humanos",
                    "Talentoso"),
-        size="medio", moveBonus=0, img=IMG_RACA_DEF,
+        size="medio", moveBonus=0, creationXp=10, img=IMG_RACA_DEF,
     ),
     definicao(
         "Meio-orc", "raca",
@@ -170,44 +180,48 @@ HERANCAS = [
         "Celestial", "heranca",
         "Descendentes de seres de Solária, com sangue angelical.\n\nCusto: 20 pontos de antecedentes. Restrições: Nenhuma. Corrupção: -1.",
         skill_list=["Asas", "Carisma", "Energia Mágica Ampliada", "Familiar (Querubim)",
+                    "Idioma Adicional (Celestial)",
                     f"{_PAL} (exitium)", f"{_PAL} (lumo)", f"{_PAL} (majesto)", f"{_PAL} (pluribus)",
                     f"{_PAL} (saeculorum)", f"{_PAL} (sankta)", f"{_PAL} (sorcdiron)",
                     f"{_PAL} (vitae)", "Punição"],
         granted=_g("Visão no Escuro (10m)", "Ancestralidade Celestial", "Conjuração Celestial"),
-        img=IMG_HERANCA_DEF,
+        cost=20, img=IMG_HERANCA_DEF,
     ),
     definicao(
         "Draconiano", "heranca",
         "Herdeiros do sangue dos dragões, com escamas, presas e sopros elementais.\n\nCusto: 30 pontos de antecedentes. Restrições: Nenhuma. Corrupção: +1 (Vermelho, Azul, Preto, Branco e Verde) ou +0 (Dourado, Prateado, Bronze, Latão e Cobre).",
         skill_list=["Afinidade Mágica Elemental (Ancestralidade)", "Asas", "Carisma",
                     "Conhecimento (Arcano)", "Conhecimento (História)", "Energia Mágica Ampliada",
-                    "Familiar (Dragonete)", "Melhorar Atributo (Força)", "Melhorar Atributo (Mente)",
+                    "Familiar (Dragonete)", "Idioma Adicional (Dracônico)",
+                    "Melhorar Atributo (Força)", "Melhorar Atributo (Mente)",
                     f"{_PAL} (Ancestralidade)", f"{_PAL} (exitium)", f"{_PAL} (majesto)",
                     f"{_PAL} (pluribus)", f"{_PAL} (saeculorum)", "Pele de Escamas", "Presas",
                     "Presença Aterradora", "Sopro de Dragão"],
         granted=_g("Fúria Draconiana", "Sangue de Dragão", "Ancestralidade Draconiana",
                    "Resistência Draconiana"),
-        img=IMG_HERANCA_DEF,
+        cost=30, img=IMG_HERANCA_DEF,
     ),
     definicao(
         "Entrópico", "heranca",
         "Tocados pelo caos primordial, sua magia é imprevisível e mutável.\n\nCusto: 20 pontos de antecedentes. Restrições: Nenhuma. Corrupção: —.",
         skill_list=["Carisma", "Conhecimento (Arcano)", "Conhecimento (Natureza)",
-                    "Energia Mágica Ampliada", f"{_PAL} (exitium)", f"{_PAL} (majesto)",
+                    "Energia Mágica Ampliada", "Idioma Adicional (Primordial)",
+                    f"{_PAL} (exitium)", f"{_PAL} (majesto)",
                     f"{_PAL} (pluribus)", f"{_PAL} (saeculorum)"],
         granted=_g("Alma Entrópica", "Magia do Caos"),
-        img=IMG_HERANCA_DEF,
+        cost=20, img=IMG_HERANCA_DEF,
     ),
     definicao(
         "Infernal", "heranca",
         "Descendentes de diabos do Inferno, com chifres, garras e afinidade com o fogo.\n\nCusto: 30 pontos de antecedentes. Restrições: Nenhuma. Corrupção: +1.",
         skill_list=["Afinidade Mágica Elemental (Fogo)", "Asas", "Carisma", "Cauda",
-                    "Familiar (Imp)", "Furtividade", "Garras", "Melhorar Atributo (Força)",
+                    "Familiar (Imp)", "Furtividade", "Garras", "Idioma Adicional (Infernal)",
+                    "Melhorar Atributo (Força)",
                     "Melhorar Atributo (Mente)", "Mercado Negro", f"{_PAL} (exitium)",
                     f"{_PAL} (ignis)", f"{_PAL} (majesto)", f"{_PAL} (pluribus)",
                     f"{_PAL} (saeculorum)"],
         granted=_g("Visão no Escuro (10m)", "Ancestralidade Infernal", "Caçada de Sangue"),
-        img=IMG_HERANCA_DEF,
+        cost=30, img=IMG_HERANCA_DEF,
     ),
     definicao(
         "Psiônico", "heranca",
@@ -218,6 +232,29 @@ HERANCAS = [
                     "Presença Aterradora", "Provocar", "Sentido Sísmico", "Sobrevivência",
                     "Vontade de Ferro"],
         granted=_g("Vontade de Diamante", "Moldar Energia", "Presença Ardente"),
-        img=IMG_HERANCA_DEF,
+        cost=30, img=IMG_HERANCA_DEF,
     ),
 ]
+
+
+# DADO DE MELHORIA da raça (Sessão 3): 1D num atributo, escolhido entre os que
+# a raça permite. O sistema não tem campo para isso — a Criação Rápida de
+# Personagem lê esta marca para oferecer a escolha.
+_ATRIBUTOS = {"força": "forca", "agilidade": "agilidade", "vigor": "vigor",
+              "mente": "mente", "percepção": "percepcao"}
+
+
+def _dado_de_melhoria(descricao):
+    m = re.search(r"Dado de Melhoria: ([^.]+)\.", descricao)
+    texto = (m.group(1) if m else "").lower()
+    if "escolha" in texto:
+        return list(_ATRIBUTOS.values())
+    partes = [p.strip() for p in re.split(r",| ou ", texto) if p.strip()]
+    return [_ATRIBUTOS[p] for p in partes if p in _ATRIBUTOS]
+
+
+for _r in RACAS:
+    _dados = _dado_de_melhoria(_r["system"]["description"])
+    if not _dados:
+        raise ValueError(f"{_r['name']}: dado de melhoria não encontrado na descrição")
+    _r["flags"]["ligeia-livro-do-jogador"] = {"dadoDeMelhoria": _dados}

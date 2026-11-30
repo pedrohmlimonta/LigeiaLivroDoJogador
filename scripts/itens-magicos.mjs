@@ -305,7 +305,8 @@ function baseSintetica(tipo) {
   const grupo = GRUPOS[GRUPO_DO_TIPO[tipo] ?? "maravilhosos"];
   const doc = {
     _id: "base", name: nome, type: "equipamento", img: grupo.img, flags: {},
-    system: { category: categoria ?? nome, tags: [], tagsExtra: "", qty: 1, weight: 0, price: "", notes: "",
+    system: { category: categoria ?? nome, tags: [], tagsExtra: "", qty: 1, weight: 0, price: "",
+      cost: { platina: 0, ouro: 0, prata: 0, cobre: 0 }, notes: "",
       description: `<p><b>${grupo.nome}</b>: ${grupo.livro}</p>`, actions: [], enchantments: [],
       costsCumulative: false, noEnchant: false, fxFile: "", fxScale: "1", fxAaConfig: null, fxAaName: "",
       fxAaPersist: true, animOnActivate: true, mode: "passive", active: false, effects: [], costs: [] },

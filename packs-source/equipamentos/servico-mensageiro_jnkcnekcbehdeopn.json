@@ -10,9 +10,15 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Va por Km",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 1,
+      "cobre": 0
+    },
     "notes": "",
-    "description": "<p>Serviço ou profissional contratado durante as aventuras. Preço: 1 Va por Km.</p>",
+    "description": "<p>Serviço ou profissional contratado durante as aventuras. Preço: 1 Va por Km. A ficha cobra um quilômetro por unidade: ponha na quantidade quantos quilômetros.</p>",
     "actions": [
       {
         "label": "Serviço: Mensageiro — Preço: 1 Va por Km",

@@ -90,7 +90,12 @@ ok(flamejantes.length === 3 && flamejantes.every((d2) => { const n = receita(d2)
 d = item('Armadura de Placas de Proteção Contra Fogo (Menor)');
 ok(d.system.effects.filter((e) => e.type === 'rd').length === 3 && acoes(d, /^✦ Ativar Proteção Contra Fogo/)[0]
    ?.appliesEffects.some((e) => e.fxType === 'rd' && e.fxTarget === 'fogo'), 'armadura: a Proteção do livro e a de fogo ao ativar');
-ok(item('Espada Longa Corrosiva (Intermediário)').system.price === '30.024 Vo', 'preço: o da arma + o da propriedade');
+{
+  const c = item('Espada Longa Corrosiva (Intermediário)').system;
+  ok(c.cost.ouro === 30024 && c.cost.platina === 0 && c.price === '', 'custo (sistema build 37): os 24 PO da arma + os 30.000 da propriedade, em ouro');
+  const semCusto = itens.filter((x) => !Object.values(x.system.cost ?? {}).some((v) => v > 0));
+  ok(semCusto.length === 0 && itens.every((x) => x.system.price === ''), `todo item mágico tem custo em moedas${semCusto.length ? `: faltam ${semCusto.slice(0, 3).map((x) => x.name).join(', ')}` : ''}`);
+}
 const desfeito = desfazerEncantamento(item('Espada Longa Corrosiva (Intermediário)'));
 ok(desfeito?.name === 'Espada Longa' && desfeito['system.actions'].length === 2, 'Desfazer último encantamento volta à Espada Longa do livro');
 

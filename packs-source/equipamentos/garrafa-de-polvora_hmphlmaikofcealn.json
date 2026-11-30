@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "50 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 50,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Uma garrafa afunilada de metal contendo pólvora dentro.</p><p>Propriedade: contém pólvora para manter uma arma por uma aventura inteira. (Diário do Oráculo — Obras-primas: Itens Mecânicos)</p>",
     "actions": [

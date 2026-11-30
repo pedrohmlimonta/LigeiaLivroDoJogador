@@ -14,7 +14,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "—",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Simples, Corpo a Corpo",
     "description": "<p>Grupo: Desarmado. Ataque: Força. Dano Base: Concussão +0. Propriedades: Simples, Corpo a Corpo.</p>",
     "actions": [

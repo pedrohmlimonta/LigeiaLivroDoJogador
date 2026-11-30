@@ -1,9 +1,14 @@
 # -*- coding: utf-8 -*-
 """Vocações (Sessão 6, edição revisada) e Carreiras (Sessão 16).
 
-Cada vocação traz:
+Cada vocação traz as duas tabelas do livro em listas separadas (sistema
+build 36):
   - keySkills: a habilidade-CHAVE (vem com o personagem, sem custo de XP);
-  - skillList: habilidades iniciais + de progressão (custo normal de lista).
+  - skillList: a tabela "Habilidades Iniciais" — a chave e as iniciais,
+    compradas na criação ou depois pelo custo normal;
+  - progressionList: a tabela "Habilidades de Progressão" — dão acesso como
+    as iniciais, mas custam o dobro quando pagas com o XP de criação (com XP
+    de progresso, o custo normal).
 """
 import copy
 
@@ -73,16 +78,25 @@ _CHAVES_GENERICAS = {
 
 
 def _voc(nome, desc, hp, mp, chave, iniciais, progressao):
-    """chave: nome de habilidade real OU chave genérica (dict acima)."""
+    """chave: nome de habilidade real OU chave genérica (dict acima).
+
+    iniciais / progressao: as duas tabelas do livro, na ordem dele. A chave
+    está na tabela das iniciais ("Chave / 40"): o Básico vem de graça e o
+    Avançado é comprado pelo custo de lista."""
+    comum = set(iniciais) & set(progressao)
+    if comum or chave in progressao:
+        raise ValueError(f"{nome}: habilidade nas duas listas: {sorted(comum) or chave}")
     key_doc = _CHAVES_GENERICAS.get(chave) or _hab(chave)
-    skills = [chave] + iniciais + progressao
     return definicao(
         nome, "vocacao",
         desc + f"\n\nBônus de Pontos de Vida: +{hp}. Bônus de Pontos de Magia: +{mp}. "
-               f"Habilidade-chave: {chave} (vem com o personagem, sem custo de XP). "
-               f"A lista inclui as habilidades iniciais e as de progressão.",
-        skill_list=skills, key_skills=[key_doc],
-        hpBonus=hp, mpBonus=mp, img=IMG_VOC,
+               f"Habilidade-chave: {chave} (vem com o personagem, sem custo de XP no Básico).\n\n"
+               f"Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou "
+               f"depois pelo custo normal, e a Lista de Progressão, que dá acesso como a outra "
+               f"mas custa o dobro quando paga com o XP de criação de personagem (com XP de "
+               f"progresso, o custo normal).",
+        skill_list=[chave] + iniciais, progression_list=progressao,
+        key_skills=[key_doc], hpBonus=hp, mpBonus=mp, img=IMG_VOC,
     )
 
 
@@ -104,8 +118,8 @@ VOCACOES = [
          2, 2, "Inspirar",
          ["Carisma", "Conhecimento (Arcano)", "Conhecimento (Guerra)",
           "Conhecimento (História)", "Conhecimento (Natureza)", "Conhecimento (Religião)",
-          "Lidar com Animais", "Medicina", "Montar Criatura", "Ofícios",
-          "Palavra Arcana (sorcdiron)", "Sobrevivência", "Usar Armaduras Leves",
+          "Idioma Adicional (Qualquer)", "Lidar com Animais", "Medicina", "Montar Criatura",
+          "Ofícios", "Palavra Arcana (sorcdiron)", "Sobrevivência", "Usar Armaduras Leves",
           "Usar Armas (Leves)", "Usar Armas (Simples)", "Veículos (Terrestres)"],
          ["Canção do Viajante", "Especialista", "Lidar com Armadilhas",
           "Melhorar Atributo (Agilidade)", "Melhorar Atributo (Mente)", "Mercado Negro",
@@ -118,7 +132,7 @@ VOCACOES = [
          ["Carisma", "Conhecimento (Arcano)", "Conhecimento (História)",
           "Conhecimento (Ocultismo)", "Conhecimento (Religião)", "Estudos Místicos",
           "Usar Armaduras Leves", "Usar Armas (Simples)"],
-         ["Familiar", "Linguista Arcano", "Magia sem Gestos", "Magia sem Materiais",
+         ["Familiar", "Linguista Arcano", "Magia Sem Gestos", "Magia Sem Materiais",
           "Magia Silenciosa", "Melhorar Atributo (Mente)", "Melhorar Atributo (Vigor)",
           "Mercado Negro", "Vontade de Ferro"]),
     _voc("Clérigo",
@@ -166,7 +180,8 @@ VOCACOES = [
     _voc("Ladino",
          "Especialistas em furtividade, precisão e golpes oportunos.",
          2, 0, "Letalidade",
-         ["Acrobacia", "Alerta", "Atletismo", "Carisma", "Furtividade", "Reflexos",
+         ["Acrobacia", "Alerta", "Atletismo", "Carisma", "Furtividade",
+          "Idioma Adicional (Código dos Ladrões)", "Reflexos",
           "Usar Armaduras Leves", "Usar Armas (Arremesso)", "Usar Armas (Leves)",
           "Usar Armas (Artilharia)"],
          ["Ameaça Invisível", "Desengajar", "Especialista", "Golpe Cegante",

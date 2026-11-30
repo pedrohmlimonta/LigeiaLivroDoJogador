@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1.500.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 1500000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Anéis</b>: São itens que podem ser equipados nos dedos, mas apenas um por mão.</p><hr><h3>✦ Encantamento — Item Maior (devena)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Carvalho</b> (devena · Constante · Proteção 3 · +1.500.000 Vo · <b>3 PM por uso</b>)<br>Enquanto estiver usando um item com essa propriedade, você pode gastar 1 ponto de magia para receber um valor de Proteção (dependendo do valor do item) contra Corte, Perfuração e Concussão até o fim da cena.</li></ul><p>Preço das propriedades: +1.500.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 17 (1.500.000 Vo).</p>",
     "actions": [
@@ -339,7 +345,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Anéis</b>: São itens que podem ser equipados nos dedos, mas apenas um por mão.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

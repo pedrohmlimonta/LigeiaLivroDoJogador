@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "500 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 500,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Bombas Alquímicas</b>: São itens alquímicos que são consumidos quando utilizados.</p><hr><h3>✦ Encantamento — Item Menor (noxia)</h3><p>Item <b>consumível</b>: não gasta mana — é gasto ao usar (pedras, poções, óleos, elixires e bombas são consumidos quando utilizados).</p><ul><li><b>Explosão Tóxica</b> (noxia · Ação · +500 Vo · <b>consumível</b>)<br>Você pode arremessar este item num espaço até 10m de distância, usando uma ação e rolando Agilidade. Quando atinge o espaço alvo, cria uma área 2m de raio centrada no espaço. Todos dentro da área devem ser bem sucedidos em uma rolagem de Esquiva oposta a sua Agilidade, ou sofrerão dano contínuo de veneno até o fim da cena (Vigor anula).</li></ul><p>Preço das propriedades: +500 Vo.</p><p><b>Tesouro</b> (Sessão 17): Consumível Mágico de Nível 5 (500 Vo).</p>",
     "actions": [
@@ -367,7 +373,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Bombas Alquímicas</b>: São itens alquímicos que são consumidos quando utilizados.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

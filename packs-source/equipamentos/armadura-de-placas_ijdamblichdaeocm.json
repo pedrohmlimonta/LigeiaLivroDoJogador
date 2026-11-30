@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 3,
-    "price": "75 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 75,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Penalidade -4",
     "description": "<p>Armadura feita de placas pesadas moldadas de metal ou outro material igualmente resistente.</p><p>Proteção: Corte, Perfuração e Concussão 3. Penalidade: -4 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: Barulhenta (a penalidade também é aplicada em rolagens para caminhar silenciosamente).</p>",
     "actions": [

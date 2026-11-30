@@ -5,12 +5,32 @@
   "type": "raca",
   "img": "icons/svg/mystery-man.svg",
   "system": {
-    "description": "<p>Filhos de dois mundos, combinam a graça élfica com a versatilidade humana.</p><p>Características — Dado de Melhoria: Agilidade, Percepção ou Mente. Bônus de Deslocamento: +5m. Tamanho: Médio. Idiomas Iniciais: Regional, Élfico e mais um à escolha. Corrupção: +0.</p>",
+    "description": "<p>Filhos de dois mundos, combinam a graça élfica com a versatilidade humana.</p><p>Características — Dado de Melhoria: Agilidade, Percepção ou Mente. Bônus de Deslocamento: +5m. Tamanho: Médio. Idiomas Iniciais: Regional, Élfico e mais um à escolha. Corrupção: +0.</p><p>XP de raça: 10 — os pontos de antecedentes a mais do traço Versatilidade dos Humanos, num bolso próprio da criação: o que sai dele nunca custa o dobro, nem fora das listas; esgotado, a compra seguinte sai do XP de criação ou do de progresso.</p>",
     "skillList": [
       "Carisma",
       "Conhecimento [Arcano]",
       "Conhecimento [História]",
       "Conhecimento [Natureza]",
+      "Idioma Adicional [Abissal]",
+      "Idioma Adicional [Aglaope Rúnico]",
+      "Idioma Adicional [Aisengardiano]",
+      "Idioma Adicional [Altarano]",
+      "Idioma Adicional [Anão]",
+      "Idioma Adicional [Celestial]",
+      "Idioma Adicional [Código dos Ladrões]",
+      "Idioma Adicional [Dracônico]",
+      "Idioma Adicional [Eddano]",
+      "Idioma Adicional [Gigante]",
+      "Idioma Adicional [Gnomo]",
+      "Idioma Adicional [Goblinóide]",
+      "Idioma Adicional [Infernal]",
+      "Idioma Adicional [Mistanni]",
+      "Idioma Adicional [Orc]",
+      "Idioma Adicional [Otherano]",
+      "Idioma Adicional [Primordial]",
+      "Idioma Adicional [Sameriano]",
+      "Idioma Adicional [Sarunniano]",
+      "Idioma Adicional [Élfico]",
       "Ofícios"
     ],
     "grantedTraits": [
@@ -326,7 +346,7 @@
         "img": "icons/svg/aura.svg",
         "system": {
           "source": "race",
-          "description": "<p>Você recebe 10 pontos de antecedentes adicionais na criação do personagem. Você pode gastar esses pontos adicionais para comprar habilidades de outras vocações ou raças como se fossem da sua lista (sem ter que pagar o dobro).</p><p>Raça: meio-elfo.</p>",
+          "description": "<p>Você recebe 10 pontos de antecedentes adicionais na criação do personagem. Você pode gastar esses pontos adicionais para comprar habilidades de outras vocações ou raças como se fossem da sua lista (sem ter que pagar o dobro).</p><p>Na ficha, estes 10 pontos são o XP de raça do Meio-elfo: um bolso à parte na compra das habilidades, que nunca custa o dobro.</p><p>Raça: meio-elfo.</p>",
           "isWeapon": false,
           "actions": [
             {
@@ -587,7 +607,8 @@
       }
     ],
     "size": "medio",
-    "moveBonus": "0"
+    "moveBonus": "0",
+    "creationXp": "10"
   },
   "effects": [],
   "folder": null,
@@ -595,7 +616,15 @@
   "ownership": {
     "default": 0
   },
-  "flags": {},
+  "flags": {
+    "ligeia-livro-do-jogador": {
+      "dadoDeMelhoria": [
+        "agilidade",
+        "percepcao",
+        "mente"
+      ]
+    }
+  },
   "_stats": {
     "coreVersion": "13"
   }

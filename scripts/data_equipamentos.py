@@ -356,9 +356,22 @@ SERVICOS = [
     ("Serviçal", "2 Va por dia"), ("Vinho", "1 Va"),
 ]
 
+def _preco_do_servico(preco):
+    """O texto do preço do serviço, com o que a ficha cobra quando ele é por
+    quilômetro ou por dia (o custo de uma unidade; a quantidade multiplica)."""
+    if preco == "1000":
+        return "Preço: 1000 (o livro não traz a moeda — combine com o Mestre; o item não cobra nada)."
+    m = re.search(r" por (Km|dia)$", preco)
+    if m:
+        unidade = {"Km": "quilômetro", "dia": "dia"}[m.group(1)]
+        return (f"Preço: {preco}. A ficha cobra um {unidade} por unidade: ponha na quantidade "
+                f"quantos {unidade}s.")
+    return f"Preço: {preco}."
+
+
 EQUIPAMENTOS += [
     equipamento(f"Serviço: {nome}", "Serviço", preco, 0,
-                f"Serviço ou profissional contratado durante as aventuras. Preço: {preco}.",
+                f"Serviço ou profissional contratado durante as aventuras. {_preco_do_servico(preco)}",
                 img=IMG_SERVICE)
     for nome, preco in SERVICOS
 ]

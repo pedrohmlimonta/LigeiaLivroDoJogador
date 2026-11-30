@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 """Complicações — fonte: Avulso 09 (Complicações), Dinho Reis, Playtest v0.1.
 
-XP concedido vai direto em xpBasic. Sub-grupos expandidos: Efeito Colateral
-(uma por palavra arcana) e Insanidade (uma por tipo). Efeitos mecânicos
-mapeáveis já configurados (reroll6 com rerollAll; demais como "info")."""
+O XP que a complicação concede (os "-20 pontos" / "-10 pontos" do Avulso) vai
+no campo único `xp` (sistema build 36) e é XP DE CRIAÇÃO de personagem: soma
+aos 60 da criação, não ao XP de progresso. Sub-grupos expandidos: Efeito
+Colateral (uma por palavra arcana) e Insanidade (uma por tipo). Efeitos
+mecânicos mapeáveis já configurados (reroll6 com rerollAll; demais como
+"info")."""
 from builders import complicacao, effect
 
 IMG_COMP = "icons/svg/downgrade.svg"
@@ -16,8 +19,10 @@ _REGRA = ("\n\nRegra: cada jogador pode escolher apenas uma complicação, duran
 def _c(nome, xp, flavor, efeito, effects=None, prereq="", lists=""):
     return complicacao(
         nome, lists,
-        flavor + "\n\n" + efeito + _REGRA,
-        "", xp_b=xp, prereq=prereq,
+        flavor + "\n\n" + efeito
+        + f"\n\nConcede {xp} de XP de criação de personagem (pontos de antecedentes): "
+          f"entra no bolso dos 60 da criação, não no XP de progresso." + _REGRA,
+        "", xp=xp, prereq=prereq,
         effects=effects or [], img=IMG_COMP,
     )
 

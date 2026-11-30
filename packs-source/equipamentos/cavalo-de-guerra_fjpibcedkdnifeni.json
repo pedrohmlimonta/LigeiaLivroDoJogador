@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "400 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 400,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Carga 10 · Deslocamento 15m",
     "description": "<p>Montaria treinada para o combate.</p><p>Carga: 10. Deslocamento: 15m. Enquanto estiver montado, use o Deslocamento da montaria no lugar do Deslocamento do personagem.</p>",
     "actions": [

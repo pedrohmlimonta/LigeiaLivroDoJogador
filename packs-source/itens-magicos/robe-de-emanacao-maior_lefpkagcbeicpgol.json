@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "600.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 600000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Armaduras e Robes</b>: São itens que podem ser equipados no torso do personagem.</p><hr><h3>✦ Encantamento — Item Maior (energio)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Emanação</b> (energio · Ação Rápida · +600.000 Vo · <b>PM à escolha</b>)<br>Você pode gastar uma quantidade de pontos de magia (definida por você) para ativar uma aura em torno de si mesmo, que dura até o fim da cena. Criaturas que entrarem na aura ou iniciarem seus turnos nela, sofrerão 1 ponto de dano bruto de energia. O tamanho da área da aura é igual a quantidade de pontos de magia gastos, em metros.</li></ul><p>Preço das propriedades: +600.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 15 (600.000 Vo).</p>",
     "actions": [
@@ -251,7 +257,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Armaduras e Robes</b>: São itens que podem ser equipados no torso do personagem.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

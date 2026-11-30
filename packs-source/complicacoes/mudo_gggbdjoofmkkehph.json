@@ -6,9 +6,7 @@
   "img": "icons/svg/downgrade.svg",
   "system": {
     "level": "B",
-    "xpBasic": "10",
-    "xpAdvanced": "0",
-    "xpSpecial": "0",
+    "xp": "10",
     "prereq": "",
     "lists": "",
     "activation": "",
@@ -16,7 +14,7 @@
     "area": "",
     "range": "",
     "duration": "",
-    "descBasic": "<p>Você nasceu sem o dom da fala ou ficou mudo devido a alguma calamidade ocorrida a você. Logo, você é incapaz de conjurar magias e se comunicar verbalmente.</p><p>Você não consegue se comunicar através da fala e não pode suprir o componente verbal para conjurar magias. Você recebe -2 em rolagens de interação social.</p><p>Regra: cada jogador pode escolher apenas uma complicação, durante a criação do personagem. Para se livrar dela: pague pontos de experiência iguais aos pontos de antecedentes concedidos, ou cumpra uma missão específica para isso (Avulso 09).</p>",
+    "descBasic": "<p>Você nasceu sem o dom da fala ou ficou mudo devido a alguma calamidade ocorrida a você. Logo, você é incapaz de conjurar magias e se comunicar verbalmente.</p><p>Você não consegue se comunicar através da fala e não pode suprir o componente verbal para conjurar magias. Você recebe -2 em rolagens de interação social.</p><p>Concede 10 de XP de criação de personagem (pontos de antecedentes): entra no bolso dos 60 da criação, não no XP de progresso.</p><p>Regra: cada jogador pode escolher apenas uma complicação, durante a criação do personagem. Para se livrar dela: pague pontos de experiência iguais aos pontos de antecedentes concedidos, ou cumpra uma missão específica para isso (Avulso 09).</p>",
     "descAdvanced": "",
     "descSpecial": "",
     "actions": [

@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 2,
-    "price": "33 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 33,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Duas Mãos, Corpo a Corpo, Haste",
     "description": "<p>Grupo: Lanças. Ataque: Força. Dano Base: Perfuração +5. Propriedades: Militar, Duas Mãos, Corpo a Corpo, Haste.</p>",
     "actions": [

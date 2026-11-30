@@ -14,7 +14,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "—",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Arma natural",
     "description": "<p>Garras usadas como arma natural (habilidade Garras — infernal). O ataque usa Força ou Agilidade e causa dano de Corte +Nível. No nível Avançado da habilidade, ao acertar, 1 ponto heróico causa dano contínuo de sangramento ou torna o ataque crítico.</p><p>Grupo: Naturais / Desarmado. Dano Base: Corte +Nível.</p>",
     "actions": [

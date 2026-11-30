@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1.500 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 1500,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p><hr><h3>✦ Encantamento — Item Menor (acida)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Guia das Águas</b> (acida · Ação · +1.500 Vo · <b>1 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Pode ser ativada ou desativada com a palavra chave. Enquanto ativada, ela sempre apontará na direção do local mais próximo onde houver grandes quantidades de água. Enquanto desativada, funciona como uma bússola comum.</li></ul><p>Preço das propriedades: +1.500 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 4 (1.500 Vo).</p>",
     "actions": [
@@ -251,7 +257,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

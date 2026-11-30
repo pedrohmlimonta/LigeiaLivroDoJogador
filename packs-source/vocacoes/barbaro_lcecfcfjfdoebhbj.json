@@ -5,7 +5,7 @@
   "type": "vocacao",
   "img": "icons/svg/combat.svg",
   "system": {
-    "description": "<p>Combatentes selvagens movidos pela fúria, resistentes e devastadores no corpo a corpo.</p><p>Bônus de Pontos de Vida: +4. Bônus de Pontos de Magia: +0. Habilidade-chave: Fúria (vem com o personagem, sem custo de XP). A lista inclui as habilidades iniciais e as de progressão.</p>",
+    "description": "<p>Combatentes selvagens movidos pela fúria, resistentes e devastadores no corpo a corpo.</p><p>Bônus de Pontos de Vida: +4. Bônus de Pontos de Magia: +0. Habilidade-chave: Fúria (vem com o personagem, sem custo de XP no Básico).</p><p>Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou depois pelo custo normal, e a Lista de Progressão, que dá acesso como a outra mas custa o dobro quando paga com o XP de criação de personagem (com XP de progresso, o custo normal).</p>",
     "skillList": [
       "Fúria",
       "Acrobacia",
@@ -24,7 +24,10 @@
       "Usar Armas [Militar]",
       "Usar Armas [Simples]",
       "Usar Armas [Uma Mão]",
-      "Usar Escudos",
+      "Usar Escudos"
+    ],
+    "grantedTraits": [],
+    "progressionList": [
       "Contragolpe",
       "Espírito Guardião [Búfalo]",
       "Espírito Guardião [Carneiro]",
@@ -51,7 +54,6 @@
       "Velocidade de Ataque",
       "Vigor de Aço"
     ],
-    "grantedTraits": [],
     "hpBonus": "4",
     "mpBonus": "0",
     "keySkills": [

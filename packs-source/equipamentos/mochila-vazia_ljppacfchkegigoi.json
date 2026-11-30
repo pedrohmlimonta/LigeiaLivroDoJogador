@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 2,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Bolsa grande de couro contendo vários compartimentos.</p><p>Propriedade: esta bolsa contém compartimentos usados para guardar itens que não estejam em uso.</p>",
     "actions": [

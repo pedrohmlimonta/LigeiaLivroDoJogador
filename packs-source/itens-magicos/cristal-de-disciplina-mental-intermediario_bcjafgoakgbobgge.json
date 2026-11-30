@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "120.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 120000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Focos</b>: São itens que podem ser empunhados com uma das mãos, exceto o instrumento musical.</p><hr><h3>✦ Encantamento — Item Intermediário (menso)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Disciplina Mental</b> (menso · Constante · Conjuração +2 · +120.000 Vo · <b>2 PM por uso</b>)<br>Quando conjura uma magia composta pela palavra arcana menso usando esse item como foco, você recebe um bônus para a rolagem de conjuração, dependendo do valor do item.</li></ul><p>Preço das propriedades: +120.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 12 (120.000 Vo).</p>",
     "actions": [
@@ -281,7 +287,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Focos</b>: São itens que podem ser empunhados com uma das mãos, exceto o instrumento musical.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

@@ -17,7 +17,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 1,
-    "price": "5 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 5,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Versátil, Corpo a Corpo, Arremesso, Alcance 5m",
     "description": "<p>Grupo: Lanças. Ataque: Força. Dano Base: Perfuração +2. Propriedades: Militar, Versátil, Corpo a Corpo, Arremesso, Alcance 5m.</p>",
     "actions": [

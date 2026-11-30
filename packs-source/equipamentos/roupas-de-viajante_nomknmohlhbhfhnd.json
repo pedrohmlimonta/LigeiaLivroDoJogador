@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 2,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Trajes muito utilizados por aventureiros, contendo uma camisa ou robe com muitos bolsos, calças, botas e um manto com capuz.</p><p>Propriedade: trajes para aventureiros, normalmente mais resistentes que os trajes comuns.</p>",
     "actions": [

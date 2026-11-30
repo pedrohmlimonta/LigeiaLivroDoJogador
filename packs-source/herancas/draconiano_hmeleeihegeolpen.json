@@ -18,6 +18,7 @@
       "Conhecimento [História]",
       "Energia Mágica Ampliada",
       "Familiar",
+      "Idioma Adicional [Dracônico]",
       "Melhorar Atributo [Força]",
       "Melhorar Atributo [Mente]",
       "Palavra Arcana [acida]",
@@ -621,7 +622,8 @@
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.abpbbfnldaelclln"
       }
-    ]
+    ],
+    "cost": "30"
   },
   "effects": [],
   "folder": null,

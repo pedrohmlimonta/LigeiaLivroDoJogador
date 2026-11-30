@@ -14,7 +14,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "—",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Arma natural",
     "description": "<p>Presas usadas como arma natural (habilidade Presas — draconiano). O ataque usa Força e causa dano de Perfuração +Nível. No nível Avançado da habilidade, 1 ponto heróico ao causar dano agarra o alvo (Força anula).</p><p>Grupo: Naturais / Desarmado. Dano Base: Perfuração +Nível.</p>",
     "actions": [

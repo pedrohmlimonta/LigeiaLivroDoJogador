@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "5 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 5,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Camisa, manto, calça ou saia, e um chapéu ou capuz.</p><p>Propriedade: vestes de pessoas comuns.</p>",
     "actions": [

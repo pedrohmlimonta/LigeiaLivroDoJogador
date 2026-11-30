@@ -11,6 +11,7 @@
       "Carisma",
       "Energia Mágica Ampliada",
       "Familiar",
+      "Idioma Adicional [Celestial]",
       "Palavra Arcana [exitium]",
       "Palavra Arcana [lumo]",
       "Palavra Arcana [majesto]",
@@ -475,7 +476,8 @@
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.moopbpdojgdcihjg"
       }
-    ]
+    ],
+    "cost": "20"
   },
   "effects": [],
   "folder": null,

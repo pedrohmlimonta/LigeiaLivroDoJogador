@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 1,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Um enorme saco de couro e peles, utilizado para manter-se aquecido e confortável durante o descanso.</p><p>Propriedade: requisito para um sono adequado durante as viagens.</p>",
     "actions": [

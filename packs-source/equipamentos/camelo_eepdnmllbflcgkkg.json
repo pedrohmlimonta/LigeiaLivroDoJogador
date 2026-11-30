@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "75 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 75,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Carga 9 · Deslocamento 12m",
     "description": "<p>Montaria adaptada a climas áridos.</p><p>Carga: 9. Deslocamento: 12m. Enquanto estiver montado, use o Deslocamento da montaria no lugar do Deslocamento do personagem.</p>",
     "actions": [

@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 1,
+      "cobre": 0
+    },
     "notes": "Simples, Uma Mão, Leve, Corpo a Corpo",
     "description": "<p>Grupo: Maças. Ataque: Força. Dano Base: Concussão +1. Propriedades: Simples, Uma Mão, Leve, Corpo a Corpo.</p>",
     "actions": [

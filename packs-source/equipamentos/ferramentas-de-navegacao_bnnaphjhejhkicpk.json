@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "25 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 25,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Inclui uma luneta, um anemômetro e uma bússola.</p><p>Propriedade: enquanto estiver usando essas ferramentas, você recebe +1 em rolagens para traçar um curso de navegação e para não se perder no mar.</p>",
     "actions": [

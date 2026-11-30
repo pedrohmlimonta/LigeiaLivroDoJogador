@@ -18,7 +18,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "200 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 200,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Mecânica, Uma Mão, Artilharia, Alcance 60m, Penetrante, Recarga",
     "description": "<p>Armas de Fogo: são armas que usam balas de chumbo como munição e necessitam da pólvora para funcionar.</p><p>Mecânica: itens mecânicos são itens poderosos, mas que apresentam muitas vezes um certo nível de mau funcionamento. Sempre que um usuário rola uma falha crítica em uma ação usando o item, ele deve realizar uma rolagem de Dureza do item. Numa falha, o item perde 1 ponto de Dureza.</p><p>Penetrante: estas armas ignoram a Proteção de armaduras de couro e de peles. (Diário do Oráculo — Obras-primas: Itens Mecânicos)</p><p>Grupo: Armas de Fogo. Ataque: Agilidade. Dano Base: Perfuração +3. Propriedades: Mecânica, Uma Mão, Artilharia, Alcance 60m, Penetrante, Recarga.</p>",
     "actions": [

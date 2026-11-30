@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "21.019 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 21019,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Uma Mão, Corpo a Corpo, Leve",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Corpo a Corpo, Leve.</p><hr><h3>✦ Encantamento — Item Intermediário (tenebrae)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Macabra</b> (tenebrae · Ação Rápida · 2m, Difícil · +21.000 Vo · <b>2 PM por uso</b>)<br>Enquanto estiver empunhando este item, você pode gastar 1 ponto de magia para ganhar uma aura de escuridão com um raio que depende do valor do item, dentro da qual apenas você e quem for bem sucedido em uma rolagem de Perceção enxergam. A dificuldade na rolagem depende do valor do item. A aura dura até o fim da cena.<br><em>Corrupção: +1 depois de 10 dias portando.</em></li></ul><p>Preço das propriedades: +21.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 9 (21.000 Vo).</p>",
     "actions": [
@@ -778,7 +784,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Corpo a Corpo, Leve.</p>",
-              "price": "19 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 19,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

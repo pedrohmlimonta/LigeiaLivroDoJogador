@@ -18,7 +18,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 1,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Simples, Uma Mão, Arremesso, Corpo a Corpo, Leve, Alcance 5m",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Perfuração +1. Propriedades: Simples, Uma Mão, Arremesso, Corpo a Corpo, Leve, Alcance 5m.</p>",
     "actions": [

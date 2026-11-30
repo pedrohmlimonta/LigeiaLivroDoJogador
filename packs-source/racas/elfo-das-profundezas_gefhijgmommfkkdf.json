@@ -590,7 +590,8 @@
       }
     ],
     "size": "medio",
-    "moveBonus": "0"
+    "moveBonus": "0",
+    "creationXp": "0"
   },
   "effects": [],
   "folder": null,
@@ -598,7 +599,14 @@
   "ownership": {
     "default": 0
   },
-  "flags": {},
+  "flags": {
+    "ligeia-livro-do-jogador": {
+      "dadoDeMelhoria": [
+        "agilidade",
+        "percepcao"
+      ]
+    }
+  },
   "_stats": {
     "coreVersion": "13"
   }

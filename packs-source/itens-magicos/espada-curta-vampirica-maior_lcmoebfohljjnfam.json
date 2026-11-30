@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2.000.019 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 2000019,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Uma Mão, Corpo a Corpo, Leve",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Corpo a Corpo, Leve.</p><hr><h3>✦ Encantamento — Item Maior (mortis)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Lâmina Vampírica</b> (mortis · Constante · +2.000.000 Vo · <b>3 PM por uso</b>)<br>Quando atacar com esta arma e causar dano escalonado, você recupera pontos de vida igual ao dano escalonado causado.<br><em>Ao causar dano escalonado com esta arma, você recupera PV igual ao dano escalonado.</em><br><em>Corrupção: +1 depois de 10 dias portando.</em></li></ul><p>Preço das propriedades: +2.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 18 (2.000.000 Vo).</p>",
     "actions": [
@@ -678,7 +684,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Corpo a Corpo, Leve.</p>",
-              "price": "19 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 19,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

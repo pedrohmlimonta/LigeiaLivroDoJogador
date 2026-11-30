@@ -5,7 +5,7 @@
   "type": "vocacao",
   "img": "icons/svg/combat.svg",
   "system": {
-    "description": "<p>Guardiões da natureza que conjuram seus ciclos e assumem formas animais.</p><p>Bônus de Pontos de Vida: +2. Bônus de Pontos de Magia: +2. Habilidade-chave: Forma Animal (vem com o personagem, sem custo de XP). A lista inclui as habilidades iniciais e as de progressão.</p>",
+    "description": "<p>Guardiões da natureza que conjuram seus ciclos e assumem formas animais.</p><p>Bônus de Pontos de Vida: +2. Bônus de Pontos de Magia: +2. Habilidade-chave: Forma Animal (vem com o personagem, sem custo de XP no Básico).</p><p>Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou depois pelo custo normal, e a Lista de Progressão, que dá acesso como a outra mas custa o dobro quando paga com o XP de criação de personagem (com XP de progresso, o custo normal).</p>",
     "skillList": [
       "Forma Animal",
       "Atletismo",
@@ -19,7 +19,10 @@
       "Palavra Arcana [vitae]",
       "Sobrevivência",
       "Usar Armaduras Leves",
-      "Usar Armas [Simples]",
+      "Usar Armas [Simples]"
+    ],
+    "grantedTraits": [],
+    "progressionList": [
       "Companheiro Animal",
       "Conhecimento [Arcano]",
       "Conhecimento [História]",
@@ -60,7 +63,6 @@
       "Trilhador [Pântanos]",
       "Trilhador [Subterrâneos]"
     ],
-    "grantedTraits": [],
     "hpBonus": "2",
     "mpBonus": "2",
     "keySkills": [

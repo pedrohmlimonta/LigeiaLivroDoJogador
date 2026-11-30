@@ -12,11 +12,40 @@
  *           (o Curar contra CD 10 E a Esquiva de quem recebe a cura). Fica a
  *           CD — o sistema rola quando há CD, mesmo sem `canRoll`.
  *
+ *  0.10.0 — AS DUAS LISTAS E O XP DE RAÇA (sistema build 36). A vocação que
+ *           veio de uma versão anterior tinha as duas tabelas do livro numa
+ *           lista só: o que é de progressão sai da lista inicial e vai para
+ *           a Lista de Progressão (que custa o dobro quando paga com o XP de
+ *           criação). O Humano e o Meio-elfo recebem o XP de raça (20 e 10),
+ *           e raças, heranças e vocações, o Idioma Adicional que o livro põe
+ *           na lista e faltava. O que o Mestre acrescentou à mão numa lista
+ *           fica. Uma vez só por item — marcado em flags, para que nada
+ *           tirado de propósito depois volte na abertura seguinte. (As
+ *           complicações o próprio sistema converte para o XP único.)
+ *
+ *  0.11.0 — O PREÇO EM MOEDAS (sistema build 37). O equipamento passou a ter
+ *           um custo nas quatro peças — o que a ficha cobra ao arrastá-lo — e
+ *           o preço em texto livre virou "preço antigo". Os equipamentos do
+ *           módulo que ainda não têm custo (os do compêndio, os itens mágicos,
+ *           os encantados) recebem o do texto ("24 Vo" → 24 PO; "3 Vn" → 15 PC)
+ *           e o texto sai. As heranças do módulo recebem o custo em XP de
+ *           criação que o compêndio dá (20 ou 30), uma vez só por item.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
+import { custoDoTexto, emCobre } from "./moedas.mjs";
+
 const MODULE_ID = "ligeia-livro-do-jogador";
 const ORIGEM = `Compendium.${MODULE_ID}.`;
+export const VERSAO_LISTAS = "0.10.0";
+/** As definições cujas listas o compêndio refaz na 0.10.0. */
+const DEFINICOES = ["vocacao", "raca", "heranca"];
+/** A frase das vocações antigas e a que a substitui. */
+const FRASE_LISTA_UNICA = "A lista inclui as habilidades iniciais e as de progressão.";
+const FRASE_DUAS_LISTAS = "Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou "
+  + "depois pelo custo normal, e a Lista de Progressão, que dá acesso como a outra mas custa o dobro "
+  + "quando paga com o XP de criação de personagem (com XP de progresso, o custo normal).";
 
 /**
  * O item veio deste módulo? Pela origem no compêndio (o Foundry guarda de
@@ -42,19 +71,124 @@ export function corrigirRolagemDupla(dados) {
   return { "system.actions": acoes.map((a) => (a?.vsDifficulty && a.canRoll ? { ...a, canRoll: false } : a)) };
 }
 
-/** "tipo|nome" de todos os itens dos compêndios deste módulo. */
-async function nomesDoCompendio(g) {
+const nomesDe = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === "string" && n) : []);
+const semXp = (v) => ["", "0"].includes(String(v ?? "").trim());
+const temIdioma = (l) => l.some((n) => n.startsWith("Idioma Adicional"));
+
+/**
+ * A definição do mundo ainda está como as versões anteriores a deixaram?
+ *  - vocação: sem Lista de Progressão (as duas tabelas numa lista só);
+ *  - raça: sem o XP de raça que o compêndio dá (Humano, Meio-elfo);
+ *  - qualquer uma: sem o Idioma Adicional que o livro põe na lista.
+ */
+function definicaoAntiga(dados, comp) {
+  const s = dados.system ?? {};
+  if (dados.type === "vocacao" && !nomesDe(s.progressionList).length && nomesDe(comp.progressionList).length) return true;
+  if (dados.type === "raca" && semXp(s.creationXp) && !semXp(comp.creationXp)) return true;
+  return temIdioma(nomesDe(comp.skillList)) && !temIdioma(nomesDe(s.skillList));
+}
+
+/**
+ * A atualização que põe numa vocação, raça ou herança do mundo as listas (e
+ * o XP de raça) do compêndio — ou null, se não há o que mudar.
+ * @param {object} dados  item.toObject()
+ * @param {object} comp   o `system` do item de mesmo tipo e nome no compêndio
+ */
+export function atualizarDefinicao(dados, comp) {
+  if (!comp || !DEFINICOES.includes(dados?.type)) return null;
+  if (dados?.flags?.[MODULE_ID]?.listas) return null;
+  if (!definicaoAntiga(dados, comp)) return null;
+  const s = dados.system ?? {};
+  const iniciais = nomesDe(comp.skillList);
+  const progressao = dados.type === "vocacao" ? nomesDe(comp.progressionList) : [];
+  // Comparados como o sistema compara (sem acento nem caixa): a 0.9.3 tinha
+  // "Magia sem Gestos" no Bruxo, e a habilidade é "Magia Sem Gestos".
+  const chave = (n) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+  const doLivro = new Set([...iniciais, ...progressao].map(chave));
+  // O que o Mestre pôs à mão: o que não está em nenhuma das tabelas do livro.
+  const aMao = (l) => nomesDe(l).filter((n) => !doLivro.has(chave(n)));
+  const upd = {
+    "system.skillList": [...new Set([...iniciais, ...aMao(s.skillList)])],
+    [`flags.${MODULE_ID}.listas`]: VERSAO_LISTAS,
+  };
+  if (dados.type === "vocacao") {
+    upd["system.progressionList"] = [...new Set([...progressao, ...aMao(s.progressionList)])];
+    const desc = String(s.description ?? "");
+    if (desc.includes(FRASE_LISTA_UNICA)) upd["system.description"] = desc.replace(FRASE_LISTA_UNICA, FRASE_DUAS_LISTAS);
+  }
+  if (dados.type === "raca" && semXp(s.creationXp) && !semXp(comp.creationXp)) {
+    upd["system.creationXp"] = String(comp.creationXp);
+  }
+  return upd;
+}
+
+/**
+ * A atualização que põe no equipamento do mundo o custo em moedas do preço
+ * em texto que ele ainda tem (ou null). O texto sem moeda ("1000") fica, para
+ * nada se perder; o "—" das armas naturais sai (custo zero é um preço).
+ * @param {object} dados  item.toObject()
+ */
+export function precificarEquipamento(dados) {
+  if (dados?.type !== "equipamento") return null;
+  const s = dados.system ?? {};
+  const texto = String(s.price ?? "").trim();
+  if (!texto || emCobre(s.cost) > 0) return null;
+  if (texto === "—" || texto === "-") return { "system.price": "" };
+  const custo = custoDoTexto(texto);
+  if (!emCobre(custo)) return null;
+  return { "system.cost": custo, "system.price": "" };
+}
+
+/**
+ * O custo da herança em XP de criação (sistema build 37), o do compêndio, na
+ * herança do mundo que ainda não o tem — ou null. Uma vez só por item.
+ */
+export function custoDaHeranca(dados, comp) {
+  if (dados?.type !== "heranca" || !comp) return null;
+  if (dados?.flags?.[MODULE_ID]?.custoHeranca) return null;
+  if (!semXp(dados.system?.cost) || semXp(comp.cost)) return null;
+  return { "system.cost": String(comp.cost), [`flags.${MODULE_ID}.custoHeranca`]: "0.11.0" };
+}
+
+/**
+ * "tipo|nome" de todos os itens dos compêndios deste módulo, e os compêndios
+ * que guardam vocações, raças ou heranças.
+ */
+async function lerCompendio(g) {
   const nomes = new Set();
+  const comDefinicoes = [];
   for (const pack of g?.packs ?? []) {
     const dono = pack?.metadata?.packageName ?? pack?.metadata?.package;
     if (dono !== MODULE_ID || pack?.documentName !== "Item") continue;
     try {
-      for (const e of await pack.getIndex({ fields: ["type"] })) nomes.add(`${e.type}|${e.name}`);
+      let temDef = false;
+      for (const e of await pack.getIndex({ fields: ["type"] })) {
+        nomes.add(`${e.type}|${e.name}`);
+        if (DEFINICOES.includes(e.type)) temDef = true;
+      }
+      if (temDef) comDefinicoes.push(pack);
     } catch (e) {
       console.warn(`Ligeia — Livro do Jogador | não consegui ler o índice de ${pack?.collection}:`, e);
     }
   }
-  return nomes;
+  return { nomes, comDefinicoes };
+}
+
+/** "tipo|nome" → system, das vocações, raças e heranças do compêndio. */
+async function definicoesDoCompendio(packs) {
+  const mapa = new Map();
+  for (const pack of packs) {
+    try {
+      for (const d of await pack.getDocuments()) {
+        if (!DEFINICOES.includes(d?.type)) continue;
+        const o = typeof d.toObject === "function" ? d.toObject() : d;
+        mapa.set(`${o.type}|${o.name}`, o.system ?? {});
+      }
+    } catch (e) {
+      console.warn(`Ligeia — Livro do Jogador | não consegui ler ${pack?.collection}:`, e);
+    }
+  }
+  return mapa;
 }
 
 /**
@@ -67,23 +201,43 @@ export async function migrarMundo(g = globalThis.game) {
   const itens = [];
   for (const actor of g.actors ?? []) for (const it of actor.items ?? []) itens.push(it);
   for (const it of g.items ?? []) itens.push(it);
-  const nomes = await nomesDoCompendio(g);
-  let n = 0;
-  for (const it of itens) {
-    if (!doModulo(it, nomes)) continue;
-    const upd = corrigirRolagemDupla(typeof it.toObject === "function" ? it.toObject() : it);
-    if (!upd) continue;
+  const { nomes, comDefinicoes } = await lerCompendio(g);
+  const doMod = itens.filter((it) => doModulo(it, nomes));
+  // As vocações, raças e heranças do compêndio só são lidas quando há no
+  // mundo uma definição do módulo que ainda não passou pela 0.10.0.
+  const marca = (it) => it.flags?.[MODULE_ID] ?? {};
+  const precisaDefs = doMod.some((it) => DEFINICOES.includes(it.type)
+    && (!marca(it).listas || (it.type === "heranca" && !marca(it).custoHeranca)));
+  const defs = precisaDefs ? await definicoesDoCompendio(comDefinicoes) : new Map();
+  let nCd = 0;
+  let nListas = 0;
+  let nPreco = 0;
+  for (const it of doMod) {
+    const dados = typeof it.toObject === "function" ? it.toObject() : it;
+    const comp = defs.get(`${dados.type}|${dados.name}`);
+    const cd = corrigirRolagemDupla(dados);
+    const listas = atualizarDefinicao(dados, comp);
+    const preco = precificarEquipamento(dados) ?? custoDaHeranca(dados, comp);
+    if (!cd && !listas && !preco) continue;
     try {
-      await it.update(upd);
-      n++;
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(preco ?? {}) });
+      if (cd) nCd++;
+      if (listas) nListas++;
+      if (preco) nPreco++;
     } catch (e) {
       console.warn(`Ligeia — Livro do Jogador | não consegui acertar ${it.name}:`, e);
     }
   }
-  if (n) {
-    globalThis.ui?.notifications?.info(`Livro do Jogador: ${n} item(ns) com ação contra CD fixa deixaram de rolar também a defesa do alvo (Curar, Medicina...).`);
+  if (nCd) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nCd} item(ns) com ação contra CD fixa deixaram de rolar também a defesa do alvo (Curar, Medicina...).`);
   }
-  return n;
+  if (nListas) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nListas} vocação(ões), raça(s) e herança(s) do mundo receberam as listas do sistema build 36 — a Lista de Progressão da vocação, o XP de raça e o Idioma Adicional que faltava.`);
+  }
+  if (nPreco) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nPreco} equipamento(s) e herança(s) do mundo receberam o custo do sistema build 37 — em moedas (PL, PO, PP, PC) e, nas heranças, em XP de criação.`);
+  }
+  return nCd + nListas + nPreco;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2.000.020 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 2000020,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Uma esfera em material mineral. Pode ser transparente ou opaca.</p><p>Propriedade: um objeto utilizado por conjuradores como componente para a conjuração de magias de Círculo Maior. Deve ser empunhado com uma das mãos.</p><hr><h3>✦ Encantamento — Item Maior (augurado)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Adivinhação</b> (augurado · Constante · Conjuração +3 · +2.000.000 Vo · <b>3 PM por uso</b>)<br>Quando conjura uma magia composta pela palavra arcana augurado usando esse item como foco, você recebe um bônus para a rolagem de conjuração, dependendo do valor do item.</li></ul><p>Preço das propriedades: +2.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 18 (2.000.000 Vo).</p>",
     "actions": [
@@ -482,7 +488,13 @@
               ],
               "effects": [],
               "description": "<p>Uma esfera em material mineral. Pode ser transparente ou opaca.</p><p>Propriedade: um objeto utilizado por conjuradores como componente para a conjuração de magias de Círculo Maior. Deve ser empunhado com uma das mãos.</p>",
-              "price": "20 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 20,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

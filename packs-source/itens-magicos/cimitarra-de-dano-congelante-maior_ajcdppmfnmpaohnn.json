@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "600.019 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 600019,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Uma Mão, Leve, Corpo a Corpo",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Leve, Corpo a Corpo.</p><hr><h3>✦ Encantamento — Item Maior (glacios)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Dano Congelante</b> (glacios · Constante · Armas — 3 de dano · +600.000 Vo · <b>3 PM por uso</b>)<br>Quando atacar com arma, munição, ou enquanto estiver usando braçadeiras com essa propriedade, seus ataques causarão 1/2/3 de dano bruto adicional de frio, de acordo com o valor do item.</li></ul><p>Preço das propriedades: +600.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 15 (600.000 Vo).</p>",
     "actions": [
@@ -685,7 +691,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Leve, Corpo a Corpo.</p>",
-              "price": "19 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 19,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "120.020 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 120020,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Aparato utilizado para se produzir sons, seja um alaúde, flauta, oboé, tambor, etc.</p><p>Propriedade: utilizado em performances musicais. Também pode ser utilizado como foco na conjuração de magias de Círculo Maior, quando empunhado com as duas mãos e tocado, substituindo também o componente gestual.</p><hr><h3>✦ Encantamento — Item Intermediário (sonigu)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Ecoante</b> (sonigu · Constante · 2 ponto de dano · +120.000 Vo · <b>2 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Quando conjura uma magia composta pela palavra arcana sonigu usando esse item como foco. Se esta magia causar dano, ela irá causar dano bruto sônico adicional, dependendo do valor do item.</li></ul><p>Preço das propriedades: +120.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 12 (120.000 Vo).</p>",
     "actions": [
@@ -482,7 +488,13 @@
               ],
               "effects": [],
               "description": "<p>Aparato utilizado para se produzir sons, seja um alaúde, flauta, oboé, tambor, etc.</p><p>Propriedade: utilizado em performances musicais. Também pode ser utilizado como foco na conjuração de magias de Círculo Maior, quando empunhado com as duas mãos e tocado, substituindo também o componente gestual.</p>",
-              "price": "20 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 20,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

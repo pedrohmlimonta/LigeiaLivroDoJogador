@@ -14,6 +14,7 @@
       "Familiar",
       "Furtividade",
       "Garras",
+      "Idioma Adicional [Infernal]",
       "Melhorar Atributo [Força]",
       "Melhorar Atributo [Mente]",
       "Mercado Negro",
@@ -480,7 +481,8 @@
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.ldimieidkppgockj"
       }
-    ]
+    ],
+    "cost": "30"
   },
   "effects": [],
   "folder": null,

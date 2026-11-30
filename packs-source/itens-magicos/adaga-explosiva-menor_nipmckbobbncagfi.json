@@ -18,7 +18,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "701 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 701,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Simples, Uma Mão, Arremesso, Corpo a Corpo, Leve, Alcance 5m",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Perfuração +1. Propriedades: Simples, Uma Mão, Arremesso, Corpo a Corpo, Leve, Alcance 5m.</p><hr><h3>✦ Encantamento — Item Menor (exitium)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Explosivo</b> (exitium · Constante · 1 de Dano - Normal · +700 Vo · <b>1 PM por uso</b>)<br>Quando você ataca um alvo à distância com um item com essa propriedade e acerta, o alvo deve realizar uma rolagem de Agilidade para não sofrer dano de energia. A dificuldade na rolagem e a quantidade de dano sofrido variam de acordo com o valor do item.<br><em>O alvo atingido à distância rola Agilidade (CD 10); se passar, desfaça os 1 pontos de dano de energia.</em></li></ul><p>Preço das propriedades: +700 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 2 (700 Vo).</p>",
     "actions": [
@@ -688,7 +694,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Perfuração +1. Propriedades: Simples, Uma Mão, Arremesso, Corpo a Corpo, Leve, Alcance 5m.</p>",
-              "price": "1 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 1,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

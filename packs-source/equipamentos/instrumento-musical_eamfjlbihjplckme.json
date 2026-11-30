@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "20 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 20,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Aparato utilizado para se produzir sons, seja um alaúde, flauta, oboé, tambor, etc.</p><p>Propriedade: utilizado em performances musicais. Também pode ser utilizado como foco na conjuração de magias de Círculo Maior, quando empunhado com as duas mãos e tocado, substituindo também o componente gestual.</p>",
     "actions": [

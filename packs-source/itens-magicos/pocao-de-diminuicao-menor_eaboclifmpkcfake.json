@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "500 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 500,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Poções</b>: São itens alquímicos que são consumidos quando utilizados.</p><hr><h3>✦ Encantamento — Item Menor (majesto)</h3><p>Item <b>consumível</b>: não gasta mana — é gasto ao usar (pedras, poções, óleos, elixires e bombas são consumidos quando utilizados).</p><ul><li><b>Diminuição</b> (majesto · Ação Rápida · +500 Vo · <b>consumível</b>)<br>Quando você usa um item com essa propriedade, você tem sua categoria de tamanho diminuida em um, pelo resto da cena.</li></ul><p>Preço das propriedades: +500 Vo.</p><p><b>Tesouro</b> (Sessão 17): Consumível Mágico de Nível 5 (500 Vo).</p>",
     "actions": [
@@ -281,7 +287,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Poções</b>: São itens alquímicos que são consumidos quando utilizados.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

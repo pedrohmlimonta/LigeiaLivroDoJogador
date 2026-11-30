@@ -15,7 +15,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "600.027 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 600027,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Uma Mão, Corpo a Corpo",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Perfuração +3. Propriedades: Militar, Uma Mão, Corpo a Corpo.</p><hr><h3>✦ Encantamento — Item Maior (exitium)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Penetrante</b> (exitium · Constante · +600.000 Vo · <b>3 PM por uso</b>)<br>Quando você ataca usando uma arma com essa propriedade, todo o dano base da arma é considerado dano final. Adicionalmente, todos os acertos críticos conseguidos com essa arma causam dano contínuo de Sangramento.<br><em>Os acertos críticos com esta arma causam dano contínuo de Sangramento.</em></li></ul><p>Preço das propriedades: +600.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 15 (600.000 Vo).</p>",
     "actions": [
@@ -684,7 +690,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Perfuração +3. Propriedades: Militar, Uma Mão, Corpo a Corpo.</p>",
-              "price": "27 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 27,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

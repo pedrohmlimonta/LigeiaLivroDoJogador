@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 1,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Um cone comprido de couro, com uma alça longa, que permite carregá-lo nas costas.</p><p>Propriedade: compartimento que permite guardar flechas suficientes para uma aventura. Enquanto guardadas neste compartimento, as flechas podem ser sacadas dele com uma ação livre.</p>",
     "actions": [

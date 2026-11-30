@@ -17,7 +17,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 1,
-    "price": "21.005 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 21005,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Versátil, Corpo a Corpo, Arremesso, Alcance 5m",
     "description": "<p>Grupo: Lanças. Ataque: Força. Dano Base: Perfuração +2. Propriedades: Militar, Versátil, Corpo a Corpo, Arremesso, Alcance 5m.</p><hr><h3>✦ Encantamento — Item Intermediário (noxia)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Dano de Veneno</b> (noxia · Constante · Armas — 2 de dano · +21.000 Vo · <b>2 PM por uso</b>)<br>Quando atacar com arma, munição, ou enquanto estiver usando braçadeiras com essa propriedade, seus ataques causarão 1/2/3 de dano bruto adicional de veneno, de acordo com o valor do item.</li></ul><p>Preço das propriedades: +21.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 9 (21.000 Vo).</p>",
     "actions": [
@@ -1278,7 +1284,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Lanças. Ataque: Força. Dano Base: Perfuração +2. Propriedades: Militar, Versátil, Corpo a Corpo, Arremesso, Alcance 5m.</p>",
-              "price": "5 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 5,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

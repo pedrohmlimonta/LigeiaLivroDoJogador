@@ -46,6 +46,7 @@ EXPANDIR = {
     "Espírito Guardião [Único]": ("Espírito Guardião", None),
     "Espírito Guardião [Único, depende do Clã]": ("Espírito Guardião", None),
     "Explorador [Qualquer]": ("Explorador", None),
+    "Idioma Adicional [Qualquer]": ("Idioma Adicional", None),
     "Juramento [Qualquer]": ("Juramento", None),
     "Pacto [Único]": ("Pacto", None),
     "Palavra Arcana [Único]": ("Palavra Arcana", None),
@@ -168,6 +169,7 @@ def main():
     # validar as listas das definições.
     catalogo = [bracketize(d["name"]) for d in PACKS["habilidades"]]
     catalogo_n = {_norm(n) for n in catalogo}
+    canon = {_norm(n): n for n in catalogo}
     problemas = []
     for pack, docs in PACKS.items():
         if not docs:
@@ -197,11 +199,25 @@ def main():
                     if not k.get("sourceUuid"):   # os do compêndio já vieram prontos
                         _rotulos_com_colchetes(k["system"], antigo, k["name"])
                 chaves = {k["name"] for k in doc["system"].get("keySkills", [])}
-                lista = [bracketize(s) for s in doc["system"]["skillList"]]
-                doc["system"]["skillList"] = expandir_lista(lista, catalogo, chaves)
-                for s in doc["system"]["skillList"]:
-                    if _norm(s) not in catalogo_n and s not in chaves:
-                        problemas.append(f"{pack}/{doc['name']}: '{s}' não existe no compêndio")
+                # As duas listas da vocação (sistema build 36): a inicial e a
+                # de progressão passam pela mesma expansão e conferência.
+                for campo in ("skillList", "progressionList"):
+                    if campo not in doc["system"]:
+                        continue
+                    lista = [bracketize(s) for s in doc["system"][campo]]
+                    # A grafia exata do compêndio ("Magia sem Gestos" → "Magia
+                    # Sem Gestos"): o sistema compara sem caixa, a ficha mostra
+                    # o nome como está.
+                    lista = [canon.get(_norm(s), s) for s in expandir_lista(lista, catalogo, chaves)]
+                    doc["system"][campo] = list(dict.fromkeys(lista))
+                    for s in doc["system"][campo]:
+                        if _norm(s) not in catalogo_n and s not in chaves:
+                            problemas.append(f"{pack}/{doc['name']}: '{s}' ({campo}) não existe no compêndio")
+                # Uma habilidade numa lista só: nas duas, o sistema a cobraria
+                # em dobro na criação mesmo estando na lista inicial.
+                dup = set(doc["system"]["skillList"]) & set(doc["system"].get("progressionList", []))
+                if dup:
+                    problemas.append(f"{pack}/{doc['name']}: nas duas listas: {sorted(dup)}")
             if doc["_id"] in seen:
                 raise SystemExit(f"ID duplicado em {pack}: {doc['name']} x {seen[doc['_id']]}")
             seen[doc["_id"]] = doc["name"]

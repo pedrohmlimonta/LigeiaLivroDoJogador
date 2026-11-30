@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 2,
-    "price": "40 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 40,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Penalidade -3",
     "description": "<p>Armadura composta de peças sobrepostas de material extremamente durável, como aço ou mesmo escamas de dragão.</p><p>Proteção: Corte, Perfuração e Concussão 2. Penalidade: -3 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: Barulhenta (a penalidade também é aplicada em rolagens para caminhar silenciosamente).</p>",
     "actions": [

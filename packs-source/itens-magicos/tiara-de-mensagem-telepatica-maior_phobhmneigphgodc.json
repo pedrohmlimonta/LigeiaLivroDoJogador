@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "200.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 200000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Elmos, Máscaras, Coroas, Lentes, Bandanas e Tiaras</b>: São itens que podem ser equipados na cabeça.</p><hr><h3>✦ Encantamento — Item Maior (menso)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Mensagem Telepática</b> (menso · Ação · Outro plano · +200.000 Vo · <b>3 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Enquanto você estiver usando um item com esta propriedade, você pode gastar 1 ponto de magia para enviar como uma ação rápida uma mensagem mentalmente para uma criatura com a qual já tenha interagido a uma certa distância (dependendo do valor do item).</li></ul><p>Preço das propriedades: +200.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 13 (200.000 Vo).</p>",
     "actions": [
@@ -251,7 +257,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Elmos, Máscaras, Coroas, Lentes, Bandanas e Tiaras</b>: São itens que podem ser equipados na cabeça.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

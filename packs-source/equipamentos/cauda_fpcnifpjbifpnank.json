@@ -14,7 +14,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "—",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Arma natural",
     "description": "<p>Cauda usada como arma natural (habilidade Cauda — infernal). O ataque usa Força e causa dano de Concussão +Nível. Pode-se optar por agarrar o alvo (com 1D no ataque) em vez de causar dano.</p><p>Grupo: Naturais / Desarmado. Dano Base: Concussão +Nível.</p>",
     "actions": [

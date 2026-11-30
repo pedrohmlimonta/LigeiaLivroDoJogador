@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 3,
-    "price": "2.575 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 2575,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Penalidade -4",
     "description": "<p>Armadura feita de placas pesadas moldadas de metal ou outro material igualmente resistente.</p><p>Proteção: Corte, Perfuração e Concussão 3. Penalidade: -4 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: Barulhenta (a penalidade também é aplicada em rolagens para caminhar silenciosamente).</p><hr><h3>✦ Encantamento — Item Menor (sorcdiron)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Sobrevida</b> (sorcdiron · Constante · +2 de Sobrevida · +2.500 Vo · <b>1 PM por uso</b>)<br>Enquanto estiver usando esta armadura, você pode gastar 1 ponto de magia para receber 2/3/5 pontos de sobrevida (dependendo do preço do item).</li></ul><p>Preço das propriedades: +2.500 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 5 (2.500 Vo).</p>",
     "actions": [
@@ -604,7 +610,13 @@
                 }
               ],
               "description": "<p>Armadura feita de placas pesadas moldadas de metal ou outro material igualmente resistente.</p><p>Proteção: Corte, Perfuração e Concussão 3. Penalidade: -4 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: Barulhenta (a penalidade também é aplicada em rolagens para caminhar silenciosamente).</p>",
-              "price": "75 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 75,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

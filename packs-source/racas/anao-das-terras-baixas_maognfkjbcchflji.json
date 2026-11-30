@@ -446,7 +446,8 @@
       }
     ],
     "size": "medio",
-    "moveBonus": "-1"
+    "moveBonus": "-1",
+    "creationXp": "0"
   },
   "effects": [],
   "folder": null,
@@ -454,7 +455,14 @@
   "ownership": {
     "default": 0
   },
-  "flags": {},
+  "flags": {
+    "ligeia-livro-do-jogador": {
+      "dadoDeMelhoria": [
+        "vigor",
+        "mente"
+      ]
+    }
+  },
   "_stats": {
     "coreVersion": "13"
   }

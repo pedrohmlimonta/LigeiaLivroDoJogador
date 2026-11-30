@@ -15,7 +15,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "27 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 27,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Uma Mão, Corpo a Corpo",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Perfuração +3. Propriedades: Militar, Uma Mão, Corpo a Corpo.</p>",
     "actions": [

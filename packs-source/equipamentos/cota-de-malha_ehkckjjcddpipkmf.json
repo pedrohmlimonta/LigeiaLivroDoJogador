@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 2,
-    "price": "50 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 50,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Penalidade -2",
     "description": "<p>Armadura feita de anéis metálicos entrelaçados em um tecido de aço.</p><p>Proteção: Corte, Perfuração e Concussão 2. Penalidade: -2 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: -</p>",
     "actions": [

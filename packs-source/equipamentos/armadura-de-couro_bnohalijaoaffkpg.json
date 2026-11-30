@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 1,
-    "price": "25 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 25,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Penalidade -1",
     "description": "<p>Armadura feita de peças de couro firmemente costuradas com cânhamo ou outro tipo de costura durável.</p><p>Proteção: Corte, Perfuração e Concussão 1. Penalidade: -1 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: -</p>",
     "actions": [

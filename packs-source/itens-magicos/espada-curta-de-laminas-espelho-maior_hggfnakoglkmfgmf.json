@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1.000.019 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 1000019,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Uma Mão, Corpo a Corpo, Leve",
     "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Corpo a Corpo, Leve.</p><hr><h3>✦ Encantamento — Item Maior (pluribus)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Lâminas Espelho</b> (pluribus · Constante · +1.000.000 Vo · <b>3 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Enquanto estiver empunhando um item com essa propriedade, você pode gastar 1 ponto de magia para criar uma cópia de si mesmo. Esta copia compartilha todas as suas características (Ex.: se ela sofrer dano, o dano será descontado dos seus pontos de vida). Quando você faz seu turno, você pode dividir suas ações entre ela e você. A cópia permanece até o fim da cena.</li></ul><p>Preço das propriedades: +1.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 16 (1.000.000 Vo).</p>",
     "actions": [
@@ -662,7 +668,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Lâminas Pequenas. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Militar, Uma Mão, Corpo a Corpo, Leve.</p>",
-              "price": "19 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 19,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

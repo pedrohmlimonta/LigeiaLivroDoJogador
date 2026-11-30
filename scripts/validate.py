@@ -626,9 +626,17 @@ def validar_sistema(v, onde, tipo, s):
     if tipo in ("habilidade", "complicacao"):
         v.choice(onde, "level", s.get("level"), {"B", "A", "E"})
     campos_xp = {"habilidade": ("costBasic", "costAdvanced", "costSpecial"),
-                 "complicacao": ("xpBasic", "xpAdvanced", "xpSpecial")}.get(tipo, ())
+                 "complicacao": ("xp",)}.get(tipo, ())
     for c in campos_xp:
         v.formula(onde, c, s.get(c))
+    if tipo == "complicacao":
+        # Sistema build 36: UM valor de XP (o de criação), sempre escrito —
+        # vazio é o padrão do sistema (20), e há complicações de 10.
+        if not str(s.get("xp", "")).strip():
+            v.err(onde, "complicação sem XP escrito (vazio vira o padrão do sistema)")
+        for velho in ("xpBasic", "xpAdvanced", "xpSpecial"):
+            if velho in s:
+                v.err(onde, f"{velho}: a complicação tem um XP só (system.xp) desde o build 36")
     if tipo == "magia":
         v.choice(onde, "tier", s.get("tier"), {"Menor", "Intermediária", "Maior"})
     if "mode" in s:
@@ -661,12 +669,38 @@ def validar_sistema(v, onde, tipo, s):
             v.err(onde, "qty deveria ser inteiro")
         if not isinstance(s.get("tags"), list):
             v.err(onde, "tags deveria ser lista")
+        # Sistema build 37: o preço é o CUSTO nas quatro peças (o que a ficha
+        # cobra ao arrastar). O texto livre de antes fica vazio — com conteúdo,
+        # a ficha o mostra como "preço antigo".
+        custo = s.get("cost")
+        if (not isinstance(custo, dict) or set(custo) != {"platina", "ouro", "prata", "cobre"}
+                or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in custo.values())):
+            v.err(onde, f"cost deveria ser {{platina, ouro, prata, cobre}} em inteiros ≥ 0: {custo!r}")
+        if str(s.get("price", "")).strip():
+            v.err(onde, f"price em texto ({s.get('price')!r}): desde o build 37 o preço é o cost em moedas")
+    if tipo == "heranca":
+        v.formula(onde, "cost (XP de criação)", s.get("cost"))
     if tipo == "raca":
         v.choice(onde, "size", s.get("size"), SIZES)
         v.formula(onde, "moveBonus", s.get("moveBonus"))
+        v.formula(onde, "creationXp (XP de raça)", s.get("creationXp"))
     if tipo == "vocacao":
         v.formula(onde, "hpBonus", s.get("hpBonus"))
         v.formula(onde, "mpBonus", s.get("mpBonus"))
+        prog = s.get("progressionList")
+        if not isinstance(prog, list) or not all(isinstance(x, str) and x for x in prog):
+            v.err(onde, "progressionList deveria ser uma lista de nomes")
+        elif not prog:
+            v.err(onde, "vocação sem Lista de Progressão (o livro dá uma a cada vocação)")
+        else:
+            dup = set(prog) & set(s.get("skillList", []))
+            if dup:
+                v.err(onde, f"habilidade nas duas listas (custaria o dobro na criação): {sorted(dup)}")
+    elif "progressionList" in s:
+        v.err(onde, "progressionList fora da vocação: o sistema só lê a da vocação")
+    if tipo in ("raca", "heranca", "vocacao", "organizacao", "carreira"):
+        if not isinstance(s.get("skillList"), list):
+            v.err(onde, "skillList deveria ser lista")
     for snap in s.get("grantedTraits", []):
         validar_sistema(v, f"{onde} ⟶ traço {snap['name']}", "traco", snap["system"])
     for snap in s.get("keySkills", []):
@@ -687,6 +721,12 @@ def main(root=ROOT):
             por_uuid[f"Compendium.ligeia-livro-do-jogador.{pack}.Item.{d['_id']}"] = d
             validar_sistema(v, f"{pack}/{d['name']}", d["type"], d["system"])
             validar_auto_refs(v, f"{pack}/{d['name']}", d)
+            # O dado de melhoria da raça (a Criação Rápida de Personagem o oferece).
+            if d["type"] == "raca":
+                dados = ((d.get("flags") or {}).get("ligeia-livro-do-jogador") or {}).get("dadoDeMelhoria")
+                if (not isinstance(dados, list) or not dados
+                        or not set(dados) <= {"forca", "agilidade", "vigor", "mente", "percepcao"}):
+                    v.err(f"{pack}/{d['name']}", f"raça sem dado de melhoria válido nas flags: {dados!r}")
             # A animação fica nas ações: uma animação no ITEM tocaria como
             # reserva e voltaria depois de removida da ação.
             if (d.get("flags") or {}).get("autoanimations"):

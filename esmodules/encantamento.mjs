@@ -32,8 +32,9 @@
  *     carregá-las.
  *   - propriedades ativadas (Ação, Ação Rápida, Reação...): uma ação cada,
  *     com a mana dela.
- *   - o texto do livro de cada propriedade, na descrição; o preço somado no
- *     preço do item; a receita guardada para "Desfazer último encantamento".
+ *   - o texto do livro de cada propriedade, na descrição; o preço somado, em
+ *     ouro, no custo em moedas do item (sistema build 37); a receita guardada
+ *     para "Desfazer último encantamento".
  *
  * O que o sistema não tem como fazer sozinho (absorção, dano extra nas
  * magias de um foco, bônus em perícias...) fica marcado: um lembrete com o
@@ -50,6 +51,7 @@
  */
 
 import { PROPRIEDADES } from "./propriedades.mjs";
+import { custoDoTexto, custoDoItem, somarCusto } from "./moedas.mjs";
 import { animarItemEncantado, criarVerificador, contarAnimacoesAutomaticas } from "./animacoes.mjs";
 import { novaAcao, novoApplies, novaInvocacao, custoEscolhido, DTYPES, ATTRS, TRACOS_COM_PALAVRA,
          custoDaConjuracao } from "./spellforge.mjs";
@@ -78,6 +80,10 @@ const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036
 const esc = (s) => (globalThis.foundry?.utils?.escapeHTML ? foundry.utils.escapeHTML(String(s ?? "")) : String(s ?? ""));
 const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 export const formatarVo = (n) => `${Number(n || 0).toLocaleString("pt-BR")} Vo`;
+export const formatarVp = (n) => `${Number(n || 0).toLocaleString("pt-BR")} Vp`;
+
+// As moedas (sistema build 37) ficam em moedas.mjs; daqui também se exportam.
+export { MOEDAS, normalizarCusto, emCobre, custoDoTexto, custoDoItem, somarCusto } from "./moedas.mjs";
 const novoId = () => (globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 12));
 
 /* ------------------------------------------------------------------ */
@@ -846,13 +852,6 @@ export function verboDoConsumivel(tipos) {
   return VERBO_DO_CONSUMIVEL.find(([t]) => tipos?.has?.(t))?.[1] ?? "Usar";
 }
 
-/** "24 Vo" + 7.000 → "7.024 Vo"; preço em outra moeda (ou "—") vira só o das propriedades. */
-export function somarPreco(preco, total) {
-  const m = String(preco ?? "").trim().match(/^([\d.]+)\s*Vo$/i);
-  const base = m ? Number(m[1].replace(/\./g, "")) : 0;
-  return formatarVo(base + total);
-}
-
 /** Quantas propriedades este módulo já gravou no item (cada magia guardada conta uma). */
 export function propriedadesGravadas(data) {
   return (data?.flags?.[MODULE_ID]?.encantamentos ?? [])
@@ -890,7 +889,7 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
   const tipos = tiposDoItem(data);
   const antes = {
     name: data.name,
-    system: { actions: clone(sys.actions), effects: clone(sys.effects), description: sys.description ?? "", price: sys.price ?? "" },
+    system: { actions: clone(sys.actions), effects: clone(sys.effects), description: sys.description ?? "", price: sys.price ?? "", cost: custoDoItem(sys) },
   };
   // CLASSE DOS EFEITOS (29/11): o que o item já fazia antes do encantamento
   // é NATURAL (a espada, a armadura) — e as versões ✦ dos ataques copiam
@@ -1030,7 +1029,10 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
   const palavras = (escolhas ?? []).map((e) => e?.palavra ?? e?.prop?.palavra).filter(Boolean);
   const nivelDoItem = NOME_DO_NIVEL[Math.max(1, ...lista.map((r) => Number(r.variante?.nivel) || 1))];
   const pmDe = (r) => (r.regra.acao?.custoEscolhido ? 0 : manaDaPropriedade(r.prop, r.variante));
-  sys.price = somarPreco(sys.price, total);
+  // O custo em moedas (o que a ficha cobra): o do item mais o das
+  // propriedades, em ouro (os preços do livro são em Vo).
+  sys.cost = somarCusto(custoDoItem(sys), { ouro: total });
+  sys.price = "";
   sys.description = (sys.description ?? "") + descricaoDoEncantamento({ nivel: nivelDoItem, lendario, palavras, lista, total, deArma });
   if (nome && nome.trim()) data.name = nome.trim();
 
@@ -1102,6 +1104,8 @@ export function desfazerEncantamento(dados) {
     "system.effects": ultimo.antes.system.effects,
     "system.description": ultimo.antes.system.description,
     "system.price": ultimo.antes.system.price,
+    // Receita de antes das moedas: o custo vem do preço em texto que ela guardou.
+    "system.cost": ultimo.antes.system.cost ?? custoDoTexto(ultimo.antes.system.price),
     [`flags.${MODULE_ID}.encantamentos`]: lista,
   };
 }
@@ -1119,6 +1123,9 @@ export function refazerEncantamentos(dados, { lendario } = {}, cfg = {}) {
   if (!receitas.length || !receitas[0]?.antes) return null;
   let atual = clone(dados);
   Object.assign(atual.system, clone(receitas[0].antes.system));
+  // Receita de antes das moedas: o custo de partida sai do preço em texto
+  // (senão o custo já encantado seria somado de novo).
+  atual.system.cost = receitas[0].antes.system.cost ?? custoDoTexto(receitas[0].antes.system.price);
   atual.name = receitas[0].antes.name;
   atual.flags[MODULE_ID].encantamentos = [];
   for (const rec of receitas) {
@@ -1173,11 +1180,16 @@ export function eLendario(dados) {
 /** Círculo da magia → nível do item conjurador. */
 export const NIVEL_DA_MAGIA = { "Menor": "Menor", "Intermediária": "Intermediário", "Maior": "Maior" };
 
-/** Criar uma magia (Sessão 11) — o preço e o tempo de guardá-la num item. */
+/**
+ * O preço de guardar uma magia num item, EM PLATINA (Vp): o custo padrão de
+ * um item conjurador — 1.000 Vo (100 Vp) para uma magia de Círculo Menor,
+ * 50.000 Vo (5.000 Vp) para uma Intermediária e 300.000 Vo (30.000 Vp) para
+ * uma Maior. O tempo é o de criar uma magia daquele círculo (Sessão 11).
+ */
 export const CRIACAO_DA_MAGIA = {
-  "Menor": { preco: 400, tempo: "1 dia" },
-  "Intermediário": { preco: 7000, tempo: "7 dias" },
-  "Maior": { preco: 200000, tempo: "30 dias" },
+  "Menor": { preco: 100, tempo: "1 dia" },
+  "Intermediário": { preco: 5000, tempo: "7 dias" },
+  "Maior": { preco: 30000, tempo: "30 dias" },
 };
 
 /** O item é um pergaminho? */
@@ -1431,7 +1443,7 @@ function descricaoDoItemConjurador({ magia, nivel, pm, lendario, pergaminho, pal
     : "";
   const custo = pergaminho
     ? "<p>Gravação: 1 hora e os PM da magia.</p>"
-    : `<p>Preço: +${formatarVo(preco)} (como criar uma magia de Círculo ${esc(circulo)}: ${esc(tempo)}).</p>`;
+    : `<p>Preço: +${formatarVp(preco)} (${formatarVo(preco * 10)} — o custo padrão de um item conjurador de Círculo ${esc(circulo)}; guardar a magia leva ${esc(tempo)}).</p>`;
   return `<hr><h3>✦ Item conjurador — ${esc(magia.name)}</h3>`
     + `<p><b>Magia guardada:</b> ${esc(magia.name)} (Círculo ${esc(circulo)}${palavras.length ? ` · ${esc(palavras.join(" + "))}` : ""}) — item conjurador ${esc(nivel)}.</p>`
     + `<p><b>Como usar:</b> quem estiver com o item usa as ações <b>✦</b> dele e conjura a magia com a própria Conjuração, ${uso}. `
@@ -1470,7 +1482,7 @@ export function construirItemConjurador(dados, { magia, lendario = false, pergam
   const pmDaMagia = Number(retrato.flags?.[MODULE_ID]?.receita?.lendaria) || N.pm;
   const antes = {
     name: data.name,
-    system: { actions: clone(sys.actions ?? []), effects: clone(sys.effects ?? []), description: sys.description ?? "", price: sys.price ?? "" },
+    system: { actions: clone(sys.actions ?? []), effects: clone(sys.effects ?? []), description: sys.description ?? "", price: sys.price ?? "", cost: custoDoItem(sys) },
   };
   const emBranco = /^pergaminho(\s*\(em branco\))?$/i.test(String(data.name ?? "").trim());
   data.name = (nome && nome.trim()) || (ehPergaminho && emBranco ? `Pergaminho de ${retrato.name}` : data.name);
@@ -1480,7 +1492,10 @@ export function construirItemConjurador(dados, { magia, lendario = false, pergam
   sys.description = (sys.description ?? "") + descricaoDoItemConjurador({
     magia: ajustada, nivel, pm: lendario ? 0 : pmDaMagia, lendario, pergaminho: ehPergaminho, palavras, preco, tempo, itemNome: data.name,
   });
-  if (preco) sys.price = somarPreco(sys.price, preco);
+  // O custo padrão do item conjurador, em platina (o pergaminho não tem:
+  // quem grava paga os PM).
+  sys.cost = somarCusto(custoDoItem(sys), { platina: preco });
+  sys.price = "";
   data.flags ??= {};
   data.flags[MODULE_ID] ??= {};
   data.flags[MODULE_ID].encantamentos = [...(data.flags[MODULE_ID].encantamentos ?? []), {
@@ -1933,7 +1948,7 @@ export class EncantamentoApp extends ApplicationV2 {
           <input type="text" name="nome" value="${esc(s.nome)}" placeholder="${esc(nomePadrao)}"></label>
         <div class="resumo">
           ${retrato ? `Item conjurador <b>${esc(nivel)}</b> · Conjurar: <b>${s.lendario ? "sem mana (lendário)" : `${NIVEIS_ITEM[nivel].pm} PM por conjuração`}</b>
-            · ${pergaminho ? `Gravação: <b>1 hora e ${NIVEIS_ITEM[nivel].pm} PM</b>` : `Preço: <b>+${formatarVo(preco)}</b> (como criar uma magia de Círculo ${esc(retrato.system?.tier || "Menor")}: ${esc(tempo)})`}
+            · ${pergaminho ? `Gravação: <b>1 hora e ${NIVEIS_ITEM[nivel].pm} PM</b>` : `Preço: <b>+${formatarVp(preco)}</b> (${formatarVo(preco * 10)}, o custo padrão de um item conjurador de Círculo ${esc(retrato.system?.tier || "Menor")}; ${esc(tempo)})`}
             <br><em>Com o item na ficha, a magia aparece na lista de Magias como "${esc(retrato.name)} (${esc(s.nome?.trim() || nomePadrao)})" — e sai junto com ele.</em>`
             : "Escolha a magia."}
         </div>
@@ -2111,6 +2126,7 @@ export class EncantamentoApp extends ApplicationV2 {
       "system.effects": data.system.effects,
       "system.description": data.system.description,
       "system.price": data.system.price,
+      "system.cost": data.system.cost,
       [`flags.${MODULE_ID}.encantamentos`]: data.flags[MODULE_ID].encantamentos,
     });
     const nAnim = contarAnimacoesAutomaticas(data);
@@ -2160,6 +2176,7 @@ export class EncantamentoApp extends ApplicationV2 {
       "system.actions": data.system.actions,
       "system.description": data.system.description,
       "system.price": data.system.price,
+      "system.cost": data.system.cost,
       [`flags.${MODULE_ID}.encantamentos`]: data.flags[MODULE_ID].encantamentos,
     });
     if (pergaminho && quem) await quem.update({ "system.resources.mp.value": pmAtual - pm });
@@ -2192,6 +2209,7 @@ export class EncantamentoApp extends ApplicationV2 {
       "system.effects": data.system.effects,
       "system.description": data.system.description,
       "system.price": data.system.price,
+      "system.cost": data.system.cost,
       [`flags.${MODULE_ID}.encantamentos`]: data.flags[MODULE_ID].encantamentos,
     });
     ui.notifications.info(`${item.name} ${virar ? "agora é lendário (sem mana)" : "voltou a gastar mana"}.`);
@@ -2218,6 +2236,7 @@ export class EncantamentoApp extends ApplicationV2 {
       "system.effects": data.system.effects,
       "system.description": data.system.description,
       "system.price": data.system.price,
+      "system.cost": data.system.cost,
       [`flags.${MODULE_ID}.encantamentos`]: data.flags[MODULE_ID].encantamentos,
     });
     ui.notifications.info(`${item.name}: encantamentos refeitos pela receita.`);

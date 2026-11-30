@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "8 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 8,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Uma mochila contendo o básico necessário para uma viagem.</p><p>Propriedade: uma mochila contendo um saco de dormir, um cantil, uma corda, uma tocha, uma caixa de fogo e dez dias de ração de viagem.</p>",
     "actions": [

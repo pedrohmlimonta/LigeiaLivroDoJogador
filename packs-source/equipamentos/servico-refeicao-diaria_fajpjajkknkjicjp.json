@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "3 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 3,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Serviço ou profissional contratado durante as aventuras. Preço: 3 Va.</p>",
     "actions": [

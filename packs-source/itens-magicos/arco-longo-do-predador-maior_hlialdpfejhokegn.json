@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "400.060 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 400060,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Duas Mãos, Artilharia, Alcance 45m",
     "description": "<p>Grupo: Arcos. Ataque: Agilidade. Dano Base: Perfuração +3. Propriedades: Militar, Duas Mãos, Artilharia, Alcance 45m.</p><hr><h3>✦ Encantamento — Item Maior (devena)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Predador</b> (devena · Constante · Dano Base +3 · +400.000 Vo · <b>3 PM por uso</b>)<br>Esta arma foi encantada para a caça de um tipo de criatura (ou raça de humanóide). Quando você ataca uma criatura do tipo especificado, o dano base causado é aumentado em uma quantidade de pontos, dependendo do valor do item.<br><em>Escolha o tipo de criatura (ou raça) ao criar o item e anote no nome ou na descrição.</em></li></ul><p>Preço das propriedades: +400.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 14 (400.000 Vo).</p>",
     "actions": [
@@ -858,7 +864,13 @@
               ],
               "effects": [],
               "description": "<p>Grupo: Arcos. Ataque: Agilidade. Dano Base: Perfuração +3. Propriedades: Militar, Duas Mãos, Artilharia, Alcance 45m.</p>",
-              "price": "60 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 60,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

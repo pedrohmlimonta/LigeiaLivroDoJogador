@@ -14,7 +14,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "—",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Arma natural",
     "description": "<p>Um golpe desarmado com as pernas. Com a habilidade Artes Marciais, use as ações de Agilidade com dano de metade do Nível (Básico) ou igual ao Nível (Avançado).</p><p>Grupo: Naturais / Desarmado. Dano Base: Concussão +0.</p>",
     "actions": [

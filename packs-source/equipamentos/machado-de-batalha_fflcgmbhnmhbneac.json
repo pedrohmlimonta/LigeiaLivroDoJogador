@@ -15,7 +15,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "24 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 24,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Versátil, Corpo a Corpo",
     "description": "<p>Grupo: Machados. Ataque: Força. Dano Base: Corte +3. Propriedades: Militar, Versátil, Corpo a Corpo.</p>",
     "actions": [

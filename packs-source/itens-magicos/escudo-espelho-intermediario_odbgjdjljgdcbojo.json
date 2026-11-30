@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 1,
-    "price": "14.015 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 14015,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Deflexão",
     "description": "<p>Uma base metálica cuja parte traseira possui tiras de couro ou elos de aço usadas para prendê-lo ao braço.</p><p>Propriedade: Deflexão (resultados iguais em uma rolagem de Bloqueio reduzem 1 ponto no dano bruto sofrido).</p><hr><h3>✦ Encantamento — Item Intermediário (forjuri)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Espelho</b> (forjuri · Constante · +14.000 Vo · <b>2 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Quando você consegue uma deflexão em uma rolagem de Bloqueio usando este escudo, o dano defletido é subtraído dos pontos de vida do atacante.</li></ul><p>Preço das propriedades: +14.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 8 (14.000 Vo).</p>",
     "actions": [
@@ -492,7 +498,13 @@
               ],
               "effects": [],
               "description": "<p>Uma base metálica cuja parte traseira possui tiras de couro ou elos de aço usadas para prendê-lo ao braço.</p><p>Propriedade: Deflexão (resultados iguais em uma rolagem de Bloqueio reduzem 1 ponto no dano bruto sofrido).</p>",
-              "price": "15 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 15,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "5 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 5,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Simples, Duas Mãos, Corpo a Corpo, Haste",
     "description": "<p>Grupo: Lâminas Grandes. Ataque: Força ou Agilidade. Dano Base: Corte +2. Propriedades: Simples, Duas Mãos, Corpo a Corpo, Haste.</p>",
     "actions": [

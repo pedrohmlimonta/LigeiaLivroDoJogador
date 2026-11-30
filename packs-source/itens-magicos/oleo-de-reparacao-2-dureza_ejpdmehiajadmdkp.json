@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "100 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 100,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Óleos e Pedras</b>: São itens alquímicos que são consumidos quando utilizados.</p><hr><h3>✦ Encantamento — Item Menor (kreo)</h3><p>Item <b>consumível</b>: não gasta mana — é gasto ao usar (pedras, poções, óleos, elixires e bombas são consumidos quando utilizados).</p><ul><li><b>Reparação</b> (kreo · Cena · +2 Dureza · +100 Vo · <b>consumível</b>) <em>(sem automação: aplique pela descrição)</em><br>Este item pode ser aplicado sobre um objeto danificado, recuperando pontos da dureza do objeto, dependendo do valor do item.</li></ul><p>Preço das propriedades: +100 Vo.</p><p><b>Tesouro</b> (Sessão 17): Consumível Mágico de Nível 2 (100 Vo).</p>",
     "actions": [
@@ -251,7 +257,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Óleos e Pedras</b>: São itens alquímicos que são consumidos quando utilizados.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

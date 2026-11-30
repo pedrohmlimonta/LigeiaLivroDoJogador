@@ -28,7 +28,10 @@ const raiz = new URL('..', import.meta.url).pathname;
 const mod = await import(new URL('../esmodules/encantamento.mjs', import.meta.url).href);
 const { PROPRIEDADES, PALAVRAS, NIVEIS_ITEM, NOME_DO_NIVEL, construirEncantamento, desfazerEncantamento,
         tiposDoItem, compativel, variantesDoItem, variantePadrao, nivelMinimo, regraDe, contexto,
-        automatizada, somarPreco, EncantamentoApp, eAtaque } = mod;
+        automatizada, custoDoTexto, custoDoItem, somarCusto, emCobre, EncantamentoApp, eAtaque } = mod;
+// O custo do item (sistema build 37) em ouro, e em platina + ouro.
+const emOuro = (d) => emCobre(d.system.cost) / 100;
+const pl = (d) => `${d.system.cost.platina} PL ${d.system.cost.ouro} PO ${d.system.cost.prata} PP ${d.system.cost.cobre} PC`;
 
 let falhas = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) falhas++; };
@@ -136,7 +139,7 @@ ok([...soAcido, ...juntas].every((a) => a.appliesEffects.some((e) => e.fxTarget 
    && e.resist && e.resistAttr === 'vigor' && !e.resistVsCast && e.resistDc === '10')) && soFogo.every((a) => !a.appliesEffects.length),
    'Corrosiva: dano contínuo de ácido, Vigor (Normal = 10) anula — só nas versões com ela');
 ok(vs.every((a) => a.scalingDamage && a.damageType === 'corte'), 'o dano da arma continua Corte escalonado');
-ok(d.system.price === '51.024 Vo', `preço: 24 Vo + 21.000 + 30.000 = ${d.system.price}`);
+ok(emOuro(d) === 51024 && d.system.cost.ouro === 51024 && d.system.price === '', `custo: 24 PO + 21.000 + 30.000 = ${pl(d)} (em ouro, como o livro; o preço em texto fica vazio)`);
 ok(d.system.description.includes('Corrosiva') && d.system.description.includes('<b>2 PM por uso</b>')
    && d.system.description.includes('todas juntas, <b>4 PM</b>'), 'texto do livro e a mana de cada uma (e juntas) na descrição');
 const rec = d.flags[MOD].encantamentos[0];
@@ -146,7 +149,7 @@ ok(rec.nivel === 'Intermediário' && rec.pm === 4 && rec.mana === 'propriedade' 
 ok(vs.every((a) => a.aaConfig?.metaData?.origem === MOD), 'as versões ✦ animam como a arma');
 const lend = mod.refazerEncantamentos(d, { lendario: true }, { animar: true });
 ok(lend.system.actions.length === base.system.actions.length && lend.system.actions.every((a) => a.costMp === '0'
-   && a.extraDamage.some((x) => x.type === 'fogo' && x.formula === '2')) && mod.eLendario(lend) && lend.system.price === '51.024 Vo',
+   && a.extraDamage.some((x) => x.type === 'fogo' && x.formula === '2')) && mod.eLendario(lend) && emOuro(lend) === 51024,
    'tornar lendário depois: refaz pela receita — o ataque carrega as propriedades, sem mana, mesmo preço');
 const volta = mod.refazerEncantamentos(lend, { lendario: false }, { animar: true });
 ok(JSON.stringify(volta.system.actions.map((a) => [a.label, a.costMp])) === JSON.stringify(d.system.actions.map((a) => [a.label, a.costMp])),
@@ -182,7 +185,7 @@ ok(novoPelaReceita.system.actions.filter((x) => x.label.startsWith('✦ Ataque')
    === Array(ataquesDaEspada).fill(['2', '2', '4']).flat().sort().join() && novoPelaReceita.flags[MOD].encantamentos[0].mana === 'propriedade'
    && !mod.eLendario(novoPelaReceita), 'um item encantado pela regra antiga, refeito pela receita: 2 + 2 PM, juntas 4 (mesmas propriedades e graus)');
 const desfeito = desfazerEncantamento(encantarGraus(eq('Espada Longa'), [['ignis-dano-flamejante', 2], ['acida-corrosiva', 2]]));
-ok(desfeito && desfeito['system.actions'].length === base.system.actions.length && desfeito['system.price'] === '24 Vo'
+ok(desfeito && desfeito['system.actions'].length === base.system.actions.length && desfeito['system.cost'].ouro === 24 && emCobre(desfeito['system.cost']) === 2400
    && desfeito[`flags.${MOD}.encantamentos`].length === 0, 'desfazer volta ao item de antes');
 
 console.log('4) Cota de Malha Maior: Proteção Contra Fogo + Proteção Contra Frio + Couraça');
@@ -227,7 +230,7 @@ const anel = sintetico('Anel de Prata', 'Joia');
 d = encantar(anel, 'Maior', ['iluzio-invisibilidade', 'iluzio-invisibilidade', 'iluzio-invisibilidade']);
 ok(d.system.actions.length === 1 && d.system.actions[0].costMp === '3' && d.system.actions[0].appliesEffects[0].fxTarget === 'invisivel',
    'iluzio ×3 com a mesma propriedade: um Anel de Invisibilidade Maior (3 PM), propriedade contada uma vez');
-ok(d.system.price === '400.010 Vo', 'preço da propriedade repetida contado uma vez');
+ok(emOuro(d) === 400010, 'preço da propriedade repetida contado uma vez (e o "10 Vo" em texto de um item de antes das moedas vira o custo de partida)');
 const refeito = mod.refazerEncantamentos(d, { lendario: true });
 ok(refeito.flags[MOD].encantamentos[0].palavras.join() === 'iluzio,iluzio,iluzio' && refeito.system.actions[0].costMp === '0',
    'refazer mantém as três palavras (item Maior) e o anel lendário não gasta mana');
@@ -260,7 +263,11 @@ ok(tp.movement.enabled && tp.movement.kind === 'teleport' && tp.movement.who ===
    'Teletransporte: teleporta metade do Deslocamento');
 ok(d.system.actions.find((a) => a.label.startsWith('✦ Ativar')).appliesEffects.some((e) => e.fxType === 'attr' && e.fxTarget === 'agilidade' && e.fxValue === '3'),
    'Agilidade Relâmpago: +3 em Agilidade');
-ok(somarPreco('1 Va', 400) === '400 Vo' && somarPreco('24 Vo', 7000) === '7.024 Vo', 'preço somado (moedas menores viram só a propriedade)');
+ok(custoDoTexto('1 Va').prata === 1 && custoDoTexto('3 Vn').cobre === 15 && custoDoTexto('1.000 Vo').ouro === 1000 && custoDoTexto('2 Vp').platina === 2
+   && emCobre(custoDoTexto('—')) === 0 && emCobre(somarCusto(custoDoTexto('24 Vo'), { platina: 100 })) === 102400
+   && custoDoItem({ cost: { platina: 0, ouro: 0, prata: 0, cobre: 0 }, price: '5 Va' }).prata === 5
+   && custoDoItem({ cost: { platina: 0, ouro: 3, prata: 0, cobre: 0 }, price: '5 Va' }).ouro === 3,
+   'moedas: Vp/Vo/Va/Vc nas peças do sistema e o Vn em cobre (5 cada); o custo do item, ou o texto de antes num item sem custo');
 
 console.log('7) Todas as propriedades, num item compatível, passam no validador do schema');
 const ITEM_DO_TIPO = {
@@ -400,7 +407,8 @@ const gat = d.system.actions.filter((a) => String(a.label).startsWith('✦'));
 ok(gat.length === 1 && gat[0].label === '✦ Esfera Ígnea (Conjuração vs Esquiva) — 1 PM' && gat[0].costMp === '0' && !gat[0].canRoll
    && gat[0].targetMode === 'none' && gat[0].preActivations[0]?.ref === 'action||0|Esfera Ígnea (Varinha)' && gat[0].preActivations[0]?.enabled,
    'o item ganha a ação da magia: "✦ Esfera Ígnea (Conjuração vs Esquiva) — 1 PM", que dispara a ação da magia vinculada');
-ok(d.system.price === '420 Vo', 'preço +400 Vo (criar magia Menor)');
+ok(d.system.cost.platina === 100 && d.system.cost.ouro === 20 && d.system.price === '' && d.system.description.includes('+100 Vp (1.000 Vo'),
+   'custo padrão de um item conjurador Menor: +100 PL (1.000 PO), por cima dos 20 PO da Varinha');
 ok(propriedadesGravadas(d) === 1, 'a magia guardada conta como uma propriedade (Dureza)');
 const desc = d.system.description;
 ok(desc.includes('Item conjurador') && desc.includes('Como usar') && desc.includes('<b>1 PM</b>')
@@ -418,8 +426,8 @@ maior.name = 'Tempestade da Chama';
 maior.system.actions.forEach((a) => { a.costMp = '3'; });
 d = construirItemConjurador(eq('Cajado'), { magia: maior });
 rc = receita(d);
-ok(rc.nivel === 'Maior' && rc.pm === 3 && palavrasDaMagia(maior).join() === 'ignis,majesto,majesto' && d.system.price === '200.020 Vo',
-   'magia Maior (criada, 3 palavras): item conjurador Maior, 3 PM, +200.000 Vo');
+ok(rc.nivel === 'Maior' && rc.pm === 3 && palavrasDaMagia(maior).join() === 'ignis,majesto,majesto' && d.system.cost.platina === 30000 && d.system.cost.ouro === 20,
+   'magia Maior (criada, 3 palavras): item conjurador Maior, 3 PM, +30.000 PL (300.000 PO)');
 ok(dadosDaMagiaDoItem({ id: 'c1', name: d.name }, rc).system.actions.every((a) => a.costMp === '3'), 'conjurar pelo item custa os 3 PM do círculo');
 d = construirItemConjurador(eq('Varinha'), { magia: esfera, lendario: true });
 comp = dadosDaMagiaDoItem({ id: 'v1', name: d.name }, receita(d));
@@ -429,8 +437,8 @@ const pergaminho = eq('Pergaminho (em branco)');
 d = construirItemConjurador(pergaminho, { magia: esfera });
 rc = receita(d);
 comp = dadosDaMagiaDoItem({ id: 'g1', name: d.name }, rc);
-ok(d.name === 'Pergaminho de Esfera Ígnea' && rc.pergaminho && d.system.price === pergaminho.system.price,
-   'pergaminho: vira "Pergaminho de Esfera Ígnea" (gravar custa os PM e 1 hora, não Vo)');
+ok(d.name === 'Pergaminho de Esfera Ígnea' && rc.pergaminho && emCobre(d.system.cost) === emCobre(pergaminho.system.cost) && emCobre(d.system.cost) === 10,
+   'pergaminho: vira "Pergaminho de Esfera Ígnea" e custa o mesmo 1 PP (gravar custa os PM e 1 hora, não moedas)');
 ok(comp.system.casting === 'Rodada completa (pergaminho)' && comp.system.actions.every((a) => a.costMp === '1' && a.label.includes('queima o pergaminho')),
    'conjurar do pergaminho também custa 1 PM, leva uma rodada completa e queima o pergaminho');
 ok(d.system.description.includes('queima o pergaminho') && d.system.description.includes('também custa 1 PM')
@@ -593,7 +601,7 @@ ok(html.includes('Esfera Ígnea — Menor · ignis · 1 PM') && !html.includes('
 ok(html.includes('data-action="encantar" disabled'), 'botão desligado até escolher a magia');
 app2.forja.magiaChave = 'ficha:m1';
 html = (await app2._renderHTML()).innerHTML;
-ok(html.includes('rola Conjuração contra Esquiva dos alvos') && html.includes('+400 Vo') && html.includes('Esfera Ígnea (Varinha)')
+ok(html.includes('rola Conjuração contra Esquiva dos alvos') && html.includes('+100 Vp') && html.includes('1.000 Vo') && html.includes('Esfera Ígnea (Varinha)')
    && html.includes('Gravar magia no item') && !html.includes('data-action="encantar" disabled'),
    'prévia do que o item vai conjurar, preço e o nome da magia na ficha');
 ok(html.includes('no <b>Avançado</b>'), 'avisa que o livro pede a palavra no Avançado');
@@ -631,7 +639,7 @@ ok(vinc(cora, 'esp').length === 1 && resolver(cora, acaoNaEspada.preActivations[
 ok(acaoNaEspada.preActivations[0].ref === `action|${vinc(cora, 'esp')[0].id}|0|Esfera Ígnea (Espada Longa)`
    && opcoesDaFicha(cora).includes(acaoNaEspada.preActivations[0].ref),
    'a referência leva o id e o nome da magia vinculada: na ficha da espada ela aparece marcada e não se perde ao editar');
-ok(espada.system.description.includes('O que a magia faz') && espada.system.price === '424 Vo', 'descrição e preço gravados no item');
+ok(espada.system.description.includes('O que a magia faz') && espada.system.cost?.platina === 100 && espada.system.cost?.ouro === 24, 'descrição e custo (100 PL + os 24 PO da espada) gravados no item');
 const app4 = new EncantamentoApp(cora);
 Object.assign(app4.forja, { tipo: 'magia', itemId: 'pil', magiaChave: 'ficha:mEsf' });
 await app4.carregarMagias();

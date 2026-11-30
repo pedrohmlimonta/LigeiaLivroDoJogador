@@ -15,7 +15,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "17 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 17,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Militar, Uma Mão, Corpo a Corpo",
     "description": "<p>Grupo: Manguais. Ataque: Força. Dano Base: Concussão +3. Propriedades: Militar, Uma Mão, Corpo a Corpo.</p>",
     "actions": [

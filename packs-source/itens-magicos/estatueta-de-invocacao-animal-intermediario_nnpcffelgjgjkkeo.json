@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "120.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 120000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p><hr><h3>✦ Encantamento — Item Intermediário (devena)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Invocação Animal</b> (devena · Ação · Desafio até 4 · +120.000 Vo · <b>2 PM por uso</b>)<br>Esta estatueta possui a forma de uma criatura do tipo fera cujo Desafio depende do valor do item. Ao dizer a palavra de comando, a estatueta é ativada e se tranforma no animal relacionado a sua forma. Ela permanece ativada por uma hora, até que o animal perca todos os pontos de vida ou até que a palavra de comando seja dita novamente. O animal é amigável a você e seus aliados e hostil a seus inimigos.<br><em>Arraste a ficha da fera (a forma da estatueta) para a ação, no item; ao usar, escolha no mapa onde ela aparece. Some se perder todos os PV ou quando a palavra de comando for dita de novo.</em></li></ul><p>Preço das propriedades: +120.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 12 (120.000 Vo).</p>",
     "actions": [
@@ -266,7 +272,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

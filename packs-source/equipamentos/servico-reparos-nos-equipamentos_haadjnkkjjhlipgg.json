@@ -10,12 +10,18 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1000",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
-    "description": "<p>Serviço ou profissional contratado durante as aventuras. Preço: 1000.</p>",
+    "description": "<p>Serviço ou profissional contratado durante as aventuras. Preço: 1000 (o livro não traz a moeda — combine com o Mestre; o item não cobra nada).</p>",
     "actions": [
       {
-        "label": "Serviço: Reparos nos Equipamentos — Preço: 1000",
+        "label": "Serviço: Reparos nos Equipamentos — Preço: 1000 (o livro não traz a moeda — combine com o Mestre; o item não cobra nada)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "forca",

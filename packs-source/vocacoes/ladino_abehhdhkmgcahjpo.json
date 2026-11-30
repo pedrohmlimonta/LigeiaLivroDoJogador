@@ -5,7 +5,7 @@
   "type": "vocacao",
   "img": "icons/svg/combat.svg",
   "system": {
-    "description": "<p>Especialistas em furtividade, precisão e golpes oportunos.</p><p>Bônus de Pontos de Vida: +2. Bônus de Pontos de Magia: +0. Habilidade-chave: Letalidade (vem com o personagem, sem custo de XP). A lista inclui as habilidades iniciais e as de progressão.</p>",
+    "description": "<p>Especialistas em furtividade, precisão e golpes oportunos.</p><p>Bônus de Pontos de Vida: +2. Bônus de Pontos de Magia: +0. Habilidade-chave: Letalidade (vem com o personagem, sem custo de XP no Básico).</p><p>Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou depois pelo custo normal, e a Lista de Progressão, que dá acesso como a outra mas custa o dobro quando paga com o XP de criação de personagem (com XP de progresso, o custo normal).</p>",
     "skillList": [
       "Letalidade",
       "Acrobacia",
@@ -13,11 +13,15 @@
       "Atletismo",
       "Carisma",
       "Furtividade",
+      "Idioma Adicional [Código dos Ladrões]",
       "Reflexos",
       "Usar Armaduras Leves",
       "Usar Armas [Arremesso]",
       "Usar Armas [Leves]",
-      "Usar Armas [Artilharia]",
+      "Usar Armas [Artilharia]"
+    ],
+    "grantedTraits": [],
+    "progressionList": [
       "Ameaça Invisível",
       "Desengajar",
       "Especialista",
@@ -31,7 +35,6 @@
       "Saque Rápido",
       "Sem Brechas"
     ],
-    "grantedTraits": [],
     "hpBonus": "2",
     "mpBonus": "0",
     "keySkills": [

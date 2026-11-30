@@ -14,7 +14,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "—",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Arma natural",
     "description": "<p>Um ataque de mordida comum, sem presas desenvolvidas.</p><p>Grupo: Naturais / Desarmado. Dano Base: Perfuração +0.</p>",
     "actions": [

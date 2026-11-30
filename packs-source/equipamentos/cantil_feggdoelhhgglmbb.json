@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 2,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Bolsa de couro impermeável contendo um bico anelado e uma tampa para o mesmo.</p><p>Propriedade: permite carregar água suficiente para uma aventura.</p>",
     "actions": [

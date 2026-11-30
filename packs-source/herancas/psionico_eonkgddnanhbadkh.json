@@ -719,7 +719,8 @@
         },
         "sourceUuid": "Compendium.ligeia-livro-do-jogador.tracos.Item.obgehifcmljleohb"
       }
-    ]
+    ],
+    "cost": "30"
   },
   "effects": [],
   "folder": null,

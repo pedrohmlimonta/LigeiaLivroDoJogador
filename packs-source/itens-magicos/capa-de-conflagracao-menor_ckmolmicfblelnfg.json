@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1.500 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 1500,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Capas</b>: São itens que podem ser equipados nos ombros.</p><hr><h3>✦ Encantamento — Item Menor (ignis)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Conflagração</b> (ignis · Ação Rápida · Dano 1 · +1.500 Vo · <b>1 PM por uso</b>)<br>Enquanto estiver vestindo um item com essa propriedade, você pode gastar 1 ponto de magia, para criar uma aura de chamas de 1m de raio (2 para 2m de raio e 3 para 3m de raio) que causa a todos dentro dela 1, 2 ou 3 pontos de dano bruto de fogo por rodada (dependendo do preço do item). A aura dura uma cena.</li></ul><p>Preço das propriedades: +1.500 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 4 (1.500 Vo).</p>",
     "actions": [
@@ -251,7 +257,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Capas</b>: São itens que podem ser equipados nos ombros.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

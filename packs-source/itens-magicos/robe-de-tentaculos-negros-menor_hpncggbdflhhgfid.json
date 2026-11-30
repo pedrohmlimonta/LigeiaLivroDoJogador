@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "400 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 400,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Armaduras e Robes</b>: São itens que podem ser equipados no torso do personagem.</p><hr><h3>✦ Encantamento — Item Menor (tenebrae)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Tentáculos Negros</b> (tenebrae · Ação Rápida · Alcance 1m · +400 Vo · <b>1 PM por uso</b>)<br>Enquanto estiver usando um item com essa propriedade, você pode gastar 1/2/3 pontos de magia para fazer com que surjam tentáculos de sombras ao seu redor, que duram até o fim da cena. Eles agarram criaturas que entrarem ou iniciarem seus turnos dentro do alcance deles (que varia de acordo com o valor do item), caso eles falhem numa rolagem de Agilidade, cuja dificuldade depende da quantidade de pontos de magia gastos: 1 (Normal), 2 (Difícil) e 3 (Muito Difícil).<br><em>Corrupção: +1 depois de 10 dias portando.</em></li></ul><p>Preço das propriedades: +400 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 1 (400 Vo).</p>",
     "actions": [
@@ -367,7 +373,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Armaduras e Robes</b>: São itens que podem ser equipados no torso do personagem.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

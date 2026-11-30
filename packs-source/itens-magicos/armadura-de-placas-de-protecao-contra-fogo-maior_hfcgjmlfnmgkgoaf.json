@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 3,
-    "price": "200.075 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 200075,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Penalidade -4",
     "description": "<p>Armadura feita de placas pesadas moldadas de metal ou outro material igualmente resistente.</p><p>Proteção: Corte, Perfuração e Concussão 3. Penalidade: -4 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: Barulhenta (a penalidade também é aplicada em rolagens para caminhar silenciosamente).</p><hr><h3>✦ Encantamento — Item Maior (ignis)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Proteção Contra Fogo</b> (ignis · Constante · Proteção 3 · +200.000 Vo · <b>3 PM por uso</b>)<br>Enquanto estiver vestindo um item com essa propriedade, você recebe Proteção 1, 2 ou 3 contra dano de fogo.</li></ul><p>Preço das propriedades: +200.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 13 (200.000 Vo).</p>",
     "actions": [
@@ -634,7 +640,13 @@
                 }
               ],
               "description": "<p>Armadura feita de placas pesadas moldadas de metal ou outro material igualmente resistente.</p><p>Proteção: Corte, Perfuração e Concussão 3. Penalidade: -4 (atividades atléticas, acrobáticas, Conjuração e Esquiva). Propriedade: Barulhenta (a penalidade também é aplicada em rolagens para caminhar silenciosamente).</p>",
-              "price": "75 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 75,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

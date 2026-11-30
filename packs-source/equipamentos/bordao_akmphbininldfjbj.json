@@ -15,7 +15,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "2 Va",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 2,
+      "cobre": 0
+    },
     "notes": "Simples, Versátil, Corpo a Corpo",
     "description": "<p>Grupo: Cajados. Ataque: Força. Dano Base: Concussão +2. Propriedades: Simples, Versátil, Corpo a Corpo.</p>",
     "actions": [

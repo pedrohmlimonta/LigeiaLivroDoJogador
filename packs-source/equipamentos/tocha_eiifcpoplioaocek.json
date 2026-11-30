@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "1 Vn",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 0,
+      "prata": 0,
+      "cobre": 5
+    },
     "notes": "",
     "description": "<p>Haste grossa de madeira, contendo um tecido enrolado em uma das extremidades, imbuído com combustível.</p><p>Propriedade: este item ilumina num raio de 5m e dura 1 hora.</p>",
     "actions": [

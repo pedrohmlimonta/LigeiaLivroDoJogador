@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "120.020 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 120020,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p>Um símbolo de uma divindade entalhado em madeira ou metal.</p><p>Propriedade: um objeto utilizado por clérigos para canalizar os poderes de aspecto de sua divindade e por conjuradores ligados a uma religião, como componente para a conjuração de magias de Círculo Maior. Um símbolo sagrado refere-se a uma divindade boa. Um símbolo profano refere-se a uma divindade maligna. Deve ser empunhado com uma das mãos.</p><hr><h3>✦ Encantamento — Item Intermediário (tenebrae)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Sombras</b> (tenebrae · Constante · +2 em Conjuração · +120.000 Vo · <b>2 PM por uso</b>)<br>Quando conjura uma magia composta pela palavra arcana tenebrae usando esse item como foco, você recebe um bônus para a rolagem de conjuração, dependendo do valor do item.</li></ul><p>Preço das propriedades: +120.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 12 (120.000 Vo).</p>",
     "actions": [
@@ -482,7 +488,13 @@
               ],
               "effects": [],
               "description": "<p>Um símbolo de uma divindade entalhado em madeira ou metal.</p><p>Propriedade: um objeto utilizado por clérigos para canalizar os poderes de aspecto de sua divindade e por conjuradores ligados a uma religião, como componente para a conjuração de magias de Círculo Maior. Um símbolo sagrado refere-se a uma divindade boa. Um símbolo profano refere-se a uma divindade maligna. Deve ser empunhado com uma das mãos.</p>",
-              "price": "20 Vo"
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 20,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

@@ -10,7 +10,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "400.000 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 400000,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "",
     "description": "<p><b>Colares, Periaptos e Amuletos</b>: São itens que podem ser equipados no pescoço.</p><hr><h3>✦ Encantamento — Item Maior (carmo)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Dreno Mental</b> (carmo · Constante · +400.000 Vo · <b>3 PM por uso</b>)<br>Enquanto estiver equipado com um item encantado com essa propriedade, toda criatura que puder vê-lo, deve ser bem sucedida em uma rolagem de Mente (Normal) ou ficará pasma até o fim da cena (Mente anula). Uma mesma criatura não pode ser afetada por essa propriedade mais de uma vez no mesmo dia. Você pode ativar o item ou desativá-lo usando uma ação livre.<br><em>Uma mesma criatura só pode ser afetada uma vez por dia.</em></li></ul><p>Preço das propriedades: +400.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 14 (400.000 Vo).</p>",
     "actions": [
@@ -367,7 +373,13 @@
               "actions": [],
               "effects": [],
               "description": "<p><b>Colares, Periaptos e Amuletos</b>: São itens que podem ser equipados no pescoço.</p>",
-              "price": ""
+              "price": "",
+              "cost": {
+                "platina": 0,
+                "ouro": 0,
+                "prata": 0,
+                "cobre": 0
+              }
             }
           }
         }

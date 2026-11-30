@@ -16,7 +16,13 @@
     "tagsExtra": "",
     "qty": 1,
     "weight": 0,
-    "price": "12 Vo",
+    "price": "",
+    "cost": {
+      "platina": 0,
+      "ouro": 12,
+      "prata": 0,
+      "cobre": 0
+    },
     "notes": "Simples, Duas Mãos, Artilharia, Alcance 15m",
     "description": "<p>Grupo: Arcos. Ataque: Agilidade. Dano Base: Perfuração +2. Propriedades: Simples, Duas Mãos, Artilharia, Alcance 15m.</p>",
     "actions": [
