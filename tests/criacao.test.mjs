@@ -110,10 +110,14 @@ ok(custo('Contragolpe', 'creation') === 40 && custo('Contragolpe', 'creation', '
    'Contragolpe (progressão, 20/40) no XP de criação: o dobro em cada nível — 40, e 40 + 80 = 120 no Avançado');
 ok(custo('Contragolpe', 'race', 'A', 'creation') === 20 + 80 && custo('Magia Silenciosa', 'race', 'A', 'creation') === 10 + 60,
    'um bolso por nível: o Básico pelo XP de raça (sem o dobro) e o Avançado pelo de criação (com o dobro) — 20 + 80; fora das listas, 10 + 60');
-ok(custo('Vigor de Aço', 'creation') === 40, 'Vigor de Aço (lista do anão e progressão do Bárbaro): o dobro na criação, como no sistema');
+ok(custo('Vigor de Aço', 'creation') === 20 && custo('Vigor de Aço', 'creation', 'A') === 20 + 40 && !b.ctx.progressao.has('vigor de aco'),
+   'Vigor de Aço (progressão do Bárbaro, mas também na lista inicial do anão): o preço normal na criação — 20, e 60 no Avançado');
+const humanoBarbaro = C.bolsosDaCriacao(estado({ raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Bárbaro') }), cat);
+ok(C.custoDaHabilidade(hab('Vigor de Aço'), humanoBarbaro.ctx, 'creation') === 40,
+   'o mesmo Vigor de Aço num Humano Bárbaro (só na progressão): o dobro na criação, 40');
 ok(custo('Magia Silenciosa', 'creation') === 20 && custo('Fúria', 'creation') === 0, 'fora das listas: o dobro; a chave (Fúria): de graça');
 ok(b.criacao.max === 60 && b.criacao.resta === 60 && b.raca.max === 0, 'XP de criação 60; o anão não tem XP de raça');
-s = estado({ raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Mago'), heranca: ch('herancas', 'Draconiano'), complicacao: ch('complicacoes', 'Cegueira') });
+s = estado({ raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Mago'), heranca: ch('herancas', 'Draconiano'), complicacoes: [ch('complicacoes', 'Cegueira')] });
 b = C.bolsosDaCriacao(s, cat);
 ok(b.criacao.max === 80 && b.criacao.heranca === 30 && b.criacao.resta === 50 && b.raca.max === 20,
    'Humano Mago Draconiano com Cegueira: 60 + 20 − 30 = 50 de XP de criação; 20 de XP de raça');
@@ -227,7 +231,14 @@ ok(daEscolha(ignis).nivel === 'B' && avisos.at(-1)[1].includes('não dá conta d
 await app.escolherComplicacao(ch('complicacoes', 'Efeito Colateral [ignis]'));
 await app.escolherComplicacao(ch('complicacoes', 'Mudo'));
 b = C.bolsosDaCriacao(app.criacao, cat);
-ok(app.criacao.complicacao === ch('complicacoes', 'Mudo') && b.criacao.resta === 20, 'uma complicação só: Mudo troca o Efeito Colateral e dá +10 (restam 20)');
+html = app.element.filho.innerHTML;
+ok(app.criacao.complicacoes.length === 2 && b.criacao.complicacao === 20 && b.criacao.resta === 30
+   && html.includes('+ 20 (2 complicações)') && (html.match(/class="cr-linha marcada"/g) || []).length === 2,
+   'várias complicações: o Efeito Colateral [ignis] e Mudo, +10 cada — o XP de criação soma (restam 30)');
+await app.escolherComplicacao(ch('complicacoes', 'Efeito Colateral [ignis]'));
+b = C.bolsosDaCriacao(app.criacao, cat);
+ok(app.criacao.complicacoes.join() === ch('complicacoes', 'Mudo') && b.criacao.resta === 20,
+   'clicar de novo desmarca: fica o Mudo (+10; restam 20)');
 await app.mudarBolso(lumo, 'race', 'B');
 b = C.bolsosDaCriacao(app.criacao, cat);
 html = app.element.filho.innerHTML;
@@ -315,7 +326,7 @@ await C.aplicarCriacao(bruxoVelho, { ...C.estadoInicial(), limpar: false, raca: 
   chaveEscolhida: ch('habilidades', 'Pacto [Infernal]'), atributos: { forca: 3, agilidade: 3, vigor: 3, mente: 4, percepcao: 2 }, dadoDeMelhoria: 'mente' }, cat);
 ok(bruxoVelho.apagados.join() === 'v1,v2' && bruxoVelho.criados.some((i) => i.name === 'Pacto [Infernal]'),
    'sem começar do zero, trocando a vocação: a chave genérica que esperava a escolha sai junto (a "Primeiro Aspecto" antiga é de outra família e fica)');
-const ruim = estado({ raca: ch('racas', 'Anão das Montanhas'), vocacao: ch('vocacoes', 'Bárbaro'), complicacao: ch('complicacoes', 'Efeito Colateral [ignis]'),
+const ruim = estado({ raca: ch('racas', 'Anão das Montanhas'), vocacao: ch('vocacoes', 'Bárbaro'), complicacoes: [ch('complicacoes', 'Efeito Colateral [ignis]'), ch('complicacoes', 'Cegueira')],
   equipamentos: [{ chave: ch('equipamentos', 'Cavalo de Guerra'), qtd: 1 }] });
 const probs = C.problemasDaCriacao(ruim, cat);
 ok(probs.some((p) => p.includes('faltam 5')) && probs.some((p) => p.includes('dado de melhoria')) && probs.some((p) => p.includes('Palavra Arcana [ignis]'))
@@ -329,6 +340,14 @@ ok(C.problemasDaCriacao(semPalavra, cat).some((p) => p.includes('Escola Arcana [
 const escolhaVelha = C.estadoInicial({ items: [{ type: 'vocacao', name: 'Bruxo', system: { keySkills: [{ name: 'Pacto [Sombrio]' }] } }] }, cat);
 ok(escolhaVelha.vocacao === ch('vocacoes', 'Bruxo') && escolhaVelha.chaveEscolhida === ch('habilidades', 'Pacto [Sombrio]'),
    'a ficha que já escolheu o Pacto: a janela começa com ele');
+
+const antiga = C.bolsosDaCriacao({ ...estado({ raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Mago') }), complicacao: ch('complicacoes', 'Mudo'),
+  complicacoes: [ch('complicacoes', 'Mudo'), ch('complicacoes', 'Cegueira')] }, cat);
+ok(antiga.criacao.complicacao === 30 && antiga.complicacoes.length === 2, 'a mesma complicação não conta duas vezes (e o campo de antes, complicacao, ainda vale)');
+const varias = C.montarCriacao(estado({ raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Guerreiro'),
+  complicacoes: [ch('complicacoes', 'Cegueira'), ch('complicacoes', 'Mudo'), ch('complicacoes', 'Fraco')] }), cat);
+ok(varias.itens.filter((i) => i.type === 'complicacao').map((i) => i.name).join() === 'Cegueira,Mudo,Fraco',
+   'as três complicações vão para a ficha');
 
 console.log('9) A Palavra Arcana traz as magias menores');
 const mago = { type: 'personagem', documentName: 'Actor', name: 'Lia', items: [{ type: 'magia', name: 'Luz' }],
@@ -392,6 +411,46 @@ const sacerdote = pack('carreiras').find((c) => c.name === 'Sacerdote').system;
 ok(mig.acrescentarSubgrupos({ type: 'carreira', system: { skillList: ['Autoridade Divina', 'Terceiro Aspecto'] } }, sacerdote)?.['system.skillList']
      .filter((n) => n.startsWith('Terceiro Aspecto [')).length === 26,
    'e a carreira do Sacerdote, os 26 Terceiros Aspectos');
+
+console.log('10b) A Lista de Progressão só dobra quando é a única (progressao.mjs)');
+const Pg = await import(new URL('../esmodules/progressao.mjs', import.meta.url).href);
+const barbaro = PACKS.vocacoes.find((v) => v.name === 'Bárbaro');
+const anao = PACKS.racas.find((r) => r.name === 'Anão das Montanhas');
+const humanoR = PACKS.racas.find((r) => r.name === 'Humano');
+let ef = Pg.progressaoEfetiva(barbaro, [anao]);
+ok(ef.mudou && ef.tiradas.includes('Vigor de Aço') && !ef.progressao.includes('Vigor de Aço')
+   && ef.progressao.length + ef.tiradas.length === barbaro.system.progressionList.length
+   && ef.tiradas.every((n) => anao.system.skillList.includes(n)),
+   `Anão das Montanhas Bárbaro: sai da progressão o que está na lista do anão (${ef.tiradas.join(', ')})`);
+const vocNaFicha = { ...barbaro, system: { ...barbaro.system, progressionList: ef.progressao },
+  flags: { [MOD]: { foraDaProgressao: ef.tiradas } } };
+const deVolta = Pg.progressaoEfetiva(vocNaFicha, [humanoR]);
+ok(deVolta.mudou && deVolta.tiradas.length === 0 && deVolta.progressao.includes('Vigor de Aço')
+   && deVolta.progressao.length === barbaro.system.progressionList.length,
+   'trocou para Humano: o que a lista do anão segurava volta para a Lista de Progressão (e volta a dobrar na criação)');
+ok(!Pg.progressaoEfetiva(vocNaFicha, [anao]).mudou && !Pg.progressaoEfetiva(barbaro, [humanoR]).mudou,
+   'nada a mudar: a conta é a mesma de novo (e a vocação de um Humano fica como no compêndio)');
+const atualizados = [];
+const fichaAnao = { documentName: 'Actor', type: 'personagem', name: 'Thrain', items: [
+  { ...anao }, { ...barbaro, async update(u, o) { atualizados.push([u, o]); } }] };
+ok(await Pg.sincronizarProgressao(fichaAnao) === 1 && atualizados[0][1]?.ligeiaProgressao
+   && !atualizados[0][0]['system.progressionList'].includes('Vigor de Aço')
+   && atualizados[0][0][`flags.${MOD}.foraDaProgressao`].includes('Vigor de Aço'),
+   'na ficha: a vocação embutida é atualizada (o que o sistema lê para dobrar), marcada para o gancho não repetir');
+const guerreiro = PACKS.vocacoes.find((v) => v.name === 'Guerreiro');
+const legionario = pack('carreiras').find((c) => c.name === 'Legionário');
+let updCarreira = null;
+const fichaCarreira = { documentName: 'Actor', type: 'personagem', items: [{ ...humanoR }, { ...legionario },
+  { ...guerreiro, async update(u) { updCarreira = u; } }] };
+await Pg.sincronizarProgressao(fichaCarreira);
+const progCarreira = updCarreira?.['system.progressionList'] ?? guerreiro.system.progressionList;
+ok(guerreiro.system.progressionList.includes('Velocidade de Ataque') && legionario.system.skillList.includes('Velocidade de Ataque')
+   && progCarreira.includes('Velocidade de Ataque') && !(updCarreira?.[`flags.${MOD}.foraDaProgressao`] ?? []).includes('Velocidade de Ataque'),
+   'a lista da carreira não conta (o sistema não a lê): a Velocidade de Ataque fica na progressão do Guerreiro Legionário');
+const planoAnao = C.montarCriacao({ ...estado({ raca: ch('racas', 'Anão das Montanhas'), vocacao: ch('vocacoes', 'Bárbaro') }) }, cat);
+const vocPlano = planoAnao.itens.find((i) => i.type === 'vocacao');
+ok(!vocPlano.system.progressionList.includes('Vigor de Aço') && vocPlano.flags?.[MOD]?.foraDaProgressao?.includes('Vigor de Aço'),
+   'a Criação Rápida já cria a vocação com a Lista de Progressão acertada');
 
 console.log('11) Chaves de escolha ao arrastar (chaves.mjs)');
 const K = await import(new URL('../esmodules/chaves.mjs', import.meta.url).href);
