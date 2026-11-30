@@ -23,6 +23,17 @@
  *           tirado de propósito depois volte na abertura seguinte. (As
  *           complicações o próprio sistema converte para o XP único.)
  *
+ *  0.12.0 — AS HABILIDADES DE SUBGRUPO (sistema build 38). O Primeiro, o
+ *           Segundo e o Terceiro Aspecto, a Escola Arcana e a Presa de Caça
+ *           dos humanoides viraram uma habilidade por opção ("Segundo Aspecto
+ *           [Fogo]", "Escola Arcana [ignis]", "Presa de Caça [Humanoides —
+ *           Elfos]"). As vocações e carreiras do mundo recebem nas listas as
+ *           opções novas que o compêndio põe nelas — sem isso, a opção sairia
+ *           pelo dobro, como fora da lista. Nada é tirado (a habilidade
+ *           genérica de antes continua valendo onde está), e a chave que a
+ *           vocação já tem fica: a escolha é feita arrastando a opção para a
+ *           ficha (ver chaves.mjs). Uma vez só por item.
+ *
  *  0.11.0 — O PREÇO EM MOEDAS (sistema build 37). O equipamento passou a ter
  *           um custo nas quatro peças — o que a ficha cobra ao arrastá-lo — e
  *           o preço em texto livre virou "preço antigo". Os equipamentos do
@@ -39,8 +50,14 @@ import { custoDoTexto, emCobre } from "./moedas.mjs";
 const MODULE_ID = "ligeia-livro-do-jogador";
 const ORIGEM = `Compendium.${MODULE_ID}.`;
 export const VERSAO_LISTAS = "0.10.0";
+export const VERSAO_SUBGRUPOS = "0.12.0";
 /** As definições cujas listas o compêndio refaz na 0.10.0. */
 const DEFINICOES = ["vocacao", "raca", "heranca"];
+/** As que recebem as opções de subgrupo na 0.12.0 (e de onde o compêndio é lido). */
+const DEFINICOES_SUBGRUPOS = ["vocacao", "carreira"];
+const LIDAS_DO_COMPENDIO = [...new Set([...DEFINICOES, ...DEFINICOES_SUBGRUPOS])];
+/** As famílias que viraram uma habilidade por opção na 0.12.0. */
+const FAMILIA_NOVA = /^((primeiro|segundo|terceiro) aspecto|escola arcana|presa de caca) \[/;
 /** A frase das vocações antigas e a que a substitui. */
 const FRASE_LISTA_UNICA = "A lista inclui as habilidades iniciais e as de progressão.";
 const FRASE_DUAS_LISTAS = "Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou "
@@ -123,6 +140,31 @@ export function atualizarDefinicao(dados, comp) {
 }
 
 /**
+ * As opções de subgrupo da 0.12.0 que o compêndio põe nas listas da vocação
+ * ou da carreira e que a do mundo ainda não tem — ou null. Só acrescenta.
+ * @param {object} dados  item.toObject()
+ * @param {object} comp   o `system` do item de mesmo tipo e nome no compêndio
+ */
+export function acrescentarSubgrupos(dados, comp) {
+  if (!comp || !DEFINICOES_SUBGRUPOS.includes(dados?.type)) return null;
+  if (dados?.flags?.[MODULE_ID]?.subgrupos) return null;
+  const chave = (n) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+  const s = dados.system ?? {};
+  const upd = {};
+  for (const campo of ["skillList", "progressionList"]) {
+    if (campo === "progressionList" && dados.type !== "vocacao") continue;
+    const tem = new Set([...nomesDe(s.skillList), ...nomesDe(s.progressionList)].map(chave));
+    // As opções; a genérica ("[Único]", "[Qualquer]") é só o lugar da chave.
+    const novas = nomesDe(comp[campo]).filter((n) => FAMILIA_NOVA.test(chave(n)) && !/\[(unico|qualquer)\]$/.test(chave(n))
+      && !tem.has(chave(n)));
+    if (novas.length) upd[`system.${campo}`] = [...nomesDe(s[campo]), ...novas];
+  }
+  if (!Object.keys(upd).length) return null;
+  upd[`flags.${MODULE_ID}.subgrupos`] = VERSAO_SUBGRUPOS;
+  return upd;
+}
+
+/**
  * A atualização que põe no equipamento do mundo o custo em moedas do preço
  * em texto que ele ainda tem (ou null). O texto sem moeda ("1000") fica, para
  * nada se perder; o "—" das armas naturais sai (custo zero é um preço).
@@ -164,7 +206,7 @@ async function lerCompendio(g) {
       let temDef = false;
       for (const e of await pack.getIndex({ fields: ["type"] })) {
         nomes.add(`${e.type}|${e.name}`);
-        if (DEFINICOES.includes(e.type)) temDef = true;
+        if (LIDAS_DO_COMPENDIO.includes(e.type)) temDef = true;
       }
       if (temDef) comDefinicoes.push(pack);
     } catch (e) {
@@ -174,13 +216,13 @@ async function lerCompendio(g) {
   return { nomes, comDefinicoes };
 }
 
-/** "tipo|nome" → system, das vocações, raças e heranças do compêndio. */
+/** "tipo|nome" → system, das vocações, carreiras, raças e heranças do compêndio. */
 async function definicoesDoCompendio(packs) {
   const mapa = new Map();
   for (const pack of packs) {
     try {
       for (const d of await pack.getDocuments()) {
-        if (!DEFINICOES.includes(d?.type)) continue;
+        if (!LIDAS_DO_COMPENDIO.includes(d?.type)) continue;
         const o = typeof d.toObject === "function" ? d.toObject() : d;
         mapa.set(`${o.type}|${o.name}`, o.system ?? {});
       }
@@ -206,23 +248,31 @@ export async function migrarMundo(g = globalThis.game) {
   // As vocações, raças e heranças do compêndio só são lidas quando há no
   // mundo uma definição do módulo que ainda não passou pela 0.10.0.
   const marca = (it) => it.flags?.[MODULE_ID] ?? {};
-  const precisaDefs = doMod.some((it) => DEFINICOES.includes(it.type)
-    && (!marca(it).listas || (it.type === "heranca" && !marca(it).custoHeranca)));
+  const precisaDefs = doMod.some((it) => (DEFINICOES.includes(it.type)
+    && (!marca(it).listas || (it.type === "heranca" && !marca(it).custoHeranca)))
+    || (DEFINICOES_SUBGRUPOS.includes(it.type) && !marca(it).subgrupos));
   const defs = precisaDefs ? await definicoesDoCompendio(comDefinicoes) : new Map();
   let nCd = 0;
   let nListas = 0;
+  let nSub = 0;
   let nPreco = 0;
   for (const it of doMod) {
     const dados = typeof it.toObject === "function" ? it.toObject() : it;
     const comp = defs.get(`${dados.type}|${dados.name}`);
     const cd = corrigirRolagemDupla(dados);
     const listas = atualizarDefinicao(dados, comp);
+    // As opções de subgrupo vão por cima das listas que a 0.10.0 acabou de pôr.
+    const comListas = listas ? { ...dados, system: { ...dados.system,
+      skillList: listas["system.skillList"] ?? dados.system?.skillList,
+      progressionList: listas["system.progressionList"] ?? dados.system?.progressionList } } : dados;
+    const subgrupos = acrescentarSubgrupos(comListas, comp);
     const preco = precificarEquipamento(dados) ?? custoDaHeranca(dados, comp);
-    if (!cd && !listas && !preco) continue;
+    if (!cd && !listas && !preco && !subgrupos) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(preco ?? {}) });
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}) });
       if (cd) nCd++;
       if (listas) nListas++;
+      if (subgrupos) nSub++;
       if (preco) nPreco++;
     } catch (e) {
       console.warn(`Ligeia — Livro do Jogador | não consegui acertar ${it.name}:`, e);
@@ -234,10 +284,13 @@ export async function migrarMundo(g = globalThis.game) {
   if (nListas) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nListas} vocação(ões), raça(s) e herança(s) do mundo receberam as listas do sistema build 36 — a Lista de Progressão da vocação, o XP de raça e o Idioma Adicional que faltava.`);
   }
+  if (nSub) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nSub} vocação(ões) e carreira(s) do mundo receberam nas listas as habilidades de subgrupo da 0.12.0 — um Aspecto por aspecto, uma Escola Arcana por palavra, a Presa de Caça por raça.`);
+  }
   if (nPreco) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nPreco} equipamento(s) e herança(s) do mundo receberam o custo do sistema build 37 — em moedas (PL, PO, PP, PC) e, nas heranças, em XP de criação.`);
   }
-  return nCd + nListas + nPreco;
+  return nCd + nListas + nSub + nPreco;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

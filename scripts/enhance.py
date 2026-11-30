@@ -54,7 +54,8 @@ PERICIAS = {
     "Mestre do Conhecimento": ("mente", "mente", None),
     "Montar Criatura": ("agilidade", "agilidade", None),
     "Ofícios": ("mente", "mente", None),
-    "Presa de Caça (": ("all", "mente", None),
+    # Presa de Caça: os efeitos são por tipo de criatura (sistema build 38) e a
+    # rolagem de Mente vem nos dados — ver data_habilidades_3._presa_de_caca.
     "Senso Lógico": ("mente", "mente", ("rollDice", "mente", 1)),
     "Sobrevivência": ("percepcao", "percepcao", None),
     "Tenacidade Assustadora": ("mente", "mente", None),

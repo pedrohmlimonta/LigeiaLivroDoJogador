@@ -127,16 +127,38 @@ def cost(resource, value, label="", level="all"):
     return {"resource": resource, "value": _s(value), "label": label, "level": level}
 
 
+def grant(nome, tipo="habilidade", pack="habilidades", permanent=False):
+    """Item que um efeito aplicado CONCEDE (sistema build 38): entra na ficha
+    do alvo junto com o efeito e sai com ele (permanent=True: fica).
+
+    `nome` é o do livro, com parênteses ("Palavra Arcana (mortis)"): o id do
+    compêndio sai dele, como em base_doc. O generate.py confere a referência
+    e completa o nome com colchetes e a imagem do item."""
+    _id = make_id(tipo, nome)
+    return {
+        "enabled": True,
+        "itemUuid": f"Compendium.ligeia-livro-do-jogador.{pack}.Item.{_id}",
+        "itemName": nome,
+        "itemType": tipo,
+        "img": "",
+        "permanent": bool(permanent),
+    }
+
+
 def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
             duration_mode="scene", duration_rounds=1, resist=False,
             resist_attr="vigor", resist_vs_cast=True, resist_dc=0,
             resist_reroll=False, tick_amount=0, tick_type="",
             tick_resource="hp", tick_heal_amount=0, tick_heal_resource="hp",
             fx_enchant=False, grant_temp_hp=0, fx_sustain="none",
-            fx_polarity="", fx_nature="", conditional=None):
+            fx_polarity="", fx_nature="", conditional=None, grants=None):
     """Efeito aplicado ao alvo quando a ação acerta (vira efeito ativo com
-    duração). fx_value aceita fórmula com @variáveis do CONJURADOR."""
+    duração). fx_value aceita fórmula com @variáveis do CONJURADOR.
+
+    grants (sistema build 38): itens que o efeito CONCEDE (ver grant()) —
+    com fx_type="granted", o efeito só existe para trazê-los e levá-los."""
     return {
+        **({"grants": [dict(g) for g in grants]} if grants else {}),
         "label": label,
         "fxType": fx_type,
         "fxTarget": fx_target,

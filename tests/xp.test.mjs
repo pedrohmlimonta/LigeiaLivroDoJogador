@@ -35,7 +35,8 @@ const PROGRESSAO_DO_LIVRO = {
   'Bárbaro': ['Contragolpe', 'Espírito Guardião (Qualquer)', 'Golpe Crítico Brutal', 'Grito de Guerra', 'Guerreiro Incauto', 'Ímpeto', 'Melhorar Atributo (Força)', 'Melhorar Atributo (Vigor)', 'Presença Aterradora', 'Reação Furiosa', 'Reflexos', 'Sem Brechas', 'Velocidade de Ataque', 'Vigor de Aço'],
   'Bardo': ['Canção do Viajante', 'Especialista', 'Lidar com Armadilhas', 'Melhorar Atributo (Agilidade)', 'Melhorar Atributo (Mente)', 'Mercado Negro', 'Mestre do Conhecimento', 'Palavra Arcana (carmo)', 'Palavra Arcana (iluzio)', 'Palavra Arcana (inanis)', 'Palavra Arcana (sonigu)', 'Palavra Arcana (traumato)', 'Palavra Arcana (vitae)', 'Usar Armas (Bestas)', 'Usar Armas (Lâminas Pequenas)'],
   'Bruxo': ['Familiar', 'Linguista Arcano', 'Magia Sem Gestos', 'Magia Sem Materiais', 'Magia Silenciosa', 'Melhorar Atributo (Mente)', 'Melhorar Atributo (Vigor)', 'Mercado Negro', 'Vontade de Ferro'],
-  'Clérigo': ['Escolhido da Divindade', 'Guerra Santa', 'Guerreiro da Fé', 'Magia Unilateral', 'Melhorar Atributo (Mente)', 'Prece de Repouso', 'Segundo Aspecto'],
+  // O Segundo Aspecto é um por aspecto (0.12.0): o "(Qualquer)" abre nos 26.
+  'Clérigo': ['Escolhido da Divindade', 'Guerra Santa', 'Guerreiro da Fé', 'Magia Unilateral', 'Melhorar Atributo (Mente)', 'Prece de Repouso', 'Segundo Aspecto (Qualquer)'],
   'Druida': ['Companheiro Animal', 'Conhecimento (Arcano)', 'Conhecimento (História)', 'Conhecimento (Religião)', 'Espírito Guardião (Qualquer)', 'Explorador (Qualquer)', 'Magia Unilateral', 'Melhorar Atributo (Mente)', 'Melhorar Atributo (Percepção)', 'Palavra Arcana (krucigon)', 'Palavra Arcana (noxia)', 'Trilhador (Qualquer)'],
   'Guardião': ['Carregador', 'Contragolpe', 'Golpear com Escudo', 'Ímpeto', 'Melhorar Atributo (Força)', 'Melhorar Atributo (Vigor)', 'Proteger', 'Recuperar o Fôlego', 'Táticas de Grupo', 'Vigor de Aço'],
   'Guerreiro': ['Acrobacia', 'Alerta', 'Carisma', 'Conhecimento (Guerra)', 'Contragolpe', 'Empunhadura Dupla', 'Golpear com Escudo', 'Ímpeto', 'Melhorar Atributo (Agilidade)', 'Melhorar Atributo (Força)', 'Recuperar o Fôlego', 'Saque Rápido', 'Sobrevivência', 'Táticas de Grupo', 'Velocidade de Ataque'],
@@ -175,7 +176,8 @@ ok(n === 2 && naFicha.updates.length === 1 && noDiretorio.updates[0]?.['system.c
    'ao abrir o mundo: a vocação da ficha e a raça do diretório são acertadas; a caseira e a já nova, não (e só os compêndios de definições são lidos)');
 lidas = 0;
 const soNovas = { ...mundo, items: [], actors: [{ items: [jaNova] }] };
-jaNova.flags = { [MOD]: { listas: '0.10.0' } };
+// Já passou pela 0.10.0 e pela 0.12.0 (as opções de subgrupo nas listas).
+jaNova.flags = { [MOD]: { listas: '0.10.0', subgrupos: '0.12.0' } };
 ok(await mig.migrarMundo(soNovas) === 0 && lidas === 0, 'sem definição a acertar, o compêndio nem é aberto');
 ok(await mig.migrarMundo({ ...mundo, user: { isGM: false, id: 'p1' } }) === 0, 'só o Mestre ativo migra');
 

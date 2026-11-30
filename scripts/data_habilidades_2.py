@@ -213,9 +213,17 @@ HABILIDADES_2 = [
     habilidade(
         "Guerreiro da Fé",
         "Clérigo",
-        "Você pode usar a Aura Divina dos Aspectos da sua divindade, a que você tem acesso.",
-        "Você pode usar o Servo Divino dos Aspectos da sua divindade, a que você tem acesso.",
+        "Você pode usar a Aura Divina dos Aspectos da sua divindade, a que você tem acesso.\n\nCada aspecto tem a sua aura: a ação da Aura Divina está na habilidade do aspecto (Primeiro, Segundo ou Terceiro Aspecto [aspecto]).",
+        "Você pode usar o Servo Divino dos Aspectos da sua divindade, a que você tem acesso.\n\nServo Divino: depois de um descanso, você pode gastar 1 ponto heróico para invocar do plano da sua divindade uma criatura com Desafio igual ao seu nível. A criatura seguirá suas ordens e lutará ao seu lado. Ela permanece no plano até o fim do seu próximo descanso. Gastando 3 pontos heróicos, você pode aumentar esse Desafio em +1 ponto. Gastando 5 pontos heróicos, você pode aumentar esse Desafio em +3 pontos. Os planos de cada divindade estão no Servo Divino de cada aspecto.",
         20, 40, prereq="Primeiro Aspecto",
+        mode="passive",
+        actions=[
+            action("Guerreiro da Fé — a Aura Divina de cada aspecto: use a ação na habilidade do aspecto",
+                   can_roll=False, target_mode="none", action_cost="none"),
+            *[action(f"Servo Divino (A — {ph} PH, depois de um descanso): invocar do plano da divindade uma criatura de Desafio {desafio}, até o próximo descanso",
+                     level="A", can_roll=False, target_mode="none", cost_heroic=ph, action_cost="none")
+              for ph, desafio in ((1, "igual ao seu Nível"), (3, "Nível +1"), (5, "Nível +3"))],
+        ],
         img=IMG["social"],
     ),
     habilidade(

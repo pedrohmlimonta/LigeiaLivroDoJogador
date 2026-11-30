@@ -129,14 +129,6 @@ HABILIDADES_4 = [
         img=IMG["social"],
     ),
     habilidade(
-        "Terceiro Aspecto",
-        "Sacerdote",
-        "Você manifesta agora o último aspecto da sua divindade. Você tem acesso à Magia Divina e ao Sentido Divino pertencentes a esse aspecto.",
-        "Você tem acesso à Arma Divina do aspecto escolhido.",
-        20, 40, prereq="Segundo Aspecto",
-        img=IMG["social"],
-    ),
-    habilidade(
         "Autoridade Divina",
         "Sacerdote",
         "—",

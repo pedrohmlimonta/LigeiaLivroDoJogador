@@ -28,7 +28,15 @@ EFFECT_TYPES = {"dice", "rollDice", "bonus", "attr", "stat", "set", "damage", "r
                 "restore", "info"}
 APPLIES_TYPES = {"bonus", "dice", "rollDice", "attr", "stat", "set", "damage", "rd",
                  "vuln", "reroll1", "reroll6", "crit", "fumble", "autocrit", "immune",
-                 "action", "emanation", "restore", "condition", "size"}
+                 "action", "emanation", "restore", "condition", "size", "granted"}
+# Sistema build 38: os tipos de criatura (os efeitos "contra" um tipo miram
+# "criatura:<tipo>:", com a raça ou herança opcional depois dos dois-pontos)
+# e os itens que um efeito aplicado pode conceder.
+CREATURE_TYPES = {"aberracao", "besta", "construto", "dragao", "extraplanar", "fada", "fera",
+                  "inseto", "gigante", "humanoide", "morto_vivo", "planta"}
+GRANTABLE_TYPES = {"habilidade", "traco", "equipamento", "magia"}
+GRANT_PACKS = {"habilidade": {"habilidades"}, "traco": {"tracos"}, "magia": {"magias"},
+               "equipamento": {"equipamentos", "itens-magicos"}}
 LEVELS = {"all", "B", "A", "E"}
 COST_LEVELS = LEVELS | {"A+", "E+"}
 COST_RES = {"mp", "hp", "hpTemp", "heroic"}
@@ -158,12 +166,30 @@ class V:
                          + ("" if var != "gasto" else "; @gasto só vale no custo escolhido e nas invocações") + ")")
 
 
+def _alvo_criatura(t):
+    """"criatura" (qualquer tipo), "criatura:<tipo>" ou "criatura:<tipo>:<raça ou herança>"."""
+    t = str(t or "")
+    if t == "criatura":
+        return True
+    if not t.startswith("criatura:"):
+        return False
+    tipo = t[len("criatura:"):].split(":", 1)[0]
+    return tipo in CREATURE_TYPES
+
+
 def _alvo_rolagem(t):
     if t.startswith("resistir:"):
         return t[len("resistir:"):] in CONDS
     if t.startswith("item:"):
         return bool(t[len("item:"):].strip())
-    return t in ROLL_TARGETS or t.startswith("arma:") or t == "arma" or t.startswith("conjuracao:")
+    return (t in ROLL_TARGETS or t.startswith("arma:") or t == "arma" or t.startswith("conjuracao:")
+            or _alvo_criatura(t))
+
+
+def _alvo_de_dano(t):
+    """O sistema soma dano de efeito por tipagem de arma, por item e por tipo de criatura."""
+    t = str(t or "")
+    return t == "arma" or t.startswith("arma:") or (t.startswith("item:") and bool(t[5:].strip())) or _alvo_criatura(t)
 
 
 def _erro_imunidade(t):
@@ -255,8 +281,8 @@ def validar_efeito(v, onde, e, leveled):
         if t not in ("all", ""):
             v.err(onde, f"efeito {tp}: o tipo de dano vai em damageType, não em target ({t!r})")
     elif tp == "damage":
-        if not (t == "arma" or t.startswith("arma:")):
-            v.err(onde, f"efeito damage com alvo {t!r}: o sistema só soma dano de efeitos por tipagem de arma ('arma' ou 'arma:<tag>')")
+        if not _alvo_de_dano(t):
+            v.err(onde, f"efeito damage com alvo {t!r}: o sistema só soma dano de efeitos por tipagem de arma ('arma:<tag>'), item ('item:<nome>') ou tipo de criatura ('criatura:<tipo>:')")
     elif tp == "condition" and t not in CONDS:
         v.err(onde, f"efeito condition com condição {t!r}")
 
@@ -286,8 +312,30 @@ def validar_aplicavel(v, onde, ap):
         v.err(onde, f"applies condition com condição {t!r}")
     if tp in ("rd", "vuln") and t not in DMG | {"all", ""}:
         v.err(onde, f"applies {tp} com tipo {t!r}")
-    if tp == "damage" and not (t == "arma" or t.startswith("arma:")):
-        v.err(onde, f"applies damage com alvo {t!r} (use 'arma' ou 'arma:<tag>')")
+    if tp == "damage" and not _alvo_de_dano(t):
+        v.err(onde, f"applies damage com alvo {t!r} (use 'arma:<tag>', 'item:<nome>' ou 'criatura:<tipo>:')")
+    # Sistema build 38: o efeito que CONCEDE itens.
+    grants = ap.get("grants", [])
+    if not isinstance(grants, list):
+        v.err(onde, "applies.grants deveria ser lista")
+        grants = []
+    for j, g in enumerate(grants):
+        if not isinstance(g, dict):
+            v.err(onde, f"grants[{j}] deveria ser objeto")
+            continue
+        for f in ("enabled", "permanent"):
+            if not isinstance(g.get(f, False), bool):
+                v.err(onde, f"grants[{j}].{f} deveria ser bool")
+        if g.get("itemType") not in GRANTABLE_TYPES:
+            v.err(onde, f"grants[{j}] de tipo {g.get('itemType')!r} (o sistema concede {sorted(GRANTABLE_TYPES)})")
+        if not re.match(r"^Compendium\.ligeia-livro-do-jogador\.[\w-]+\.Item\.\w{16}$", str(g.get("itemUuid", ""))):
+            v.err(onde, f"grants[{j}].itemUuid {g.get('itemUuid')!r} não aponta para um item do compêndio")
+        if not str(g.get("itemName", "")).strip() or not str(g.get("img", "")).strip():
+            v.err(onde, f"grants[{j}] sem itemName ou img (o generate.py resolve)")
+    if tp == "granted" and not grants:
+        v.err(onde, "applies 'Aplicar item' (granted) sem itens para conceder")
+    if grants and tp != "granted" and not ap.get("label"):
+        v.err(onde, "applies que concede itens sem rótulo")
     # Dano contínuo e cura contínua nunca passam de 1 por turno (regra da
     # mesa): nem mais, nem fórmula.
     for campo in ("tickAmount", "tickHealAmount"):
@@ -731,6 +779,20 @@ def main(root=ROOT):
             # reserva e voltaria depois de removida da ação.
             if (d.get("flags") or {}).get("autoanimations"):
                 v.err(f"{pack}/{d['name']}", "flags.autoanimations no item (use a animação da ação)")
+    # Os itens que os efeitos concedem (build 38) existem, no compêndio do tipo
+    # deles, com o mesmo nome.
+    for pack, d in docs:
+        for a in d["system"].get("actions", []):
+            for ap in a.get("appliesEffects", []):
+                for g in ap.get("grants", []):
+                    alvo = por_uuid.get(g.get("itemUuid", ""))
+                    lugar = f"{pack}/{d['name']} › {ap.get('label', '')[:40]}"
+                    if alvo is None:
+                        v.err(lugar, f"concede {g.get('itemName')!r}, que não existe ({g.get('itemUuid')})")
+                    elif alvo["name"] != g.get("itemName") or alvo["type"] != g.get("itemType"):
+                        v.err(lugar, f"concede {g.get('itemName')!r} ({g.get('itemType')}), mas o item é {alvo['name']!r} ({alvo['type']})")
+                    elif not any(g["itemUuid"].startswith(f"Compendium.ligeia-livro-do-jogador.{pk}.") for pk in GRANT_PACKS.get(alvo["type"], ())):
+                        v.err(lugar, f"concede {g.get('itemName')!r} de um compêndio que não é o do tipo dele")
     # Instantâneos (traços concedidos e habilidades-chave) que apontam para um
     # item do compêndio têm de ser idênticos a ele: é o que a ficha recria.
     for pack, d in docs:

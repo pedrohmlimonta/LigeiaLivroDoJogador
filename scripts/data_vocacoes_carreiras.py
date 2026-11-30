@@ -11,18 +11,21 @@ build 36):
     de progresso, o custo normal).
 """
 import copy
+import re
 
-from builders import definicao, habilidade
+from builders import action, definicao, habilidade
 from data_tracos import TRACOS
 from data_tracos_2 import TRACOS_2
 from data_habilidades_1 import HABILIDADES_1
 from data_habilidades_2 import HABILIDADES_2
 from data_habilidades_3 import HABILIDADES_3
 from data_habilidades_4 import HABILIDADES_4
+from data_subgrupos import HABILIDADES_SUBGRUPOS
 
 _ALL_TRACOS = {t["name"]: t for t in (TRACOS + TRACOS_2)}
 _ALL_HABS = {h["name"]: h for h in (HABILIDADES_1 + HABILIDADES_2 +
-                                    HABILIDADES_3 + HABILIDADES_4)}
+                                    HABILIDADES_3 + HABILIDADES_4 +
+                                    HABILIDADES_SUBGRUPOS)}
 IMG_VOC = "icons/svg/combat.svg"
 IMG_CAR = "icons/svg/upgrade.svg"
 _PAL = "Palavra Arcana"
@@ -32,28 +35,36 @@ def _hab(nome):
     return _ALL_HABS[nome]
 
 
-def _chave_generica(nome, variantes, texto_escolha, troca=None):
-    """Habilidade-chave de ESCOLHA (Pacto [Único], Juramento, Presa de Caça).
+def _chave_generica(nome, variantes, texto_escolha):
+    """Habilidade-chave de ESCOLHA: o Pacto do Bruxo, o Primeiro Aspecto do
+    Clérigo, a Escola Arcana do Mago, o Juramento do Paladino e a Presa de
+    Caça do Patrulheiro.
 
-    O sistema compara nomes exatos para dar gratuidade às chaves, então a
-    chave precisa funcionar sozinha: copia a mecânica (ações, efeitos) da
-    primeira variante e reúne na descrição o texto de TODAS as opções.
-    troca: (de, para) aplicado ao texto copiado (ex.: "Feras" -> "o tipo escolhido").
+    Cada opção é uma habilidade de subgrupo própria no compêndio, com os
+    efeitos dela. A vocação traz esta genérica só como LUGAR MARCADO: ao pôr
+    a vocação na ficha, o Livro do Jogador pergunta qual é a escolhida, troca
+    a chave da vocação embutida por ela (é o que a deixa de graça — o sistema
+    compara o nome exato) e a põe na ficha no lugar desta
+    (esmodules/chaves.mjs). Na Criação Rápida, a escolha é no passo 1.
     """
     base = _hab(variantes[0])
     sysd = copy.deepcopy(base["system"])
-    if troca:
-        de, para = troca
-        sysd["descBasic"] = sysd["descBasic"].replace(de, para)
-        sysd["descAdvanced"] = sysd["descAdvanced"].replace(de, para)
-        for a in sysd.get("actions", []):
-            a["label"] = a["label"].replace(de, para)
-    else:
-        opcoes = "".join(
-            f"<p><strong>{v}</strong></p>{_hab(v)['system']['descBasic']}" for v in variantes)
-        sysd["descBasic"] = f"<p><em>{texto_escolha}</em></p>" + opcoes
-    if troca:
-        sysd["descBasic"] = f"<p><em>{texto_escolha}</em></p>" + sysd["descBasic"]
+    opcoes = ", ".join(re.sub(r"^.*\((.+)\)$", r"\1", v) for v in variantes)
+    sysd["descBasic"] = (f"<p><em>{texto_escolha}</em></p>"
+                         "<p>Ao pôr a vocação na ficha, o Livro do Jogador pergunta qual é a escolhida: ela entra no "
+                         "lugar desta, de graça, como a habilidade-chave da vocação. Na Criação Rápida de Personagem, "
+                         "a escolha é no passo 1. Se a escolha ficar para depois, arraste a opção do compêndio para a "
+                         "ficha: ela vira a chave.</p>"
+                         f"<p><strong>Opções:</strong> {opcoes}.</p>")
+    sysd["descAdvanced"] = "<p>O Avançado é o da opção escolhida.</p>"
+    sysd["descSpecial"] = ""
+    sysd["prereq"] = ""
+    sysd["mode"] = "passive"
+    sysd["active"] = False
+    sysd["effects"] = []
+    sysd["costs"] = []
+    sysd["actions"] = [action(f"{re.sub(r' [(].*$', '', nome)} — escolher a opção (arraste-a do compêndio para a ficha)",
+                              can_roll=False, target_mode="none", action_cost="none")]
     doc = {"_id": base["_id"] + "k", "name": nome, "img": base["img"],
            "type": "habilidade", "system": sysd, "_generic": True}
     return doc
@@ -63,17 +74,27 @@ _PACTOS = [f"Pacto ({p})" for p in ("Abissal", "Celestial", "Elemental",
                                     "Faérian", "Infernal", "Sombrio")]
 _JURAMENTOS = [f"Juramento ({j})" for j in ("Devoção", "Justiça", "Vingança")]
 
+
+def _variantes(prefixo):
+    return sorted(n for n in _ALL_HABS if n.startswith(f"{prefixo} (") and n.endswith(")"))
+
+
 _CHAVES_GENERICAS = {
     "Pacto (Único)": _chave_generica(
         "Pacto (Único)", _PACTOS,
-        "Habilidade-chave do Bruxo: escolha UM dos pactos abaixo quando a vocação entrar na ficha e anote-o aqui. O ritual (ações) é o mesmo para todos."),
+        "Habilidade-chave do Bruxo: UM pacto com um poderoso ser extraplanar — escolhido quando a vocação entra na ficha, e que não muda mais."),
+    "Primeiro Aspecto (Único)": _chave_generica(
+        "Primeiro Aspecto (Único)", _variantes("Primeiro Aspecto"),
+        "Habilidade-chave do Clérigo: um aspecto relacionado à sua divindade, com a Magia Divina, o Sentido Divino e (no Avançado) a Arma Divina dele."),
+    "Escola Arcana (Único)": _chave_generica(
+        "Escola Arcana (Único)", _variantes("Escola Arcana"),
+        "Habilidade-chave do Mago: a escola de uma Palavra Arcana que você tenha aprendido."),
     "Juramento (Qualquer)": _chave_generica(
         "Juramento (Qualquer)", _JURAMENTOS,
-        "Habilidade-chave do Paladino: escolha UM dos juramentos abaixo e anote-o aqui."),
+        "Habilidade-chave do Paladino: um juramento — Devoção, Justiça ou Vingança."),
     "Presa de Caça (Qualquer)": _chave_generica(
-        "Presa de Caça (Qualquer)", ["Presa de Caça (Feras)"],
-        "Habilidade-chave do Patrulheiro: escolha UM tipo de criatura (Aberrações, Feras, Constructos, Dragões, Planares, Fadas, Gigantes, Bestiais, Plantas, Mortos-vivos, Insetos ou Humanoides de uma raça) e anote-o aqui.",
-        troca=("Feras", "o tipo escolhido")),
+        "Presa de Caça (Qualquer)", _variantes("Presa de Caça"),
+        "Habilidade-chave do Patrulheiro: um tipo de criatura (ou de humanoide, por raça)."),
 }
 
 
@@ -90,7 +111,11 @@ def _voc(nome, desc, hp, mp, chave, iniciais, progressao):
     return definicao(
         nome, "vocacao",
         desc + f"\n\nBônus de Pontos de Vida: +{hp}. Bônus de Pontos de Magia: +{mp}. "
-               f"Habilidade-chave: {chave} (vem com o personagem, sem custo de XP no Básico).\n\n"
+               + (f"Habilidade-chave: {re.sub(r' [(].*$', '', chave)} — uma escolha, feita ao pôr a vocação na ficha "
+                  f"(a escolhida vem com o personagem, sem custo de XP no Básico).\n\n"
+                  if chave in _CHAVES_GENERICAS else
+                  f"Habilidade-chave: {chave} (vem com o personagem, sem custo de XP no Básico).\n\n")
+               + 
                f"Duas listas, como no livro: as Habilidades Iniciais, compradas na criação ou "
                f"depois pelo custo normal, e a Lista de Progressão, que dá acesso como a outra "
                f"mas custa o dobro quando paga com o XP de criação de personagem (com XP de "
@@ -137,7 +162,7 @@ VOCACOES = [
           "Mercado Negro", "Vontade de Ferro"]),
     _voc("Clérigo",
          "Servos devotos que canalizam os aspectos de sua divindade em milagres.",
-         2, 0, "Primeiro Aspecto",
+         2, 0, "Primeiro Aspecto (Único)",
          ["Carisma", "Conhecimento (História)", "Conhecimento (Religião)", "Guia Divino",
           "Medicina", "Usar Armaduras Leves", "Usar Armas (Simples)"],
          ["Escolhido da Divindade", "Guerra Santa", "Guerreiro da Fé", "Magia Unilateral",
@@ -190,7 +215,7 @@ VOCACOES = [
           "Saque Rápido", "Sem Brechas"]),
     _voc("Mago",
          "Estudiosos das palavras arcanas, com o mais amplo repertório de magias.",
-         1, 3, "Escola Arcana",
+         1, 3, "Escola Arcana (Único)",
          ["Conhecimento (Arcano)", "Conhecimento (História)", "Implemento Arcano Superior",
           "Medicina", "Palavra Arcana (acida)", "Palavra Arcana (augurado)",
           "Palavra Arcana (energio)", "Palavra Arcana (fulgur)", "Palavra Arcana (glacios)",

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Habilidades — parte 3 (O–Z). Fonte: Livro de Regras, Sessão 9."""
-from builders import habilidade, effect, cost, action, applies, circunstancia
+from builders import habilidade, effect, cost, action, applies, circunstancia, grant
 from data_habilidades_1 import IMG
 
 PALAVRAS_ARCANAS = [
@@ -44,11 +44,103 @@ PACTOS = [
      "Proteção Contra Necrótico (metade do Nível), Furtividade, Ameaça Invisível, Palavra Arcana (tenebrae), Palavra Arcana (mortis), Palavra Arcana (iluzio), Palavra Arcana (sangon), Palavra Arcana (krucigon) e Palavra Arcana (forjuri)."),
 ]
 
+# Os benefícios de cada pacto, como o livro os lista: Proteção contra um tipo
+# de dano (metade do Nível), habilidades e Palavras Arcanas. No ritual, cada
+# um é um efeito: a Proteção é RD; as habilidades e as palavras são CONCEDIDAS
+# (sistema build 38) — entram na ficha com o efeito e saem com ele, no próximo
+# descanso. No Pacto Avançado, as concedidas nascem no Avançado
+# (esmodules/concessoes.mjs).
+_DANO_PACTO = {"necrotico": "necrótico", "fogo": "fogo", "frio": "frio", "raio": "raio",
+               "veneno": "veneno", "acido": "ácido"}
+BENEFICIOS_DO_PACTO = {
+    "Abissal": (["necrotico"], ["Pele de Escamas", "Presença Aterradora"],
+                ["mortis", "noxia", "traumato", "sangon", "krucigon", "forjuri"]),
+    "Celestial": (["necrotico", "fogo"], ["Asas"],
+                  ["sankta", "lumo", "energio", "sangon", "krucigon", "forjuri"]),
+    "Elemental": (["fogo", "frio", "raio"], [],
+                  ["ignis", "glacios", "fulgur", "sangon", "krucigon", "forjuri"]),
+    "Faérian": (["veneno", "acido"], ["Forma Animal"],
+                ["devena", "noxia", "acida", "sangon", "krucigon", "forjuri"]),
+    "Infernal": (["fogo"], ["Asas", "Garras"],
+                 ["ignis", "glacios", "acida", "sangon", "krucigon", "forjuri"]),
+    "Sombrio": (["necrotico"], ["Furtividade", "Ameaça Invisível"],
+                ["tenebrae", "mortis", "iluzio", "sangon", "krucigon", "forjuri"]),
+}
+
+
+def _ritual_do_pacto(nome):
+    """As duas ações do ritual: o de 1 PV (um benefício por Nível, deixando
+    marcados só os escolhidos) e o de 2 PV do Avançado (majesto ou exitium)."""
+    protecoes, habs, palavras = BENEFICIOS_DO_PACTO[nome]
+    dia = dict(duration_mode="day", duration_rounds=1)
+    efeitos = [applies(f"Pacto [{nome}]: Proteção contra {_DANO_PACTO[t]} (metade do Nível)", fx_type="rd",
+                       fx_target=t, fx_value="ceil(@nivel/2)", **dia) for t in protecoes]
+    efeitos += [applies(f"Pacto [{nome}]: {h}", fx_type="granted", fx_target="all", fx_value=0,
+                        grants=[grant(h)], **dia) for h in habs]
+    efeitos += [applies(f"Pacto [{nome}]: Palavra Arcana [{pl}]", fx_type="granted", fx_target="all", fx_value=0,
+                        grants=[grant(f"Palavra Arcana ({pl})")], **dia) for pl in palavras]
+    return [
+        action("Ritual do pacto (1 PV, após um descanso): deixe marcados os benefícios escolhidos — um por Nível; "
+               "duram até o próximo descanso (no Avançado, as habilidades vêm no Avançado)",
+               can_roll=False, target_mode="self", include_self=True, cost_hp=1, action_cost="none",
+               apply_all=False, applies_effects=efeitos),
+        action("Ritual com majesto ou exitium (A — 2 PV): deixe marcada uma; vem no Avançado, até o próximo descanso",
+               level="A", can_roll=False, target_mode="self", include_self=True, cost_hp=2, action_cost="none",
+               apply_all=False,
+               applies_effects=[applies(f"Pacto [{nome}]: Palavra Arcana [{pl}] (Avançado)", fx_type="granted",
+                                        fx_target="all", fx_value=0, grants=[grant(f"Palavra Arcana ({pl})")], **dia)
+                                for pl in ("majesto", "exitium")]),
+    ]
+
+
+# Presa de Caça: o subgrupo do livro -> o tipo de criatura do sistema (build
+# 38: os efeitos miram "criatura:<tipo>:", e o humanoide aceita a raça ao
+# lado). "Humanoides (escolha uma raça)" vira uma Presa de Caça por raça do
+# livro, contra todas as sub-raças dela.
 TIPOS_CRIATURA = [
-    "Aberrações", "Feras", "Constructos", "Dragões", "Planares", "Fadas",
-    "Gigantes", "Bestiais", "Plantas", "Mortos-vivos", "Insetos",
-    "Humanoides — escolha uma raça",
+    ("Aberrações", "aberracao", None), ("Feras", "fera", None),
+    ("Constructos", "construto", None), ("Dragões", "dragao", None),
+    ("Planares", "extraplanar", None), ("Fadas", "fada", None),
+    ("Gigantes", "gigante", None), ("Bestiais", "besta", None),
+    ("Plantas", "planta", None), ("Mortos-vivos", "morto_vivo", None),
+    ("Insetos", "inseto", None),
+    ("Humanoides — Anões", "humanoide", ["Anão das Montanhas", "Anão das Terras Baixas"]),
+    ("Humanoides — Elfos", "humanoide", ["Alto Elfo", "Elfo Cinzento", "Elfo da Floresta",
+                                         "Elfo das Profundezas", "Elfo Solar"]),
+    ("Humanoides — Gnomos", "humanoide", ["Gnomo da Floresta", "Gnomo das Profundezas",
+                                          "Gnomo das Rochas"]),
+    ("Humanoides — Humanos", "humanoide", ["Humano"]),
+    ("Humanoides — Meio-elfos", "humanoide", ["Meio-elfo"]),
+    ("Humanoides — Meio-orcs", "humanoide", ["Meio-orc"]),
+    ("Humanoides — Orcs", "humanoide", ["Orc"]),
+    ("Humanoides — Pequeninos", "humanoide", ["Pequenino"]),
 ]
+
+
+def _presa_de_caca(sub, tipo, racas):
+    """Presa de Caça [sub]: 1D nos ataques contra o tipo e nas defesas contra
+    ele (sistema build 38 — o bônus contra um tipo de criatura vale nos dois
+    sentidos), e a rolagem de Mente +1D para conhecer, pesquisar, rastrear e
+    investigar o tipo."""
+    texto = sub if not racas else f"humanoides ({sub.split('— ')[-1].lower()})"
+    if racas:
+        efeitos = [effect("rollDice", f"criatura:humanoide:{r}", 1, level="B",
+                          label=f"Presa de Caça [{sub}]: 1D nos ataques e nas defesas contra {r}")
+                   for r in racas]
+    else:
+        efeitos = [effect("rollDice", f"criatura:{tipo}:", 1, level="B",
+                          label=f"Presa de Caça [{sub}]: 1D nos ataques e nas defesas contra {sub.lower()}")]
+    return habilidade(
+        f"Presa de Caça ({sub})",
+        "Patrulheiro",
+        f"Você recebe 1D em rolagens de conhecimento, pesquisa, rastreio e investigação relacionadas a criaturas do tipo {texto}. Adicionalmente, você recebe 1D em rolagens de ataque e defesa contra criaturas do tipo em questão.",
+        "Seus golpes críticos contra criaturas do tipo em questão causam dano contínuo de sangramento (Vigor anula). Enquanto estiver sangrando, a criatura não recebe ocultação contra você e, caso você a atinja com um golpe com arma enquanto ela estiver sangrando, ela ficará lenta (Vigor anula). Um segundo acerto a deixará imobilizada (Vigor anula).",
+        20, 40, prereq="Percepção 4+",
+        mode="passive", effects=efeitos,
+        actions=[action(f"Presa de Caça [{sub}] — rolar Mente +1D (conhecer, pesquisar, rastrear, investigar)",
+                        roll_attr="mente", roll_dice=1, target_mode="none", action_cost="none")],
+        img=IMG["fera"],
+    )
 
 TERRENOS_TRILHADOR = [
     "Planícies", "Montanhas", "Colinas", "Florestas", "Pântanos", "Desertos",
@@ -107,14 +199,8 @@ HABILIDADES_3 = [
             _PACTO_AVANCADO,
             20, 40, prereq="Mente 4+",
             activation="Ritual após descanso",
-            actions=[
-                action("Ritual do pacto (1 PV — escolha os benefícios)",
-                       can_roll=False, target_mode="self", include_self=True,
-                       cost_hp=1),
-                action("Ritual com majesto/exitium (A — 2 PV)", level="A",
-                       can_roll=False, target_mode="self", include_self=True,
-                       cost_hp=2),
-            ],
+            mode="passive",
+            actions=_ritual_do_pacto(nome),
             img=IMG["magia"],
         )
         for nome, patronos, beneficios in PACTOS
@@ -178,17 +264,7 @@ HABILIDADES_3 = [
         10, 30,
         img=IMG["social"],
     ),
-    *[
-        habilidade(
-            f"Presa de Caça ({tipo})",
-            "Patrulheiro",
-            f"Você recebe 1D em rolagens de conhecimento, pesquisa, rastreio e investigação relacionadas a criaturas do tipo {tipo}. Adicionalmente, você recebe 1D em rolagens de ataque e defesa contra criaturas do tipo em questão.",
-            "Seus golpes críticos contra criaturas do tipo em questão causam dano contínuo de sangramento (Vigor anula). Enquanto estiver sangrando, a criatura não recebe ocultação contra você e, caso você a atinja com um golpe com arma enquanto ela estiver sangrando, ela ficará lenta (Vigor anula). Um segundo acerto a deixará imobilizada (Vigor anula).",
-            20, 40, prereq="Percepção 4+",
-            img=IMG["fera"],
-        )
-        for tipo in TIPOS_CRIATURA
-    ],
+    *[_presa_de_caca(sub, tipo, racas) for sub, tipo, racas in TIPOS_CRIATURA],
     habilidade(
         "Presas",
         "Draconiano",
@@ -232,14 +308,6 @@ HABILIDADES_3 = [
         "Sempre que iniciar um combate, inimigos que possam vê-lo devem realizar uma rolagem de Mente oposta ao seu maior atributo primário. Se falharem, ficarão Pasmos até o fim da cena (Mente anula).",
         "Os inimigos ficam também Abalados. Adicionalmente, você é imune às condições Abalado e Enfeitiçado, e recebe 1D em rolagens de interação social.",
         10, 30,
-        img=IMG["social"],
-    ),
-    habilidade(
-        "Primeiro Aspecto",
-        "Clérigo",
-        "Escolha um aspecto relacionado à sua divindade. Você tem acesso à Magia Divina e ao Sentido Divino pertencentes a esse aspecto.",
-        "Você tem acesso à Arma Divina do aspecto escolhido.",
-        20, 40,
         img=IMG["social"],
     ),
     habilidade(
@@ -384,14 +452,6 @@ HABILIDADES_3 = [
             effect("bonus", "iniciativa", 2, level="A", label="Saque Rápido A: +2 Iniciativa (total +4)"),
         ],
         img=IMG["combate"],
-    ),
-    habilidade(
-        "Segundo Aspecto",
-        "Clérigo",
-        "Escolha um segundo aspecto relacionado à sua divindade. Você tem acesso à Magia Divina e ao Sentido Divino pertencentes a esse aspecto.",
-        "Você tem acesso à Arma Divina do aspecto escolhido.",
-        20, 40, prereq="Primeiro Aspecto [B]",
-        img=IMG["social"],
     ),
     habilidade(
         "Sem Brechas",

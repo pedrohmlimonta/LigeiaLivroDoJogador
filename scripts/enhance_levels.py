@@ -175,19 +175,6 @@ def _letalidade(d):
     ]
 
 
-def _escola_arcana(d):
-    s = d["system"]
-    s["mode"] = "active"
-    s["effects"] += [
-        effect("bonus", "conjuracao", "ceil(@nivel/2)", level="B",
-               label="Escola Arcana: +metade do Nível — troque o alvo para a SUA palavra (Conjuração — palavra) e ligue"),
-        effect("crit", "conjuracao", 1, level="A",
-               label="Escola Arcana (A): crítico 11-12 — troque o alvo para a SUA palavra"),
-        effect("info", "all", 0, level="A",
-               label="Escola Arcana (A): magias de dano da palavra causam +1 de dano bruto"),
-    ]
-
-
 def _zona_de_ameaca(d):
     d["system"]["actions"] += [
         action("Zona de Ameaça (reação) — ataque com sua arma; acerto cancela a ação",
@@ -218,7 +205,6 @@ def _impulso_de_combate(d):
 LEVEL_UPGRADES.update({
     "Forma Animal": _forma_animal,
     "Letalidade": _letalidade,
-    "Escola Arcana": _escola_arcana,
     "Zona de Ameaça": _zona_de_ameaca,
     "Impulso de Combate": _impulso_de_combate,
     "Golpe Letal": lambda d: d["system"]["actions"].append(action(
@@ -288,8 +274,9 @@ def custos_do_nivel(costs, nivel):
 
 
 # Ativáveis cujo efeito precisa ser ajustado antes (alvo escolhido pelo
-# jogador): a ação equivalente copiaria o alvo genérico.
-_SEM_ACAO_ATIVACAO = {"Escola Arcana"}
+# jogador): a ação equivalente copiaria o alvo genérico. (A Escola Arcana, que
+# estava aqui, virou uma habilidade por palavra — data_subgrupos.py.)
+_SEM_ACAO_ATIVACAO = set()
 
 
 def _gerar_acoes_ativacao(doc):

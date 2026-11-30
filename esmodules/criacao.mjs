@@ -5,28 +5,36 @@
  * da Sessão 3 do livro:
  *
  *   1. ORIGEM — raça, vocação, herança (opcional: custa XP de criação) e
- *      nação ou organização (opcional).
+ *      nação ou organização (opcional). Quando a habilidade-chave da vocação
+ *      é uma ESCOLHA (o Pacto do Bruxo, o Primeiro Aspecto do Clérigo, a
+ *      Escola Arcana do Mago, o Juramento do Paladino, a Presa de Caça do
+ *      Patrulheiro), a janela pergunta qual — ver chaves.mjs.
  *   2. ATRIBUTOS — 15 pontos, cada atributo entre 2 e 5, e o dado de
  *      melhoria da raça.
  *   3. HABILIDADES E COMPLICAÇÃO — lado a lado: as habilidades das listas do
  *      personagem, as complicações (uma só, como no Avulso 09) e as
  *      habilidades fora das listas, com busca. Cada compra diz de que bolso
- *      sai — XP de criação ou XP de raça — e mostra o preço em cada um.
+ *      sai — XP de criação ou XP de raça — e mostra o preço em cada um, no
+ *      nível escolhido: o Básico ou o Avançado de uma vez (mais pontos numa
+ *      habilidade só, em vez de várias).
  *   4. EQUIPAMENTOS — 100 PO para gastar no compêndio de Equipamentos.
  *   5. RESUMO — e "Criar personagem": a ficha recebe a raça, a herança, a
  *      vocação e a nação (com os traços e a habilidade-chave, como o arraste
- *      faz), os atributos, as habilidades com o bolso de cada uma, a
+ *      faz), os atributos, as habilidades com o bolso de cada nível, a
  *      complicação, os equipamentos, a bolsa com o troco e as magias menores
  *      das Palavras Arcanas.
  *
- * O PREÇO DAS HABILIDADES é a conta do sistema build 37 (helpers/xp.mjs),
+ * O PREÇO DAS HABILIDADES é a conta do sistema build 38 (helpers/xp.mjs),
  * refeita aqui para a janela mostrar quanto custa ANTES de a habilidade
  * entrar na ficha:
  *  - fora de todas as listas: o dobro no XP de criação; no da raça, não;
  *  - da Lista de Progressão da vocação: o dobro no XP de criação;
  *  - o maior dos motivos vale, não a soma (nunca o quádruplo);
  *  - a habilidade-chave da vocação é de graça;
- *  - o Avançado custa a diferença para o Básico, do mesmo bolso.
+ *  - cada nível custa o seu preço CHEIO e os níveis SOMAM: Básico 10 e
+ *    Avançado 30 dão 40 no Avançado. Cada nível sai de um bolso, e a regra
+ *    de dobrar é a do bolso daquele nível (o Básico pode sair do XP de raça
+ *    e o Avançado do de criação).
  * O XP de criação é 60 + o da complicação − o custo da herança; o XP de raça
  * é o que a raça carrega (Humano 20, Meio-elfo 10).
  *
@@ -38,6 +46,7 @@
  */
 
 import { custoDoItem, emCobre, emOuro, rotuloDasMoedas, rotuloEmOuro } from "./moedas.mjs";
+import { chaveGenericaDa, daFamilia, escolhaUnica, familiaDaChave, snapshotDaHabilidade, subgrupoDe, trocarChave, variantesDaFamilia } from "./chaves.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const PACK = (nome) => `${MODULE_ID}.${nome}`;
@@ -160,7 +169,7 @@ export function indexarCatalogo(cat) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Listas e preço das habilidades (a conta do sistema build 37)       */
+/*  Listas e preço das habilidades (a conta do sistema build 38)       */
 /* ------------------------------------------------------------------ */
 
 /** As definições escolhidas, como entradas do catálogo. */
@@ -171,11 +180,30 @@ export function definicoesEscolhidas(estado, cat) {
 }
 
 /**
+ * A habilidade-chave de ESCOLHA da vocação (ver chaves.mjs): a genérica que
+ * a vocação traz, a família, as opções do catálogo e a escolhida — ou null,
+ * quando a chave da vocação é uma habilidade só (a Fúria do Bárbaro).
+ */
+export function chaveDeEscolha(estado, cat) {
+  const voc = estado?.vocacao ? cat.porChave.get(estado.vocacao) : null;
+  const generica = chaveGenericaDa(voc);
+  if (!generica) return null;
+  const familia = familiaDaChave(generica.name);
+  const variantes = variantesDaFamilia(familia, cat.habilidades ?? []);
+  const escolhida = estado?.chaveEscolhida ? cat.porChave.get(estado.chaveEscolhida) ?? null : null;
+  return {
+    generica, familia, variantes, unica: escolhaUnica(generica.name),
+    escolhida: escolhida && daFamilia(escolhida.name, familia) ? escolhida : null,
+  };
+}
+
+/**
  * As listas de acesso do personagem: as habilidades de todas as definições
  * (as duas listas da vocação), as de progressão e as chaves — e, para a
- * janela, de qual definição vem cada uma.
+ * janela, de qual definição vem cada uma. Com a chave de escolha feita, a
+ * chave é a escolhida, e não a genérica.
  */
-export function contextoDasListas(defs) {
+export function contextoDasListas(defs, escolha = null) {
   const acesso = new Set();
   const progressao = new Set();
   const chaves = new Set();
@@ -194,7 +222,12 @@ export function contextoDasListas(defs) {
     for (const n of d.system?.progressionList ?? []) marcar(n, `${d.name} · progressão`);
     if (tipo === "vocacao") {
       for (const n of d.system?.progressionList ?? []) progressao.add(normalizarNome(n));
-      for (const k of d.system?.keySkills ?? []) if (k?.name) chaves.add(normalizarNome(k.name));
+      for (const k of d.system?.keySkills ?? []) {
+        if (!k?.name) continue;
+        const generica = !!familiaDaChave(k.name);
+        if (generica && escolha?.escolhida) chaves.add(normalizarNome(escolha.escolhida.name));
+        else chaves.add(normalizarNome(k.name));
+      }
     }
   }
   return { acesso, progressao, chaves, origem };
@@ -220,14 +253,17 @@ export function temAvancado(hab) {
 export const soEpica = (hab) => (hab?.system?.level || "B") === "E";
 
 /**
- * O custo de cada degrau até o nível, pago todo com um bolso — a regra de
- * skillStepCosts do sistema.
+ * O custo de cada degrau até o nível — a regra de skillStepCosts do sistema
+ * build 38: cada nível custa o seu preço CHEIO (os níveis somam: 10 no
+ * Básico e 30 no Avançado são 40 no Avançado) e sai de um bolso, com a regra
+ * de dobrar daquele bolso.
  * @param {object} hab  entrada do catálogo (ou item) de habilidade
  * @param {object} ctx  contextoDasListas
- * @param {"creation"|"race"|""} bolso
+ * @param {"creation"|"race"|""} bolso  o bolso do Básico
  * @param {"B"|"A"} nivel
+ * @param {"creation"|"race"|""|null} bolsoA  o bolso do Avançado (null = o mesmo do Básico)
  */
-export function passosDeCusto(hab, ctx, bolso, nivel = "B") {
+export function passosDeCusto(hab, ctx, bolso, nivel = "B", bolsoA = null) {
   const nome = normalizarNome(hab?.name);
   const naLista = ctx.acesso.has(nome);
   const deProgressao = ctx.progressao.has(nome);
@@ -235,25 +271,25 @@ export function passosDeCusto(hab, ctx, bolso, nivel = "B") {
   const dobro = regrasDeXp().offListMultiplier;
   const ate = Math.max(0, NIVEIS.indexOf(nivel));
   const out = [];
-  let anterior = 0;
   for (let i = 0; i <= ate; i++) {
     const lv = NIVEIS[i];
+    const doDegrau = lv === "B" ? bolso : (bolsoA ?? bolso);
     const base = custoDoNivel(hab, lv);
-    const incremento = Math.max(0, base - anterior);
-    anterior = base;
-    const fora = !naLista && bolso !== "race";
-    const progCriacao = deProgressao && bolso === "creation";
+    // O preço CHEIO do nível: nada é descontado do que o de baixo custou.
+    const incremento = base;
+    const fora = !naLista && doDegrau !== "race";
+    const progCriacao = deProgressao && doDegrau === "creation";
     const mult = chave ? 0 : (fora || progCriacao) ? dobro : 1;
     const motivo = chave ? "chave" : fora && progCriacao ? "fora da lista e de progressão"
       : fora ? "fora das listas" : progCriacao ? "de progressão, na criação" : "";
-    out.push({ nivel: lv, base, incremento, mult, total: incremento * mult, motivo });
+    out.push({ nivel: lv, bolso: doDegrau, base, incremento, mult, total: incremento * mult, motivo });
   }
   return out;
 }
 
-/** O custo total da habilidade até o nível, pago com um bolso. */
-export function custoDaHabilidade(hab, ctx, bolso, nivel = "B") {
-  return passosDeCusto(hab, ctx, bolso, nivel).reduce((t, p) => t + p.total, 0);
+/** O custo total da habilidade até o nível (com o bolso do Básico e, se diferente, o do Avançado). */
+export function custoDaHabilidade(hab, ctx, bolso, nivel = "B", bolsoA = null) {
+  return passosDeCusto(hab, ctx, bolso, nivel, bolsoA).reduce((t, p) => t + p.total, 0);
 }
 
 /** O XP que a complicação concede (vazio = o padrão do sistema). */
@@ -275,7 +311,8 @@ export const xpDaRaca = (raca) => Math.max(0, valorDe(raca?.system?.creationXp))
  */
 export function bolsosDaCriacao(estado, cat) {
   const defs = definicoesEscolhidas(estado, cat);
-  const ctx = contextoDasListas(defs);
+  const escolha = chaveDeEscolha(estado, cat);
+  const ctx = contextoDasListas(defs, escolha);
   const comp = estado?.complicacao ? cat.porChave.get(estado.complicacao) : null;
   const xpComp = comp ? xpDaComplicacao(comp) : 0;
   const heranca = defs.heranca ? custoDaHeranca(defs.heranca) : 0;
@@ -286,30 +323,63 @@ export function bolsosDaCriacao(estado, cat) {
   for (const e of estado?.habilidades ?? []) {
     const h = cat.porChave.get(e.chave);
     if (!h || ctx.chaves.has(normalizarNome(h.name))) continue;
-    const total = custoDaHabilidade(h, ctx, e.bolso, e.nivel);
-    if (e.bolso === "race") gastoR += total;
-    else gastoC += total;
-    linhas.push({ ...e, hab: h, total, passos: passosDeCusto(h, ctx, e.bolso, e.nivel) });
+    const passos = passosDeCusto(h, ctx, e.bolso, e.nivel, e.bolsoA ?? null);
+    // Cada nível desconta do bolso que o pagou.
+    for (const p of passos) {
+      if (p.bolso === "race") gastoR += p.total;
+      else gastoC += p.total;
+    }
+    linhas.push({ ...e, hab: h, total: passos.reduce((t, p) => t + p.total, 0), passos });
   }
   const base = regrasDeXp().creationXp;
   return {
-    ctx, linhas, defs,
+    ctx, linhas, defs, escolha,
     criacao: { base, complicacao: xpComp, heranca, max: base + xpComp, gasto: heranca + gastoC, habilidades: gastoC,
       resta: base + xpComp - heranca - gastoC },
     raca: { max: raca, gasto: gastoR, resta: raca - gastoR },
   };
 }
 
-/** As habilidades que a criação oferece, separadas em "das listas" e "fora das listas". */
+/**
+ * O que um texto tem de PRÓPRIO entre os textos das opções da mesma família:
+ * tira o começo que todas repetem (o texto geral do Pacto, do Aspecto), até
+ * o fim da última frase em comum — é o que a janela mostra da opção.
+ */
+export function parteEspecifica(texto, textos) {
+  const lista = (textos ?? []).filter(Boolean);
+  if (lista.length < 2) return texto;
+  let n = 0;
+  const menor = Math.min(...lista.map((t) => t.length));
+  while (n < menor && lista.every((t) => t[n] === lista[0][n])) n++;
+  const corte = lista[0].lastIndexOf(". ", n - 1);
+  return corte > 0 ? texto.slice(corte + 2).trim() : texto;
+}
+
+/** "Segundo Aspecto [Fogo]" → "fogo": o aspecto de uma habilidade de Aspecto (ou ""). */
+export function aspectoDe(nome) {
+  return /^(primeiro|segundo|terceiro) aspecto \[/.test(semAcento(nome)) ? semAcento(subgrupoDe(nome)) : "";
+}
+
+/**
+ * As habilidades que a criação oferece, separadas em "das listas" e "fora
+ * das listas". Ficam de fora a chave, as já escolhidas, as que a ficha já
+ * tem, as só Épicas — e, numa chave de escolha ÚNICA (um Pacto, uma Escola
+ * Arcana, um Primeiro Aspecto), as outras opções dela; e um aspecto que o
+ * personagem já tem não se repete no Segundo nem no Terceiro Aspecto.
+ */
 export function habilidadesDisponiveis(estado, cat, { jaTem = new Set() } = {}) {
-  const { ctx } = bolsosDaCriacao(estado, cat);
-  const escolhidas = new Set((estado?.habilidades ?? []).map((e) => normalizarNome(cat.porChave.get(e.chave)?.name)));
+  const { ctx, escolha } = bolsosDaCriacao(estado, cat);
+  const nomesEscolhidos = (estado?.habilidades ?? []).map((e) => cat.porChave.get(e.chave)?.name).filter(Boolean);
+  const escolhidas = new Set(nomesEscolhidos.map(normalizarNome));
+  const aspectos = new Set([...nomesEscolhidos, escolha?.escolhida?.name, ...[...jaTem]].map(aspectoDe).filter(Boolean));
   const listas = [];
   const fora = [];
   for (const h of cat.habilidades ?? []) {
     if (soEpica(h)) continue;
     const n = normalizarNome(h.name);
     if (ctx.chaves.has(n) || escolhidas.has(n) || jaTem.has(n)) continue;
+    if (escolha && escolha.unica && daFamilia(h.name, escolha.familia)) continue;
+    if (aspectoDe(h.name) && aspectos.has(aspectoDe(h.name))) continue;
     (ctx.acesso.has(n) ? listas : fora).push(h);
   }
   return { listas, fora, ctx };
@@ -440,8 +510,11 @@ export function gastoNaLoja(estado, cat) {
 export function estadoInicial(actor = null, cat = null) {
   const e = {
     passo: 1, raca: "", heranca: "", vocacao: "", organizacao: "",
+    chaveEscolhida: "",
     atributos: atributosIniciais(), dadoDeMelhoria: "",
     habilidades: [], complicacao: "", equipamentos: [],
+    // O nível em que os botões de compra compram: o Básico, ou o Avançado de uma vez.
+    nivelDaCompra: "B",
     busca: { listas: "", complicacoes: "", fora: "", loja: "" },
     limpar: !!fichaComItens(actor),
   };
@@ -450,6 +523,15 @@ export function estadoInicial(actor = null, cat = null) {
       const tem = [...(actor.items ?? [])].find((i) => i.type === tipo);
       const achado = tem && (cat[pack] ?? []).find((d) => normalizarNome(d.name) === normalizarNome(tem.name));
       if (achado) e[tipo] = achado.chave;
+    }
+    // A chave de escolha que a vocação da ficha já fez (Pacto [Abissal]...).
+    const escolha = chaveDeEscolha(e, cat);
+    const vocDaFicha = [...(actor.items ?? [])].find((i) => i.type === "vocacao");
+    if (escolha && vocDaFicha) {
+      for (const k of vocDaFicha.system?.keySkills ?? []) {
+        const v = escolha.variantes.find((x) => normalizarNome(x.name) === normalizarNome(k?.name));
+        if (v) { e.chaveEscolhida = v.chave; break; }
+      }
     }
   }
   return e;
@@ -463,9 +545,17 @@ export function fichaComItens(actor) {
 /** Problemas que impedem criar (a lista vazia = pronto). */
 export function problemasDaCriacao(estado, cat, actor = null) {
   const out = [];
-  const { criacao, raca, defs } = bolsosDaCriacao(estado, cat);
+  const { criacao, raca, defs, escolha } = bolsosDaCriacao(estado, cat);
   if (!defs.raca) out.push("Escolha a raça.");
   if (!defs.vocacao) out.push("Escolha a vocação.");
+  if (escolha && !escolha.escolhida) out.push(`Escolha a habilidade-chave de ${defs.vocacao.name}: ${escolha.familia} (passo 1).`);
+  // A Escola Arcana é de uma Palavra Arcana que o personagem tenha aprendido.
+  if (escolha?.escolhida && /^escola arcana \[/.test(semAcento(escolha.escolhida.name))) {
+    const palavra = semAcento(subgrupoDe(escolha.escolhida.name));
+    if (palavra && !palavrasDaCriacao(estado, cat, actor).has(palavra)) {
+      out.push(`${escolha.escolhida.name} pede a Palavra Arcana [${subgrupoDe(escolha.escolhida.name)}] (compre no passo 3).`);
+    }
+  }
   const resta = pontosRestantes(estado.atributos);
   if (resta > 0) out.push(`Distribua os ${PONTOS_DE_ATRIBUTO} pontos de atributo (faltam ${resta}).`);
   if (resta < 0) out.push(`Pontos de atributo demais (${-resta} acima de ${PONTOS_DE_ATRIBUTO}).`);
@@ -544,8 +634,25 @@ export function concedidosPelasDefinicoes(defs, jaTem = new Set()) {
  * definições, traços e chave, habilidades (com o bolso e o nível),
  * complicação, equipamentos e magias menores.
  */
+/**
+ * As definições como vão para a ficha: com a chave de escolha feita, a
+ * vocação leva no keySkills a habilidade escolhida no lugar da genérica (é o
+ * que a deixa de graça, e é ela que entra na ficha).
+ */
+export function definicoesParaCriar(defs, escolha) {
+  if (!escolha?.escolhida || !defs?.vocacao) return defs;
+  const snap = snapshotDaHabilidade(escolha.escolhida);
+  const voc = defs.vocacao;
+  return {
+    ...defs,
+    vocacao: { ...voc, system: { ...voc.system, keySkills: trocarChave(voc.system?.keySkills, escolha.generica.name, snap) } },
+  };
+}
+
 export function montarCriacao(estado, cat, actor = null) {
-  const { defs, linhas } = bolsosDaCriacao(estado, cat);
+  const b = bolsosDaCriacao(estado, cat);
+  const { linhas } = b;
+  const defs = definicoesParaCriar(b.defs, b.escolha);
   const manter = actor && !estado.limpar;
   const jaTem = new Set(manter ? [...actor.items].map((i) => `${i.type}|${String(i.name).trim().toLowerCase()}`) : []);
   const atualizacao = {};
@@ -567,12 +674,18 @@ export function montarCriacao(estado, cat, actor = null) {
     const d = defs[tipo];
     if (!d) continue;
     if (tipo === "organizacao" && jaTem.has(`organizacao|${d.name.trim().toLowerCase()}`)) continue;
-    itens.push(dadosParaCriar(d));
+    const dados = dadosParaCriar(d);
+    // A chave escolhida no lugar da genérica (o compêndio ainda traz a genérica).
+    if (tipo === "vocacao" && d !== b.defs.vocacao) dados.system = { ...(dados.system ?? {}), keySkills: clone(d.system.keySkills) };
+    itens.push(dados);
   }
   itens.push(...concedidosPelasDefinicoes(defs, jaTem));
   for (const l of linhas) {
     const dados = dadosParaCriar(l.hab);
-    dados.system = { ...(dados.system ?? {}), level: l.nivel, xpSource: l.bolso, xpSourceA: "inherit", xpSourceE: "inherit" };
+    // O bolso de cada nível: o do Básico em xpSource; o do Avançado em
+    // xpSourceA ("inherit" = o mesmo do Básico, como o sistema entende).
+    const bolsoA = l.nivel === "A" && l.bolsoA && l.bolsoA !== l.bolso ? l.bolsoA : "inherit";
+    dados.system = { ...(dados.system ?? {}), level: l.nivel, xpSource: l.bolso, xpSourceA: bolsoA, xpSourceE: "inherit" };
     itens.push(dados);
   }
   const comp = estado.complicacao ? cat.porChave.get(estado.complicacao) : null;
@@ -602,8 +715,13 @@ export async function aplicarCriacao(actor, estado, cat) {
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
   } else {
     // A janela decide a raça, a herança e a vocação (começou com as da ficha):
-    // as que a ficha tinha saem, mesmo a herança que ficou sem escolha.
-    const ids = [...actor.items].filter((i) => ["raca", "heranca", "vocacao"].includes(i.type)).map((i) => i.id);
+    // as que a ficha tinha saem, mesmo a herança que ficou sem escolha — e,
+    // com elas, a chave genérica que esperava a escolha ("Pacto [Único]"; a
+    // "Primeiro Aspecto" das versões antigas, se a escolha agora é dessa família).
+    const familia = semAcento(bolsosDaCriacao(estado, cat).escolha?.familia ?? "");
+    const lugarDaChave = (i) => i.type === "habilidade" && !!familiaDaChave(i.name)
+      && (/\[\s*(único|unico|qualquer)\s*\]\s*$/i.test(i.name) || semAcento(familiaDaChave(i.name)) === familia);
+    const ids = [...actor.items].filter((i) => ["raca", "heranca", "vocacao"].includes(i.type) || lugarDaChave(i)).map((i) => i.id);
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
   }
   await actor.update(plano.atualizacao);
@@ -665,8 +783,28 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       const permitidos = dadosDeMelhoria(this.catalogo.porChave.get(s.raca));
       if (!permitidos.includes(s.dadoDeMelhoria)) s.dadoDeMelhoria = permitidos.length === 1 ? permitidos[0] : "";
       // Sem raça que carregue XP, o que estava no bolso da raça passa para o da criação.
-      if (!xpDaRaca(this.catalogo.porChave.get(s.raca))) for (const h of s.habilidades) h.bolso = "creation";
+      if (!xpDaRaca(this.catalogo.porChave.get(s.raca))) {
+        for (const h of s.habilidades) { h.bolso = "creation"; if (h.bolsoA) h.bolsoA = "creation"; }
+      }
     }
+    // Outra vocação: a chave escolhida só fica se for da família da nova.
+    if (tipo === "vocacao" && !chaveDeEscolha(s, this.catalogo)?.escolhida) s.chaveEscolhida = "";
+    return this.render();
+  }
+
+  /** A habilidade-chave de escolha da vocação (Pacto [Abissal], Primeiro Aspecto [Fogo]...). */
+  escolherChave(chave) {
+    const s = this.criacao;
+    s.chaveEscolhida = chave || "";
+    const escolhida = chaveDeEscolha(s, this.catalogo)?.escolhida;
+    // A escolhida é a chave, de graça: se ela estava entre as compradas, sai de lá.
+    if (escolhida) s.habilidades = s.habilidades.filter((e) => e.chave !== escolhida.chave);
+    return this.render();
+  }
+
+  /** O nível em que os botões de compra compram: "B" (Básico) ou "A" (o Avançado de uma vez). */
+  mudarNivelDaCompra(nivel) {
+    this.criacao.nivelDaCompra = nivel === "A" ? "A" : "B";
     return this.render();
   }
 
@@ -677,19 +815,24 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
 
   escolherDado(chave) { this.criacao.dadoDeMelhoria = chave; return this.render(); }
 
-  /** Compra uma habilidade com um bolso — se ele dá conta. */
-  adicionarHabilidade(chave, bolso = "creation") {
+  /**
+   * Compra uma habilidade com um bolso, no nível pedido (o da janela, se não
+   * vier: Básico ou Avançado) — se o bolso dá conta. No Avançado, os dois
+   * níveis saem do mesmo bolso; a tabela das escolhidas deixa separar.
+   */
+  adicionarHabilidade(chave, bolso = "creation", nivel = null) {
     const s = this.criacao;
     const h = this.catalogo.porChave.get(chave);
     if (!h || s.habilidades.some((e) => e.chave === chave)) return this.render();
+    const nv = (nivel ?? s.nivelDaCompra) === "A" && temAvancado(h) ? "A" : "B";
     const b = bolsosDaCriacao(s, this.catalogo);
-    const custo = custoDaHabilidade(h, b.ctx, bolso, "B");
+    const custo = custoDaHabilidade(h, b.ctx, bolso, nv);
     const resta = bolso === "race" ? b.raca.resta : b.criacao.resta;
     if (custo > resta) {
-      globalThis.ui?.notifications?.warn?.(`${h.name} custa ${custo} de ${BOLSOS[bolso]} e restam ${resta}.`);
+      globalThis.ui?.notifications?.warn?.(`${h.name}${nv === "A" ? " (Avançado)" : ""} custa ${custo} de ${BOLSOS[bolso]} e restam ${resta}.`);
       return this.render();
     }
-    s.habilidades.push({ chave, bolso, nivel: "B" });
+    s.habilidades.push({ chave, bolso, nivel: nv, bolsoA: null });
     return this.render();
   }
 
@@ -698,31 +841,54 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     return this.render();
   }
 
-  /** Troca o nível (Básico/Avançado) de uma habilidade escolhida — se o bolso dela dá conta da diferença. */
+  /** O que resta em cada bolso agora. */
+  #restos() {
+    const b = bolsosDaCriacao(this.criacao, this.catalogo);
+    return { criacao: b.criacao.resta, raca: b.raca.resta };
+  }
+
+  /** A mudança deixou um bolso negativo (ou mais negativo do que já estava)? */
+  #estourou(antes) {
+    const d = this.#restos();
+    return (d.criacao < 0 && d.criacao < antes.criacao) || (d.raca < 0 && d.raca < antes.raca);
+  }
+
+  /** Troca o nível (Básico/Avançado) de uma habilidade escolhida — se os bolsos dão conta do Avançado. */
   mudarNivel(chave, nivel) {
     const e = this.criacao.habilidades.find((x) => x.chave === chave);
     const h = this.catalogo.porChave.get(chave);
     if (!e || !h || (nivel === "A" && !temAvancado(h))) return this.render();
-    const antes = e.nivel;
+    const antes = { nivel: e.nivel, bolsoA: e.bolsoA };
+    const restos = this.#restos();
     e.nivel = nivel === "A" ? "A" : "B";
-    const b = bolsosDaCriacao(this.criacao, this.catalogo);
-    if ((e.bolso === "race" ? b.raca.resta : b.criacao.resta) < 0) {
-      e.nivel = antes;
-      globalThis.ui?.notifications?.warn?.(`O ${BOLSOS[e.bolso]} não dá conta do Avançado de ${h.name}.`);
+    if (e.nivel === "B") e.bolsoA = null;
+    if (this.#estourou(restos)) {
+      Object.assign(e, antes);
+      globalThis.ui?.notifications?.warn?.(`O ${BOLSOS[e.bolso]} não dá conta do Avançado de ${h.name} (${custoDoNivel(h, "A")} a mais).`);
     }
     return this.render();
   }
 
-  /** Troca o bolso de uma habilidade escolhida — se o novo dá conta. */
-  mudarBolso(chave, bolso) {
+  /**
+   * Troca o bolso de um nível de uma habilidade escolhida — o do Básico
+   * ("B") ou o do Avançado ("A"); cada um fica onde está quando o outro muda
+   * — se os bolsos dão conta.
+   */
+  mudarBolso(chave, bolso, degrau = "B") {
     const e = this.criacao.habilidades.find((x) => x.chave === chave);
     if (!e || !BOLSOS[bolso]) return this.render();
-    const antes = e.bolso;
-    e.bolso = bolso;
-    const b = bolsosDaCriacao(this.criacao, this.catalogo);
-    if ((bolso === "race" ? b.raca.resta : b.criacao.resta) < 0) {
-      e.bolso = antes;
-      globalThis.ui?.notifications?.warn?.(`O ${BOLSOS[bolso]} não dá conta de ${this.catalogo.porChave.get(chave)?.name ?? "a habilidade"}.`);
+    const antes = { bolso: e.bolso, bolsoA: e.bolsoA };
+    const restos = this.#restos();
+    if (degrau === "A") e.bolsoA = bolso;
+    else {
+      // O Avançado continua no bolso em que estava.
+      if (e.nivel === "A" && !e.bolsoA) e.bolsoA = e.bolso;
+      e.bolso = bolso;
+    }
+    if (e.bolsoA === e.bolso) e.bolsoA = null;
+    if (this.#estourou(restos)) {
+      Object.assign(e, antes);
+      globalThis.ui?.notifications?.warn?.(`O ${BOLSOS[bolso]} não dá conta de ${this.catalogo.porChave.get(chave)?.name ?? "a habilidade"}${degrau === "A" ? " (Avançado)" : ""}.`);
     }
     return this.render();
   }
@@ -845,7 +1011,8 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     if (!d) return `<p class="cr-dica">Nada escolhido.</p>`;
     const sys = d.system ?? {};
     const tracos = (sys.grantedTraits ?? []).map((t) => t.name);
-    const chaves = (sys.keySkills ?? []).map((k) => k.name);
+    // A chave genérica (de escolha) é perguntada à parte, logo abaixo.
+    const chaves = (sys.keySkills ?? []).map((k) => k.name).filter((n) => !familiaDaChave(n));
     const desc = semTags(sys.description);
     return `<div class="cr-def">
       <p>${esc(desc.length > 420 ? `${desc.slice(0, 420)}…` : desc)}</p>
@@ -853,6 +1020,24 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       ${tracos.length ? `<p><b>Traços:</b> ${esc(tracos.join(", "))}</p>` : ""}
       ${chaves.length ? `<p><b>Habilidade-chave:</b> ${esc(chaves.join(", "))} (de graça)</p>` : ""}
       <p class="cr-dica">Lista: ${(sys.skillList ?? []).length} habilidade(s)${(sys.progressionList ?? []).length ? ` · Lista de Progressão: ${sys.progressionList.length}` : ""}</p>
+    </div>`;
+  }
+
+  /** A escolha da habilidade-chave da vocação, quando ela é uma escolha. */
+  #escolhaDaChave(b) {
+    const e = b.escolha;
+    if (!e) return "";
+    const opts = [`<option value="">— escolha ${esc(e.familia)} —</option>`]
+      .concat(e.variantes.map((v) => `<option value="${esc(v.chave)}" ${e.escolhida?.chave === v.chave ? "selected" : ""}>${esc(subgrupoDe(v.name) || v.name)}${v.origem === "mundo" ? " (do mundo)" : ""}</option>`));
+    const resumo = e.escolhida
+      ? parteEspecifica(semTags(e.escolhida.system?.descBasic), e.variantes.map((v) => semTags(v.system?.descBasic))) : "";
+    const escola = /^escola arcana$/.test(semAcento(e.familia));
+    return `<div class="cr-chave ${e.escolhida ? "" : "falta"}">
+      <label class="cr-campo-linha"><b>Habilidade-chave — ${esc(e.familia)}:</b>
+        <select data-escolher-chave="1">${opts.join("")}</select></label>
+      ${e.escolhida ? `<p class="cr-dica">${esc(resumo.length > 360 ? `${resumo.slice(0, 360)}…` : resumo)}</p>`
+        : `<p class="cr-dica">A chave da vocação é uma escolha: a escolhida entra na ficha de graça.</p>`}
+      ${escola && e.escolhida ? `<p class="cr-dica">Pede a <b>Palavra Arcana [${esc(subgrupoDe(e.escolhida.name))}]</b> — compre no passo 3.</p>` : ""}
     </div>`;
   }
 
@@ -869,6 +1054,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
         <fieldset><legend>Raça</legend>${this.#seletor("raca", "racas", "Raça", false)}
           ${this.#fichaDaDefinicao(raca, raca ? `<p><b>Dado de melhoria:</b> ${esc(dadosEmPalavras(permitidos))}${xpDaRaca(raca) ? ` · <b>XP de raça:</b> ${xpDaRaca(raca)}` : ""}</p>` : "")}</fieldset>
         <fieldset><legend>Vocação</legend>${this.#seletor("vocacao", "vocacoes", "Vocação", false)}
+          ${this.#escolhaDaChave(b)}
           ${this.#fichaDaDefinicao(vocacao, vocacao ? `<p><b>PV:</b> +${esc(vocacao.system.hpBonus ?? 0)} · <b>PM:</b> +${esc(vocacao.system.mpBonus ?? 0)}</p>` : "")}</fieldset>
         <fieldset><legend>Herança <em>(opcional)</em></legend>${this.#seletor("heranca", "herancas", "Herança", true)}
           ${heranca ? this.#fichaDaDefinicao(heranca, `<p><b>Custo:</b> ${custoDaHeranca(heranca)} de XP de criação</p>`)
@@ -910,42 +1096,69 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
   #linhaDeCompra(h, b, { fora = false } = {}) {
     const ctx = b.ctx;
     const n = normalizarNome(h.name);
-    const cC = custoDaHabilidade(h, ctx, "creation", "B");
-    const cR = custoDaHabilidade(h, ctx, "race", "B");
-    const base = custoDoNivel(h, "B");
-    const dobro = cC > base;
+    // O nível da compra: o da janela, se a habilidade tem Avançado.
+    const avancado = this.criacao.nivelDaCompra === "A" && temAvancado(h);
+    const nv = avancado ? "A" : "B";
+    const cC = custoDaHabilidade(h, ctx, "creation", nv);
+    const cR = custoDaHabilidade(h, ctx, "race", nv);
+    const preco = custoDaHabilidade(h, { ...ctx, acesso: new Set([n]), progressao: new Set(), chaves: new Set() }, "", nv);
+    const dobro = cC > preco;
     const deProg = ctx.progressao.has(n);
     const origem = (ctx.origem.get(n) ?? []).join(" · ");
     const busca = semAcento(`${h.name} ${h.system?.lists ?? ""} ${origem}`);
     const titulo = [h.system?.lists ? `Listas no livro: ${semTags(h.system.lists)}` : "",
       h.system?.prereq ? `Pré-requisito: ${h.system.prereq}` : "",
-      temAvancado(h) ? `Básico ${custoDoNivel(h, "B")} / Avançado ${custoDoNivel(h, "A")}` : `Custo ${base}`].filter(Boolean).join(" — ");
-    const botaoC = `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="creation"
-      ${cC > b.criacao.resta ? "disabled" : ""} title="Pagar com o XP de criação">+ criação <b>${cC}</b>${dobro ? " <em>(dobro)</em>" : ""}</button>`;
-    const botaoR = b.raca.max ? `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="race"
-      ${cR > b.raca.resta ? "disabled" : ""} title="Pagar com o XP de raça (nunca custa o dobro)">+ raça <b>${cR}</b></button>` : "";
+      temAvancado(h) ? `Básico ${custoDoNivel(h, "B")} + Avançado ${custoDoNivel(h, "A")} = ${custoDoNivel(h, "B") + custoDoNivel(h, "A")} no Avançado`
+        : `Custo ${custoDoNivel(h, "B")} (só Básico)`].filter(Boolean).join(" — ");
+    const sufixo = avancado ? " · Avançado" : "";
+    const botaoC = `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="creation" data-nivel="${nv}"
+      ${cC > b.criacao.resta ? "disabled" : ""} title="Pagar com o XP de criação${sufixo}">+ criação <b>${cC}</b>${dobro ? " <em>(dobro)</em>" : ""}</button>`;
+    const botaoR = b.raca.max ? `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="race" data-nivel="${nv}"
+      ${cR > b.raca.resta ? "disabled" : ""} title="Pagar com o XP de raça (nunca custa o dobro)${sufixo}">+ raça <b>${cR}</b></button>` : "";
+    const nivelTag = this.criacao.nivelDaCompra === "A"
+      ? (avancado ? ' <span class="tag av">Avançado</span>' : ' <span class="tag">só Básico</span>') : "";
     const info = [!fora && origem ? origem : "", h.system?.prereq ? `Pré-requisito: ${h.system.prereq}` : ""].filter(Boolean).join(" · ");
     return `<div class="cr-linha" data-busca="${esc(busca)}" title="${esc(titulo)}">
-      <span class="nome">${esc(h.name)}${deProg ? ' <span class="tag">progressão</span>' : ""}</span>
+      <span class="nome">${esc(h.name)}${deProg ? ' <span class="tag">progressão</span>' : ""}${nivelTag}</span>
       <span class="sub"><small>${esc(info)}</small><span class="botoes">${botaoC}${botaoR}</span></span></div>`;
+  }
+
+  /** Os seletores de bolso de uma habilidade escolhida: um por nível. */
+  #bolsosDaLinha(l, b) {
+    const h = l.hab;
+    const sel = (degrau, valor) => `<select data-bolso="${esc(h.chave)}" data-degrau="${degrau}">${Object.entries(BOLSOS)
+      .map(([k, r]) => `<option value="${k}" ${valor === k ? "selected" : ""}>${r}</option>`).join("")}</select>`;
+    if (!b.raca.max) return BOLSOS.creation;
+    if (l.nivel !== "A") return sel("B", l.bolso);
+    return `<span class="cr-degraus"><span>Básico ${sel("B", l.bolso)}</span><span>Avançado ${sel("A", l.bolsoA || l.bolso)}</span></span>`;
   }
 
   #passo3(b) {
     const s = this.criacao;
     const cat = this.catalogo;
     const { listas, fora } = habilidadesDisponiveis(s, cat, { jaTem: this.#jaTem() });
-    const chaves = (b.defs.vocacao?.system?.keySkills ?? []).map((k) => k.name);
+    const chaves = (b.defs.vocacao?.system?.keySkills ?? []).map((k) => (familiaDaChave(k.name)
+      ? (b.escolha?.escolhida?.name ?? `${familiaDaChave(k.name)} — escolha no passo 1`) : k.name));
     const escolhidas = b.linhas.map((l) => {
       const h = l.hab;
       const motivo = l.passos.map((p) => p.motivo).filter(Boolean)[0];
+      const conta = l.passos.length > 1 ? `<small class="cr-conta">${l.passos.map((p) => `${p.nivel} ${p.total}`).join(" + ")}</small> ` : "";
       return `<tr>
         <td>${esc(h.name)}</td>
-        <td>${temAvancado(h) ? `<select data-nivel="${esc(h.chave)}"><option value="B" ${l.nivel === "B" ? "selected" : ""}>Básico</option>
-          <option value="A" ${l.nivel === "A" ? "selected" : ""}>Avançado</option></select>` : NOME_DO_NIVEL[l.nivel]}</td>
-        <td>${b.raca.max ? `<select data-bolso="${esc(h.chave)}">${Object.entries(BOLSOS).map(([k, r]) => `<option value="${k}" ${l.bolso === k ? "selected" : ""}>${r}</option>`).join("")}</select>` : BOLSOS.creation}</td>
-        <td class="num"><b>${l.total}</b>${motivo ? ` <small>(${esc(motivo)})</small>` : ""}</td>
+        <td>${temAvancado(h) ? `<select data-nivel="${esc(h.chave)}"><option value="B" ${l.nivel === "B" ? "selected" : ""}>Básico (${custoDoNivel(h, "B")})</option>
+          <option value="A" ${l.nivel === "A" ? "selected" : ""}>Avançado (+${custoDoNivel(h, "A")})</option></select>` : NOME_DO_NIVEL[l.nivel]}</td>
+        <td>${this.#bolsosDaLinha(l, b)}</td>
+        <td class="num">${conta}<b>${l.total}</b>${motivo ? ` <small>(${esc(motivo)})</small>` : ""}</td>
         <td><button type="button" data-acao="remover" data-chave="${esc(h.chave)}" title="Tirar">✕</button></td></tr>`;
     }).join("");
+    const nivelCompra = s.nivelDaCompra === "A" ? "A" : "B";
+    const seletorDeNivel = `<div class="cr-nivel-compra" role="group" aria-label="Nível da compra">
+      <span>Comprar no nível:</span>
+      <button type="button" data-acao="nivel-compra" data-valor="B" class="${nivelCompra === "B" ? "ativo" : ""}" aria-pressed="${nivelCompra === "B"}">Básico</button>
+      <button type="button" data-acao="nivel-compra" data-valor="A" class="${nivelCompra === "A" ? "ativo" : ""}" aria-pressed="${nivelCompra === "A"}">Avançado</button>
+      <small>${nivelCompra === "A" ? "Os botões compram o Básico e o Avançado de uma vez — os níveis somam (10 + 30 = 40)."
+        : "Para gastar mais pontos numa habilidade só, compre já no Avançado — ou troque o nível na tabela acima."}</small>
+    </div>`;
     const comps = complicacoesPossiveis(s, cat, this.actor).map((c) => {
       const marcada = c.chave === s.complicacao;
       const efeito = semTags(c.system?.descBasic).split(/Concede \d+ de XP|Regra:/)[0];
@@ -963,6 +1176,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
         ${b.linhas.length ? `<table><thead><tr><th>Habilidade</th><th>Nível</th><th>Pago com</th><th class="num">XP</th><th></th></tr></thead><tbody>${escolhidas}</tbody></table>`
           : `<p class="cr-dica">Nenhuma ainda: compre nas colunas abaixo, escolhendo o bolso de cada uma.</p>`}
       </div>
+      ${seletorDeNivel}
       <div class="cr-colunas">
         <div class="cr-coluna" data-coluna="listas"><h3>Das suas listas <small>(${listas.length})</small></h3>${busca("listas", "Buscar habilidade…")}
           <div class="cr-rolar" data-rolagem="listas">${listas.map((h) => this.#linhaDeCompra(h, b)).join("") || '<p class="cr-dica">Escolha a raça e a vocação.</p>'}</div></div>
@@ -1031,8 +1245,14 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
           <p>${ATRIBUTOS.map(([k, nome]) => `${esc(nome)} <b>${s.atributos[k]}</b>${s.dadoDeMelhoria === k ? " +1D" : ""}`).join(" · ")}</p>
         </fieldset>
         <fieldset><legend>Habilidades e complicação</legend>
-          <p>${(vocacao?.system?.keySkills ?? []).map((k) => `${esc(k.name)} (chave)`).concat(b.linhas.map((l) =>
-            `${esc(l.hab.name)}${l.nivel === "A" ? " (Avançado)" : ""} — ${l.total} de ${esc(BOLSOS[l.bolso])}`)).join("<br>") || "—"}</p>
+          <p>${(plano.defs.vocacao?.system?.keySkills ?? []).map((k) => `${esc(familiaDaChave(k.name) ? `${k.name} (por escolher)` : k.name)} (chave)`)
+            .concat(b.linhas.map((l) => {
+              const bolsos = new Set(l.passos.map((p) => p.bolso));
+              const pago = bolsos.size > 1
+                ? l.passos.map((p) => `${NOME_DO_NIVEL[p.nivel]} ${p.total} de ${BOLSOS[p.bolso]}`).join(" + ")
+                : `${l.total} de ${BOLSOS[l.bolso]}`;
+              return `${esc(l.hab.name)}${l.nivel === "A" ? " (Avançado)" : ""} — ${esc(pago)}`;
+            })).join("<br>") || "—"}</p>
           <p><b>Complicação:</b> ${comp ? `${esc(comp.name)} (+${xpDaComplicacao(comp)} XP de criação)` : "nenhuma"}</p>
           <p><b>XP de criação:</b> resta ${b.criacao.resta}${b.raca.max ? ` · <b>XP de raça:</b> resta ${b.raca.resta}` : ""}</p>
         </fieldset>
@@ -1084,13 +1304,14 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       const b = ev.target?.closest?.("[data-acao]");
       if (!b || b.disabled) return;
       ev.preventDefault();
-      const { acao, chave, valor, bolso } = b.dataset;
+      const { acao, chave, valor, bolso, nivel } = b.dataset;
       switch (acao) {
         case "passo": return this.irPara(valor);
         case "cancelar": return this.close();
         case "criar": return this.criar();
         case "atributo": return this.mudarAtributo(chave, Number(valor));
-        case "comprar": return this.adicionarHabilidade(chave, bolso);
+        case "comprar": return this.adicionarHabilidade(chave, bolso, nivel || null);
+        case "nivel-compra": return this.mudarNivelDaCompra(valor);
         case "remover": return this.removerHabilidade(chave);
         case "complicacao": return this.escolherComplicacao(chave);
         case "loja": return this.adicionarEquipamento(chave);
@@ -1102,9 +1323,10 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     root.addEventListener("change", (ev) => {
       const t = ev.target;
       if (t?.dataset?.escolher) return this.escolher(t.dataset.escolher, t.value);
+      if (t?.dataset?.escolherChave) return this.escolherChave(t.value);
       if (t?.dataset?.dado) return this.escolherDado(t.dataset.dado);
-      if (t?.dataset?.nivel) return this.mudarNivel(t.dataset.nivel, t.value);
-      if (t?.dataset?.bolso && t.tagName === "SELECT") return this.mudarBolso(t.dataset.bolso, t.value);
+      if (t?.dataset?.nivel && t.tagName === "SELECT") return this.mudarNivel(t.dataset.nivel, t.value);
+      if (t?.dataset?.bolso && t.tagName === "SELECT") return this.mudarBolso(t.dataset.bolso, t.value, t.dataset.degrau || "B");
       if (t?.dataset?.alternar === "limpar") { this.criacao.limpar = !!t.checked; return this.render(); }
       return null;
     });
@@ -1181,6 +1403,18 @@ const ESTILO = `<style>
   .ligeia-criacao .cr-linha .botoes button.ativo { font-weight: bold; }
   .ligeia-criacao .tag { display: inline-block; font-size: 0.75em; padding: 0 5px; border-radius: 8px; background: rgba(120,120,160,0.25); }
   .ligeia-criacao .tag.chave { background: rgba(60,160,80,0.2); margin-left: 6px; }
+  .ligeia-criacao .tag.av { background: rgba(200,140,0,0.25); }
+  .ligeia-criacao .cr-nivel-compra { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 8px; }
+  .ligeia-criacao .cr-nivel-compra button { flex: 0 0 auto; width: auto; padding: 0 12px; line-height: 1.6; }
+  .ligeia-criacao .cr-nivel-compra button.ativo { font-weight: bold; box-shadow: inset 0 -2px 0 var(--color-warm-1, #c9593f); }
+  .ligeia-criacao .cr-nivel-compra small { opacity: 0.75; font-size: 0.86em; flex: 1 1 260px; }
+  .ligeia-criacao .cr-chave { margin: 4px 0 6px; padding: 4px 8px; border-radius: 6px; background: rgba(60,160,80,0.12); }
+  .ligeia-criacao .cr-chave.falta { background: rgba(200,140,0,0.15); }
+  .ligeia-criacao .cr-campo-linha { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ligeia-criacao .cr-campo-linha select { flex: 1 1 160px; min-width: 0; }
+  .ligeia-criacao .cr-degraus { display: inline-flex; flex-direction: column; gap: 2px; font-size: 0.86em; }
+  .ligeia-criacao .cr-degraus > span { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .ligeia-criacao .cr-conta { opacity: 0.7; }
   @media (max-width: 760px) { .ligeia-criacao .cr-colunas, .ligeia-criacao .cr-loja { grid-template-columns: minmax(0, 1fr); } }
 </style>`;
 
@@ -1239,8 +1473,19 @@ export async function magiasDaPalavraNova(item, options = {}, userId = null, g =
   const jaTem = new Set([...(actor.items ?? [])].filter((i) => i.type === "magia").map((i) => normalizarNome(i.name)));
   const novas = (await magiasMenoresDaPalavra(palavra, g)).filter((m) => !jaTem.has(normalizarNome(m.name)));
   if (!novas.length) return [];
-  await actor.createEmbeddedDocuments("Item", novas.map(dadosParaCriar), { ligeiaMagiasDaPalavra: true });
-  globalThis.ui?.notifications?.info?.(`${actor.name}: magias menores de ${palavra} na ficha — ${novas.map((m) => m.name).join(", ")}.`);
+  // Palavra EMPRESTADA (concedida por um efeito, como o ritual do Pacto): as
+  // magias vêm concedidas também e saem junto com ela (ver concessoes.mjs).
+  const emprestada = !!item.system?.granted?.enabled;
+  const dados = novas.map((m) => {
+    const d = dadosParaCriar(m);
+    if (emprestada) {
+      d.system = { ...(d.system ?? {}), granted: { enabled: true, source: item.name, permanent: false } };
+      d.flags = { ...(d.flags ?? {}), [MODULE_ID]: { ...(d.flags?.[MODULE_ID] ?? {}), daPalavra: item.id } };
+    }
+    return d;
+  });
+  await actor.createEmbeddedDocuments("Item", dados, { ligeiaMagiasDaPalavra: true });
+  globalThis.ui?.notifications?.info?.(`${actor.name}: magias menores de ${palavra} na ficha${emprestada ? ` (enquanto durar ${item.name})` : ""} — ${novas.map((m) => m.name).join(", ")}.`);
   return novas;
 }
 

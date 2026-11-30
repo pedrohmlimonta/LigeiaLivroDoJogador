@@ -3,12 +3,19 @@
 //   - o catálogo (raças, vocações, heranças, nações, habilidades, complicações,
 //     equipamentos e magias) lido dos compêndios;
 //   - os atributos (15 pontos, 2 a 5) e o dado de melhoria da raça;
-//   - o preço das habilidades em cada bolso — a conta do sistema build 37;
+//   - o preço das habilidades em cada bolso — a conta do sistema build 38 (os
+//     níveis somam: Básico 10 + Avançado 30 = 40), com um bolso por nível;
+//   - a compra já no Avançado e a habilidade-chave de escolha (Escola Arcana);
 //   - os bolsos (XP de criação com a complicação e a herança; XP de raça);
 //   - as complicações possíveis e as magias menores das palavras;
 //   - a loja (100 PO, com o troco);
 //   - a janela, passo a passo, e o que ela grava na ficha;
-//   - o gancho que põe as magias menores ao ganhar a Palavra Arcana.
+//   - o gancho que põe as magias menores ao ganhar a Palavra Arcana (e a
+//     palavra emprestada pelo Pacto, que leva as magias junto);
+//   - as chaves de escolha ao arrastar (chaves.mjs) e o Pacto Avançado
+//     (concessoes.mjs);
+//   - os subgrupos do compêndio: Aspectos, Escolas Arcanas, Presas de Caça e
+//     o ritual do Pacto com os benefícios concedidos.
 import fs from 'fs';
 import path from 'path';
 
@@ -43,8 +50,10 @@ const PACKS = {};
 for (const p of ['racas', 'herancas', 'vocacoes', 'organizacoes', 'habilidades', 'complicacoes', 'equipamentos', 'magias']) {
   PACKS[p] = pack(p).map((d) => comoDoc(p, d));
 }
+const indice = (docs) => docs.map((d) => ({ _id: d._id, name: d.name, type: d.type, img: d.img, uuid: d.uuid,
+  system: { descBasic: d.system.descBasic } }));
 const jogo = {
-  packs: new Map(Object.entries(PACKS).map(([p, docs]) => [`${MOD}.${p}`, { getDocuments: async () => docs }])),
+  packs: new Map(Object.entries(PACKS).map(([p, docs]) => [`${MOD}.${p}`, { getDocuments: async () => docs, getIndex: async () => indice(docs) }])),
   items: [], user: { id: 'u1' }, settings: { get: () => { throw new Error('sem configuração'); } },
 };
 globalThis.game = jogo;
@@ -91,14 +100,16 @@ ok(C.dadosDeMelhoria(cat.porChave.get(ch('racas', 'Anão das Montanhas'))).join(
 const semMarca = { ...cat.porChave.get(ch('racas', 'Meio-elfo')), flags: {} };
 ok(C.dadosDeMelhoria(semMarca).join() === 'agilidade,percepcao,mente', 'sem a marca (raça do mundo), lido da descrição');
 
-console.log('3) O preço das habilidades (a conta do sistema build 37)');
+console.log('3) O preço das habilidades (a conta do sistema build 38)');
 let s = estado({ raca: ch('racas', 'Anão das Montanhas'), vocacao: ch('vocacoes', 'Bárbaro') });
 let b = C.bolsosDaCriacao(s, cat);
-const custo = (nome, bolso, nivel = 'B') => C.custoDaHabilidade(hab(nome), b.ctx, bolso, nivel);
-ok(custo('Acrobacia', 'creation') === 10 && custo('Acrobacia', 'creation', 'A') === 30,
-   'Acrobacia (inicial do Bárbaro, 10/30): 10 no Básico, 30 no Avançado (10 + a diferença de 20)');
-ok(custo('Contragolpe', 'creation') === 40 && custo('Contragolpe', 'creation', 'A') === 80,
-   'Contragolpe (progressão, 20/40) no XP de criação: o dobro — 40, e 80 no Avançado');
+const custo = (nome, bolso, nivel = 'B', bolsoA = null) => C.custoDaHabilidade(hab(nome), b.ctx, bolso, nivel, bolsoA);
+ok(custo('Acrobacia', 'creation') === 10 && custo('Acrobacia', 'creation', 'A') === 40,
+   'Acrobacia (inicial do Bárbaro, 10/30): 10 no Básico e 40 no Avançado — os níveis somam (10 + 30)');
+ok(custo('Contragolpe', 'creation') === 40 && custo('Contragolpe', 'creation', 'A') === 120,
+   'Contragolpe (progressão, 20/40) no XP de criação: o dobro em cada nível — 40, e 40 + 80 = 120 no Avançado');
+ok(custo('Contragolpe', 'race', 'A', 'creation') === 20 + 80 && custo('Magia Silenciosa', 'race', 'A', 'creation') === 10 + 60,
+   'um bolso por nível: o Básico pelo XP de raça (sem o dobro) e o Avançado pelo de criação (com o dobro) — 20 + 80; fora das listas, 10 + 60');
 ok(custo('Vigor de Aço', 'creation') === 40, 'Vigor de Aço (lista do anão e progressão do Bárbaro): o dobro na criação, como no sistema');
 ok(custo('Magia Silenciosa', 'creation') === 20 && custo('Fúria', 'creation') === 0, 'fora das listas: o dobro; a chave (Fúria): de graça');
 ok(b.criacao.max === 60 && b.criacao.resta === 60 && b.raca.max === 0, 'XP de criação 60; o anão não tem XP de raça');
@@ -164,8 +175,18 @@ await app.escolher('raca', ch('racas', 'Humano'));
 await app.escolher('vocacao', ch('vocacoes', 'Mago'));
 await app.escolher('organizacao', ch('organizacoes', 'Sael'));
 html = app.element.filho.innerHTML;
-ok(html.includes('XP de raça:</b> 20') && html.includes('Escola Arcana') && html.includes('XP de raça</b> 20'),
-   'a raça mostra o XP de raça e a vocação a chave; a barra mostra o bolso da raça');
+ok(html.includes('XP de raça:</b> 20') && html.includes('data-escolher-chave="1"') && html.includes('Habilidade-chave — Escola Arcana')
+   && html.includes('XP de raça</b> 20') && !html.includes('Escola Arcana [Único] (de graça)'),
+   'a raça mostra o XP de raça; a vocação pergunta a chave de escolha (a Escola Arcana); a barra mostra o bolso da raça');
+ok(C.problemasDaCriacao(app.criacao, cat).some((p) => p.includes('habilidade-chave de Mago: Escola Arcana')), 'sem a escolha, a criação não sai');
+await app.escolherChave(ch('habilidades', 'Escola Arcana [ignis]'));
+html = app.element.filho.innerHTML;
+ok(C.chaveDeEscolha(app.criacao, cat).escolhida?.name === 'Escola Arcana [ignis]' && html.includes('Pede a <b>Palavra Arcana [ignis]</b>')
+   && html.includes('Palavra escolhida: ignis.') && !html.includes('cr-dica">Escolha uma habilidade Palavra Arcana'),
+   'Escola Arcana [ignis] escolhida — a janela mostra o que é dela (não o texto que as 28 repetem) e lembra a palavra que ela pede');
+const textosPacto = cat.habilidades.filter((h) => h.name.startsWith('Pacto [')).map((h) => h.system.descBasic.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+ok(C.parteEspecifica(textosPacto.find((t) => t.includes('Umbra')), textosPacto).startsWith('Patronos — Um pacto forjado com uma entidade da Umbra'),
+   'do Pacto [Sombrio], a parte própria: os patronos e os benefícios');
 await app.irPara(2);
 html = app.element.filho.innerHTML;
 ok(html.includes('Pontos restantes: <b>5</b>') && (html.match(/class="valor">2</g) || []).length === 5, 'passo 2: todos em 2, restam 5');
@@ -177,32 +198,50 @@ ok(html.includes('Pontos restantes: <b>0</b>') && app.criacao.atributos.mente ==
 await app.irPara(3);
 html = app.element.filho.innerHTML;
 ok(html.includes('Das suas listas') && html.includes('Complicações') && html.includes('Fora das listas')
-   && html.includes('Escola Arcana — chave, de graça') && html.includes('(dobro)') && html.includes('+ raça'),
-   'passo 3: as três colunas, a chave de graça, o dobro fora das listas e o botão do XP de raça');
-await app.adicionarHabilidade(ch('habilidades', 'Palavra Arcana [ignis]'), 'creation');
-await app.adicionarHabilidade(ch('habilidades', 'Palavra Arcana [lumo]'), 'creation');
-await app.adicionarHabilidade(ch('habilidades', 'Magia Silenciosa'), 'race');
+   && html.includes('Escola Arcana [ignis] — chave, de graça') && html.includes('(dobro)') && html.includes('+ raça')
+   && html.includes('Comprar no nível:'),
+   'passo 3: as três colunas, a chave escolhida de graça, o dobro fora das listas, o XP de raça e o nível da compra');
+ok(!html.includes('Escola Arcana [kreo]') && !html.includes('Escola Arcana [Único]'), 'a escolha é única: as outras Escolas Arcanas não aparecem para comprar');
+const ignis = ch('habilidades', 'Palavra Arcana [ignis]');
+const lumo = ch('habilidades', 'Palavra Arcana [lumo]');
+const silenciosa = ch('habilidades', 'Magia Silenciosa');
+const daEscolha = (k) => app.criacao.habilidades.find((h) => h.chave === k);
+await app.adicionarHabilidade(ignis, 'creation');
+await app.mudarNivelDaCompra('A');
+html = app.element.filho.innerHTML;
+ok(html.includes('aria-pressed="true">Avançado') && html.includes('data-nivel="A"') && html.includes('os níveis somam'),
+   'no Avançado, os botões compram os dois níveis de uma vez');
+await app.adicionarHabilidade(lumo, 'creation');
 b = C.bolsosDaCriacao(app.criacao, cat);
-ok(b.criacao.resta === 40 && b.raca.resta === 10, 'ignis 10 + lumo 10 de criação (restam 40); Magia Silenciosa fora das listas, 10 de raça (sem o dobro)');
-await app.mudarNivel(ch('habilidades', 'Palavra Arcana [ignis]'), 'A');
+ok(daEscolha(lumo).nivel === 'A' && b.criacao.resta === 10, 'Palavra Arcana [lumo] já no Avançado: 10 + 30 = 40 do XP de criação (ignis 10; restam 10)');
+await app.adicionarHabilidade(silenciosa, 'race');
+ok(!daEscolha(silenciosa) && avisos.at(-1)[1].includes('Magia Silenciosa (Avançado) custa 40') && avisos.at(-1)[1].includes('restam 20'),
+   'Magia Silenciosa no Avançado (40 de raça) não cabe nos 20 — não entra, e avisa');
+await app.mudarNivelDaCompra('B');
+await app.adicionarHabilidade(silenciosa, 'race');
 b = C.bolsosDaCriacao(app.criacao, cat);
-ok(app.criacao.habilidades[0].nivel === 'A' && b.criacao.resta === 20, 'ignis no Avançado: +20 do mesmo bolso (restam 20)');
-await app.adicionarHabilidade(ch('habilidades', 'Preparação Arcana'), 'creation');
-ok(!app.criacao.habilidades.some((h) => h.chave === ch('habilidades', 'Preparação Arcana')) && avisos.at(-1)[1].includes('custa 40')
-   && avisos.at(-1)[1].includes('restam 20'), 'Preparação Arcana (progressão: 40 na criação) não cabe nos 20 — não entra, e avisa');
-await app.adicionarHabilidade(ch('habilidades', 'Carisma'), 'creation');
-ok(C.bolsosDaCriacao(app.criacao, cat).criacao.resta === 0, 'Carisma (progressão do Mago, 10): 20 na criação — chega a 0');
-await app.mudarBolso(ch('habilidades', 'Magia Silenciosa'), 'creation');
-ok(app.criacao.habilidades.find((h) => h.chave === ch('habilidades', 'Magia Silenciosa')).bolso === 'race', 'trocar para um bolso que não dá conta: fica onde estava');
+ok(daEscolha(silenciosa)?.nivel === 'B' && b.raca.resta === 10, 'no Básico: fora das listas, 10 de raça (sem o dobro) — restam 10');
+await app.mudarNivel(ignis, 'A');
+ok(daEscolha(ignis).nivel === 'B' && avisos.at(-1)[1].includes('não dá conta do Avançado de Palavra Arcana [ignis] (30 a mais)'),
+   'ignis no Avançado: os 30 do Avançado não cabem nos 10 — fica no Básico');
 await app.escolherComplicacao(ch('complicacoes', 'Efeito Colateral [ignis]'));
 await app.escolherComplicacao(ch('complicacoes', 'Mudo'));
 b = C.bolsosDaCriacao(app.criacao, cat);
-ok(app.criacao.complicacao === ch('complicacoes', 'Mudo') && b.criacao.resta === 10, 'uma complicação só: Mudo troca o Efeito Colateral e dá +10');
-await app.adicionarHabilidade(ch('habilidades', 'Linguista Arcano'), 'creation');
-await app.adicionarHabilidade(ch('habilidades', 'Linguista Arcano'), 'race');
+ok(app.criacao.complicacao === ch('complicacoes', 'Mudo') && b.criacao.resta === 20, 'uma complicação só: Mudo troca o Efeito Colateral e dá +10 (restam 20)');
+await app.mudarBolso(lumo, 'race', 'B');
 b = C.bolsosDaCriacao(app.criacao, cat);
-ok(app.criacao.habilidades.find((h) => h.chave === ch('habilidades', 'Linguista Arcano'))?.bolso === 'race' && b.raca.resta === 0 && b.criacao.resta === 10,
-   'Linguista Arcano: 20 na criação não cabe nos 10; pelo XP de raça, 10 — entra');
+html = app.element.filho.innerHTML;
+ok(daEscolha(lumo).bolso === 'race' && daEscolha(lumo).bolsoA === 'creation' && b.raca.resta === 0 && b.criacao.resta === 30
+   && html.includes('data-degrau="A"'),
+   'um bolso por nível: o Básico de lumo vai para o XP de raça (10) e o Avançado fica no de criação (30)');
+await app.mudarNivel(ignis, 'A');
+b = C.bolsosDaCriacao(app.criacao, cat);
+ok(daEscolha(ignis).nivel === 'A' && b.criacao.resta === 0, 'agora o Avançado de ignis cabe: +30 — chega a 0');
+await app.adicionarHabilidade(ch('habilidades', 'Preparação Arcana'), 'creation');
+ok(!daEscolha(ch('habilidades', 'Preparação Arcana')) && avisos.at(-1)[1].includes('custa 40') && avisos.at(-1)[1].includes('restam 0'),
+   'Preparação Arcana (progressão: 40 na criação) não cabe — não entra, e avisa');
+await app.mudarBolso(silenciosa, 'creation');
+ok(daEscolha(silenciosa).bolso === 'race', 'trocar para um bolso que não dá conta: fica onde estava');
 await app.irPara(4);
 html = app.element.filho.innerHTML;
 ok(html.includes('Equipamentos') && html.includes('Armadura de Couro') && !html.includes('Serviço: Cerveja') && html.includes('data-busca-de="loja"'),
@@ -229,10 +268,17 @@ ok(doTipo('raca').join() === 'Humano' && doTipo('vocacao').join() === 'Mago' && 
 ok(doTipo('traco').includes('Versátil') && doTipo('traco').includes('Sangue Aagn'), 'os traços da raça, como o arraste dela cria');
 const habs = itens.filter((i) => i.type === 'habilidade');
 const daHab = (n) => habs.find((h) => h.name === n);
-ok(daHab('Escola Arcana') && daHab('Palavra Arcana [ignis]').system.level === 'A' && daHab('Palavra Arcana [ignis]').system.xpSource === 'creation'
-   && daHab('Magia Silenciosa').system.xpSource === 'race' && daHab('Linguista Arcano').system.xpSource === 'race'
-   && daHab('Carisma').system.xpSourceA === 'inherit' && !daHab('Preparação Arcana'),
-   'a chave e as habilidades, cada uma com o bolso e o nível');
+const vocCriada = itens.find((i) => i.type === 'vocacao');
+ok(daHab('Escola Arcana [ignis]') && !daHab('Escola Arcana [Único]') && vocCriada.system.keySkills.map((k) => k.name).join() === 'Escola Arcana [ignis]'
+   && vocCriada.system.keySkills[0].sourceUuid === ch('habilidades', 'Escola Arcana [ignis]')
+   && daHab('Escola Arcana [ignis]')._stats?.compendiumSource === ch('habilidades', 'Escola Arcana [ignis]'),
+   'a chave escolhida entra no lugar da genérica, e a vocação a guarda como chave (é o que a deixa de graça)');
+ok(daHab('Palavra Arcana [ignis]').system.level === 'A' && daHab('Palavra Arcana [ignis]').system.xpSource === 'creation'
+   && daHab('Palavra Arcana [ignis]').system.xpSourceA === 'inherit'
+   && daHab('Palavra Arcana [lumo]').system.level === 'A' && daHab('Palavra Arcana [lumo]').system.xpSource === 'race'
+   && daHab('Palavra Arcana [lumo]').system.xpSourceA === 'creation'
+   && daHab('Magia Silenciosa').system.xpSource === 'race' && !daHab('Preparação Arcana'),
+   'as habilidades com o nível e o bolso de cada nível (xpSource e xpSourceA)');
 ok(habs.every((h) => ['', 'creation', 'race', undefined].includes(h.system.xpSource)), 'todo bolso gravado é um dos do sistema');
 ok(doTipo('complicacao').join() === 'Mudo' && doTipo('magia').join() === 'Combustão,Esfera Ígnea,Luz,Rajada Cromática',
    'a complicação e as magias menores das duas palavras');
@@ -261,11 +307,28 @@ ok(!C.problemasDaCriacao(e2, cat, velho).length, 'sem problemas');
 await C.aplicarCriacao(velho, e2, cat);
 ok(velho.apagados.join() === 'x1' && !velho.criados.some((i) => i.name === 'Versátil') && velho.criados.some((i) => i.name === 'Impulso de Combate'),
    'sem começar do zero: a raça antiga sai, o traço que a ficha já tem não repete, a chave do Guerreiro entra');
+const bruxoVelho = { ...ator, items: [{ id: 'v1', type: 'vocacao', name: 'Paladino' }, { id: 'v2', type: 'habilidade', name: 'Juramento [Qualquer]' },
+  { id: 'v3', type: 'habilidade', name: 'Primeiro Aspecto' }, { id: 'v4', type: 'habilidade', name: 'Carisma' }], async update() {},
+  async deleteEmbeddedDocuments(t, ids) { this.apagados = ids; this.items = this.items.filter((i) => !ids.includes(i.id)); },
+  async createEmbeddedDocuments(t, arr) { this.criados = arr; return arr; } };
+await C.aplicarCriacao(bruxoVelho, { ...C.estadoInicial(), limpar: false, raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Bruxo'),
+  chaveEscolhida: ch('habilidades', 'Pacto [Infernal]'), atributos: { forca: 3, agilidade: 3, vigor: 3, mente: 4, percepcao: 2 }, dadoDeMelhoria: 'mente' }, cat);
+ok(bruxoVelho.apagados.join() === 'v1,v2' && bruxoVelho.criados.some((i) => i.name === 'Pacto [Infernal]'),
+   'sem começar do zero, trocando a vocação: a chave genérica que esperava a escolha sai junto (a "Primeiro Aspecto" antiga é de outra família e fica)');
 const ruim = estado({ raca: ch('racas', 'Anão das Montanhas'), vocacao: ch('vocacoes', 'Bárbaro'), complicacao: ch('complicacoes', 'Efeito Colateral [ignis]'),
   equipamentos: [{ chave: ch('equipamentos', 'Cavalo de Guerra'), qtd: 1 }] });
 const probs = C.problemasDaCriacao(ruim, cat);
 ok(probs.some((p) => p.includes('faltam 5')) && probs.some((p) => p.includes('dado de melhoria')) && probs.some((p) => p.includes('Palavra Arcana [ignis]'))
    && probs.some((p) => p.includes('passam do dinheiro')), 'problemas: atributos por distribuir, o dado de melhoria, a palavra da complicação, o dinheiro');
+
+const semPalavra = estado({ raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Mago'), chaveEscolhida: ch('habilidades', 'Escola Arcana [kreo]') });
+ok(C.problemasDaCriacao(semPalavra, cat).some((p) => p.includes('Escola Arcana [kreo] pede a Palavra Arcana [kreo]'))
+   && !C.problemasDaCriacao({ ...semPalavra, habilidades: [{ chave: ch('habilidades', 'Palavra Arcana [kreo]'), bolso: 'creation', nivel: 'B' }] }, cat)
+     .some((p) => p.includes('pede a Palavra')),
+   'a Escola Arcana pede a Palavra Arcana dela');
+const escolhaVelha = C.estadoInicial({ items: [{ type: 'vocacao', name: 'Bruxo', system: { keySkills: [{ name: 'Pacto [Sombrio]' }] } }] }, cat);
+ok(escolhaVelha.vocacao === ch('vocacoes', 'Bruxo') && escolhaVelha.chaveEscolhida === ch('habilidades', 'Pacto [Sombrio]'),
+   'a ficha que já escolheu o Pacto: a janela começa com ele');
 
 console.log('9) A Palavra Arcana traz as magias menores');
 const mago = { type: 'personagem', documentName: 'Actor', name: 'Lia', items: [{ type: 'magia', name: 'Luz' }],
@@ -279,6 +342,15 @@ ok(!(await C.magiasDaPalavraNova({ type: 'habilidade', name: 'Palavra Arcana [vi
    && !(await C.magiasDaPalavraNova({ type: 'habilidade', name: 'Palavra Arcana [vitae]', parent: mago }, {}, 'outro', jogo)).length
    && !(await C.magiasDaPalavraNova({ type: 'habilidade', name: 'Acrobacia', parent: mago }, {}, 'u1', jogo)).length,
    'não na criação rápida (ela já põe), não em NPC, só para quem criou e só na Palavra Arcana');
+
+const bruxa = { type: 'personagem', documentName: 'Actor', name: 'Zed', items: [],
+  async createEmbeddedDocuments(t, arr) { this.novas = arr; arr.forEach((x) => this.items.push(x)); return arr; } };
+novas = await C.magiasDaPalavraNova({ id: 'pal1', type: 'habilidade', name: 'Palavra Arcana [mortis]', parent: bruxa,
+  system: { granted: { enabled: true, source: 'Zed' } } }, {}, 'u1', jogo);
+const Cs = await import(new URL('../esmodules/concessoes.mjs', import.meta.url).href);
+ok(novas.length === 3 && bruxa.novas.every((m) => m.system.granted?.enabled && m.flags?.[MOD]?.daPalavra === 'pal1')
+   && Cs.magiasDaPalavraConcedida(bruxa, 'pal1').length === 3 && !Cs.magiasDaPalavraConcedida(bruxa, 'outra').length,
+   'Palavra Arcana emprestada (o Pacto): as magias vêm concedidas, marcadas com ela — e saem junto');
 
 console.log('10) Preços em moedas (sistema build 37)');
 const eqp = (n) => PACKS.equipamentos.find((x) => x.name === n).system;
@@ -305,6 +377,108 @@ ok(mig.custoDaHeranca({ type: 'heranca', system: {} }, her.system)?.['system.cos
    && mig.custoDaHeranca({ type: 'heranca', system: { cost: '30' } }, her.system) === null
    && mig.custoDaHeranca({ type: 'heranca', system: {}, flags: { [MOD]: { custoHeranca: '0.11.0' } } }, her.system) === null,
    'a herança do mundo sem custo recebe o do compêndio, uma vez só');
+
+const clerigo = PACKS.vocacoes.find((v) => v.name === 'Clérigo').system;
+const clerigoVelho = { type: 'vocacao', name: 'Clérigo', system: { skillList: ['Primeiro Aspecto', 'Carisma', 'Minha Casa'],
+  progressionList: ['Segundo Aspecto', 'Guerra Santa'] } };
+const sub = mig.acrescentarSubgrupos(clerigoVelho, clerigo);
+ok(sub && sub['system.skillList'].length === 3 + 26 && sub['system.skillList'].slice(0, 3).join() === 'Primeiro Aspecto,Carisma,Minha Casa'
+   && sub['system.progressionList'].filter((n) => n.startsWith('Segundo Aspecto [')).length === 26
+   && !sub['system.skillList'].includes('Primeiro Aspecto [Único]') && sub[`flags.${MOD}.subgrupos`] === '0.12.0'
+   && mig.acrescentarSubgrupos({ ...clerigoVelho, flags: { [MOD]: { subgrupos: '0.12.0' } } }, clerigo) === null
+   && mig.acrescentarSubgrupos({ type: 'vocacao', system: clerigo }, clerigo) === null,
+   'migração 0.12.0: a vocação do mundo recebe os 26 Primeiros e Segundos Aspectos nas listas — sem tirar nada, sem a genérica, uma vez só');
+const sacerdote = pack('carreiras').find((c) => c.name === 'Sacerdote').system;
+ok(mig.acrescentarSubgrupos({ type: 'carreira', system: { skillList: ['Autoridade Divina', 'Terceiro Aspecto'] } }, sacerdote)?.['system.skillList']
+     .filter((n) => n.startsWith('Terceiro Aspecto [')).length === 26,
+   'e a carreira do Sacerdote, os 26 Terceiros Aspectos');
+
+console.log('11) Chaves de escolha ao arrastar (chaves.mjs)');
+const K = await import(new URL('../esmodules/chaves.mjs', import.meta.url).href);
+ok(K.familiaDaChave('Pacto [Único]') === 'Pacto' && K.familiaDaChave('Juramento [Qualquer]') === 'Juramento'
+   && K.familiaDaChave('Primeiro Aspecto') === 'Primeiro Aspecto' && K.familiaDaChave('Escola Arcana [Único]') === 'Escola Arcana'
+   && K.familiaDaChave('Pacto [Abissal]') === '' && K.familiaDaChave('Fúria') === '',
+   'a família da chave genérica ("[Único]", "[Qualquer]" e as da 0.11.0, sem marca); uma opção não é genérica');
+ok(K.escolhaUnica('Pacto [Único]') && K.escolhaUnica('Primeiro Aspecto') && !K.escolhaUnica('Presa de Caça [Qualquer]'),
+   'Único (uma vez só) e Qualquer (compra-se de novo com outro subgrupo)');
+const opcoes = (f) => K.variantesDaFamilia(f, cat.habilidades).length;
+ok(opcoes('Pacto') === 6 && opcoes('Juramento') === 3 && opcoes('Primeiro Aspecto') === 26 && opcoes('Escola Arcana') === 28
+   && opcoes('Presa de Caça') === 19, 'as opções: 6 pactos, 3 juramentos, 26 aspectos, 28 escolas, 19 presas de caça');
+const vocBruxo = { type: 'vocacao', name: 'Bruxo', system: { keySkills: [{ name: 'Pacto [Único]', system: {} }] },
+  async update(u) { this.system = { ...this.system, keySkills: u['system.keySkills'] }; } };
+const fichaBruxo = { documentName: 'Actor', name: 'Zed', items: [vocBruxo, { id: 'g1', type: 'habilidade', name: 'Pacto [Único]' }],
+  async createEmbeddedDocuments() { throw new Error('não devia criar'); },
+  async deleteEmbeddedDocuments(t, ids) { this.apagados = ids; this.items = this.items.filter((i) => !ids.includes(i.id)); } };
+const docAbissal = PACKS.habilidades.find((h) => h.name === 'Pacto [Abissal]');
+const arrastada = { id: 'n1', type: 'habilidade', name: 'Pacto [Abissal]', parent: fichaBruxo, img: docAbissal.img,
+  system: JSON.parse(JSON.stringify(docAbissal.system)), _stats: { compendiumSource: docAbissal.uuid },
+  uuid: 'Actor.zed.Item.n1', toObject() { return { name: this.name, img: this.img, system: this.system, _stats: this._stats }; } };
+fichaBruxo.items.push(arrastada);
+let snap = await K.aoCriarHabilidade(arrastada, {}, 'u1', jogo);
+ok(snap?.name === 'Pacto [Abissal]' && vocBruxo.system.keySkills.map((k) => k.name).join() === 'Pacto [Abissal]'
+   && vocBruxo.system.keySkills[0].sourceUuid === docAbissal.uuid && fichaBruxo.apagados.join() === 'g1',
+   'a opção arrastada para a ficha cuja vocação ainda espera a escolha vira a chave (de graça) e a genérica sai');
+globalThis.foundry.applications.api.DialogV2 = { wait: async () => 2 };
+globalThis.fromUuid = async (u) => PACKS.habilidades.find((h) => h.uuid === u);
+const vocPal = { type: 'vocacao', name: 'Paladino', system: { keySkills: [{ name: 'Juramento [Qualquer]', system: {} }] },
+  async update(u) { this.system = { ...this.system, keySkills: u['system.keySkills'] }; } };
+const lugarPal = { id: 'g2', type: 'habilidade', name: 'Juramento [Qualquer]', system: {} };
+const fichaPal = { documentName: 'Actor', name: 'Lia', items: [vocPal, lugarPal],
+  async createEmbeddedDocuments(t, arr, opts) { this.criadas = arr; this.opts = opts; arr.forEach((x, i) => this.items.push({ ...x, id: `c${i}` })); return arr; },
+  async deleteEmbeddedDocuments(t, ids) { this.apagados = ids; this.items = this.items.filter((i) => !ids.includes(i.id)); } };
+lugarPal.parent = fichaPal;
+snap = await K.aoCriarHabilidade(lugarPal, {}, 'u1', jogo);
+ok(snap?.name === 'Juramento [Vingança]' && vocPal.system.keySkills[0].name === 'Juramento [Vingança]'
+   && fichaPal.criadas?.[0]?.name === 'Juramento [Vingança]' && fichaPal.opts?.ligeiaChaveEscolhida && fichaPal.apagados.join() === 'g2',
+   'a vocação arrastada: a pergunta escolhe o Juramento, que entra no lugar do genérico e vira a chave');
+ok((await K.aoCriarHabilidade(lugarPal, { ligeiaCriacao: true }, 'u1', jogo)) === null
+   && (await K.aoCriarHabilidade(lugarPal, {}, 'outro', jogo)) === null,
+   'a Criação Rápida (que já escolheu) e os outros usuários não perguntam');
+
+console.log('12) O Pacto Avançado (concessoes.mjs)');
+const pactoA = (nivel) => ({ items: [{ type: 'habilidade', name: 'Pacto [Abissal]', system: { ...docAbissal.system, level: nivel } }] });
+const mortis = PACKS.habilidades.find((h) => h.name === 'Palavra Arcana [mortis]');
+const concedida = (nome, granted = true) => ({ type: 'habilidade', name: nome, system: { ...mortis.system, granted: { enabled: granted } } });
+ok(Cs.deveNascerAvancada(pactoA('A'), concedida('Palavra Arcana [mortis]')) && Cs.deveNascerAvancada(pactoA('E'), concedida('Palavra Arcana [majesto]'))
+   && !Cs.deveNascerAvancada(pactoA('B'), concedida('Palavra Arcana [mortis]'))
+   && !Cs.deveNascerAvancada(pactoA('A'), concedida('Palavra Arcana [mortis]', false))
+   && !Cs.deveNascerAvancada(pactoA('A'), concedida('Palavra Arcana [ignis]')),
+   'no Pacto Avançado, a habilidade concedida da lista do pacto nasce no Avançado (e a majesto/exitium do ritual de 2 PV); no Básico, não; nem a comprada, nem a de fora da lista');
+
+console.log('13) Os subgrupos do compêndio');
+const H = (n) => PACKS.habilidades.find((h) => h.name === n);
+const fogo = H('Primeiro Aspecto [Fogo]').system;
+ok(fogo.effects.some((e) => e.type === 'reroll1' && e.target === 'conjuracao:ignis' && e.rerollAll && e.level === 'B')
+   && fogo.effects.some((e) => e.type === 'rollDice' && e.target === 'arma:martelos' && e.level === 'A')
+   && fogo.actions.some((a) => a.label.startsWith('Arma Divina (Fogo) — 1 PH') && a.level === 'A' && a.costHeroic === '1')
+   && fogo.actions.filter((a) => a.label.startsWith('Aura Divina (Fogo, Guerreiro da Fé)')).length === 3
+   && fogo.actions.some((a) => a.label.startsWith('Forma Divina (Fogo') && a.costHeroic === '3')
+   && fogo.actions.some((a) => a.label.startsWith('Ira Divina (Fogo') && a.level === 'A' && a.variableCost?.enabled),
+   'Primeiro Aspecto [Fogo]: Magia Divina (re-rola os 1 de ignis), Arma Divina (1D com Martelos; 1 PH de dano), Aura, Forma e Ira');
+const aspectos = PACKS.habilidades.filter((h) => /^(Primeiro|Segundo|Terceiro) Aspecto \[/.test(h.name));
+ok(aspectos.length === 78 && PACKS.habilidades.filter((h) => /^Escola Arcana \[/.test(h.name)).length === 28
+   && !H('Primeiro Aspecto') && !H('Segundo Aspecto') && !H('Escola Arcana'),
+   '78 aspectos (26 em cada nível) e 28 Escolas Arcanas; as genéricas saíram do compêndio');
+ok(H('Escola Arcana [ignis]').system.effects.some((e) => e.type === 'bonus' && e.target === 'conjuracao:ignis' && e.value === 'ceil(@nivel/2)')
+   && H('Escola Arcana [ignis]').system.prereq === 'Palavra Arcana [ignis]',
+   'Escola Arcana [ignis]: +metade do Nível na Conjuração com ignis; pede a Palavra Arcana [ignis]');
+ok(H('Presa de Caça [Mortos-vivos]').system.effects.some((e) => e.type === 'rollDice' && e.target === 'criatura:morto_vivo:')
+   && H('Presa de Caça [Humanoides — Elfos]').system.effects.filter((e) => e.target.startsWith('criatura:humanoide:')).length === 5
+   && H('Presa de Caça [Mortos-vivos]').system.mode === 'passive',
+   'Presa de Caça contra o tipo de criatura (build 38) — e os humanoides por raça, contra todas as sub-raças');
+const ritual = docAbissal.system.actions[0];
+const uuids = new Set(PACKS.habilidades.map((h) => h.uuid));
+ok(ritual.applyAllEffects === false && ritual.costHp === '1' && ritual.appliesEffects.length === 9 && ritual.appliesEffects[0].fxType === 'rd'
+   && ritual.appliesEffects.filter((a) => a.fxType === 'granted').every((a) => a.grants.length === 1 && uuids.has(a.grants[0].itemUuid)
+     && a.durationMode === 'day' && H(a.grants[0].itemName)),
+   'o ritual do Pacto [Abissal]: 9 benefícios à escolha — a Proteção contra necrótico e 8 habilidades concedidas até o próximo descanso');
+const voc = (n) => PACKS.vocacoes.find((v) => v.name === n).system;
+ok(voc('Bruxo').keySkills[0].name === 'Pacto [Único]' && voc('Clérigo').keySkills[0].name === 'Primeiro Aspecto [Único]'
+   && voc('Mago').keySkills[0].name === 'Escola Arcana [Único]' && voc('Clérigo').progressionList.filter((n) => n.startsWith('Segundo Aspecto [')).length === 26
+   && voc('Mago').skillList.filter((n) => n.startsWith('Escola Arcana [') && n !== 'Escola Arcana [Único]').length === 28,
+   'as vocações de chave de escolha trazem a genérica e as opções nas listas');
+ok(H('Guerreiro da Fé').system.actions.filter((a) => a.label.startsWith('Servo Divino (A')).length === 3,
+   'o Guerreiro da Fé (Avançado) tem o Servo Divino (1, 3 ou 5 PH)');
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);
