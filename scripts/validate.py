@@ -29,6 +29,19 @@ EFFECT_TYPES = {"dice", "rollDice", "bonus", "attr", "stat", "set", "damage", "r
 APPLIES_TYPES = {"bonus", "dice", "rollDice", "attr", "stat", "set", "damage", "rd",
                  "vuln", "reroll1", "reroll6", "crit", "fumble", "autocrit", "immune",
                  "action", "emanation", "restore", "condition", "size", "granted"}
+# Sistema 0.2.0: quem está em volta (adjacência), visão e luz do token.
+ADJ_TYPES = {"adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"}
+VISION_FX = {"vision", "light", "visionBlock"}
+EFFECT_TYPES |= ADJ_TYPES | VISION_FX
+APPLIES_TYPES |= ADJ_TYPES | VISION_FX | {"areaFilter"}
+# Os modos de visão e as animações de luz que o Foundry traz de fábrica (o
+# sistema lê a lista do mundo; o compêndio fica nos de fábrica, que existem
+# em toda mesa). "keep" = muda só o alcance.
+VISION_MODES = {"basic", "darkvision", "monochromatic", "tremorsense", "lightAmplification", "blindness"}
+LIGHT_ANIMS = {"none", "torch", "flame", "pulse", "chroma", "wave", "fog", "sunburst", "dome",
+               "emanation", "hexa", "ghost", "energy", "roiling", "hole", "vortex", "witchwave",
+               "rainbowswirl", "radialrainbow", "starlight", "smokepatch", "grid", "fairy"}
+COR = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Sistema build 38: os tipos de criatura (os efeitos "contra" um tipo miram
 # "criatura:<tipo>:", com a raça ou herança opcional depois dos dois-pontos)
 # e os itens que um efeito aplicado pode conceder.
@@ -247,6 +260,59 @@ def validar_condicional(v, onde, c, campo="conditional", auto=False):
         v.err(onde, f"{campo} por item sem o nome do item: valeria qualquer item da ficha")
 
 
+def _num(valor):
+    try:
+        return float(str(valor).strip())
+    except ValueError:
+        return None
+
+
+def validar_visao_luz_adj(v, onde, tp, t, valor, campos, pre):
+    """Adjacência, visão e luz — os tipos do sistema 0.2.0. `campos` é o
+    efeito (ou o aplicado) e `pre` o prefixo dos campos ("" no efeito de item:
+    per, lightDim...; "fx" no aplicado: fxPer, fxLightDim...)."""
+    nome = (lambda k: k[0].lower() + k[1:]) if not pre else (lambda k: pre + k)
+    if tp in ADJ_TYPES:
+        # O sistema só soma a adjacência em "all", no atributo rolado e nas
+        # categorias da rolagem (adjacencyMods): "arma:" e "conjuracao:" não
+        # seriam lidos nunca.
+        if t not in ROLL_TARGETS:
+            v.err(onde, f"{tp} com alvo {t!r}: a adjacência só vale em 'all', num atributo ou numa categoria de rolagem")
+        per = campos.get(nome("Per"), "1")
+        v.formula(onde, nome("Per"), per)
+        n = _num(per)
+        if n is not None and n < 1:
+            v.err(onde, f"{nome('Per')}={per!r}: o 'a cada' é de 1 criatura para cima")
+        if _num(valor) == 0:
+            v.err(onde, f"{tp} com valor 0 não soma nada")
+    elif tp == "vision":
+        if t not in VISION_MODES | {"keep"}:
+            v.err(onde, f"visão com modo {t!r} (de fábrica: {sorted(VISION_MODES)} ou 'keep')")
+        n = _num(valor)
+        if n is not None and n < 0:
+            v.err(onde, f"visão com alcance negativo {valor!r}")
+    elif tp == "visionBlock":
+        if t not in VISION_MODES:
+            v.err(onde, f"impedir visão com modo {t!r}")
+    elif tp == "light":
+        if t not in LIGHT_ANIMS:
+            v.err(onde, f"luz com animação {t!r}")
+        forte = _num(valor)
+        dim = campos.get(nome("LightDim"), "")
+        v.formula(onde, nome("LightDim"), dim)
+        if forte is not None and forte <= 0 and _num(dim) in (None, 0) and not str(dim).strip():
+            v.err(onde, "luz sem raio nenhum (nem forte nem fraca): não acende")
+        cor = campos.get(nome("LightColor"), "")
+        if cor and not COR.match(str(cor)):
+            v.err(onde, f"{nome('LightColor')}={cor!r} (#rrggbb ou vazio)")
+        for k, lo, hi in (("LightAlpha", 0, 1), ("LightSpeed", 0, 10), ("LightIntensity", 1, 10)):
+            x = campos.get(nome(k), "")
+            v.formula(onde, nome(k), x)
+            n = _num(x)
+            if n is not None and not (lo <= n <= hi):
+                v.err(onde, f"{nome(k)}={x!r} fora de {lo}–{hi}")
+
+
 def validar_efeito(v, onde, e, leveled):
     v.choice(onde, "effect.type", e.get("type"), EFFECT_TYPES)
     v.choice(onde, "effect.polarity", e.get("polarity", "none"), POLARIDADES)
@@ -285,6 +351,8 @@ def validar_efeito(v, onde, e, leveled):
             v.err(onde, f"efeito damage com alvo {t!r}: o sistema só soma dano de efeitos por tipagem de arma ('arma:<tag>'), item ('item:<nome>') ou tipo de criatura ('criatura:<tipo>:')")
     elif tp == "condition" and t not in CONDS:
         v.err(onde, f"efeito condition com condição {t!r}")
+    elif tp in ADJ_TYPES | VISION_FX:
+        validar_visao_luz_adj(v, onde, tp, t, e.get("value"), e, "")
 
 
 def validar_custo(v, onde, c):
@@ -361,6 +429,12 @@ def validar_aplicavel(v, onde, ap):
         v.err(onde, f"applies set (definir valor) com alvo {t!r}")
     if ap.get("fxEnchant") and str(ap.get("fxValue", "0")) in ("0", ""):
         v.err(onde, "encantamento com valor 0 é descartado pelo sistema")
+    if tp in ADJ_TYPES | VISION_FX:
+        validar_visao_luz_adj(v, onde, tp, t, ap.get("fxValue"), ap, "fx")
+    if not isinstance(ap.get("fxLightArea", False), bool):
+        v.err(onde, "applies.fxLightArea deveria ser bool")
+    if ap.get("fxLightArea") and tp != "light":
+        v.err(onde, "fxLightArea marcado num efeito que não é luz")
 
 
 def validar_animacao(v, onde, cfg, persistente):
@@ -499,6 +573,30 @@ def validar_acao(v, onde, a):
     v.choice(onde, "action.persistSustain", a.get("persistSustain", "none"), ACTION_COSTS)
     if a.get("persistSustain", "none") != "none" and not a.get("persistArea"):
         v.err(onde, "sustentação de emanação numa ação sem área persistente")
+    # REAÇÕES AO SER ATACADO (sistema 0.2.0): custam a reação (a ficha impõe
+    # o custo ao editar — o compêndio já nasce certo); o atributo da defesa é
+    # um dos de rolagem; "a mesma rolagem dispara" só existe na de defesa.
+    for campo in ("isDefense", "isReaction", "defenseRollTriggers"):
+        if campo in a and not isinstance(a[campo], bool):
+            v.err(onde, f"{campo} deveria ser bool")
+    if a.get("isDefense") or a.get("isReaction"):
+        if a.get("actionCost") != "reaction":
+            v.err(onde, f"reação ao ser atacado com custo {a.get('actionCost')!r} (é sempre 'reaction')")
+        if a.get("autoTrigger"):
+            v.err(onde, "reação ao ser atacado numa ação de disparo automático")
+    dra = a.get("defenseRollAttr", "")
+    if dra and dra not in ATTACK_ATTRS:
+        v.err(onde, f"defenseRollAttr {dra!r} não é atributo de rolagem")
+    if (dra or a.get("defenseRollTriggers")) and not a.get("isDefense"):
+        v.err(onde, "atributo/rolagem de defesa numa ação que não é reação de defesa")
+    # Luz NA ÁREA (sistema 0.2.0): acende onde a área caiu e apaga quando a
+    # área some. Sem área no mapa não acende; com área passageira, o sistema
+    # apaga o círculo (e a luz) três segundos depois.
+    if any(ap.get("fxLightArea") for ap in a.get("appliesEffects", [])):
+        if a.get("targetMode") not in ("area", "aura", "cone", "line", "lineCustom"):
+            v.err(onde, "luz na área numa ação sem área: não tem onde acender")
+        elif not a.get("persistArea"):
+            v.err(onde, "luz na área numa área passageira: apagaria em três segundos (persistArea)")
     v.formula(onde, "action.summonCount", a.get("summonCount", "1"), gasto=True)
     for i, elo in enumerate(a.get("chainActions", [])):
         v.choice(onde, f"chainActions[{i}].when", elo.get("when", "hit"), CHAIN_WHEN)

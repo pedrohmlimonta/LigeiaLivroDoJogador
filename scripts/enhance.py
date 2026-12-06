@@ -189,7 +189,11 @@ _ALVOS_ESTRUTURAIS = {"iniciativa", "esquiva", "bloqueio", "conjuracao",
                           f"{a}{o}" for a in ("esquiva", "bloqueio") for o in ("Melee", "Ranged", "Magia")}
 # Sistema build 30: imunidade e crítico automático são travas, não situações.
 _TIPOS_INCONDICIONAIS = {"stat", "rd", "crit", "fumble", "attr", "vuln",
-                         "reroll1", "reroll6", "info", "damage", "immune", "autocrit"}
+                         "reroll1", "reroll6", "info", "damage", "immune", "autocrit",
+                         # Sistema 0.2.0: a visão (e a luz própria) valem sempre; a
+                         # adjacência já diz QUANDO vale — o sistema conta na rolagem.
+                         "vision", "visionBlock", "light",
+                         "adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"}
 # Alvos com argumento que já dizem QUANDO valem: "resistir:<condição>" (só ao
 # anular aquela condição), "item:<nome>" (só nas ações daquele item).
 _PREFIXOS_ESTRUTURAIS = ("arma:", "conjuracao:", "resistir:", "item:")

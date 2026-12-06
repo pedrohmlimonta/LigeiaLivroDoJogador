@@ -760,5 +760,14 @@ ok(!(await C.magiasDaPalavraNova({ type: 'habilidade', name: 'Palavra Arcana [lu
    && (await C.magiasDaPalavraNova({ type: 'habilidade', name: 'Palavra Arcana [lumo]', parent: npcMago }, { ligeiaEvolucao: true }, 'u1', jogo)).length === 2,
    'no NPC, as magias menores vêm com a Palavra Arcana comprada na Evolução (a arrastada, como sempre, não)');
 
+console.log('15) Sistema 0.2.0: a raça traz a visão no escuro de verdade');
+{
+  const elfo = PACKS.racas.find((d) => d.name === 'Alto Elfo');
+  const orc = PACKS.racas.find((d) => d.name === 'Orc');
+  const visao = (raca) => C.concedidosPelasDefinicoes({ raca })
+    .find((i) => i.type === 'traco' && /^Visão no Escuro/.test(i.name))?.system.effects.find((e) => e.type === 'vision');
+  ok(visao(elfo)?.target === 'darkvision' && visao(elfo)?.value === '10' && visao(orc)?.value === '20',
+     'o Alto Elfo chega com Visão no Escuro (10m) e o Orc com a de 20m — o token já enxerga no escuro');
+}
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

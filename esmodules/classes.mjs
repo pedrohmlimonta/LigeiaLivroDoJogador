@@ -21,9 +21,13 @@ export const COND_POSITIVAS = new Set(["cobertura_parcial", "cobertura_completa"
 export const POLARIDADES = new Set(["none", "positive", "negative"]);
 export const NATUREZAS = new Set(["none", "magical", "natural"]);
 
-const SEMPRE_POSITIVO = new Set(["rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp"]);
-const SEMPRE_NEGATIVO = new Set(["vuln", "fumble"]);
-const PELO_SINAL = new Set(["bonus", "dice", "rollDice", "attr", "stat", "action", "damage", "crit", "set", "size"]);
+// Sistema 0.2.0: a visão sempre ajuda, impedir um modo sempre atrapalha; a
+// luz depende de quem a recebe e cai na regra do contexto (como no Python).
+const SEMPRE_POSITIVO = new Set(["rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp",
+                                 "vision"]);
+const SEMPRE_NEGATIVO = new Set(["vuln", "fumble", "visionBlock"]);
+const PELO_SINAL = new Set(["bonus", "dice", "rollDice", "attr", "stat", "action", "damage", "crit", "set", "size",
+                            "adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"]);
 
 /** +1/-1/0 de um valor ou fórmula ("ceil(@nivel/2)" → +1; "-1" → -1). */
 export function sinal(v) {

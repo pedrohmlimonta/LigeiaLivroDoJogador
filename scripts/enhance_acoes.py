@@ -43,7 +43,7 @@ O que esta passada faz:
 import re
 import unicodedata
 
-from builders import action, applies, effect, summon, remover, circunstancia
+from builders import action, applies, effect, summon, remover, circunstancia, luz
 
 CUSTOS_VALIDOS = ("none", "standard", "movement", "simple", "reaction", "free")
 ROTULO_CUSTO = {"none": "nenhuma", "standard": "ação padrão", "movement": "ação de movimento",
@@ -410,15 +410,36 @@ def _rolar(label, attr, level="all", dice=0, bonus=0, custo="none", **kw):
 
 
 def _em_si(label, efeito, fx_type, fx_target, fx_value, level="all", custo="none",
-           rodadas=None, duracao=None, **kw):
+           rodadas=None, duracao=None, luz_cfg=None, **kw):
     """Ação que põe um efeito em você (1 rodada, N rodadas, a cena — ou, com
     `duracao` = (modo, quantidade), uma hora, um dia... no relógio do mundo,
-    sistema build 35)."""
+    sistema build 35). luz_cfg: os extras da luz (ver builders.luz())."""
     modo, qtd = duracao if duracao else (("rounds", rodadas) if rodadas else ("scene", 1))
     ap = applies(efeito, fx_type=fx_type, fx_target=fx_target, fx_value=fx_value,
-                 duration_mode=modo, duration_rounds=qtd)
+                 duration_mode=modo, duration_rounds=qtd, light=luz_cfg)
     return action(label, level=level, can_roll=False, target_mode="self", include_self=True,
                   applies_effects=[ap], action_cost=custo, **kw)
+
+
+# As chamas do equipamento (sistema 0.2.0): a tocha tremula, a lanterna é uma
+# chama protegida, mais calma. Raio do VALOR = luz forte; sem raio de luz
+# fraca, o círculo inteiro é o do livro ("ilumina num raio de 5m").
+LUZ_TOCHA = luz(color="#ff9329", alpha="0.4", speed="5", intensity="5")
+LUZ_LANTERNA = luz(color="#ffb35c", alpha="0.35", speed="2", intensity="2")
+
+
+def _luz_no_chao(label, efeito, anim, raio, cfg, custo="simple", horas=1):
+    """A fonte de luz deixada no chão, apoiada ou pendurada ao seu lado: uma
+    área pequena (o lugar dela) ao alcance da mão, que fica no mapa pelo tempo
+    do combustível e acende a luz ali (sistema 0.2.0: luz na área). Quem
+    começa o turno em cima dela não sofre nada — a ação não aplica nada em
+    ninguém."""
+    return action(label, can_roll=False, target_mode="area", area="0.5", rng="1.5",
+                  include_self=False, persist_area=True, persist_duration_mode="hour",
+                  persist_rounds=horas, persist_trigger="turn", action_cost=custo,
+                  applies_effects=[applies(efeito, fx_type="light", fx_target=anim, fx_value=raio,
+                                           duration_mode="hour", duration_rounds=horas,
+                                           light=cfg, light_area=True)])
 
 
 def _sit(etype, target, value, label, level="all"):
@@ -685,11 +706,23 @@ _EQUIP = {
                                                            duration_mode="rounds", duration_rounds=1,
                                                            resist=True, resist_attr="agilidade",
                                                            resist_vs_cast=False, resist_dc=12)])],
-    "tocha": lambda n: [_em_si("Acender a tocha (ilumina 5m por 1 hora)", "Tocha acesa (luz 5m)", "emanation",
-                               "emanacao:", 5, custo="standard", duracao=("hour", 1))],
-    "lanterna": lambda n: [_em_si("Acender a lanterna (ilumina 10m; um frasco de óleo dura 1 hora)",
-                                  "Lanterna acesa (luz 10m)", "emanation", "emanacao:", 10, custo="standard",
-                                  duracao=("hour", 1))],
+    # Sistema 0.2.0: LUZ de verdade no token (e no chão). Acesa na mão, o
+    # token ilumina enquanto o efeito durar — desligar ou tirar o efeito da
+    # ficha apaga. Deixada no chão (ou pendurada), a luz fica onde a área
+    # caiu, pela hora do combustível: apagar a área do mapa apaga a luz.
+    "tocha": lambda n: [
+        _em_si("Acender a tocha (ilumina 5m por 1 hora)", "Tocha acesa (luz 5m)", "light", "torch", 5,
+               custo="standard", duracao=("hour", 1), luz_cfg=LUZ_TOCHA),
+        _luz_no_chao("Deixar a tocha acesa no chão ou num suporte ao seu lado (ilumina 5m em volta dela por 1 hora)",
+                     "Tocha acesa no chão (luz 5m)", "torch", 5, LUZ_TOCHA, custo="simple"),
+    ],
+    "lanterna": lambda n: [
+        _em_si("Acender a lanterna (ilumina 10m; um frasco de óleo dura 1 hora)",
+               "Lanterna acesa (luz 10m)", "light", "flame", 10, custo="standard",
+               duracao=("hour", 1), luz_cfg=LUZ_LANTERNA),
+        _luz_no_chao("Apoiar ou pendurar a lanterna acesa ao seu lado (ilumina 10m em volta dela; o óleo dura 1 hora)",
+                     "Lanterna acesa (luz 10m)", "flame", 10, LUZ_LANTERNA, custo="simple"),
+    ],
 }
 
 # --- Complicações ------------------------------------------------------------

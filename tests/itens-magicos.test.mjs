@@ -49,7 +49,9 @@ for (const d of itens) {
   if (r.nivel !== NOME_DO_NIVEL[v.nivel] || r.palavras.length !== 1 || r.lendario || r.mana !== 'propriedade') nivelErrado.push(d.name);
   for (const a of d.system.actions.filter((x) => x.label.startsWith('✦'))) {
     // A mana é o nível do grau (uma palavra só); gasto à escolha (Emanação, Pragas): o que se escolhe — custo fixo 0.
-    const esperado = (p.consumivel || a.variableCost?.enabled) ? '0' : String(v.nivel);
+    // A ação "em você" que a principal dispara em cadeia (a armadura que brilha) não cobra de novo.
+    const disparada = d.system.actions.some((x) => (x.chainActions ?? []).some((c) => Number(String(c.ref).split('|')[2]) === d.system.actions.indexOf(a)));
+    const esperado = (p.consumivel || a.variableCost?.enabled || disparada) ? '0' : String(v.nivel);
     if (a.costMp !== esperado) manaErrada.push(`${d.name}: ${a.label} = ${a.costMp}`);
   }
 }

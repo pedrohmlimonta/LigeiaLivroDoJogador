@@ -26,6 +26,9 @@ globalThis.game = { user: { isGM: false }, packs: new Map(), items: [] };
 
 const raiz = new URL('..', import.meta.url).pathname;
 const mod = await import(new URL('../esmodules/encantamento.mjs', import.meta.url).href);
+const { normalizarAutoRefs: normRefs, lerRef: lerRefE } = await import(new URL('../esmodules/referencias.mjs', import.meta.url).href);
+// A ação que outra do item dispara em cadeia (a "em você") não cobra mana: a principal já cobrou.
+const disparadaNo = (doc, a) => doc.system.actions.some((x) => (x.chainActions ?? []).some((c) => lerRefE(c.ref).indice === doc.system.actions.indexOf(a)));
 const { PROPRIEDADES, PALAVRAS, NIVEIS_ITEM, NOME_DO_NIVEL, construirEncantamento, desfazerEncantamento,
         tiposDoItem, compativel, variantesDoItem, variantePadrao, nivelMinimo, regraDe, contexto,
         automatizada, custoDoTexto, custoDoItem, somarCusto, emCobre, EncantamentoApp, eAtaque } = mod;
@@ -301,12 +304,15 @@ for (const prop of PROPRIEDADES) {
       const out = construirEncantamento(item, { escolhas: [{ prop, variante, palavra: prop.palavra }], lendario }, { animar: true });
       const extras = novas(item, out);
       // Gasto à escolha (Emanação, Pragas): a mana é a que se escolhe gastar — custo fixo 0.
-      const esperado = (a) => (lendario || a.variableCost?.enabled || prop.consumivel) ? '0' : String(variante.nivel);
+      const esperado = (a) => (lendario || a.variableCost?.enabled || prop.consumivel || disparadaNo(out, a)) ? '0' : String(variante.nivel);
       for (const a of extras) {
         if (a.label.startsWith('✦') && a.costMp !== esperado(a)) manaErrada.push(`${prop.id} ${variante.rotulo ?? ''}${lendario ? ' lendário' : ''}: ${a.label} = ${a.costMp}`);
       }
-      fs.writeFileSync(`${tmp}/packs-source/encantados/${String(n++).padStart(4, '0')}.json`,
-        JSON.stringify({ ...out, _id: `enc${n}` }));
+      const arquivo = `${tmp}/packs-source/encantados/${String(n++).padStart(4, '0')}.json`;
+      // Com id novo, as referências do item a ele mesmo levam o id novo (como no gerador do compêndio).
+      const docEnc = { ...out, _id: `enc${n}` };
+      normRefs(docEnc, { id: docEnc._id, nome: docEnc.name, ids: [item._id], nomes: [item.name] });
+      fs.writeFileSync(arquivo, JSON.stringify(docEnc));
     }
   }
   }

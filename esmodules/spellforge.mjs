@@ -168,8 +168,8 @@ export const METAMAGIAS = {
       desc: "Teleporta o alvo até Mente metros, para um lugar em terra firme — o alvo resiste: Vigor oposto à Conjuração; num aliado que aceita, sem rolagem. Pode aplicar em você." },
   ],
   lumo: [
-    { name: "Magia Luminosa", lvl: "Básica", kind: "other",
-      desc: "Os alvos irradiam luz (10m x Nível) até o fim da cena." },
+    { name: "Magia Luminosa", lvl: "Básica", kind: "luminosa",
+      desc: "Os alvos irradiam luz (10m x Nível) até o fim da cena — luz de verdade no token de cada um (numa magia só em você, você brilha)." },
     { name: "Magia Cromática", lvl: "Básica", kind: "other",
       desc: "Role 1d6 por alvo: Pasmo (1-2), Indefeso (3), Atordoado (4), Cego (5), Inconsciente (6) — Percepção anula." },
   ],
@@ -209,7 +209,7 @@ export const METAMAGIAS = {
   ],
   saeculorum: [
     { name: "Magia Duradoura", lvl: "Básica", kind: "duradoura",
-      desc: "Prolonga a duração (turno→rodada; rodada→cena; cena→hora; hora→dia...). A sustentável deixa de ser sustentável e dura uma cena (de novo: uma hora; depois, um dia). Numa magia de dano sem duração, o alvo sofre 1 de dano contínuo do tipo da magia por uma cena (Vigor anula; o psíquico, Mente); numa de cura sem duração, quem recebe recupera 1 PV por turno (cura contínua) pelo mesmo tempo; a que já deixa dano contínuo ou efeito de cena faz eles durarem mais." },
+      desc: "Prolonga a duração, cumulativa até o permanente (rodada→cena→hora→dia→mês→ano→permanente: acima de um dia, um mês; acima de um mês, um ano; acima de um ano, permanente). A sustentável deixa de ser sustentável e dura uma cena (de novo: uma hora; depois, um dia; um mês; um ano; permanente). Numa magia de dano sem duração, o alvo sofre 1 de dano contínuo do tipo da magia por uma cena (Vigor anula; o psíquico, Mente); numa de cura sem duração, quem recebe recupera 1 PV por turno (cura contínua) pelo mesmo tempo; a que já deixa dano contínuo ou efeito de cena faz eles durarem mais." },
     { name: "Magia Acelerada", lvl: "Básica", kind: "acelerada",
       desc: "Reduz o tempo de conjuração (hora→cena; cena→rodada; rodada→ação; ação→rápida...) — ou, numa magia sustentável, a ação de sustentar (até a ação rápida): uma das duas, a cada vez que for aplicada. Chegando na ação rápida (a ação simples), pode ser reação no lugar dela — a conjuração e a sustentação." },
   ],
@@ -272,11 +272,12 @@ export const METAMAGIAS = {
 };
 
 /**
- * Círculos da magia. As LENDÁRIAS têm 4 ou 5 palavras arcanas (4 ou 5 PM) e
- * aplicam metamagias como as Intermediárias e Maiores — uma por palavra
- * além da primeira. No sistema elas ficam como Círculo Maior (o schema só
- * conhece três círculos e três palavras); as palavras 4 e 5 e o nível
- * lendário ficam na receita (flags) e na descrição. `efetivo` é o círculo
+ * Círculos da magia. As LENDÁRIAS têm de 4 a 6 palavras arcanas (4 a 6 PM —
+ * seis, o número do sistema) e aplicam metamagias como as Intermediárias e
+ * Maiores — uma por palavra além da primeira, que se somam como nas outras.
+ * No sistema elas ficam como Círculo Maior (o schema só conhece três
+ * círculos e três palavras); as palavras além da 3ª e o nível lendário ficam
+ * na receita (flags) e na descrição. `efetivo` é o círculo
  * do livro que vale para as peculiaridades e os aprimoramentos "(apenas
  * Círculo Maior)".
  */
@@ -286,13 +287,24 @@ export const TIERS = {
   "Maior": { circ: 3, pm: 3, efetivo: "Maior" },
   "Lendária (4 palavras)": { circ: 4, pm: 4, efetivo: "Maior", lendaria: 4 },
   "Lendária (5 palavras)": { circ: 5, pm: 5, efetivo: "Maior", lendaria: 5 },
+  "Lendária (6 palavras)": { circ: 6, pm: 6, efetivo: "Maior", lendaria: 6 },
 };
+
+/** "da 4ª", "da 4ª e da 5ª", "da 4ª, da 5ª e da 6ª": as palavras além da 3ª. */
+export function ordinaisAlem(lendaria) {
+  const ns = [];
+  for (let n = 4; n <= lendaria; n++) ns.push(`da ${n}ª`);
+  return ns.length > 1 ? `${ns.slice(0, -1).join(", ")} e ${ns.at(-1)}` : (ns[0] ?? "");
+}
 
 /** O círculo do livro que vale para um círculo da oficina (Lendária → Maior). */
 export const tierEfetivo = (tier) => TIERS[tier]?.efetivo ?? tier;
 
-/** Mais palavras do que isso, nenhuma magia aguenta. */
-export const MAX_PALAVRAS = 5;
+/** Mais palavras do que isso, nenhuma magia aguenta (seis: o número do sistema). */
+export const MAX_PALAVRAS = 6;
+
+/** As palavras além da primeira — as das metamagias: 2, 3... até MAX_PALAVRAS. */
+export const PALAVRAS_EXTRA = Array.from({ length: MAX_PALAVRAS - 1 }, (_, i) => i + 2);
 
 /* ------------------------------------------------------------------ */
 /*  Tempo de conjuração e economia de ações (sistema build 31)         */
@@ -350,19 +362,26 @@ export function textoDeSustentar(duracao, custo) {
 /* ------------------------------------------------------------------ */
 
 /**
- * A escada da Magia Duradoura (saeculorum): turno → rodada → cena → hora →
- * dia → semana → mês → ano. Hora e o que vem depois contam no relógio do
- * mundo do sistema; o permanente não cresce.
+ * A escada da Magia Duradoura (saeculorum): rodada → cena → hora → dia →
+ * mês → ano → permanente. Hora e o que vem depois contam no relógio do mundo
+ * do sistema; o permanente não cresce (nem vence).
  */
-export const ESCADA_DURACAO = ["rounds", "scene", "hour", "day", "week", "month", "year"];
+// A escada da Magia Duradoura (saeculorum), cumulativa até o permanente:
+// acima de um dia, um mês; acima de um mês, um ano; acima de um ano,
+// permanente. A semana (de alguma base) fica entre o dia e o mês: sobe para
+// o mês.
+export const ESCADA_DURACAO = ["rounds", "scene", "hour", "day", "month", "year", "permanent"];
 export const TEXTO_DURACAO = { rounds: "Uma rodada", scene: "Uma cena", hour: "Uma hora", day: "Um dia",
   week: "Uma semana", month: "Um mês", year: "Um ano", permanent: "Permanente" };
 
 /** `passos` degraus acima de `modo` na escada (o permanente fica). */
 export function degrau(modo, passos = 1) {
+  const n = Math.max(0, passos);
+  // A semana sobe para o mês (o degrau acima do dia), e daí em diante.
+  if (modo === "week") return n ? ESCADA_DURACAO[Math.min(ESCADA_DURACAO.indexOf("day") + n, ESCADA_DURACAO.length - 1)] : modo;
   const i = ESCADA_DURACAO.indexOf(modo);
   if (i < 0) return modo;
-  return ESCADA_DURACAO[Math.min(i + Math.max(0, passos), ESCADA_DURACAO.length - 1)];
+  return ESCADA_DURACAO[Math.min(i + n, ESCADA_DURACAO.length - 1)];
 }
 
 /**
@@ -694,7 +713,8 @@ export function valorBaseDoAprimoramento(item, tipo) {
  * drenados, cura, Proteção, bônus): o valor da magia de base (de), o do
  * círculo (max — o dano, nas lendárias, +1 por palavra além da 3ª), os
  * valores entre eles e o escolhido. O jogador escolhe qualquer um: a Esfera
- * Ígnea Maior causa 1, 2 ou 3; a lendária de 5 palavras, de 1 a 5.
+ * Ígnea Maior causa 1, 2 ou 3; a lendária de 5 palavras, de 1 a 5; a de 6,
+ * de 1 a 6.
  * Sem escolha, vale o do círculo — menos os que foram desmarcados (pelo
  * texto, o jeito antigo): sem nenhum, o da base.
  * @param {object} [valores]  { tipo: valor } escolhidos
@@ -1129,7 +1149,12 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
   // ataque dispara em cadeia ao conjurar, sem custo extra; se não tem nenhuma,
   // o ataque é a própria conjuração e cobra a mana.
   const ancora = () => {
-    if (ofensivas[0]) return ofensivas[0];
+    // A ação que só acende luz no chão (a Luz num ponto do cenário) não
+    // atinge ninguém; e a que não rola deixaria a resistência sem CD (o
+    // efeito cairia no primeiro teste): a âncora é a primeira que ROLA.
+    const atinge = ofensivas.filter((a) => !(a.appliesEffects ?? []).some((e) => e.fxLightArea));
+    const ancorada = atinge.find(rola);
+    if (ancorada) return ancorada;
     const rotulo = `Efeito de ${meta.name} (Conjuração vs Esquiva)`;
     const def = { canRoll: true, rollAttr: "conjuracao", targetMode: "target", includeSelf: false, defenseAttr: "esquiva" };
     let nova;
@@ -1237,6 +1262,23 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       }));
       break;
     }
+    case "luminosa": {
+      // MAGIA LUMINOSA (lumo; sistema 0.2.0): os alvos irradiam luz (10m ×
+      // Nível) até o fim da cena — a luz do token de cada um, que apaga
+      // quando o efeito sai da ficha. Numa magia só em você, é você que
+      // brilha; numa que só descreve, os alvos marcados ao conjurar. A ação
+      // que já acende luz (a própria Luz) não ganha outra.
+      garantirInicial();
+      const temLuz = (a) => (a.appliesEffects ?? []).some((e) => e.fxType === "light");
+      const fx = () => novoApplies(`${meta.name}: irradia luz (10m × Nível) até o fim da cena`, {
+        fxType: "light", fxTarget: ANIM_LUZ_MAGICA, fxValue: "10*@nivel", durationMode: "scene", ...LUZ_MAGICA,
+      });
+      const semLuz = iniciais.filter((a) => a.targetMode !== "none" && !temLuz(a));
+      if (semLuz.length) for (const a of semLuz) (a.appliesEffects ??= []).push(fx());
+      else if (iniciais.some(temLuz)) return "a magia já acende luz: a Magia Luminosa não acrescenta outra (fica registrada).";
+      else encadearEfeito("irradia luz (10m × Nível) até o fim da cena", { appliesEffects: [fx()] });
+      break;
+    }
     case "acelerada":
       // O tempo de conjuração (ou, à escolha, a ação de sustentar) é refeito
       // no fim (construirMagia), um passo por aplicação.
@@ -1271,9 +1313,23 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       //                      a aura em outra pessoa.
       // O resto da magia segue o livro: área dobra; alvo vira Área.
       const toque = escolha?.ampliada === "toque";
+      // LUZ (lumo — sistema 0.2.0): a luz acesa NO CHÃO dobra o raio (a área
+      // que ela ilumina é a área desta ação; o lugar dela fica o mesmo). A luz
+      // que um ALVO passa a emitir, à escolha (escolha.ampliadaLuz):
+      //   "alvos" (padrão — o do livro para a magia de alvo): vira Área e
+      //           todos dentro dela passam a emitir luz;
+      //   "luz":  fica no alvo tocado e o raio da luz dobra.
+      const dobraLuz = escolha?.ampliadaLuz === "luz";
       const sozinhas = acoesDisparadas(sys.actions);
       for (const a of sys.actions) {
         if (deMetamagia(a)) continue;
+        const luzes = (a.appliesEffects ?? []).filter((e) => e.fxType === "light");
+        if (luzes.some((e) => e.fxLightArea) || (dobraLuz && a.targetMode === "target" && luzes.length)) {
+          for (const e of luzes) ampliarLuz(e);
+          a._rotuloLuz ??= a.label;
+          a.label = `${a._rotuloLuz} — raio da luz ${luzes[0]._luzVezes > 1 ? `×${luzes[0]._luzVezes + 1}` : "dobrado"}`;
+          continue;
+        }
         if (toque && a.targetMode === "self" && !sozinhas.has(a)) {
           a.targetMode = "target";
           a.includeSelf = false;
@@ -1305,6 +1361,9 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           a._areaBase = `${circ}*@nivel`;
           a._ampliada = 0;
           a.area = a._areaBase;
+          // O TOQUE vira uma área posta AO ALCANCE DA MÃO (1,5m): o alcance
+          // continua o do toque — só a Dimensional a leva longe.
+          if (a.isMelee) { a.isMelee = false; a.range = "1.5"; }
         }
       }
       break;
@@ -1355,6 +1414,15 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           a._alcanceBase = alcance;
           a._dimensional = 0;
           a.range = a._alcanceBase;
+          distancia = false;
+        } else if (["area", "cone", "line", "lineCustom"].includes(a.targetMode) && String(a.range ?? "").trim() === "1.5") {
+          // A área posta AO ALCANCE DA MÃO também é toque (a Luz num ponto do
+          // cenário, o toque que a Ampliada fez área): passa a ir a 3m x
+          // Círculo x Nível.
+          a._alcanceBase = alcance;
+          a._dimensional = 0;
+          a.range = alcance;
+          a._rotuloDim.alvo = "à distância";
           distancia = false;
         } else if (a.range && a.range !== "0") {
           a._alcanceBase ??= a.range;
@@ -1659,6 +1727,108 @@ export const FORMAS_FOCADA = {
 };
 
 /** Opções da Ampliada nas ações em você / de emanação. */
+/**
+ * A luz mágica (sistema 0.2.0): a da Luz e da Magia Luminosa — um pulso
+ * suave, branco-dourado. Os extras vão como estão no efeito aplicado.
+ */
+export const ANIM_LUZ_MAGICA = "pulse";
+export const LUZ_MAGICA = { fxLightDim: "", fxLightColor: "#fff3c4", fxLightAlpha: "0.35", fxLightSpeed: "2", fxLightIntensity: "2" };
+
+/** Dobra (ou triplica, na segunda vez...) o raio de uma luz aplicada — e o rótulo dela. */
+export function ampliarLuz(e) {
+  e._luzBase ??= e.fxValue;
+  e._luzDimBase ??= e.fxLightDim ?? "";
+  e._rotuloBase ??= e.label ?? "";
+  e._luzVezes = (e._luzVezes ?? 0) + 1;
+  const k = e._luzVezes + 1;
+  e.fxValue = `${k}*(${e._luzBase})`;
+  if (String(e._luzDimBase).trim()) e.fxLightDim = `${k}*(${e._luzDimBase})`;
+  e.label = String(e._rotuloBase).replace(/(\d+(?:[.,]\d+)?)m × Nível/, (m, n) => `${Number(String(n).replace(",", ".")) * k}m × Nível`);
+}
+
+/** A magia tem luz que um ALVO passa a emitir (onde a Ampliada pergunta)? */
+export function temLuzEmAlvo(base) {
+  return (base?.system?.actions ?? []).some((a) => a.targetMode === "target"
+    && (a.appliesEffects ?? []).some((e) => e.fxType === "light" && !e.fxLightArea));
+}
+
+/** Opções da Ampliada na luz que um alvo emite. */
+export const AMPLIADA_LUZ = {
+  alvos: "Vira área — todos dentro dela passam a emitir luz",
+  luz: "Fica no alvo — o raio da luz dobra",
+};
+
+/**
+ * REAÇÕES AO SER ATACADO (sistema 0.2.0). Uma magia conjurada como reação
+ * pode ser oferecida pelo sistema quando você vira alvo de um ataque:
+ *   defesa   — anula o ataque se der certo (some dali, bloqueia de vez): a
+ *              defesa é rolada com Conjuração contra o ataque, e essa mesma
+ *              rolagem conjura a magia;
+ *   ativavel — reduz o dano, protege, cura: acontece ANTES da defesa e não
+ *              mexe nela (a Armadura Arcana, o Escudo Arcano);
+ *   comum    — só gasta a reação; não é oferecida no ataque.
+ */
+export const MODOS_DE_REACAO = {
+  defesa: "Defesa — rola Conjuração contra o ataque no lugar da esquiva/bloqueio (sumir dali, bloquear de vez)",
+  ativavel: "Ativável — acontece antes da defesa, sem mexer nela (armadura, escudo, redução de dano, cura)",
+  comum: "Só a reação — não é oferecida no ataque; use quando quiser",
+};
+
+/**
+ * O modo que a magia pede: o teleporte (ou outro movimento) que tira você
+ * dali é defesa; o que põe algo bom em você (Proteção, escudo, bônus, cura)
+ * é ativável; o resto, só a reação.
+ */
+export function reacaoSugerida(acoes) {
+  const lista = (acoes ?? []).filter(Boolean);
+  if (lista.some((a) => a.targetMode === "self" && a.movement?.enabled && a.movement.who === "self")) return "defesa";
+  if (lista.some((a) => a.targetMode === "self" && ((a.appliesEffects ?? []).length || String(a.heal ?? "").trim()))) return "ativavel";
+  return "comum";
+}
+
+/**
+ * Marca as ações de uma magia conjurada como reação (mutação in-place) e
+ * devolve as marcadas. Vão as ações EM VOCÊ (é você quem está sendo
+ * atacado). Sem nenhuma, a que vai em alguém sem rolar contra ele (o toque
+ * que protege, a cura) ganha uma cópia em você; uma magia só ofensiva marca
+ * as próprias ações (o contra-ataque). Na de defesa, a ação rola Conjuração
+ * — é a mesma rolagem da defesa que chega congelada.
+ */
+export function marcarReacao(data, acoes, modo) {
+  if (!MODOS_DE_REACAO[modo] || modo === "comum") return [];
+  const sys = data.system;
+  let alvo = acoes.filter((a) => a.targetMode === "self");
+  if (!alvo.length) {
+    const benignas = acoes.filter((a) => !(a.canRoll && !["self", "none"].includes(a.targetMode)));
+    if (benignas.length) {
+      alvo = benignas.map((a) => {
+        const limpa = Object.fromEntries(Object.entries(a).filter(([k]) => !k.startsWith("_")));
+        const c = JSON.parse(JSON.stringify(limpa));
+        // O que ela dispara (as metamagias em cadeia) dispara da cópia também.
+        if (a._cadeia) c._cadeia = a._cadeia.map((elo) => ({ ...elo }));
+        if (a._antes) c._antes = [...a._antes];
+        Object.assign(c, { targetMode: "self", includeSelf: true, isMelee: false, range: "", label: `${a.label} — em você` });
+        if (c.movement?.enabled && c.movement.who === "targets") c.movement.who = "self";
+        sys.actions.push(c);
+        return c;
+      });
+    } else alvo = acoes;
+  }
+  for (const a of alvo) {
+    a.actionCost = "reaction";
+    if (modo === "defesa") {
+      Object.assign(a, { isDefense: true, isReaction: false, defenseRollAttr: "conjuracao", defenseRollTriggers: true });
+      // Em você, a rolagem é só a Conjuração (que chega congelada da defesa).
+      if (a.targetMode === "self" && !a.canRoll) Object.assign(a, { canRoll: true, rollAttr: "conjuracao" });
+      a.label = `${a.label} — reação de defesa (Conjuração contra o ataque)`;
+    } else {
+      Object.assign(a, { isDefense: false, isReaction: true, defenseRollAttr: "", defenseRollTriggers: false });
+      a.label = `${a.label} — reação ao ser atacado (antes da defesa)`;
+    }
+  }
+  return alvo;
+}
+
 export const AMPLIADA = {
   area: "Continuam — a emanação dobra a área (a ação em você fica em você)",
   toque: "Viram toque — vão para quem você tocar; a emanação sai de quem você tocar",
@@ -2143,8 +2313,9 @@ const RE_DURACAO_ROTULO = /até o fim da cena|\buma cena\b|\bum dia\b|\buma hora
 /** O rótulo com a duração nova no lugar da escrita (a primeira que aparecer). */
 function trocarDuracaoNoRotulo(rotulo, modo) {
   const novo = String(TEXTO_DURACAO[modo] ?? modo).toLowerCase();
+  // O permanente não é "por permanente": "até o fim da cena" vira "para sempre".
   return String(rotulo ?? "").replace(RE_DURACAO_ROTULO, (m) => (m === "(cena)" ? `(${novo})`
-    : /^até o fim/i.test(m) ? `por ${novo}` : novo));
+    : /^até o fim/i.test(m) ? (modo === "permanent" ? "para sempre" : `por ${novo}`) : novo));
 }
 
 /** Grava a duração (modo + quantidade) de um efeito aplicado. */
@@ -2155,7 +2326,7 @@ function duracaoDoEfeito(e, modo) {
 
 /**
  * MAGIA DURADOURA (saeculorum), aplicada `n` vezes. Cada aplicação sobe um
- * degrau (turno → rodada → cena → hora → dia → semana...):
+ * degrau (rodada → cena → hora → dia → mês → ano → permanente), cumulativo:
  *   - a SUSTENTÁVEL deixa de ser sustentável e passa a durar uma cena (a 2ª,
  *     uma hora; a 3ª, um dia) — a área, as criaturas e os efeitos dela;
  *   - o que dura uma cena ou mais (a duração da magia, os efeitos que ela
@@ -2240,7 +2411,7 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
       passou(de, e.durationMode, a, e);
     }
   }
-  // O rótulo diz a duração nova ("— um dia" vira "— uma semana"; "até o fim
+  // O rótulo diz a duração nova ("— um dia" vira "— um mês"; "até o fim
   // da cena", "por uma hora"; "sustentável", "uma cena").
   for (const [dono, modo] of rotulos) dono.label = trocarDuracaoNoRotulo(dono.label, modo);
   const partes = [];
@@ -2580,7 +2751,8 @@ export const REGRAS_PECULIARIDADES = [
   { magia: "teletransporte", re: /^teleporta o alvo para (qualquer lugar do mesmo plano|outro plano)/, grupo: "teletransporte",
     aplicar: (data, { m }) => anotarAcoes(data, `ou para ${m[1] === "outro plano" ? "outro plano" : "qualquer lugar do mesmo plano"} que você já visitou: fora do mapa, com o Mestre`) },
   { magia: "luz", re: /^o alvo pode ser uma criatura/,
-    aplicar: (data) => (trocarTexto(data, "toque — o alvo ilumina", "toque — o alvo, objeto ou criatura, ilumina") ? "o alvo pode ser uma criatura" : null) },
+    aplicar: (data) => (trocarTexto(data, "num objeto que alguém carrega, ou numa criatura com a peculiaridade: quem o leva ilumina",
+      "numa criatura, ou num objeto que alguém carrega: o alvo ilumina") ? "o alvo pode ser uma criatura" : null) },
   { magia: "luz", re: /^(revela criaturas escondidas|criaturas invisiveis se tornam visiveis)/,
     nota: "o Mestre revela as criaturas na luz (o sistema não tira o Oculto/Invisível sozinho)" },
   { magia: "rajada cromatica", re: /^a rolagem no dado, para cada criatura, aumenta (\d)/, grupo: "cromatica",
@@ -2851,7 +3023,7 @@ function efeitoDasPeculiaridades(pecs, feitas, magia) {
 /**
  * As palavras, metamagias e escolhas da oficina em listas (índice 0 = 1ª
  * palavra). Aceita o formato antigo (palavra1..3, meta2/meta3, escolha2/3) e
- * o das lendárias (até palavra5/meta5/escolha5).
+ * o das lendárias (até palavra6/meta6/escolha6).
  */
 export function palavrasDaReceita(state, circ) {
   const palavras = [];
@@ -3000,6 +3172,8 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   for (const [m, p, e] of fila) aplicar(m, p, e);
   for (const a of data.system.actions) {
     delete a._areaBase; delete a._ampliada; delete a._alcanceBase; delete a._dimensional; delete a._rotuloDim; delete a._emanaDeOutro;
+    delete a._rotuloLuz;
+    for (const e of a.appliesEffects ?? []) { delete e._luzBase; delete e._luzDimBase; delete e._luzVezes; delete e._rotuloBase; }
     delete a._contagemBase; delete a._multiplas;
     for (const x of a.summons ?? []) delete x._contagemBase;
   }
@@ -3055,6 +3229,13 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // usando sua ação") gasta o dela, não o da conjuração.
   for (const a of data.system.actions) a.actionCost = a._custoFixo ?? (internas.has(a) ? "none" : custoAcao);
   delete data._aceleradas;
+  // REAÇÕES AO SER ATACADO (sistema 0.2.0): conjurada como reação, a magia
+  // pode esperar o ataque — de defesa (Conjuração contra o ataque, a mesma
+  // rolagem conjura), ativável (antes da defesa) ou só gastando a reação.
+  const usaveis = data.system.actions.filter((a) => !internas.has(a) && !a._custoFixo);
+  const reacaoModo = casting === "Reação"
+    ? (MODOS_DE_REACAO[state.reacaoModo] ? state.reacaoModo : reacaoSugerida(usaveis)) : "";
+  const reacoes = reacaoModo ? marcarReacao(data, usaveis, reacaoModo) : [];
 
   // SUSTENTAÇÃO: a da base ("Sustentável — Ação Rápida") ou a de uma
   // peculiaridade escolhida ("Sustentável — Movimento (apenas Círculo
@@ -3173,7 +3354,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   }
   const comoFunciona = descreverCadeias(data);
   const pessoal = temAcaoPessoal(base) || metasUsadas.some((x) => x.meta.kind === "aura");
-  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal }) }));
+  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base) }) }));
   const lendaria = T.lendaria ?? 0;
   const titulo = lendaria
     ? `Magia Lendária — ${lendaria} palavras arcanas (no sistema: Círculo Maior)`
@@ -3181,6 +3362,11 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const linhaTempo = casting !== castingBase || comoReacao
     ? `<p>Tempo de conjuração: ${esc(castingBase)} → <b>${esc(casting)}</b>${comoReacao ? " (escolhida a reação no lugar da ação rápida)" : ""}.</p>`
     : "";
+  const linhaReacao = reacoes.length
+    ? `<p><b>Reação ao ser atacado</b> — ${reacaoModo === "defesa"
+      ? "de <b>defesa</b>: quando você vira alvo de um ataque, o sistema oferece esta magia no lugar da esquiva ou do bloqueio. Você rola <b>Conjuração</b> contra o ataque (é preciso superá-lo para não ser atingido) e essa mesma rolagem conjura a magia."
+      : "<b>ativável</b>: quando você vira alvo de um ataque, o sistema oferece esta magia antes da defesa. Ela acontece primeiro (a Proteção, o escudo, a cura já valem neste ataque) e a defesa é rolada normalmente."}</p>`
+    : (reacaoModo === "comum" ? "<p>Conjurada como reação: gasta a reação, mas não é oferecida sozinha quando você é atacado.</p>" : "");
   const linhaDuracao = data.system.duration !== duracaoBase
     ? `<p>Duração: ${esc(duracaoBase || "instantânea")} → <b>${esc(data.system.duration || "instantânea")}</b>${feitoDuradoura ? ` (Magia Duradoura: ${esc(feitoDuradoura)})` : ""}.</p>`
     : (feitoDuradoura ? `<p>Magia Duradoura: ${esc(feitoDuradoura)}.</p>` : "");
@@ -3190,8 +3376,8 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   data.system.description = (data.system.description || "") + `
 <hr><p><strong>${titulo}</strong> (custo ${pm} PM; ${esc(ROTULO_ACAO[custoAcao])}; bônus de peculiaridades: ${delta >= 0 ? "+" : ""}${delta})</p>
 ${bonusHab.length ? `<p>Bônus de habilidades da ficha (na Conjuração): ${bonusHab.map((b) => `${esc(b.nome)} +${b.bonus}`).join(", ")}.</p>` : ""}
-<p>Palavras: ${esc(palavras.join(", "))}. Base: ${esc(base.name)}.${lendaria > 3 ? ` <em>O sistema guarda só as três primeiras palavras (os bônus de palavra da 4ª${lendaria > 4 ? " e da 5ª" : ""} não entram sozinhos na rolagem).</em>` : ""}</p>
-${linhaTempo}${linhaDuracao}${linhaSustenta}
+<p>Palavras: ${esc(palavras.join(", "))}. Base: ${esc(base.name)}.${lendaria > 3 ? ` <em>O sistema guarda só as três primeiras palavras (os bônus de palavra ${ordinaisAlem(lendaria)} não entram sozinhos na rolagem).</em>` : ""}</p>
+${linhaTempo}${linhaReacao}${linhaDuracao}${linhaSustenta}
 ${linhaDano ? `<p>Dano: ${linhaDano}.</p>` : ""}
 ${linhaInvoca ? `<p>Invoca: ${esc(linhaInvoca)}.</p>` : ""}
 ${linhaForma ? `<p>${esc(linhaForma)}.</p>` : ""}
@@ -3217,7 +3403,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
         ...(p.escolha && typeof p.escolha === "object" && Object.keys(p.escolha).length ? { escolha: p.escolha } : {}) })),
       metamagias: data.system.metamagics.map((m) => m.name),
       escolhas: escolhas.map(({ texto, ...resto }) => resto),
-      conjuracao: casting, ...(comoReacao ? { reacao: true } : {}),
+      conjuracao: casting, ...(comoReacao ? { reacao: true } : {}), ...(reacaoModo ? { reacaoModo } : {}),
       ...(sustentarReacao && custoDeSustentar(data.system.duration) === "reaction" ? { sustentarReacao: true } : {}),
       ...(dispensados.length || escolhasApr.some((e) => e.valor === e.de && e.valor !== e.max)
         ? { semAprimoramentos: [...dispensados.map((a) => a.texto), ...escolhasApr.filter((e) => e.valor === e.de && e.valor !== e.max).flatMap((e) => e.textos)] } : {}),
@@ -3287,7 +3473,7 @@ export const ROTULO_ACAO = {
 };
 
 /** O que o jogador escolheu numa metamagia, legível e estruturado. */
-function escolhaLegivel(meta, escolha = {}, { pessoal = false } = {}) {
+function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false } = {}) {
   const out = {};
   const partes = [];
   if (meta.kind === "range2x" && pessoal) {
@@ -3295,6 +3481,12 @@ function escolhaLegivel(meta, escolha = {}, { pessoal = false } = {}) {
     partes.push(out.dimensional === "alvo"
       ? "nas ações em você/emanação: viram alvo (alcance 3m × Círculo × Nível)"
       : "nas ações em você/emanação: continuam em você (dobra a distância)");
+  }
+  if (meta.kind === "area2x" && luz) {
+    out.ampliadaLuz = escolha.ampliadaLuz === "luz" ? "luz" : "alvos";
+    partes.push(out.ampliadaLuz === "luz"
+      ? "na luz do alvo: fica no alvo tocado e o raio dobra"
+      : "na luz do alvo: vira área — todos dentro passam a emitir luz");
   }
   if (meta.kind === "focada") {
     out.forma = escolha.forma === "linha" ? "linha" : "cone";
@@ -3379,8 +3571,9 @@ const EXPLICACAO = {
     : "No alvo, com Vigor oposto à Conjuração (anula): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa."),
   acelerada: () => "Um passo a menos no tempo de conjuração (ação → ação rápida); numa magia sustentável, escolha abaixo se reduz a conjuração ou a ação de sustentar (até a ação rápida). Chegando na ação rápida, ela pode ser reação no lugar da rápida — marque no resumo.",
   focada: (m, c, e = {}) => `A área ou a emanação vira ${e.forma === "linha" ? "uma linha de 1,5m de largura" : "um cone de 45°"} saindo de você — o comprimento é o alcance da magia (na emanação, o raio dela; com a Dimensional, o dobro). Quem lança fica de fora. A área que fica no mapa (persistente) continua em círculo.`,
-  area2x: () => "Dobra a área; uma magia de alvo vira Área (1m × Círculo × Nível). Nas ações em você ou de emanação, escolha abaixo: continuam (a emanação dobra a área) ou viram toque — a ação em você vai para quem você tocar, e a emanação sai de quem você tocar (uma área do mesmo raio posta nele: a aura em outra pessoa).",
-  duradoura: () => "Um degrau a mais na duração: a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia); o que dura uma cena passa a durar uma hora; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente), e uma de cura, a cura contínua (1 PV por turno).",
+  area2x: () => "Dobra a área; uma magia de alvo vira Área (1m × Círculo × Nível) — a de toque, posta ao alcance da mão (só a Dimensional a leva longe). Nas ações em você ou de emanação, escolha abaixo: continuam (a emanação dobra a área) ou viram toque — a ação em você vai para quem você tocar, e a emanação sai de quem você tocar (uma área do mesmo raio posta nele: a aura em outra pessoa). Numa magia de luz: a luz acesa num ponto dobra o raio; a que um alvo emite, escolha abaixo — vira área (todos dentro passam a emitir luz) ou fica no alvo com o dobro do raio.",
+  luminosa: () => "Os alvos da magia (ou você, numa magia só em você) passam a irradiar luz de verdade no mapa — 10m × Nível, até o fim da cena; tirar o efeito da ficha apaga a luz.",
+  duradoura: () => "Um degrau a mais na duração, cumulativo até o permanente (cena → hora → dia → mês → ano → permanente): a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia, um mês, um ano, permanente); o que dura uma cena passa a durar uma hora; o que dura um dia, um mês; um mês, um ano; um ano, para sempre; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente), e uma de cura, a cura contínua (1 PV por turno).",
   metamorfica: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): você vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação; apagar o "Transformado em…" desfaz).`
     : `Em cadeia (${QUANDO[c.quando].toLowerCase()}), em quem a magia atingiu: Conjuração contra o Vigor dele — quem falhar vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação).`),
@@ -3388,7 +3581,7 @@ const EXPLICACAO = {
   invisivel: () => "Antes da rolagem, os alvos ficam Indefesos (−3 na Esquiva, sem Bloqueio), sem rolagem nem CD; depois do ataque, o efeito sai sozinho.",
   vampirica: () => "A ação ganha dreno: você recupera PV igual ao dano escalonado que de fato passar.",
   potencializada: () => "Dobra o dano base; em cadeia, ao conjurar, você sofre o dano base como dano final.",
-  range2x: () => "Dobra o alcance e as distâncias (teleporte, empurrão, telecinese); o toque passa a ter alcance de 3m × Círculo × Nível. Nas ações em você ou de emanação, escolha abaixo se continuam em você (dobra a distância) ou viram alvo.",
+  range2x: () => "Dobra o alcance e as distâncias (teleporte, empurrão, telecinese); o toque (e a área posta ao alcance da mão) passa a ter alcance de 3m × Círculo × Nível. Nas ações em você ou de emanação, escolha abaixo se continuam em você (dobra a distância) ou viram alvo.",
   multipla: () => "Depois do primeiro alvo, clique no próximo (pode ser o mesmo; botão direito ou Esc pula). Sem custo extra de PM; cada alvo tem a sua rolagem, recebe os efeitos da magia e vê a mesma animação.",
   replicante: () => "Numa magia de alvo, o efeito sai de novo no mesmo alvo, sozinho (dois Mísseis Mágicos; duas Esferas Ígneas, cada uma com a sua rolagem). Numa de área, depois da primeira posicione a segunda, sem sobrepor. Numa que invoca, a mesma conjuração põe o dobro de criaturas no mapa. Sem custo extra de PM; a 2ª repete a animação da 1ª.",
 };
@@ -3469,10 +3662,10 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     // Estado da oficina. Não pode se chamar "state": em ApplicationV2 esse
     // nome é um getter (estado de renderização) e atribuir a ele quebra.
     this.forja = {
-      tier: "Menor", palavra1: "", palavra2: "", palavra3: "", palavra4: "", palavra5: "",
+      tier: "Menor", palavra1: "", palavra2: "", palavra3: "", palavra4: "", palavra5: "", palavra6: "",
       baseId: "", nome: "", ajuste: 0,
-      pecsMarcadas: new Set(), meta2i: -1, meta3i: -1, meta4i: -1, meta5i: -1,
-      escolha2: {}, escolha3: {}, escolha4: {}, escolha5: {},
+      pecsMarcadas: new Set(), meta2i: -1, meta3i: -1, meta4i: -1, meta5i: -1, meta6i: -1,
+      escolha2: {}, escolha3: {}, escolha4: {}, escolha5: {}, escolha6: {},
       // Fichas do cardápio de criaturas que a magia invoca: [{ uuid, name }].
       criaturas: [],
       // Fichas do cardápio de FORMAS das ações que transformam (Transmutar
@@ -3480,6 +3673,9 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       formas: [],
       // Chegando na ação rápida pela Magia Acelerada, conjurar como reação.
       reacao: false,
+      // Conjurada como reação: como o sistema a oferece quando você é atacado
+      // ("" = a que a magia pede; ver MODOS_DE_REACAO).
+      reacaoModo: "",
       // ...e, na sustentação acelerada até a rápida, sustentar com a reação.
       sustentarReacao: false,
       // Aprimoramentos gratuitos do círculo que o jogador desmarcou (textos).
@@ -3544,6 +3740,11 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       const modo = escolha.ampliada === "toque" ? "toque" : "area";
       extra.push(`<label class="meta-ampliada">Nas ações em você / emanação${pessoais.length ? ` (${esc(pessoais.map((a) => a.label).join("; "))})` : ""}:
         <select name="escolha${n}-ampliada">${this.#opcoes(Object.entries(AMPLIADA), modo, "—").replace('<option value="">—</option>', "")}</select></label>`);
+    }
+    if (sel?.kind === "area2x" && temLuzEmAlvo(contexto.base)) {
+      const modo = escolha.ampliadaLuz === "luz" ? "luz" : "alvos";
+      extra.push(`<label class="meta-ampliada-luz">Na luz que o alvo passa a emitir:
+        <select name="escolha${n}-ampliadaLuz">${this.#opcoes(Object.entries(AMPLIADA_LUZ), modo, "—").replace('<option value="">—</option>', "")}</select></label>`);
     }
     if (sel?.kind === "acelerada" && contexto.sustentavel) {
       const qual = escolha.acelerada === "sustentacao" ? "sustentacao" : "conjuracao";
@@ -3642,7 +3843,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     const comValor = new Set(escolhasApr.map((e) => e.tipo));
     const aprsDeMarcar = aprs.map((a, i) => ({ a, i })).filter(({ a }) => !comValor.has(a.tipo));
     const metaDe = (n) => (circ >= n ? (METAMAGIAS[s[`palavra${n}`]] ?? [])[s[`meta${n}i`]] ?? null : null);
-    const metasEscolhidas = [2, 3, 4, 5].map(metaDe).filter(Boolean);
+    const metasEscolhidas = PALAVRAS_EXTRA.map(metaDe).filter(Boolean);
     const mudancas = mudancasDaInvocacao([...s.pecsMarcadas].map((i) => pecs[i]).filter((p) => p && valida(p)), {
       circ, metas: metasEscolhidas,
     });
@@ -3653,7 +3854,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     let casting = castingBase;
     const aceleraSust = (n) => metaDe(n)?.kind === "acelerada" && s[`escolha${n}`]?.acelerada === "sustentacao";
     const aceleraConj = (n) => metaDe(n)?.kind === "acelerada" && !aceleraSust(n);
-    const nAceleradasConj = [2, 3, 4, 5].filter(aceleraConj).length;
+    const nAceleradasConj = PALAVRAS_EXTRA.filter(aceleraConj).length;
     for (let i = 0; i < nAceleradasConj; i++) casting = acelerar(casting);
     const podeReacao = podeConjurarComReacao(casting, nAceleradasConj);
     // Sustentação e duração: a da base (ou a da peculiaridade marcada), com a
@@ -3666,7 +3867,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       : (base?.system?.duration || "");
     const sustentavel = !!base && custoDeSustentar(duracaoComPec) !== "none";
     const nDuradouras = metasEscolhidas.filter((m) => m.kind === "duradoura").length;
-    const nAceleradasSust = [2, 3, 4, 5].filter(aceleraSust).length;
+    const nAceleradasSust = PALAVRAS_EXTRA.filter(aceleraSust).length;
     let custoSustAcelerado = custoDeSustentar(duracaoComPec);
     for (let i = 0; i < nAceleradasSust; i++) custoSustAcelerado = acelerarSustentacao(custoSustAcelerado);
     const podeSustentarReacao = sustentavel && !nDuradouras && podeSustentarComReacao(custoSustAcelerado, nAceleradasSust);
@@ -3781,13 +3982,13 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
           <input type="number" name="ajuste" value="${Number(s.ajuste) || 0}" step="1" style="max-width:90px">
         </label>
       </fieldset>
-      ${[2, 3, 4, 5].filter((n) => circ >= n).map((n) => `
+      ${PALAVRAS_EXTRA.filter((n) => circ >= n).map((n) => `
       <fieldset><legend>${n + 1} · ${ORDINAL[n]} palavra e metamagia${n === circ && n >= 3 ? " (prevalece em conflito)" : ""}</legend>
-        ${n === 2 ? `<p class="dica">As palavras podem se repetir (ex.: ignis + majesto + majesto).${circ >= 4 ? " Magia lendária: até cinco palavras, uma metamagia por palavra além da primeira." : ""}</p>` : ""}
+        ${n === 2 ? `<p class="dica">As palavras podem se repetir (ex.: ignis + majesto + majesto).${circ >= 4 ? " Magia lendária: até seis palavras, uma metamagia por palavra além da primeira (os efeitos se somam)." : ""}</p>` : ""}
         <label>${ORDINAL[n]} palavra arcana
           <select name="palavra${n}">${optPal(s[`palavra${n}`])}</select></label>
         ${this.#metamagiaBloco(n, s[`palavra${n}`], s[`meta${n}i`], s[`escolha${n}`], { base, outra: metasEscolhidas.find((m) => m !== metaDe(n)) ?? null,
-          outras: [2, 3, 4, 5].filter((k) => k !== n).map(metaDe).filter(Boolean),
+          outras: PALAVRAS_EXTRA.filter((k) => k !== n).map(metaDe).filter(Boolean),
           sustentavel, duradoura: nDuradouras > 0 })}
       </fieldset>`).join("")}
       ${this.#criaturaBloco(base, mudancas, String(contagem))}
@@ -3797,7 +3998,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
           <input type="text" name="nome" value="${esc(s.nome)}" placeholder="${esc(base ? `${base.name} (${s.tier})` : "")}"></label>
         <div class="resumo">
           Custo: <b>${pm} PM</b> · Bônus de Conjuração: <b>${soma >= 0 ? "+" : ""}${soma}</b>
-          ${[2, 3, 4, 5].filter((n) => circ >= n).map((n) => ` · Metamagia ${n}: <b>${esc(metaDe(n)?.name ?? "—")}</b>`).join("")}
+          ${PALAVRAS_EXTRA.filter((n) => circ >= n).map((n) => ` · Metamagia ${n}: <b>${esc(metaDe(n)?.name ?? "—")}</b>`).join("")}
           ${metasEscolhidas.length > new Set(metasEscolhidas.map((m) => m.name)).size
             ? `<br><em>A mesma metamagia mais de uma vez: área/alcance/alvos somam a base (duas vezes, o triplo; três, o quádruplo).</em>` : ""}
           ${base ? `<br>Conjuração: <b>${esc(castingFinal)}</b> (${esc(ROTULO_ACAO[custoDaConjuracao(castingFinal)])})${casting !== castingBase ? ` — era ${esc(castingBase)}` : ""}` : ""}
@@ -3806,6 +4007,9 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         </div>
         ${podeReacao ? `<label class="pec"><input type="checkbox" name="reacao" ${s.reacao ? "checked" : ""}>
           Conjurar como <b>reação</b>, em vez da ação rápida (Magia Acelerada)</label>` : ""}
+        ${base && castingFinal === "Reação" ? `<label class="linha sf-reacao">Quando você for atacado:
+          <select name="reacaoModo">${this.#opcoes(Object.entries(MODOS_DE_REACAO), MODOS_DE_REACAO[s.reacaoModo] ? s.reacaoModo : reacaoSugerida(base.system?.actions), "—").replace('<option value="">—</option>', "")}</select></label>
+          <p class="dica">Defesa: anula o ataque se a Conjuração o superar (sumir, bloquear de vez). Ativável: reduz o dano, protege ou cura — acontece antes da defesa, que é rolada normalmente.</p>` : ""}
         ${podeSustentarReacao ? `<label class="pec"><input type="checkbox" name="sustentarReacao" ${s.sustentarReacao ? "checked" : ""}>
           Sustentar com a <b>reação</b>, em vez da ação rápida (Magia Acelerada)</label>` : ""}
       </fieldset>
@@ -3872,7 +4076,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       (s.pecEscolhas ??= {})[i] = { damageType: e.target.value };
     });
     on('input[name=ajuste]', "change", (e) => { s.ajuste = Number(e.target.value) || 0; this.render(); });
-    for (const n of [2, 3, 4, 5]) {
+    for (const n of PALAVRAS_EXTRA) {
       on(`select[name=palavra${n}]`, "change", (e) => {
         s[`palavra${n}`] = e.target.value; s[`meta${n}i`] = -1; s[`escolha${n}`] = {};
         this.render();
@@ -3886,6 +4090,11 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       // A da Ampliada também (toque ou área).
       on(`select[name=escolha${n}-ampliada]`, "change", (e) => {
         s[`escolha${n}`].ampliada = e.target.value;
+        this.render();
+      });
+      // E a da luz (vira área ou dobra o raio).
+      on(`select[name=escolha${n}-ampliadaLuz]`, "change", (e) => {
+        s[`escolha${n}`].ampliadaLuz = e.target.value;
         this.render();
       });
       // A forma da Magia Focada (cone ou linha).
@@ -3912,6 +4121,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       });
     }
     on('input[name=reacao]', "change", (e) => { s.reacao = e.target.checked; this.render(); });
+    on('select[name=reacaoModo]', "change", (e) => { s.reacaoModo = e.target.value; this.render(); });
     on('input[name=sustentarReacao]', "change", (e) => { s.sustentarReacao = e.target.checked; this.render(); });
     on('input[name=nome]', "input", (e) => { s.nome = e.target.value; });
     on('input[name=criatura]', "change", (e) => {
@@ -3964,6 +4174,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     const estado = {
       base, tier: s.tier, nome: s.nome.trim(), palavra1: s.palavra1, pecs: [], ajuste: s.ajuste,
       criaturas: invocaCriatura(base) ? s.criaturas : [], reacao: s.reacao, sustentarReacao: s.sustentarReacao,
+      reacaoModo: s.reacaoModo || "",
       semAprimoramentos: [...s.aprsDesligados],
       valoresDosAprimoramentos: { ...s.aprValores },
       bonusHabilidades: bonusDeHabilidades(base, this.actor),
@@ -3994,7 +4205,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
   }
 }
 
-const ORDINAL = { 2: "Segunda", 3: "Terceira", 4: "Quarta", 5: "Quinta" };
+const ORDINAL = { 2: "Segunda", 3: "Terceira", 4: "Quarta", 5: "Quinta", 6: "Sexta" };
 
 /** A ficha é uma criatura conjurada (cópia feita pelo sistema)? Não entra no cardápio. */
 export const ehConjurada = (a) => !!(a?.getFlag?.("ligeia-rpg", "summoned") ?? a?.flags?.["ligeia-rpg"]?.summoned);

@@ -738,12 +738,13 @@ const tmpd = fs.mkdtempSync(path.join(os.tmpdir(), 'metamagias-'));
 fs.mkdirSync(`${tmpd}/packs-source/criadas`, { recursive: true });
 let nDocs = 0;
 let refsTodos = true;
-const bases = [['esfera-ignea', 'ignis'], ['curar', 'vitae'], ['escudo-arcano', 'forjuri'], ['imagem-ilusoria', 'iluzio'], ['causar-medo', 'carmo']];
+const bases = [['esfera-ignea', 'ignis'], ['curar', 'vitae'], ['escudo-arcano', 'forjuri'], ['imagem-ilusoria', 'iluzio'], ['causar-medo', 'carmo'],
+  ['luz_', 'lumo']];
 for (const [palavra, lista] of Object.entries(M)) {
   for (const m of lista) {
     const variantes = m.alvoOuVoce ? [{ quem: 'alvo' }, { quem: 'voce' }, ...(mod.RESISTE_NO_ALVO.has(m.kind) ? [{ quem: 'aliado' }] : [])]
       : m.kind === 'range2x' ? [{ dimensional: 'voce' }, { dimensional: 'alvo' }]
-        : m.kind === 'area2x' ? [{ ampliada: 'area' }, { ampliada: 'toque' }]
+        : m.kind === 'area2x' ? [{ ampliada: 'area' }, { ampliada: 'toque' }, { ampliadaLuz: 'luz' }]
           : m.kind === 'focada' ? [{ forma: 'cone' }, { forma: 'linha' }] : [{}];
     for (const escolha of variantes) {
       for (const [slug, p1] of bases) {
@@ -810,6 +811,171 @@ console.log('20) O valor dos aprimoramentos gratuitos: qualquer um, do da base a
   ok(rd.length === 3 && rd.every((y) => y.fxValue === '2') && /Proteção 2/.test(x.system.actions[0].label), 'Armadura Arcana Maior com Proteção 2 (e o rótulo diz 2)');
   x = await cria('esfera-ignea', 'Maior', ['ignis', 'ignis', 'ignis'], [ard(), ard()], { semAprimoramentos: ['Dano: Fogo +3 (apenas Círculo Maior)'], valoresDosAprimoramentos: { dano: 2 } });
   ok(danoDe(x) === '2', 'o valor escolhido vale mais que o desmarcado do jeito antigo');
+}
+
+console.log('21) Pedidos de 06/12 (sistema 0.2.0): lendária de 6 palavras, luz, reações ao ser atacado e a Duradoura até o permanente');
+{
+  const cria = (slug, tier, palavras, metas = [], extra = {}, escolhas = []) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0, ...extra };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: escolhas[i] ?? {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const MM2 = (p, n) => M[p].find((m) => m.name === n);
+  const AMP = MM2('majesto', 'Magia Ampliada'), DIM = MM2('majesto', 'Magia Dimensional'), ARD = MM2('ignis', 'Magia Ardente');
+  const ACEL = MM2('saeculorum', 'Magia Acelerada'), DUR = MM2('saeculorum', 'Magia Duradoura'), LUM = MM2('lumo', 'Magia Luminosa');
+
+  // ---- Seis palavras ----
+  ok(mod.TIERS['Lendária (6 palavras)']?.pm === 6 && mod.MAX_PALAVRAS === 6 && mod.ordinaisAlem(6) === 'da 4ª, da 5ª e da 6ª',
+     'Lendária (6 palavras): 6 PM, até seis palavras');
+  let x = await cria('esfera-ignea', 'Lendária (6 palavras)', Array(6).fill('majesto').fill('ignis', 0, 1), Array(5).fill(AMP));
+  // A Esfera é de alvo: a 1ª Ampliada a faz área (1m × Círculo 6 × Nível); as outras quatro somam a base.
+  ok(x.system.actions[0].costMp === '6' && x.system.actions[0].area === '5*(6*@nivel)' && x.system.actions[0].damage === '6'
+     && x.flags['ligeia-livro-do-jogador'].receita.lendaria === 6 && x.flags['ligeia-livro-do-jogador'].receita.palavras.length === 6
+     && /da 4ª, da 5ª e da 6ª/.test(x.system.description) && x.system.metamagics.length === 5,
+     `Esfera Ígnea de 6 palavras: 6 PM, Ampliada cinco vezes (área ${x.system.actions[0].area}), dano até 6, receita com as seis palavras`);
+  const e6 = mod.escolhasDosAprimoramentos(load('esfera-ignea'), 'Lendária (6 palavras)')[0];
+  ok(e6.opcoes.join() === '1,2,3,4,5,6' && e6.valor === 6, 'o dano base da lendária de 6 palavras vai de 1 a 6');
+  x = await cria('esfera-ignea', 'Lendária (6 palavras)', Array(6).fill('ignis'), Array(5).fill(ARD), { valoresDosAprimoramentos: { dano: 4 } });
+  ok(x.system.actions[0].damage === '4', '…e escolhe-se qualquer um (4)');
+
+  // ---- Luz ----
+  const luz = load('luz_');
+  ok(luz.system.actions.length === 2 && luz.system.actions[0].appliesEffects[0].fxLightArea === true && luz.system.actions[0].range === '1.5'
+     && luz.system.actions[1].appliesEffects[0].fxType === 'light', 'Luz no compêndio: no ponto do cenário (luz na área) e no alvo tocado');
+  x = await cria('luz_', 'Intermediária', ['lumo', 'majesto'], [AMP]);
+  let [chao, alvo] = x.system.actions;
+  ok(chao.appliesEffects[0].fxValue === '2*(10*@nivel)' && chao.area === '0.5' && chao.range === '1.5' && /raio da luz dobrado/.test(chao.label)
+     && /20m × Nível/.test(chao.appliesEffects[0].label),
+     'Luz + Ampliada: a luz no ponto dobra o raio (20m × Nível) — o lugar dela fica o mesmo, ao alcance da mão');
+  ok(alvo.targetMode === 'area' && alvo.area === '2*@nivel' && alvo.range === '1.5' && !alvo.isMelee
+     && alvo.appliesEffects[0].fxType === 'light' && alvo.appliesEffects[0].fxValue === '10*@nivel',
+     '…e a do alvo vira área (2m × Nível, posta ao alcance da mão): todos dentro passam a emitir luz');
+  x = await cria('luz_', 'Intermediária', ['lumo', 'majesto'], [AMP], {}, [{ ampliadaLuz: 'luz' }]);
+  alvo = x.system.actions[1];
+  ok(alvo.targetMode === 'target' && alvo.isMelee && alvo.appliesEffects[0].fxValue === '2*(10*@nivel)'
+     && x.flags['ligeia-livro-do-jogador'].receita.escolhas[0].ampliadaLuz === 'luz',
+     'Luz + Ampliada, "fica no alvo": continua no toque e o raio da luz dobra (a receita guarda a escolha)');
+  x = await cria('luz_', 'Intermediária', ['lumo', 'majesto'], [DIM]);
+  [chao, alvo] = x.system.actions;
+  ok(chao.range === '6*@nivel' && /à distância, alcance/.test(chao.label) && alvo.range === '6*@nivel' && !alvo.isMelee,
+     'Luz + Dimensional: o toque (o ponto e o alvo) passa a ir a 3m × Círculo × Nível');
+  x = await cria('luz_', 'Maior', ['lumo', 'majesto', 'majesto'], [AMP, DIM]);
+  ok(x.system.actions[1].targetMode === 'area' && x.system.actions[1].range === '9*@nivel',
+     'Ampliada + Dimensional: a área da luz em todos é posta longe (9m × Nível)');
+  x = await cria('rajada-acida', 'Intermediária', ['acida', 'lumo'], [LUM]);
+  const lum = x.system.actions[0].appliesEffects.find((e) => e.fxType === 'light');
+  ok(lum && lum.fxValue === '10*@nivel' && lum.durationMode === 'scene' && !lum.fxLightArea && lum.fxPolarity === 'negative',
+     'Magia Luminosa: quem a Rajada Ácida atinge irradia luz (10m × Nível) até o fim da cena — no inimigo, um efeito negativo');
+  x = await cria('armadura-arcana', 'Intermediária', ['forjuri', 'lumo'], [LUM]);
+  ok(x.system.actions[0].appliesEffects.some((e) => e.fxType === 'light' && e.fxPolarity === 'positive'), '…numa magia em você, é você que brilha');
+  x = await cria('luz_', 'Intermediária', ['lumo', 'lumo'], [LUM]);
+  ok(x.system.actions.every((a) => a.appliesEffects.filter((e) => e.fxType === 'light').length === 1) && /já acende luz/.test(x.system.description),
+     '…na própria Luz, não acende uma segunda (fica registrada)');
+
+  // ---- Reações ao ser atacado ----
+  const reacao = (slug, palavra, extra = {}) => cria(slug, 'Intermediária', [palavra, 'saeculorum'], [ACEL], { reacao: true, ...extra });
+  x = await reacao('teletransporte', 'krucigon');
+  let a0 = x.system.actions[0];
+  ok(x.system.casting === 'Reação' && a0.isDefense && !a0.isReaction && a0.defenseRollAttr === 'conjuracao' && a0.defenseRollTriggers
+     && a0.canRoll && a0.rollAttr === 'conjuracao' && a0.actionCost === 'reaction' && a0.movement.who === 'self'
+     && !x.system.actions[1].isDefense && x.system.actions[1].actionCost === 'reaction'
+     && x.flags['ligeia-livro-do-jogador'].receita.reacaoModo === 'defesa' && /Reação ao ser atacado/.test(x.system.description),
+     'Teletransporte como reação: DEFESA — Conjuração contra o ataque, a mesma rolagem conjura e leva você embora');
+  x = await reacao('armadura-arcana', 'forjuri');
+  a0 = x.system.actions[0];
+  ok(a0.isReaction && !a0.isDefense && !a0.defenseRollAttr && a0.actionCost === 'reaction' && /antes da defesa/.test(a0.label),
+     'Armadura Arcana como reação: ATIVÁVEL — a Proteção vem antes da defesa, que é rolada normalmente');
+  x = await reacao('escudo-arcano', 'forjuri');
+  ok(x.system.actions[0].isReaction && !x.system.actions[0].isDefense, 'Escudo Arcano como reação: ativável (o escudo já vale nesse bloqueio)');
+  x = await reacao('forma-eterea', 'krucigon', { reacaoModo: 'ativavel' });
+  const copia = x.system.actions.find((a) => a.isReaction);
+  ok(copia && copia.targetMode === 'self' && /— em você/.test(copia.label) && copia.appliesEffects.some((e) => e.fxTarget === 'intangivel')
+     && x.system.actions.filter((a) => a.isReaction).length === 1 && !x.system.actions[0].isReaction,
+     'Forma Etérea (toque) como reação ativável: ganha a cópia EM VOCÊ (a intangibilidade reduz o dano), a de toque fica');
+  x = await reacao('raio-arcano', 'energio');
+  ok(x.system.actions.every((a) => !a.isDefense && !a.isReaction && a.actionCost === 'reaction') && /não é oferecida sozinha/.test(x.system.description),
+     'Raio Arcano como reação: só gasta a reação (não é oferecido no ataque)');
+  x = await reacao('armadura-arcana', 'forjuri', { reacaoModo: 'defesa' });
+  ok(x.system.actions[0].isDefense && x.system.actions[0].defenseRollAttr === 'conjuracao', 'o jogador escolhe: a Armadura Arcana como defesa também dá');
+  x = await cria('teletransporte', 'Intermediária', ['krucigon', 'majesto'], [DIM]);
+  ok(x.system.actions.every((a) => !a.isDefense && !a.isReaction), 'sem conjurar como reação, nada é oferecido no ataque');
+  ok(mod.reacaoSugerida(load('teletransporte').system.actions) === 'defesa' && mod.reacaoSugerida(load('armadura-arcana').system.actions) === 'ativavel'
+     && mod.reacaoSugerida(load('raio-arcano').system.actions) === 'comum', 'o modo sugerido: teleporte → defesa, Proteção → ativável, ataque → só a reação');
+
+  // ---- Duradoura até o permanente ----
+  ok(mod.degrau('day') === 'month' && mod.degrau('month') === 'year' && mod.degrau('year') === 'permanent' && mod.degrau('permanent', 3) === 'permanent'
+     && mod.degrau('week') === 'month' && mod.degrau('day', 9) === 'permanent' && mod.degrau('scene', 2) === 'day',
+     'escada: dia → mês → ano → permanente (a semana sobe para o mês)');
+  x = await cria('armadura-arcana', 'Maior', ['forjuri', 'saeculorum', 'saeculorum'], [DUR, DUR]);
+  ok(x.system.duration === 'Um ano' && x.system.actions[0].appliesEffects.every((e) => e.durationMode === 'year'),
+     'Armadura Arcana (um dia) + Duradoura duas vezes: um ano');
+  x = await cria('armadura-arcana', 'Lendária (4 palavras)', ['forjuri', 'saeculorum', 'saeculorum', 'saeculorum'], [DUR, DUR, DUR]);
+  ok(x.system.duration === 'Permanente' && x.system.actions[0].appliesEffects.every((e) => e.durationMode === 'permanent')
+     && /permanente/.test(x.system.actions[0].label),
+     '…três vezes: permanente (acima de um ano)');
+  x = await cria('lentidao', 'Lendária (6 palavras)', ['saeculorum', 'saeculorum', 'saeculorum', 'saeculorum', 'saeculorum', 'saeculorum'], Array(5).fill(DUR));
+  ok(x.system.duration === 'Permanente' && x.system.actions[0].appliesEffects.every((e) => e.durationMode === 'permanent'),
+     'Lentidão (uma cena) + Duradoura cinco vezes, numa lendária de 6 palavras: cena → hora → dia → mês → ano → permanente');
+  x = await cria('barreira-arcana', 'Lendária (6 palavras)', ['forjuri', 'saeculorum', 'saeculorum', 'saeculorum', 'saeculorum', 'saeculorum'], Array(5).fill(DUR));
+  ok(x.system.duration === 'Um ano' && x.system.actions[0].persistDurationMode === 'year' && x.system.actions[0].persistSustain === 'none',
+     'Barreira Arcana (sustentável) + Duradoura cinco vezes: deixa de ser sustentável e a área fica um ano');
+
+  // ---- A janela ----
+  const arcano = { name: 'Arquimago', items: ['lumo', 'majesto', 'krucigon', 'saeculorum', 'forjuri', 'ignis'].map((p) => ({ type: 'habilidade', name: `Palavra Arcana [${p}]`, system: { level: 'A' } })),
+    async createEmbeddedDocuments(tipo, lista, opcoes = {}) { criadas.push(...lista); return lista.map((y) => ({ ...y, sheet: null })); } };
+  const jan = mod.abrirCriacaoDeMagia(arcano);
+  jan.forja.palavra1 = 'ignis'; await jan.render();
+  const ardente = M.ignis.findIndex((m) => m.name === 'Magia Ardente');
+  Object.assign(jan.forja, { tier: 'Lendária (6 palavras)', baseId: jan.bases.find((y) => y.name === 'Esfera Ígnea')?.id,
+    ...Object.fromEntries([2, 3, 4, 5, 6].flatMap((n) => [[`palavra${n}`, 'ignis'], [`meta${n}i`, ardente]])) });
+  await jan.render();
+  let hj = jan.element.filho.innerHTML;
+  ok(hj.includes('value="Lendária (6 palavras)" selected') && hj.includes('name="palavra6"') && hj.includes('Sexta palavra e metamagia (prevalece em conflito)')
+     && hj.includes('<b>6 PM</b>') && hj.includes('Metamagia 6') && /até seis palavras/.test(hj) && /<option value="6" selected>6 — o da lendária de 6 palavras/.test(hj),
+     'janela: Lendária (6 palavras) mostra a 6ª palavra, custa 6 PM e o dano vai até 6');
+  await jan.criar();
+  ok(criadas.at(-1)?.flags['ligeia-livro-do-jogador'].receita.lendaria === 6 && criadas.at(-1).system.metamagics.length === 5,
+     '…e cria a lendária de 6 palavras (5 metamagias)');
+  const jan2 = mod.abrirCriacaoDeMagia(arcano);
+  jan2.forja.palavra1 = 'lumo'; await jan2.render();
+  Object.assign(jan2.forja, { tier: 'Intermediária', baseId: jan2.bases.find((y) => y.name === 'Luz')?.id, palavra2: 'majesto',
+    meta2i: M.majesto.findIndex((m) => m.name === 'Magia Ampliada') });
+  await jan2.render();
+  hj = jan2.element.filho.innerHTML;
+  ok(hj.includes('name="escolha2-ampliadaLuz"') && hj.includes('value="alvos" selected') && /Fica no alvo — o raio da luz dobra/.test(hj),
+     'janela: Luz + Ampliada pergunta o que fazer com a luz do alvo (vira área ou dobra o raio)');
+  const jan3 = mod.abrirCriacaoDeMagia(arcano);
+  jan3.forja.palavra1 = 'krucigon'; await jan3.render();
+  Object.assign(jan3.forja, { tier: 'Intermediária', baseId: jan3.bases.find((y) => y.name === 'Teletransporte')?.id, palavra2: 'saeculorum',
+    meta2i: M.saeculorum.findIndex((m) => m.name === 'Magia Acelerada'), reacao: true });
+  await jan3.render();
+  hj = jan3.element.filho.innerHTML;
+  ok(hj.includes('name="reacaoModo"') && hj.includes('value="defesa" selected'), 'janela: conjurada como reação, pergunta como (Teletransporte: defesa)');
+  jan3.forja.reacaoModo = 'ativavel'; await jan3.render();
+  ok(jan3.element.filho.innerHTML.includes('value="ativavel" selected'), '…e a escolha do jogador fica');
+  jan3.forja.reacaoModo = ''; await jan3.criar();
+  ok(criadas.at(-1)?.system.actions[0].isDefense === true, '…criada: o teleporte em você é reação de defesa');
+
+  // ---- Tudo isso passa no validador ----
+  const tmp21 = fs.mkdtempSync(path.join(os.tmpdir(), 'pedidos-0612-'));
+  fs.mkdirSync(`${tmp21}/packs-source/criadas`, { recursive: true });
+  const docs21 = [
+    await cria('esfera-ignea', 'Lendária (6 palavras)', Array(6).fill('ignis'), Array(5).fill(ARD)),
+    await cria('luz_', 'Maior', ['lumo', 'majesto', 'majesto'], [AMP, DIM]),
+    await cria('luz_', 'Intermediária', ['lumo', 'majesto'], [AMP], {}, [{ ampliadaLuz: 'luz' }]),
+    await cria('rajada-acida', 'Intermediária', ['acida', 'lumo'], [LUM]),
+    await reacao('teletransporte', 'krucigon'), await reacao('armadura-arcana', 'forjuri'),
+    await reacao('forma-eterea', 'krucigon', { reacaoModo: 'ativavel' }), await reacao('raio-arcano', 'energio'),
+    await cria('armadura-arcana', 'Lendária (4 palavras)', ['forjuri', 'saeculorum', 'saeculorum', 'saeculorum'], [DUR, DUR, DUR]),
+    await cria('barreira-arcana', 'Lendária (6 palavras)', ['forjuri', 'saeculorum', 'saeculorum', 'saeculorum', 'saeculorum', 'saeculorum'], Array(5).fill(DUR)),
+  ];
+  docs21.forEach((d, i) => fs.writeFileSync(`${tmp21}/packs-source/criadas/${String(i).padStart(3, '0')}.json`, JSON.stringify(d)));
+  let saida21 = '', cod21 = 0;
+  try { saida21 = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(new URL('../scripts', import.meta.url).pathname)}); import validate; sys.exit(validate.main(${JSON.stringify(tmp21)}))`], { encoding: 'utf8' }); }
+  catch (e) { cod21 = e.status; saida21 = `${e.stdout}${e.stderr}`; }
+  ok(cod21 === 0 && docs21.every(refsOk), `${docs21.length} magias destes pedidos: ${saida21.trim().split('\n')[0]}`);
+  if (cod21) console.log(saida21.split('\n').slice(0, 12).join('\n'));
+  fs.rmSync(tmp21, { recursive: true, force: true });
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
 """Magias de exemplo (Círculo Menor) — parte 1 (acida a lumo). Fonte: Sessão 11."""
-from builders import magia, effect, cost, action, applies, summon, make_id, remover
+from builders import magia, effect, cost, action, applies, summon, make_id, remover, luz
+
+# A luz mágica (sistema 0.2.0) — a mesma da Magia Luminosa na Criação de
+# Magias (spellforge.mjs: ANIM_LUZ_MAGICA, LUZ_MAGICA): um pulso suave,
+# branco-dourado.
+ANIM_LUZ_MAGICA = "pulse"
+LUZ_MAGICA = luz(color="#fff3c4", alpha="0.35", speed="2", intensity="2")
 
 IMG = "icons/svg/daze.svg"
 IMG_DMG = "icons/svg/explosion.svg"
@@ -412,12 +418,26 @@ MAGIAS_1 = [
     _m("Luz", "lumo", "Ação", "Um objeto", "", "Toque", "Uma hora",
        "Você pronuncia a palavra lumo enquanto toca um objeto, fazendo com que o mesmo irradie uma luz intensa o suficiente para que todos possam enxergar.\n\nEfeitos: O alvo emite uma luz brilhante que ilumina uma área de 10m multiplicado pelo seu nível, centrada nele.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "O alvo pode ser uma criatura (-2). Revela criaturas escondidas dentro da área no momento da conjuração (apenas Círculo Intermediário ou Maior) (-4). Criaturas invisíveis se tornam visíveis sob a luz desta magia (apenas Círculo Maior) (-6). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Luz (toque — o alvo ilumina 10m × Nível em volta)",
+       # Sistema 0.2.0: luz de verdade. O alvo do livro é UM OBJETO — no mapa,
+       # um ponto do cenário ao alcance da mão (a área pequena fica no lugar
+       # pela hora da magia e acende a luz ali; apagar a área apaga a luz).
+       # O objeto que alguém carrega (ou a criatura, com a peculiaridade)
+       # faz o token de quem o leva iluminar. Majesto: a Dimensional leva o
+       # toque longe; a Ampliada dobra o raio da luz no ponto e, no alvo,
+       # vira área (todos dentro passam a emitir luz) ou dobra a luz dele.
+       actions=[action("Luz (toque — num objeto ou ponto do cenário ao seu lado: ilumina 10m × Nível em volta dele)",
+                       can_roll=False, target_mode="area", area="0.5", rng="1.5", include_self=False,
+                       cost_mp=1, persist_area=True, persist_duration_mode="hour", persist_rounds=1,
+                       persist_trigger="turn",
+                       applies_effects=[applies("Luz (ilumina 10m × Nível em volta do ponto tocado)", fx_type="light",
+                                                fx_target=ANIM_LUZ_MAGICA, fx_value="10*@nivel",
+                                                duration_mode="hour", light=LUZ_MAGICA, light_area=True)]),
+                action("Luz (toque — num objeto que alguém carrega, ou numa criatura com a peculiaridade: quem o leva ilumina 10m × Nível)",
                        can_roll=False, target_mode="target", include_self=True, is_melee=True,
                        cost_mp=1,
-                       applies_effects=[applies("Luz (ilumina 10m × Nível em volta)", fx_type="emanation",
-                                                fx_target="emanacao:", fx_value="10*@nivel",
-                                                duration_mode="hour")])]),
+                       applies_effects=[applies("Luz (ilumina 10m × Nível em volta)", fx_type="light",
+                                                fx_target=ANIM_LUZ_MAGICA, fx_value="10*@nivel",
+                                                duration_mode="hour", light=LUZ_MAGICA)])]),
     _m("Rajada Cromática", "lumo", "Ação", "Um espaço", "", "5m x Círculo x Nível", "Uma cena",
        "Sussurrando a palavra lumo, você lança uma rajada de múltiplas cores em uma direção, causando efeitos diversos àqueles pelos quais a rajada passa.\n\nEfeitos: Você traça uma linha reta entre você e o espaço alvo dentro do alcance. A magia afeta todas as criaturas na linha. Role um dado para cada criatura afetada pela magia. Cada criatura sofrerá uma condição, pela duração da magia, caso não seja bem sucedida em uma rolagem de Percepção oposta a Conjuração, de acordo com o resultado: Pasmo (1 ou 2), Indefeso (3), Atordoado (4), Cego (5), Inconsciente (6). Criaturas cegas não são afetadas por essa magia. Percepção anula esses efeitos.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "A rolagem no dado, para cada criatura, aumenta 1 ponto (apenas Círculo Intermediário ou Maior) (-2). A rolagem no dado, para cada criatura, aumenta 2 pontos (apenas Círculo Maior) (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",

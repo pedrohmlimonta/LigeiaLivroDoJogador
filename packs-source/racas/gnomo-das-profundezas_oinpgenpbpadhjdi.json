@@ -131,7 +131,22 @@
           "animOnActivate": true,
           "mode": "passive",
           "active": false,
-          "effects": [],
+          "effects": [
+            {
+              "type": "vision",
+              "target": "darkvision",
+              "value": "20",
+              "rerollAll": false,
+              "vulnPercent": false,
+              "label": "Visão no Escuro: enxerga no escuro até 20m",
+              "enabled": true,
+              "enchant": false,
+              "level": "all",
+              "damageType": "",
+              "polarity": "positive",
+              "nature": "natural"
+            }
+          ],
           "costs": [],
           "actionCost": "none",
           "sustain": {

@@ -52,6 +52,7 @@ globalThis.ui ??= { notifications: { info() {}, warn() {} } };
 const { PROPRIEDADES, NOME_DO_NIVEL, construirEncantamento, tiposDoItem, compativel } =
   await import("../esmodules/encantamento.mjs");
 const { chaveSegura } = await import("../esmodules/animacoes.mjs");
+const { normalizarAutoRefs } = await import("../esmodules/referencias.mjs");
 
 /* ------------------------------------------------------------------ */
 /*  Ids (mesmo algoritmo do make_id de scripts/builders.py)             */
@@ -376,6 +377,10 @@ export function construir(p, ordem) {
   // Uma palavra: o grau não depende das palavras — a mana, sim, é a do nível.
   const escolhas = [{ prop: p.prop, variante: p.variante, palavra: p.prop.palavra }];
   const d = construirEncantamento(dados, { escolhas, nome: p.nome }, { animar: true, existe: chaveSegura });
+  // As referências do item a ele mesmo (o "Vestir" que liga a armadura, a
+  // ação "em você" em cadeia) passam a levar o id e o nome do item mágico —
+  // com os da base, a ficha não as acharia (nem pelo id, nem pelo nome).
+  normalizarAutoRefs(d, { id: _id, nome: d.name, ids: [dados._id], nomes: [dados.name] });
   d.system.description += `<p><b>Tesouro</b> (Sessão 17): ${nivelDeTesouro(p.prop, p.variante.preco)}.</p>`;
   if (VENENOS.has(p.prop.id) && !DO_COMPENDIO[p.tipo]) d.img = GRUPOS.venenos.img;
   const nivelDaPasta = new Set(planoDoGrupo.get(p.grupo) ?? []).size > 1 ? nivel : "";

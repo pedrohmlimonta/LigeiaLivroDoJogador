@@ -94,7 +94,7 @@ def remover(mode="all", value="", count="", polarity="any", nature="any", ask=Fa
 
 def effect(etype, target, value, level="all", label="", damage_type="",
            enabled=True, reroll_all=False, vuln_percent=False, enchant=False,
-           polarity="", nature="", conditional=None):
+           polarity="", nature="", conditional=None, per=None, light=None):
     """Efeito mecânico de item.
 
     Tipos: dice, rollDice, bonus, attr, stat, set, damage, rd, vuln,
@@ -102,7 +102,22 @@ def effect(etype, target, value, level="all", label="", damage_type="",
     restore, info.
     Alvos de rolagem incluem "arma:<tag>" e "conjuracao:<palavra>".
     value aceita fórmula: "ceil(@nivel/2)".
+
+    Sistema 0.2.0 (visão, luz e adjacência):
+    - adjAlliesFoe / adjAlliesSelf / adjEnemiesSelf: o valor conta uma vez a
+      cada `per` criaturas adjacentes (ao alvo / a você); alvo de rolagem como
+      o do bônus ("all", um atributo, "attack", "defense"...).
+    - vision: alvo = modo de visão ("darkvision"...) ou "keep" (só o alcance);
+      valor = alcance em metros. visionBlock: alvo = modo proibido.
+    - light: alvo = animação ("torch"... ou "none"); valor = raio de luz
+      forte em metros; `light` = dict com dim/color/alpha/speed/intensity
+      (ver luz()).
     """
+    extras = {}
+    if etype in ("adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"):
+        extras["per"] = _s(per if per is not None else 1, "1")
+    if etype == "light":
+        extras.update(_campos_de_luz(light or {}, ""))
     return {
         "type": etype,
         "target": target,
@@ -119,6 +134,29 @@ def effect(etype, target, value, level="all", label="", damage_type="",
         "polarity": polarity,
         "nature": nature,
         **({"conditional": conditional} if conditional else {}),
+        **extras,
+    }
+
+
+def luz(dim="", color="", alpha="0.5", speed="5", intensity="5"):
+    """Os extras de uma luz (sistema 0.2.0): raio da luz FRACA em metros (em
+    branco = só a luz forte, do raio do valor), cor (#rrggbb; vazio = branca),
+    intensidade da cor (0 a 1), velocidade (0 a 10) e intensidade (1 a 10) da
+    animação."""
+    return {"dim": dim, "color": color, "alpha": alpha, "speed": speed, "intensity": intensity}
+
+
+def _campos_de_luz(cfg, prefixo):
+    """Os cinco campos de luz com o prefixo do lugar: "" no efeito de item
+    (lightDim...), "fx" no efeito aplicado (fxLightDim...)."""
+    cfg = {**luz(), **(cfg or {})}
+    nome = (lambda k: f"light{k}") if not prefixo else (lambda k: f"{prefixo}Light{k}")
+    return {
+        nome("Dim"): _s(cfg["dim"], ""),
+        nome("Color"): str(cfg["color"] or ""),
+        nome("Alpha"): _s(cfg["alpha"], "0.5"),
+        nome("Speed"): _s(cfg["speed"], "5"),
+        nome("Intensity"): _s(cfg["intensity"], "5"),
     }
 
 
@@ -151,12 +189,24 @@ def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
             resist_reroll=False, tick_amount=0, tick_type="",
             tick_resource="hp", tick_heal_amount=0, tick_heal_resource="hp",
             fx_enchant=False, grant_temp_hp=0, fx_sustain="none",
-            fx_polarity="", fx_nature="", conditional=None, grants=None):
+            fx_polarity="", fx_nature="", conditional=None, grants=None,
+            fx_per=None, light=None, light_area=False):
     """Efeito aplicado ao alvo quando a ação acerta (vira efeito ativo com
     duração). fx_value aceita fórmula com @variáveis do CONJURADOR.
 
     grants (sistema build 38): itens que o efeito CONCEDE (ver grant()) —
-    com fx_type="granted", o efeito só existe para trazê-los e levá-los."""
+    com fx_type="granted", o efeito só existe para trazê-los e levá-los.
+
+    Sistema 0.2.0: fx_per é o "a cada quantos" dos efeitos de adjacência;
+    light (ver luz()) os extras da luz; light_area=True acende a luz NO CHÃO,
+    onde a área da ação caiu, e não em quem foi atingido — ela dura o tempo
+    da área (a ação precisa de área persistente)."""
+    extras = {}
+    if fx_type in ("adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"):
+        extras["fxPer"] = _s(fx_per if fx_per is not None else 1, "1")
+    if fx_type == "light":
+        extras.update(_campos_de_luz(light or {}, "fx"))
+        extras["fxLightArea"] = bool(light_area)
     return {
         **({"grants": [dict(g) for g in grants]} if grants else {}),
         "label": label,
@@ -191,6 +241,7 @@ def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
         "fxPolarity": fx_polarity,
         "fxNature": fx_nature,
         **({"conditional": conditional} if conditional else {}),
+        **extras,
     }
 
 
@@ -216,8 +267,17 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
            summons=None, action_cost=None, persist_sustain="none",
            summon_count=1, apply_all=True, transforms=None, transform_rounds=0,
            transform_keep_hp=False, persist_duration_mode="rounds",
-           transform_duration_mode="rounds"):
+           transform_duration_mode="rounds", is_defense=False, is_reaction=False,
+           defense_roll_attr="", defense_roll_triggers=False):
     """Uma ação de item (schema do sistema, build 30).
+
+    Sistema 0.2.0 (reações ao ser atacado): is_defense=True faz da ação uma
+    REAÇÃO DE DEFESA, oferecida quando o personagem vira alvo de um ataque e
+    rolada NO LUGAR da esquiva/bloqueio — defense_roll_attr troca o atributo
+    ("conjuracao"), defense_roll_triggers faz a MESMA rolagem disparar os
+    efeitos. is_reaction=True é a REAÇÃO ATIVÁVEL: oferecida no mesmo
+    momento, acontece antes da defesa sem mexer nela (um escudo, uma
+    armadura). As duas custam a reação (o custo é imposto).
 
     - level: "all"/"B"/"A"/"E" — nível em que a ação existe (habilidades).
     - roll_bonus/roll_dice/rng/area/custos/damage/heal aceitam fórmulas
@@ -320,6 +380,10 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
         "transformDurationMode": transform_duration_mode,
         "persistDurationMode": persist_duration_mode,
         **({"actionCost": action_cost} if action_cost else {}),
+        **({"isDefense": True, "isReaction": False, "defenseRollAttr": defense_roll_attr,
+            "defenseRollTriggers": bool(defense_roll_triggers), "actionCost": "reaction"} if is_defense else {}),
+        **({"isDefense": False, "isReaction": True, "defenseRollAttr": "",
+            "defenseRollTriggers": False, "actionCost": "reaction"} if is_reaction and not is_defense else {}),
     }
 
 

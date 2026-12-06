@@ -55,7 +55,7 @@ import { custoDoTexto, custoDoItem, somarCusto } from "./moedas.mjs";
 import { animarItemEncantado, criarVerificador, contarAnimacoesAutomaticas } from "./animacoes.mjs";
 import { novaAcao, novoApplies, novaInvocacao, custoEscolhido, DTYPES, ATTRS, TRACOS_COM_PALAVRA,
          custoDaConjuracao } from "./spellforge.mjs";
-import { acoesDisparadas, normalizarAutoRefs, novoIdDocumento, lerRef } from "./referencias.mjs";
+import { acoesDisparadas, normalizarAutoRefs, novoIdDocumento, lerRef, refAcao } from "./referencias.mjs";
 import { classificarItem, regraDeAnular } from "./classes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
@@ -282,6 +282,15 @@ const continuo = (dt, attr, dc) => ap(`Dano contínuo de ${DTYPES[dt] ?? dt}`, {
 });
 const marcador = (label, extra = {}) => ap(label, { fxType: "bonus", fxTarget: "all", fxValue: "0", ...extra });
 /**
+ * LUZ (sistema 0.2.0): a luz de verdade no token de quem recebe o efeito —
+ * raio da luz forte, animação e cor; os outros extras (raio da fraca,
+ * intensidade da cor, velocidade e intensidade da animação) em `extra`.
+ */
+const luzAp = (label, raio, anim, cor = "", extra = {}) => ap(label, {
+  fxType: "light", fxTarget: anim, fxValue: String(raio), fxLightDim: "", fxLightColor: cor,
+  fxLightAlpha: "0.4", fxLightSpeed: "3", fxLightIntensity: "3", ...extra,
+});
+/**
  * Ações a mais na rodada (efeito "Ações por rodada"). A ficha guarda o que já
  * foi gasto (sistema build 32), então a ação concedida no meio do turno já
  * vale na hora; na cena, vale a cada turno. "turno" é um turno inteiro a
@@ -342,7 +351,8 @@ const REGRAS = {
   "augurado-vigilante-temporal": () => acaoInfo("re-rolar a Esquiva"),
   "augurado-visao-da-verdade": () => ({ efeitos: [ef("condition", "vendo_invisivel", 1)],
     info: "vê o invisível; 1D contra magias de iluzio" }),
-  "augurado-visao-no-escuro": () => ({ info: "visão no escuro (10m)" }),
+  // Visão no escuro de verdade no token (sistema 0.2.0).
+  "augurado-visao-no-escuro": () => ({ efeitos: [ef("vision", "darkvision", 10)] }),
   "augurado-visao-do-perigo": () => ({ efeitos: [ef("bonus", "esquiva", 1), ef("bonus", "bloqueio", 1)] }),
   // carmo — quem vê o item resiste (Mente Normal) ou recebe a condição
   "carmo-aterradora": () => ({ acao: { rotulo: "quem o vê: Mente 10 ou Abalado", targetMode: "target",
@@ -460,12 +470,19 @@ const REGRAS = {
     movement: { kind: "teleport", who: "self", distance: "floor(@deslocamento/2)" } } }),
   "krucigon-toque-planar": () => ({ info: "magias e ataques ignoram a intangibilidade" }),
   // lumo
-  "lumo-brilhante": () => acaoInfo("luz de 10m"),
+  // lumo — luz de verdade no token (sistema 0.2.0): tirar o efeito da ficha apaga.
+  "lumo-brilhante": () => ({ acao: { rotulo: "irradia luz de 10m (até o fim da cena)",
+    aplica: [luzAp("Brilhante: o item irradia luz de 10m", 10, "pulse", "#dfe9ff")] } }),
+  // A armadura brilha (em você, em cadeia) enquanto atordoa quem está em volta.
   "lumo-cores-cintilantes": (c) => ({ acao: { rotulo: `luz de 3m: Percepção ${c.CD} ou Atordoado`,
-    targetMode: "aura", area: "3", includeSelf: false, aplica: [cond("atordoado", "percepcao", c.CD)] } }),
-  "lumo-marca-luminosa": () => ({ arma: { aplica: [marcador("Marca Luminosa: não consegue se esconder; ataques contra ele recebem 1D")] } }),
+    targetMode: "aura", area: "3", includeSelf: false, aplica: [cond("atordoado", "percepcao", c.CD)],
+    emVoce: [luzAp("Cores Cintilantes: o item brilha (luz de 3m) até o fim da cena", 3, "chroma", "", { fxLightSpeed: "4", fxLightIntensity: "5" })] } }),
+  // O alvo marcado emite uma luz fraca (só a penumbra, 1,5m em volta dele).
+  "lumo-marca-luminosa": () => ({ arma: { aplica: [marcador("Marca Luminosa: não consegue se esconder; ataques contra ele recebem 1D"),
+    luzAp("Marca Luminosa: emite uma luz fraca", 0, "pulse", "#fff6cc", { fxLightDim: "1.5", fxLightAlpha: "0.3" })] } }),
   "lumo-orientacao": () => acaoInfo("mostra o caminho até um lugar"),
-  "lumo-solar": (c) => acaoInfo(`luz de ${c.V}m por 1 dia`),
+  "lumo-solar": (c) => ({ acao: { rotulo: `irradia luz de ${c.V}m por 1 dia`,
+    aplica: [luzAp(`Solar: o item irradia luz de ${c.V}m (1 dia)`, c.V, "sunburst", "#fff0b3", { durationMode: "day", durationRounds: "1", fxLightSpeed: "1" })] } }),
   "lumo-visao-clara": () => ({ info: "1D em rolagens fora de combate que dependem da visão" }),
   // majesto
   "majesto-aumento": () => ({ acao: { rotulo: "+1 categoria de tamanho (cena)",
@@ -756,8 +773,32 @@ export function descreverEfeito(e) {
     case "condition": return ROTULO_COND[e.target] ?? e.target;
     case "immune": return `imune a ${alvoDaImunidade(e.target)}`;
     case "autocrit": return `crítico automático em ${alvoLegivel(e.target)}`;
+    // Sistema 0.2.0: visão, luz e adjacência.
+    case "vision": return e.target === "keep" ? `enxerga até ${v}m` : `${MODO_DA_VISAO[e.target] ?? e.target}${Number(v) ? ` (${v}m)` : ""}`;
+    case "visionBlock": return `sem ${MODO_DA_VISAO[e.target] ?? e.target}`;
+    case "light": return `luz de ${v}m`;
+    case "adjAlliesSelf": return `${Number(v) >= 0 ? "+" : ""}${v} em ${alvoLegivel(e.target)} por aliado adjacente`;
+    case "adjEnemiesSelf": return `${Number(v) >= 0 ? "+" : ""}${v} em ${alvoLegivel(e.target)} por inimigo adjacente`;
+    case "adjAlliesFoe": return `${Number(v) >= 0 ? "+" : ""}${v} em ${alvoLegivel(e.target)} por aliado adjacente ao alvo`;
     default: return e.label || e.type;
   }
+}
+
+/** Os modos de visão do Foundry, para ler (sistema 0.2.0). */
+const MODO_DA_VISAO = { basic: "visão normal", darkvision: "visão no escuro", monochromatic: "visão monocromática",
+  tremorsense: "sentido sísmico", lightAmplification: "visão ampliada", blindness: "cegueira" };
+
+/** Os extras da luz e da adjacência, no efeito do item ("") ou no aplicado ("fx"). */
+function extrasDoEfeito(e, pre) {
+  const k = (nome) => (pre ? `${pre}${nome}` : nome[0].toLowerCase() + nome.slice(1));
+  const out = {};
+  if (e.type === "light") {
+    for (const [nome, padrao] of [["LightDim", ""], ["LightColor", ""], ["LightAlpha", "0.5"], ["LightSpeed", "5"], ["LightIntensity", "5"]]) {
+      out[k(nome)] = String(e[`light${nome.slice(5)}`] ?? e[k(nome)] ?? padrao);
+    }
+  }
+  if (["adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"].includes(e.type)) out[k("Per")] = String(e.per ?? "1");
+  return out;
 }
 
 /** Efeito do item no formato do sistema. */
@@ -765,14 +806,14 @@ function efeitoDoItem(e, label) {
   return {
     type: e.type, target: e.target ?? "all", value: String(e.value ?? "0"),
     rerollAll: false, vulnPercent: false, label, enabled: true, enchant: false,
-    level: "all", damageType: e.damageType ?? "",
+    level: "all", damageType: e.damageType ?? "", ...extrasDoEfeito(e, ""),
   };
 }
 
 /** Efeito constante → efeito aplicado (para a ativação até o fim da cena). */
 function efeitoParaAplicavel(e, label) {
   const alvo = ["rd", "vuln"].includes(e.type) ? (e.damageType || "all") : (e.target ?? "all");
-  return novoApplies(label, { fxType: e.type, fxTarget: alvo, fxValue: String(e.value ?? "0"), durationMode: "scene" });
+  return novoApplies(label, { fxType: e.type, fxTarget: alvo, fxValue: String(e.value ?? "0"), durationMode: "scene", ...extrasDoEfeito(e, "fx") });
 }
 
 const somaFormula = (f, n) => {
@@ -1013,6 +1054,18 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
     a.actionCost = custoDaAtivacao(r.prop.ativacao);
     a._palavra = r.prop.palavra;
     novas.push(a);
+    // O que a propriedade faz EM QUEM USA, além do que faz nos alvos (a
+    // armadura que brilha enquanto atordoa quem está em volta): uma ação à
+    // parte, em você, que a principal dispara em cadeia sem cobrar de novo.
+    if (s.emVoce?.length) {
+      const sub = novaAcao(`${label} — em você`, {
+        canRoll: false, targetMode: "self", includeSelf: true, costMp: "0", actionCost: "none",
+        appliesEffects: s.emVoce.map(({ label: l, ...resto }) => novoApplies(l, resto)),
+      });
+      sub._palavra = r.prop.palavra;
+      a._emVoce = sub;
+      novas.push(sub);
+    }
   }
   sys.actions.push(...novas);
   // Todo item tem ação (a economia de ações pede o que cada uma gasta): o
@@ -1035,6 +1088,14 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
   sys.price = "";
   sys.description = (sys.description ?? "") + descricaoDoEncantamento({ nivel: nivelDoItem, lendario, palavras, lista, total, deArma });
   if (nome && nome.trim()) data.name = nome.trim();
+  // As cadeias "em você": a referência leva o id e o nome do item (se o item
+  // mudar de id ou de nome, o gancho de referências acerta na ficha).
+  for (const a of sys.actions) {
+    if (!a._emVoce) continue;
+    a.chainActions = [...(Array.isArray(a.chainActions) ? a.chainActions : []),
+      { ref: refAcao(data._id ?? "", sys.actions.indexOf(a._emVoce), data.name), when: "always", targets: "own", enabled: true }];
+    delete a._emVoce;
+  }
 
   data.flags ??= {};
   data.flags[MODULE_ID] ??= {};

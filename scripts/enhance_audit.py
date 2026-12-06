@@ -280,13 +280,32 @@ def _trilhador(d):
     ])
 
 
+# Raio que pega as oito casas em volta de uma criatura média (a diagonal fica
+# a 2,1m do centro; duas casas adiante, a 3m) — é o centro do token que conta.
+_RAIO_ADJACENTE = "2.9"
+
+
 def _tatica_de_grupo(d):
+    # Sistema 0.2.0: o bônus conta SOZINHO, na hora da rolagem, quantos
+    # aliados estão colados em você (+1 por aliado: o bônus é acumulativo).
     _passivo(d, [
-        _sit("bonus", "defense", 1, "B",
-             "Táticas de Grupo: +1 na defesa por aliado adjacente que o veja e ouça (ligue quando valer; some +1 por aliado)"),
-        _sit("bonus", "attack", 1, "A",
-             "Táticas de Grupo (A): +1 no ataque por aliado adjacente (ligue quando valer; some +1 por aliado)"),
+        effect("adjAlliesSelf", "defense", 1, level="B", per=1,
+               label="Táticas de Grupo: +1 nas defesas por aliado adjacente (o sistema conta na hora da rolagem)"),
+        effect("adjAlliesSelf", "attack", 1, level="A", per=1,
+               label="Táticas de Grupo (A): +1 nos ataques por aliado adjacente (o sistema conta na hora da rolagem)"),
     ])
+    # Os aliados colados em você recebem o bônus também: a ação o entrega a
+    # quem está em volta agora, até a próxima rodada (use no seu turno).
+    def _aos_aliados(rotulo, nivel, efeitos):
+        return action(rotulo, level=nivel, can_roll=False, target_mode="aura", area=_RAIO_ADJACENTE,
+                      area_filter="allies", include_self=False, action_cost="none",
+                      applies_effects=efeitos)
+    _acoes(d,
+           _aos_aliados("Táticas de Grupo — os aliados adjacentes que o veem e ouvem recebem +1 nas defesas (até a próxima rodada)",
+                        "B", [_fx("Táticas de Grupo: +1 nas defesas (aliado adjacente)", "bonus", "defense", 1, rodadas=1)]),
+           _aos_aliados("Táticas de Grupo (A) — os aliados adjacentes que o veem e ouvem recebem +1 nas defesas e nos ataques (até a próxima rodada)",
+                        "A", [_fx("Táticas de Grupo: +1 nas defesas (aliado adjacente)", "bonus", "defense", 1, rodadas=1),
+                              _fx("Táticas de Grupo (A): +1 nos ataques (aliado adjacente)", "bonus", "attack", 1, rodadas=1)]))
 
 
 def _preparacao_arcana(d):
@@ -484,6 +503,15 @@ def _enfrentar_a_horda(d):
                     movement={"kind": "place", "who": "targets", "distance": 2}),
            _no_alvo("Enfrentar a Horda (A) — o alvo atingido fica Imobilizado (Força anula)", "A",
                     efeitos=[_cond("Imobilizado (Força anula)", "imobilizado", "forca")]))
+    # Épica (sistema 0.2.0): +1 no ataque corpo a corpo por OUTRA criatura
+    # hostil adjacente. O sistema conta todos os inimigos colados em você —
+    # o alvo do golpe também —, então um -1 fixo tira o alvo da conta.
+    _passivo(d, [
+        effect("adjEnemiesSelf", "attackMelee", 1, level="E", per=1,
+               label="Enfrentar a Horda (É): +1 no ataque corpo a corpo por inimigo adjacente (o sistema conta na hora)"),
+        effect("bonus", "attackMelee", -1, level="E",
+               label="Enfrentar a Horda (É): −1 que tira o próprio alvo da conta (a regra é por OUTRA criatura hostil)"),
+    ])
 
 
 def _etiqueta(d):

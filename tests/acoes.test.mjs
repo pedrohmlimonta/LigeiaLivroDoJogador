@@ -59,7 +59,15 @@ ok(doc('magias', 'Raio Arcano').system.actions[0].actionCost === 'standard', 'Ra
 const velocidade = doc('magias', 'Velocidade').system.actions[0];
 ok(velocidade.appliesEffects[0].fxType === 'action' && velocidade.appliesEffects[0].fxTarget === 'acao:movement'
    && velocidade.appliesEffects[0].durationMode === 'scene', 'Velocidade: +1 ação de movimento por turno (efeito "Ações por rodada"), a cena');
-ok(doc('magias', 'Luz').system.actions[0].appliesEffects[0].fxType === 'emanation', 'Luz: emanação em volta do alvo (o raio iluminado)');
+{
+  // Sistema 0.2.0: luz de verdade — no ponto do cenário (a área fica a hora da magia) e no alvo.
+  const [noChao, noAlvo] = doc('magias', 'Luz').system.actions;
+  const l0 = noChao.appliesEffects[0], l1 = noAlvo.appliesEffects[0];
+  ok(noChao.targetMode === 'area' && noChao.range === '1.5' && noChao.persistArea && noChao.persistDurationMode === 'hour'
+     && l0.fxType === 'light' && l0.fxLightArea === true && l0.fxValue === '10*@nivel' && l0.fxTarget === 'pulse'
+     && noAlvo.targetMode === 'target' && noAlvo.isMelee && l1.fxType === 'light' && !l1.fxLightArea && l1.durationMode === 'hour',
+     'Luz: num ponto do cenário ao alcance da mão (a luz fica onde a área caiu, pela hora) ou no alvo tocado (o token ilumina)');
+}
 ok(doc('magias', 'Invocar os Mortos').system.actions[0].summons.length === 1, 'Invocar os Mortos: o cadáver tocado entra pelo marcador de invocação');
 
 console.log('3) Sustentação');
@@ -167,8 +175,9 @@ d = await criar('Esfera Ígnea', 'Lendária (5 palavras)', { palavra2: 'majesto'
   meta3: MM('majesto', 'Magia Ampliada'), palavra4: 'majesto', meta4: MM('majesto', 'Magia Ampliada'), palavra5: 'majesto', meta5: MM('majesto', 'Magia Ampliada') });
 ok(d.system.actions[0].costMp === '5' && d.system.actions[0].area === '4*(5*@nivel)' && /aplicada pela 4ª vez/.test(d.system.description),
    `cinco palavras, Ampliada quatro vezes: a área soma a base (${d.system.actions[0].area})`);
-ok(Object.keys(sf.TIERS).length === 5 && sf.MAX_PALAVRAS === 5 && sf.tierEfetivo('Lendária (5 palavras)') === 'Maior',
-   'círculos: Menor, Intermediária, Maior e as Lendárias de 4 e 5 palavras (no máximo 5)');
+ok(Object.keys(sf.TIERS).length === 6 && sf.MAX_PALAVRAS === 6 && sf.tierEfetivo('Lendária (6 palavras)') === 'Maior'
+   && sf.PALAVRAS_EXTRA.join(',') === '2,3,4,5,6',
+   'círculos: Menor, Intermediária, Maior e as Lendárias de 4, 5 e 6 palavras (no máximo 6, o número do sistema)');
 
 console.log('8) Criação de Magias: ações internas e sustentação');
 d = await criar('Controlar Criatura', 'Intermediária', { palavra2: 'pluribus', meta2: MM('pluribus', 'Magia Múltipla') });

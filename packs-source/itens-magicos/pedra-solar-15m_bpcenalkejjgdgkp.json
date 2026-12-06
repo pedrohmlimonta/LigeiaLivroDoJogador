@@ -18,10 +18,10 @@
       "cobre": 0
     },
     "notes": "",
-    "description": "<p><b>Óleos e Pedras</b>: São itens alquímicos que são consumidos quando utilizados.</p><hr><h3>✦ Encantamento — Item Menor (lumo)</h3><p>Item <b>consumível</b>: não gasta mana — é gasto ao usar (pedras, poções, óleos, elixires e bombas são consumidos quando utilizados).</p><ul><li><b>Solar</b> (lumo · Ação Rápida · 15m · +150 Vo · <b>consumível</b>) <em>(sem automação: aplique pela descrição)</em><br>Ativando este item, ele irradia uma luz cujo alcance depende do valor do item. O item permanece ativo por 1 dia ou até ser desativado.</li></ul><p>Preço das propriedades: +150 Vo.</p><p><b>Tesouro</b> (Sessão 17): Consumível Mágico de Nível 2 (100 Vo).</p>",
+    "description": "<p><b>Óleos e Pedras</b>: São itens alquímicos que são consumidos quando utilizados.</p><hr><h3>✦ Encantamento — Item Menor (lumo)</h3><p>Item <b>consumível</b>: não gasta mana — é gasto ao usar (pedras, poções, óleos, elixires e bombas são consumidos quando utilizados).</p><ul><li><b>Solar</b> (lumo · Ação Rápida · 15m · +150 Vo · <b>consumível</b>)<br>Ativando este item, ele irradia uma luz cujo alcance depende do valor do item. O item permanece ativo por 1 dia ou até ser desativado.</li></ul><p>Preço das propriedades: +150 Vo.</p><p><b>Tesouro</b> (Sessão 17): Consumível Mágico de Nível 2 (100 Vo).</p>",
     "actions": [
       {
-        "label": "✦ Usar: Solar — luz de 15m por 1 dia (consumível)",
+        "label": "✦ Usar: Solar — irradia luz de 15m por 1 dia (consumível)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "agilidade",
@@ -64,7 +64,42 @@
           "ignoreWalls": false,
           "snap": true
         },
-        "appliesEffects": [],
+        "appliesEffects": [
+          {
+            "label": "Solar: o item irradia luz de 15m (1 dia)",
+            "fxType": "light",
+            "fxTarget": "sunburst",
+            "fxValue": "15",
+            "fxAll": false,
+            "durationMode": "day",
+            "durationRounds": "1",
+            "resist": false,
+            "resistAttr": "vigor",
+            "resistVsCast": true,
+            "resistDc": "0",
+            "resistReroll": false,
+            "tickAmount": "0",
+            "tickType": "",
+            "tickResource": "hp",
+            "tickHealAmount": "0",
+            "tickHealResource": "hp",
+            "fxFile": "",
+            "fxScale": "1",
+            "fxAaConfig": null,
+            "fxAaName": "",
+            "fxAaPersist": true,
+            "fxEnchant": false,
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical",
+            "fxLightDim": "",
+            "fxLightColor": "#fff0b3",
+            "fxLightAlpha": "0.4",
+            "fxLightSpeed": "1",
+            "fxLightIntensity": "3"
+          }
+        ],
         "lineWidth": "1.5",
         "coneAngle": "45",
         "isWeapon": false,
@@ -75,7 +110,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "0kYUNMXTrILc3PjW",
+          "id": "if2N85zkoRzfGEce",
           "label": "Pedra Solar (15m)",
           "menu": "ontoken",
           "macro": {
@@ -98,8 +133,8 @@
           "metaData": {
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
-            "chave": "static.conditions.light.pulse.blue",
-            "nome": "Luz"
+            "chave": "static.spell.bless.intro.yellow",
+            "nome": "Bênção"
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -108,10 +143,10 @@
           "primary": {
             "video": {
               "dbSection": "static",
-              "menuType": "conditions",
-              "animation": "light",
-              "variant": "pulse",
-              "color": "blue",
+              "menuType": "spell",
+              "animation": "bless",
+              "variant": "intro",
+              "color": "yellow",
               "enableCustom": false,
               "customPath": ""
             },

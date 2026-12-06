@@ -67,6 +67,7 @@ globalThis.game = { packs: new Map([[`${MOD}.magias`, { getDocuments: async () =
 const cls = await import(new URL('../esmodules/classes.mjs', import.meta.url).href);
 const sf = await import(new URL('../esmodules/spellforge.mjs', import.meta.url).href);
 const enc = await import(new URL('../esmodules/encantamento.mjs', import.meta.url).href);
+const { lerRef } = await import(new URL('../esmodules/referencias.mjs', import.meta.url).href);
 
 let falhas = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) falhas++; };
@@ -476,9 +477,9 @@ ok(d.system.duration === 'Uma hora' && d.system.actions[0].appliesEffects.every(
    'Lentidão (Uma cena) + Duradoura: uma hora — a magia e o Lento');
 d = await sx('Armadura Arcana', 'Intermediária', [['saeculorum', DUR]]);
 ok(doc('magias', 'Armadura Arcana').system.actions[0].appliesEffects.every((e) => e.durationMode === 'day')
-   && d.system.duration === 'Uma semana' && d.system.actions[0].appliesEffects.every((e) => e.durationMode === 'week')
-   && /Proteção 2 — uma semana/.test(d.system.actions[0].label),
-   'Armadura Arcana: no compêndio, um dia (a Duração "Dia" do livro); com a Duradoura, uma semana');
+   && d.system.duration === 'Um mês' && d.system.actions[0].appliesEffects.every((e) => e.durationMode === 'month')
+   && /Proteção 2 — um mês/.test(d.system.actions[0].label),
+   'Armadura Arcana: no compêndio, um dia (a Duração "Dia" do livro); com a Duradoura, um mês (acima de um dia)');
 d = await sx('Transmutar Criatura', 'Intermediária', [['saeculorum', DUR]]);
 ok(doc('magias', 'Transmutar Criatura').system.actions[0].transformDurationMode === 'scene'
    && d.system.actions[0].transformDurationMode === 'hour' && d.system.actions[0].transformRounds === '1',
@@ -561,6 +562,72 @@ app4.forja.baseId = app4.bases.find((x) => x.name === 'Armadura Arcana')?.id;
 app4.forja.meta2i = sf.METAMAGIAS.saeculorum.findIndex((m) => m.kind === 'acelerada');
 await app4.render();
 ok(!app4.element.filho.innerHTML.includes('name="escolha2-acelerada"'), '…e não pergunta na que não é sustentável');
+
+console.log('12) Sistema 0.2.0: adjacência, luz e visão no compêndio e nos itens mágicos');
+{
+  const tat = doc('habilidades', 'Táticas de Grupo');
+  const efs = (d) => d.system.effects.map((e) => `${e.type}:${e.target}:${e.value}:${e.per ?? ''}:${e.level}`).join();
+  ok(tat.system.mode === 'passive' && efs(tat) === 'adjAlliesSelf:defense:1:1:B,adjAlliesSelf:attack:1:1:A'
+     && tat.system.effects.every((e) => e.enabled && e.polarity === 'positive'),
+     'Táticas de Grupo: +1 nas defesas (B) e nos ataques (A) POR ALIADO ADJACENTE — o sistema conta na hora, sem ligar nada');
+  const aos = tat.system.actions.filter((a) => /aliados adjacentes/.test(a.label));
+  ok(aos.length === 2 && aos.every((a) => a.targetMode === 'aura' && a.areaFilter === 'allies' && !a.includeSelf && a.actionCost === 'none')
+     && aos[1].appliesEffects.map((e) => e.fxTarget).join() === 'defense,attack',
+     '…e os aliados colados em você recebem o +1 deles pela ação (aura, só aliados)');
+  const horda = doc('habilidades', 'Enfrentar a Horda');
+  ok(efs(horda) === 'adjEnemiesSelf:attackMelee:1:1:E,bonus:attackMelee:-1::E',
+     'Enfrentar a Horda (Épica): +1 por inimigo adjacente no corpo a corpo, −1 que tira o próprio alvo da conta');
+  const [acesa, chao] = doc('equipamentos', 'Tocha').system.actions;
+  ok(acesa.targetMode === 'self' && acesa.appliesEffects[0].fxType === 'light' && acesa.appliesEffects[0].fxTarget === 'torch'
+     && acesa.appliesEffects[0].fxValue === '5' && acesa.appliesEffects[0].durationMode === 'hour' && acesa.appliesEffects[0].fxLightColor === '#ff9329'
+     && chao.targetMode === 'area' && chao.range === '1.5' && chao.persistArea && chao.persistDurationMode === 'hour' && chao.appliesEffects[0].fxLightArea,
+     'Tocha: acesa na mão, o token ilumina 5m (1 hora); deixada no chão ao seu lado, a luz fica onde ela caiu');
+  ok(doc('equipamentos', 'Lanterna').system.actions.map((a) => a.appliesEffects[0].fxValue).join() === '10,10', 'Lanterna: 10m, na mão ou pendurada');
+  for (const m of [10, 20]) {
+    const t = doc('tracos', `Visão no Escuro (${m}m)`);
+    ok(t.system.mode === 'passive' && efs(t) === `vision:darkvision:${m}::all`, `Visão no Escuro (${m}m): visão no escuro de verdade no token, passiva`);
+  }
+  const luzAsp = doc('habilidades', 'Primeiro Aspecto [Luz]');
+  ok(luzAsp.system.actions.filter((a) => (a.appliesEffects ?? []).some((e) => e.fxType === 'light')).length === 4,
+     'Aspecto da Luz: o símbolo sagrado e as três auras acendem luz (a aura ilumina o alcance dela)');
+  // Itens mágicos.
+  const mascara = doc('itens-magicos', 'Máscara de Visão no Escuro (Intermediário)');
+  ok(mascara.system.actions[0].appliesEffects[0].fxType === 'vision' && mascara.system.actions[0].appliesEffects[0].fxValue === '10'
+     && !/sem automação/.test(mascara.system.description), 'Máscara de Visão no Escuro: ativa a visão no escuro (10m) até o fim da cena');
+  const cores = doc('itens-magicos', 'Armadura de Couro de Cores Cintilantes (Menor)');
+  const [vestir, flash, brilho] = cores.system.actions;
+  ok(lerRef(vestir.preActivations[0].ref).id === cores._id && lerRef(vestir.preActivations[0].ref).nome === cores.name
+     && lerRef(flash.chainActions[0].ref).indice === 2 && lerRef(flash.chainActions[0].ref).id === cores._id
+     && brilho.targetMode === 'self' && brilho.costMp === '0' && brilho.appliesEffects[0].fxTarget === 'chroma' && brilho.appliesEffects[0].fxValue === '3',
+     'Cores Cintilantes: o clarão atordoa em volta e, em cadeia, a armadura brilha em você (3m); o "Vestir" liga a própria armadura mágica');
+  const marca = PACKS['itens-magicos'].find((x) => x.name.startsWith('Machado de Batalha de Marca Luminosa'));
+  const luzM = aplica(marca).find((e) => e.fxType === 'light');
+  ok(luzM && luzM.fxValue === '0' && luzM.fxLightDim === '1.5' && luzM.fxPolarity === 'negative', 'Marca Luminosa: quem é atingido emite uma luz fraca (só a penumbra) — negativo para ele');
+  ok(aplica(doc('itens-magicos', 'Pedra Solar (10m)')).some((e) => e.fxType === 'light' && e.durationMode === 'day')
+     && aplica(doc('itens-magicos', 'Espada Longa Brilhante (Menor)')).some((e) => e.fxType === 'light' && e.fxValue === '10'),
+     'Pedra Solar (um dia) e Brilhante (10m): luz de verdade');
+  // A classe dos efeitos novos.
+  ok(cls.polaridadeEfeito({ type: 'vision', target: 'darkvision', value: '10' }) === 'positive'
+     && cls.polaridadeEfeito({ type: 'visionBlock', target: 'darkvision', value: '0' }) === 'negative'
+     && cls.polaridadeEfeito({ type: 'adjEnemiesSelf', target: 'defense', value: '-2' }) === 'negative',
+     'classes: visão ajuda, impedir visão atrapalha, adjacência pelo sinal');
+  // O validador recusa o que o sistema não leria.
+  const tmpV = fs.mkdtempSync(path.join(os.tmpdir(), 'efeitos-020-'));
+  fs.mkdirSync(`${tmpV}/packs-source/habilidades`, { recursive: true });
+  const ruim = JSON.parse(JSON.stringify(tat));
+  ruim.system.effects[0].target = 'arma:espadas';
+  ruim.system.effects.push({ ...ruim.system.effects[1], type: 'vision', target: 'raio-x' });
+  ruim.system.actions[0].appliesEffects.push({ ...ruim.system.actions[0].appliesEffects[0], fxType: 'light', fxTarget: 'torch', fxLightArea: true, fxValue: '5' });
+  Object.assign(ruim.system.actions[1], { isDefense: true, actionCost: 'standard', defenseRollAttr: 'carisma' });
+  fs.writeFileSync(`${tmpV}/packs-source/habilidades/ruim.json`, JSON.stringify(ruim));
+  let saidaV = '';
+  try { execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(path.join(raiz, 'scripts'))}); import validate; sys.exit(validate.main(${JSON.stringify(tmpV)}))`], { encoding: 'utf8' }); }
+  catch (e) { saidaV = `${e.stdout}${e.stderr}`; }
+  ok(/adjacência só vale/.test(saidaV) && /visão com modo 'raio-x'/.test(saidaV) && /luz na área numa área passageira/.test(saidaV)
+     && /reação ao ser atacado com custo 'standard'/.test(saidaV) && /defenseRollAttr 'carisma'/.test(saidaV),
+     'validador: adjacência fora das rolagens, modo de visão inexistente, luz na área que apagaria em 3 s e reação com custo errado são recusados');
+  fs.rmSync(tmpV, { recursive: true, force: true });
+}
 
 console.log('11) Tudo isso passa no validador do schema do sistema');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'efeitos-'));

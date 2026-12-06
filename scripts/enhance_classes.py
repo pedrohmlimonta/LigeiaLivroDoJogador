@@ -43,10 +43,16 @@ POLARIDADES = {"none", "positive", "negative"}
 NATUREZAS = {"none", "magical", "natural"}
 
 # Tipos de efeito que só ajudam / só atrapalham, seja qual for o valor.
-_SEMPRE_POSITIVO = {"rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp"}
-_SEMPRE_NEGATIVO = {"vuln", "fumble"}
-# Tipos cujo sinal do valor decide.
-_PELO_SINAL = {"bonus", "dice", "rollDice", "attr", "stat", "action", "damage", "crit", "set", "size"}
+# Sistema 0.2.0: a visão sempre ajuda, impedir um modo sempre atrapalha; a
+# luz depende de quem a recebe (a tocha em você ajuda, a Marca Luminosa no
+# inimigo atrapalha) e cai na regra do contexto, lá embaixo.
+_SEMPRE_POSITIVO = {"rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp",
+                    "vision"}
+_SEMPRE_NEGATIVO = {"vuln", "fumble", "visionBlock"}
+# Tipos cujo sinal do valor decide (a adjacência também: +1 por aliado em
+# volta ajuda, -2 por inimigo em volta atrapalha).
+_PELO_SINAL = {"bonus", "dice", "rollDice", "attr", "stat", "action", "damage", "crit", "set", "size",
+               "adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"}
 
 # Habilidades de natureza mágica pelo nome (além das que gastam PM).
 _RE_MAGICA = re.compile(r"(divin|sagrad|guerra santa|arcan|magia|magic|espirito guardiao|espiritos|juramento|"

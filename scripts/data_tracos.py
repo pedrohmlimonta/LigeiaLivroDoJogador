@@ -7,11 +7,16 @@ IMG_HERANCA = "icons/svg/eye.svg"
 
 TRACOS = [
     # ------------------------------ Raças -------------------------------
+    # Sistema 0.2.0: a visão no escuro de verdade no token (modo "darkvision"
+    # com o alcance) — passiva, desde que o traço esteja na ficha. Vem junto
+    # com a raça na Criação Rápida e com o tipo na Criação de Criatura.
     traco("Visão no Escuro (10m)", "race",
           "Você enxerga no escuro até 10m.\n\nRaças: anões, alto elfo, elfo cinzento, elfo solar, elfo da floresta, gnomo da floresta, gnomo das rochas, meio-elfo, meio-orc; heranças celestial e infernal.",
+          effects=[effect("vision", "darkvision", 10, label="Visão no Escuro: enxerga no escuro até 10m")],
           img=IMG_RACA),
     traco("Visão no Escuro (20m)", "race",
           "Você enxerga no escuro até 20m.\n\nRaças: elfo das profundezas, gnomo das profundezas, orc.",
+          effects=[effect("vision", "darkvision", 20, label="Visão no Escuro: enxerga no escuro até 20m")],
           img=IMG_RACA),
     traco("Resistência Anã", "race",
           "Você recebe Proteção contra dano de veneno igual a metade do seu nível (arredondado para cima) e 1D em rolagens contra envenenamento.\n\nRaças: anão das montanhas, anão das terras baixas.",

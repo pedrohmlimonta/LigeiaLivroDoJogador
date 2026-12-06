@@ -16,7 +16,10 @@ daquela opção (sistema build 38):
 O que o sistema não automatiza (gatilhos a cada turno, sorteios do Caos,
 escolhas do Narrador) fica no texto e no rótulo da ação.
 """
-from builders import habilidade, effect, action, applies, circunstancia, grant
+from builders import habilidade, effect, action, applies, circunstancia, grant, luz
+
+# A luz do aspecto da Luz (sistema 0.2.0): dourada, um sol que pulsa devagar.
+LUZ_DIVINA = luz(color="#ffe7a3", alpha="0.4", speed="2", intensity="3")
 from data_habilidades_1 import IMG
 from data_habilidades_3 import GRUPOS_ARMAS, PALAVRAS_ARCANAS
 from data_aspectos_texto import ASPECTOS_TEXTO
@@ -496,9 +499,12 @@ def _luz(X):
     return dict(
         sentido=[_sd(X, "ação rápida: o símbolo sagrado ilumina 10m; quem tem Corrupção 8+ e entra na luz sofre -1 em todas as rolagens",
                      target_mode="self", include_self=True, action_cost="simple",
-                     applies_effects=[_fx("Sentido Divino (Luz): o símbolo sagrado ilumina 10m", "emanation", "emanacao:", 10)])],
+                     applies_effects=[_fx("Sentido Divino (Luz): o símbolo sagrado ilumina 10m", "light", "pulse", 10,
+                                          light=LUZ_DIVINA)])],
+        # Sistema 0.2.0: a aura É a luz — o token ilumina o alcance dela.
         aura=[_aura(X, n, f"aura de luz ({dur}): quem tem Corrupção 8+ e tenta entrar rola Vigor contra a sua Mente", alvo="self",
-                    efeitos=[_fx("Aura Divina (Luz): ilumina o alcance", "emanation", "emanacao:", AREA_AURA, dur=modo)])
+                    efeitos=[_fx("Aura Divina (Luz): ilumina o alcance", "light", "sunburst", AREA_AURA, dur=modo,
+                                 light=LUZ_DIVINA)])
               for n, dur, modo in ((1, "uma cena", "scene"), (2, "1 hora", "hour"), (3, "1 dia", "day"))]
         + [_aura_inimigo(X, n, f"criatura de Corrupção 8+ tenta entrar: Vigor contra a sua Mente ou {n} de dano radiante e empurrada para fora",
                          rolar=True, defesa="vigor", dano=n, tipo="radiante") for n in (1, 2, 3)],

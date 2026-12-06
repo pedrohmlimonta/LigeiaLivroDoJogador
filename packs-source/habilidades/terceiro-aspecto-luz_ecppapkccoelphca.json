@@ -67,8 +67,8 @@
         "appliesEffects": [
           {
             "label": "Sentido Divino (Luz): o símbolo sagrado ilumina 10m",
-            "fxType": "emanation",
-            "fxTarget": "emanacao:",
+            "fxType": "light",
+            "fxTarget": "pulse",
             "fxValue": "10",
             "fxAll": false,
             "durationMode": "scene",
@@ -92,7 +92,13 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "positive",
-            "fxNature": "natural"
+            "fxNature": "natural",
+            "fxLightDim": "",
+            "fxLightColor": "#ffe7a3",
+            "fxLightAlpha": "0.4",
+            "fxLightSpeed": "2",
+            "fxLightIntensity": "3",
+            "fxLightArea": false
           }
         ],
         "lineWidth": "1.5",
@@ -313,8 +319,8 @@
         "appliesEffects": [
           {
             "label": "Aura Divina (Luz): ilumina o alcance",
-            "fxType": "emanation",
-            "fxTarget": "emanacao:",
+            "fxType": "light",
+            "fxTarget": "sunburst",
             "fxValue": "@mente",
             "fxAll": false,
             "durationMode": "scene",
@@ -338,7 +344,13 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "positive",
-            "fxNature": "natural"
+            "fxNature": "natural",
+            "fxLightDim": "",
+            "fxLightColor": "#ffe7a3",
+            "fxLightAlpha": "0.4",
+            "fxLightSpeed": "2",
+            "fxLightIntensity": "3",
+            "fxLightArea": false
           }
         ],
         "lineWidth": "1.5",
@@ -436,8 +448,8 @@
         "appliesEffects": [
           {
             "label": "Aura Divina (Luz): ilumina o alcance",
-            "fxType": "emanation",
-            "fxTarget": "emanacao:",
+            "fxType": "light",
+            "fxTarget": "sunburst",
             "fxValue": "@mente",
             "fxAll": false,
             "durationMode": "hour",
@@ -461,7 +473,13 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "positive",
-            "fxNature": "natural"
+            "fxNature": "natural",
+            "fxLightDim": "",
+            "fxLightColor": "#ffe7a3",
+            "fxLightAlpha": "0.4",
+            "fxLightSpeed": "2",
+            "fxLightIntensity": "3",
+            "fxLightArea": false
           }
         ],
         "lineWidth": "1.5",
@@ -559,8 +577,8 @@
         "appliesEffects": [
           {
             "label": "Aura Divina (Luz): ilumina o alcance",
-            "fxType": "emanation",
-            "fxTarget": "emanacao:",
+            "fxType": "light",
+            "fxTarget": "sunburst",
             "fxValue": "@mente",
             "fxAll": false,
             "durationMode": "day",
@@ -584,7 +602,13 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "positive",
-            "fxNature": "natural"
+            "fxNature": "natural",
+            "fxLightDim": "",
+            "fxLightColor": "#ffe7a3",
+            "fxLightAlpha": "0.4",
+            "fxLightSpeed": "2",
+            "fxLightIntensity": "3",
+            "fxLightArea": false
           }
         ],
         "lineWidth": "1.5",

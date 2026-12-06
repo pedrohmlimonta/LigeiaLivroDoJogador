@@ -603,6 +603,8 @@ export const TRACOS = [
       { custo: 2, texto: "Visão no Escuro (20m).", metros: 20 },
     ],
     rotulo: (s, nv) => `${nv.metros}m`,
+    // Sistema 0.2.0: a visão no escuro de verdade no token, sempre ligada.
+    efeitos: (s, ctx, nv) => [efeito("vision", "darkvision", nv.metros, `Visão no Escuro: enxerga no escuro até ${nv.metros}m`)],
   },
   {
     id: "visao-verdade", nome: "Visão da Verdade", grupo: "Sentidos",
@@ -612,6 +614,11 @@ export const TRACOS = [
       { custo: 3, texto: "Visão da Verdade (20m).", metros: 20 },
     ],
     rotulo: (s, nv) => `${nv.metros}m`,
+    // Enxerga no escuro e vê o invisível (as ilusões, a mesa arbitra).
+    efeitos: (s, ctx, nv) => [
+      efeito("vision", "darkvision", nv.metros, `Visão da Verdade: enxerga no escuro até ${nv.metros}m`),
+      efeito("condition", "vendo_invisivel", "0", "Visão da Verdade: vê o invisível"),
+    ],
   },
   {
     id: "faro-agucado", nome: "Faro Aguçado", grupo: "Sentidos",
@@ -628,6 +635,11 @@ export const TRACOS = [
     escolhas: [{ campo: "superficie", tipo: "texto", rotulo: "Superfície (no nível 1)", opcional: true }],
     rotulo: (s, nv) => (nv.custo === 2 ? "qualquer superfície" : s.superficie),
     extra: (s, ctx) => `Alcance: ${2 * ctx.percepcao}m (o dobro da Percepção).`,
+    // Ligue quando a criatura estiver em contato com a superfície: o token
+    // passa a "ver" pelo chão (o modo sísmico do Foundry), no dobro da
+    // Percepção; desligado, volta à visão de antes (a mais recente manda).
+    ativavel: true,
+    efeitos: () => [efeito("vision", "tremorsense", "2*@percepcao", "Sentido Sísmico: percebe pelo chão até o dobro da Percepção")],
   },
   {
     id: "sentir-criaturas", nome: "Sentir Criaturas", grupo: "Sentidos",
@@ -659,6 +671,9 @@ export const TRACOS = [
     desc: "A criatura emite luz a partir de seu corpo, criando uma área iluminada ao seu redor.",
     niveis: [{ custo: 0, texto: "A criatura emite uma luz com raio de alcance igual ao dobro do seu nível. Ela recebe -4 em rolagens para se esconder." }],
     extra: (s, ctx) => `Raio da luz: ${2 * ctx.nivel}m.`,
+    // A luz de verdade no token (sistema 0.2.0), que cresce com o nível.
+    efeitos: () => [efeito("light", "pulse", "2*@nivel", "Luz Própria: emite luz (raio = 2 × Nível)",
+      { lightDim: "", lightColor: "", lightAlpha: "0.35", lightSpeed: "2", lightIntensity: "3" })],
   },
 
   /* ----- Natureza ----- */

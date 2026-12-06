@@ -23,7 +23,7 @@
       "cobre": 0
     },
     "notes": "Militar, Versátil, Corpo a Corpo",
-    "description": "<p>Grupo: Lâminas Grandes. Ataque: Força. Dano Base: Corte +3. Propriedades: Militar, Versátil, Corpo a Corpo.</p><hr><h3>✦ Encantamento — Item Menor (lumo)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Brilhante</b> (lumo · Ação Rápida · +1.000 Vo · <b>1 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Itens que possuem esse efeito, podem irradiar uma luz ao alcance de 10m com um simples comando do portador, forte o suficiente para que qualquer criatura com visão possa ver dentro do alcance.</li></ul><p>Preço das propriedades: +1.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 3 (1.000 Vo).</p>",
+    "description": "<p>Grupo: Lâminas Grandes. Ataque: Força. Dano Base: Corte +3. Propriedades: Militar, Versátil, Corpo a Corpo.</p><hr><h3>✦ Encantamento — Item Menor (lumo)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Brilhante</b> (lumo · Ação Rápida · +1.000 Vo · <b>1 PM por uso</b>)<br>Itens que possuem esse efeito, podem irradiar uma luz ao alcance de 10m com um simples comando do portador, forte o suficiente para que qualquer criatura com visão possa ver dentro do alcance.</li></ul><p>Preço das propriedades: +1.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 3 (1.000 Vo).</p>",
     "actions": [
       {
         "label": "Ataque — Espada Longa",
@@ -416,7 +416,7 @@
         "actionCost": "standard"
       },
       {
-        "label": "✦ Brilhante — luz de 10m (1 PM)",
+        "label": "✦ Brilhante — irradia luz de 10m (até o fim da cena) (1 PM)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "agilidade",
@@ -459,7 +459,42 @@
           "ignoreWalls": false,
           "snap": true
         },
-        "appliesEffects": [],
+        "appliesEffects": [
+          {
+            "label": "Brilhante: o item irradia luz de 10m",
+            "fxType": "light",
+            "fxTarget": "pulse",
+            "fxValue": "10",
+            "fxAll": false,
+            "durationMode": "scene",
+            "durationRounds": "1",
+            "resist": false,
+            "resistAttr": "vigor",
+            "resistVsCast": true,
+            "resistDc": "0",
+            "resistReroll": false,
+            "tickAmount": "0",
+            "tickType": "",
+            "tickResource": "hp",
+            "tickHealAmount": "0",
+            "tickHealResource": "hp",
+            "fxFile": "",
+            "fxScale": "1",
+            "fxAaConfig": null,
+            "fxAaName": "",
+            "fxAaPersist": true,
+            "fxEnchant": false,
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical",
+            "fxLightDim": "",
+            "fxLightColor": "#dfe9ff",
+            "fxLightAlpha": "0.4",
+            "fxLightSpeed": "3",
+            "fxLightIntensity": "3"
+          }
+        ],
         "lineWidth": "1.5",
         "coneAngle": "45",
         "isWeapon": false,
@@ -470,7 +505,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "Ge0B7XJMKIHkxqTa",
+          "id": "iYiQXLgnOKcnHoEf",
           "label": "Espada Longa Brilhante (Menor)",
           "menu": "ontoken",
           "macro": {
@@ -493,8 +528,8 @@
           "metaData": {
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
-            "chave": "static.conditions.light.pulse.blue",
-            "nome": "Luz"
+            "chave": "static.spell.bless.intro.yellow",
+            "nome": "Bênção"
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -503,10 +538,10 @@
           "primary": {
             "video": {
               "dbSection": "static",
-              "menuType": "conditions",
-              "animation": "light",
-              "variant": "pulse",
-              "color": "blue",
+              "menuType": "spell",
+              "animation": "bless",
+              "variant": "intro",
+              "color": "yellow",
               "enableCustom": false,
               "customPath": ""
             },

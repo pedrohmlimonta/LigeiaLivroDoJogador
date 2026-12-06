@@ -506,7 +506,37 @@
     "animOnActivate": true,
     "mode": "passive",
     "active": false,
-    "effects": [],
+    "effects": [
+      {
+        "type": "adjEnemiesSelf",
+        "target": "attackMelee",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Enfrentar a Horda (É): +1 no ataque corpo a corpo por inimigo adjacente (o sistema conta na hora)",
+        "enabled": true,
+        "enchant": false,
+        "level": "E",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural",
+        "per": "1"
+      },
+      {
+        "type": "bonus",
+        "target": "attackMelee",
+        "value": "-1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Enfrentar a Horda (É): −1 que tira o próprio alvo da conta (a regra é por OUTRA criatura hostil)",
+        "enabled": true,
+        "enchant": false,
+        "level": "E",
+        "damageType": "",
+        "polarity": "negative",
+        "nature": "natural"
+      }
+    ],
     "costs": [],
     "actionCost": "none",
     "sustain": {

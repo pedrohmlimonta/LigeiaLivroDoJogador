@@ -338,5 +338,25 @@ ok(codV === 0 && nDocs > 600, `${nDocs} traços de criatura: ${saidaV.trim().spl
 if (codV) console.log(saidaV.split('\n').slice(0, 15).join('\n'));
 fs.rmSync(tmpd, { recursive: true, force: true });
 
+console.log('8) Sistema 0.2.0: os sentidos da criatura viram visão e luz de verdade no token');
+{
+  const sentidos = (tracos) => K.montarCriatura(base({ tipo: 'fera', desafio: 2, tracos }), cat).itens.filter((i) => i.type === 'traco');
+  const um = (id, nivel = 0) => sentidos([{ uid: `s${++seq}`, id, nivel }]).find((i) => i.system.effects.some((e) => ['vision', 'light'].includes(e.type)));
+  let t = um('visao-escuro', 1);
+  ok(t?.system.mode === 'passive' && t.system.effects[0].type === 'vision' && t.system.effects[0].target === 'darkvision' && t.system.effects[0].value === '20',
+     'Visão no Escuro (20m): o token enxerga no escuro até 20m, sempre');
+  t = um('visao-verdade', 0);
+  ok(t?.system.effects.map((e) => `${e.type}:${e.target}:${e.value}`).join() === 'vision:darkvision:10,condition:vendo_invisivel:0',
+     'Visão da Verdade (10m): enxerga no escuro e vê o invisível');
+  t = um('sentido-sismico', 1);
+  ok(t?.system.mode === 'active' && !t.system.active && t.system.effects[0].target === 'tremorsense' && t.system.effects[0].value === '2*@percepcao',
+     'Sentido Sísmico: ativável — ligado, o token percebe pelo chão até o dobro da Percepção; desligado, volta à visão de antes');
+  t = um('luz-propria', 0);
+  ok(t?.system.effects[0].type === 'light' && t.system.effects[0].value === '2*@nivel' && t.system.effects[0].polarity === 'positive',
+     'Luz Própria: o token emite luz de raio 2 × Nível');
+  const dragao = K.montarCriatura(base({ tipo: 'dragao', escolhaDoTipo: 'fogo' }), cat).itens.find((i) => /^Visão no Escuro/.test(i.name));
+  ok(dragao?.system.effects.some((e) => e.type === 'vision' && e.target === 'darkvision'), 'o traço gratuito do tipo (o dragão) já vem com a visão no escuro');
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);
