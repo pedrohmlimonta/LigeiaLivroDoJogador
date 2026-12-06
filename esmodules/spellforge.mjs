@@ -663,27 +663,107 @@ export function aprimoramentosDoCirculo(item, tier, desligados = []) {
     .map((a) => ({ ...a, valorNoCirculo: valorDoAprimoramento(a, T.circ), desligado: fora.has(a.texto) }));
 }
 
-/** Aplica os aprimoramentos "(-)" do círculo escolhido (mutação in-place). */
-function aplicarAprimoramentos(data, aprimoramentos, tier, circ = 0) {
+/** O nome de cada aprimoramento gratuito com valor (o seletor da janela). */
+export const ROTULO_DO_APRIMORAMENTO = { dano: "Dano base", dreno: "PM drenados", cura: "Cura", rd: "Proteção", bonus: "Bônus" };
+
+/**
+ * O valor que a magia de BASE já tem no que o aprimoramento muda — o dano 1
+ * da Esfera Ígnea, o 2 do Raio Arcano, a Proteção 1 da Armadura Arcana —, ou
+ * null quando não é um número.
+ */
+export function valorBaseDoAprimoramento(item, tipo) {
+  const num = (v) => {
+    const t = String(v ?? "").trim();
+    return t !== "" && Number.isFinite(Number(t)) ? Number(t) : null;
+  };
+  for (const a of item?.system?.actions ?? []) {
+    if (tipo === "dano" && (a.damage ?? "") !== "" && a.damageResource !== "mp") return num(a.damage);
+    if (tipo === "dreno" && (a.damage ?? "") !== "" && a.damageResource === "mp") return num(a.damage);
+    if (tipo === "cura" && (a.heal ?? "") !== "") return num(a.heal);
+    for (const ap of a.appliesEffects ?? []) {
+      if (tipo === "rd" && ap.fxType === "rd") return num(ap.fxValue);
+      if (tipo === "bonus" && ap.fxType === "bonus" && Number(ap.fxValue) > 0) return num(ap.fxValue);
+    }
+  }
+  if (tipo === "rd") for (const e of item?.system?.effects ?? []) if (e.type === "rd") return num(e.value);
+  return null;
+}
+
+/**
+ * Os aprimoramentos gratuitos COM VALOR do círculo, um por tipo (dano, PM
+ * drenados, cura, Proteção, bônus): o valor da magia de base (de), o do
+ * círculo (max — o dano, nas lendárias, +1 por palavra além da 3ª), os
+ * valores entre eles e o escolhido. O jogador escolhe qualquer um: a Esfera
+ * Ígnea Maior causa 1, 2 ou 3; a lendária de 5 palavras, de 1 a 5.
+ * Sem escolha, vale o do círculo — menos os que foram desmarcados (pelo
+ * texto, o jeito antigo): sem nenhum, o da base.
+ * @param {object} [valores]  { tipo: valor } escolhidos
+ * @param {Iterable<string>} [desligados]  textos desmarcados
+ */
+export function escolhasDosAprimoramentos(item, tier, valores = {}, desligados = []) {
+  const T = TIERS[tier];
+  if (!T) return [];
+  const fora = new Set(desligados ?? []);
+  const porTipo = new Map();
+  for (const a of parseAprimoramentos(item)) {
+    if (!a.tipo || a.valor == null || !a.circulos.has(T.efetivo)) continue;
+    const v = valorDoAprimoramento(a, T.circ);
+    const e = porTipo.get(a.tipo) ?? { tipo: a.tipo, max: -Infinity, ligado: -Infinity, textos: [] };
+    e.max = Math.max(e.max, v);
+    if (!fora.has(a.texto)) e.ligado = Math.max(e.ligado, v);
+    e.textos.push(a.texto);
+    porTipo.set(a.tipo, e);
+  }
+  const out = [];
+  for (const e of porTipo.values()) {
+    const base = valorBaseDoAprimoramento(item, e.tipo);
+    // Sem um número na base, não há o que escolher (fica a caixa de marcar).
+    if (base == null || base > e.max) continue;
+    const opcoes = [];
+    for (let v = base; v <= e.max; v++) opcoes.push(v);
+    const pedido = valores?.[e.tipo];
+    const n = Math.round(Number(pedido));
+    const escolhido = pedido !== undefined && pedido !== null && pedido !== "" && Number.isFinite(n);
+    const valor = escolhido ? Math.min(e.max, Math.max(base, n)) : Number.isFinite(e.ligado) ? e.ligado : base;
+    out.push({ tipo: e.tipo, rotulo: ROTULO_DO_APRIMORAMENTO[e.tipo] ?? e.tipo, de: base, max: e.max, opcoes, valor, textos: e.textos, escolhido });
+  }
+  return out;
+}
+
+/**
+ * Aplica os aprimoramentos "(-)" do círculo escolhido (mutação in-place).
+ * valores: { tipo: valor } — o valor escolhido de cada tipo manda.
+ */
+function aplicarAprimoramentos(data, aprimoramentos, tier, circ = 0, valores = {}) {
   const sys = data.system;
   // Por tipo, o maior valor entre os que valem no círculo (o de dano, nas
-  // lendárias, um passo a mais por palavra além da 3ª).
+  // lendárias, um passo a mais por palavra além da 3ª) — ou o escolhido.
   const melhor = {};
   for (const a of aprimoramentos) {
     if (!a.tipo || !a.circulos.has(tier)) continue;
     melhor[a.tipo] = Math.max(melhor[a.tipo] ?? -Infinity, valorDoAprimoramento(a, circ));
   }
+  for (const [tipo, v] of Object.entries(valores ?? {})) if (Number.isFinite(Number(v))) melhor[tipo] = Number(v);
   for (const a of sys.actions) {
     if (melhor.dano != null && (a.damage ?? "") !== "" && a.damageResource !== "mp") a.damage = String(melhor.dano);
-    if (melhor.dreno != null && (a.damage ?? "") !== "" && a.damageResource === "mp") a.damage = String(melhor.dreno);
-    if (melhor.cura != null && (a.heal ?? "") !== "") a.heal = String(melhor.cura);
+    // O rótulo diz o valor que ficou: "perde 6 PM", "cura 3", "— +3;" (a base dizia o do Menor).
+    if (melhor.dreno != null && (a.damage ?? "") !== "" && a.damageResource === "mp") {
+      a.damage = String(melhor.dreno);
+      a.label = String(a.label ?? "").replace(/\bperde \d+ PM\b/, `perde ${melhor.dreno} PM`);
+    }
+    if (melhor.cura != null && (a.heal ?? "") !== "") {
+      a.heal = String(melhor.cura);
+      a.label = String(a.label ?? "").replace(/\bcura \d+/, `cura ${melhor.cura}`);
+    }
+    let bonusMudou = false;
     for (const ap of a.appliesEffects ?? []) {
       if (melhor.rd != null && ap.fxType === "rd") {
         ap.fxValue = String(melhor.rd);
         ap.label = String(ap.label ?? "").replace(/\bRD \d+/, `RD ${melhor.rd}`);
       }
-      if (melhor.bonus != null && ap.fxType === "bonus" && Number(ap.fxValue) > 0) ap.fxValue = String(melhor.bonus);
+      if (melhor.bonus != null && ap.fxType === "bonus" && Number(ap.fxValue) > 0) { ap.fxValue = String(melhor.bonus); bonusMudou = true; }
     }
+    if (bonusMudou) a.label = String(a.label ?? "").replace(/(—\s*)\+\d+(?=[;)\s])/, `$1+${melhor.bonus}`);
     // O rótulo diz a Proteção do círculo ("Proteção 1" da base vira 2 ou 3).
     if (melhor.rd != null && (a.appliesEffects ?? []).some((ap) => ap.fxType === "rd")) {
       a.label = String(a.label ?? "").replace(/\bProteção \d+/, `Proteção ${melhor.rd}`);
@@ -2820,9 +2900,14 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // 2) Aprimoramentos gratuitos "(-)" do círculo (dano +2/+3, cura, RD...) —
   //    menos os que o jogador desmarcou (state.semAprimoramentos: os textos).
   //    Nas lendárias, o de dano vai um passo além do Maior por palavra.
+  //    Os que têm valor (o dano, a cura...) valem o valor escolhido — de o da
+  //    base ao do círculo (state.valoresDosAprimoramentos: { tipo: valor }).
   const doCirculo = aprimoramentosDoCirculo(base, tier, state.semAprimoramentos);
-  const dispensados = doCirculo.filter((a) => a.desligado);
-  const aprimorados = aplicarAprimoramentos(data, doCirculo.filter((a) => !a.desligado), efetivo, circ)
+  const escolhasApr = escolhasDosAprimoramentos(base, tier, state.valoresDosAprimoramentos, state.semAprimoramentos);
+  const comValor = new Set(escolhasApr.map((e) => e.tipo));
+  const dispensados = doCirculo.filter((a) => !comValor.has(a.tipo) && a.desligado);
+  const aprimorados = aplicarAprimoramentos(data, doCirculo.filter((a) => comValor.has(a.tipo) || !a.desligado), efetivo, circ,
+    Object.fromEntries(escolhasApr.map((e) => [e.tipo, e.valor])))
     .map((a) => ({ ...a, valorNoCirculo: valorDoAprimoramento(a, circ) }));
   // 3) Só valem as peculiaridades permitidas no círculo escolhido — e, das
   //    alternativas (Velocidade: reação, ação ou turno a mais), a mais forte.
@@ -3049,8 +3134,17 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const efeitosPec = efeitoDasPeculiaridades(pecsValidas, feitasPec, base.name);
   const linhasPec = efeitosPec.map(({ p, aplicada, efeito }) =>
     `<li>${aplicada ? "⚙" : "✎"} ${esc(p.texto)} (${p.mod >= 0 ? "+" : ""}${p.mod}) — <em>${aplicada ? "na magia: " : "registrada: "}${esc(efeito)}</em></li>`).join("");
-  const linhasApr = aprimorados.map((a) => `<li>${esc(a.texto)}${a.tipo === "dano" && circ > 3
+  const linhaDaEscolha = (e) => {
+    const textos = esc(e.textos.join("; "));
+    if (e.valor === e.max) {
+      return `<li>${textos}${e.tipo === "dano" && circ > 3 ? ` — <strong>${e.max}</strong> na lendária de ${circ} palavras (+1 por palavra além da 3ª)` : ""}</li>`;
+    }
+    if (e.valor === e.de) return `<li><s>${textos}</s> — <strong>${e.valor}</strong>, o da magia de base <em>— dispensado na criação</em></li>`;
+    return `<li>${textos} — <strong>${e.valor}</strong>, escolhido na criação (de ${e.de} a ${e.max})</li>`;
+  };
+  const linhasApr = aprimorados.filter((a) => !comValor.has(a.tipo)).map((a) => `<li>${esc(a.texto)}${a.tipo === "dano" && circ > 3
     ? ` — <strong>${esc(String(a.valorNoCirculo))}</strong> na lendária de ${circ} palavras (+1 por palavra além da 3ª)` : ""}${a.tipo ? "" : " <em>(aplique manualmente)</em>"}</li>`).join("")
+    + escolhasApr.map(linhaDaEscolha).join("")
     + dispensados.map((a) => `<li><s>${esc(a.texto)}</s> <em>— dispensado na criação</em></li>`).join("");
   const contagem = new Map();
   const metas = metasUsadas.map(({ meta, palavra }) => {
@@ -3125,7 +3219,10 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
       escolhas: escolhas.map(({ texto, ...resto }) => resto),
       conjuracao: casting, ...(comoReacao ? { reacao: true } : {}),
       ...(sustentarReacao && custoDeSustentar(data.system.duration) === "reaction" ? { sustentarReacao: true } : {}),
-      ...(dispensados.length ? { semAprimoramentos: dispensados.map((a) => a.texto) } : {}),
+      ...(dispensados.length || escolhasApr.some((e) => e.valor === e.de && e.valor !== e.max)
+        ? { semAprimoramentos: [...dispensados.map((a) => a.texto), ...escolhasApr.filter((e) => e.valor === e.de && e.valor !== e.max).flatMap((e) => e.textos)] } : {}),
+      ...(escolhasApr.some((e) => e.valor !== e.max)
+        ? { aprimoramentos: Object.fromEntries(escolhasApr.filter((e) => e.valor !== e.max).map((e) => [e.tipo, e.valor])) } : {}),
       ...(criaturas.length ? { criatura: criaturas[0], criaturas } : {}),
       ...(formas.length ? { formas } : {}),
     },
@@ -3387,6 +3484,8 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       sustentarReacao: false,
       // Aprimoramentos gratuitos do círculo que o jogador desmarcou (textos).
       aprsDesligados: new Set(),
+      // ...e o valor escolhido dos que têm valor ({ dano: 2 }): de o da base ao do círculo.
+      aprValores: {},
     };
     this.palavras = palavrasDoAtor(actor);
     this.bases = [];       // magias da palavra1
@@ -3538,6 +3637,10 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     const soma = [...s.pecsMarcadas].reduce((t, i) => t + (pecs[i] && valida(pecs[i]) ? pecs[i].mod : 0), 0)
       + (Number(s.ajuste) || 0);
     const aprs = base ? aprimoramentosDoCirculo(base, s.tier, s.aprsDesligados) : [];
+    // Os que têm valor (o dano, a cura...) se escolhem num seletor; os outros, numa caixa.
+    const escolhasApr = base ? escolhasDosAprimoramentos(base, s.tier, s.aprValores, s.aprsDesligados) : [];
+    const comValor = new Set(escolhasApr.map((e) => e.tipo));
+    const aprsDeMarcar = aprs.map((a, i) => ({ a, i })).filter(({ a }) => !comValor.has(a.tipo));
     const metaDe = (n) => (circ >= n ? (METAMAGIAS[s[`palavra${n}`]] ?? [])[s[`meta${n}i`]] ?? null : null);
     const metasEscolhidas = [2, 3, 4, 5].map(metaDe).filter(Boolean);
     const mudancas = mudancasDaInvocacao([...s.pecsMarcadas].map((i) => pecs[i]).filter((p) => p && valida(p)), {
@@ -3610,6 +3713,9 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         .ligeia-spellforge .pec-escolha select { width: auto; }
         .ligeia-spellforge .aprs { margin-top: 6px; font-size: 0.92em; }
         .ligeia-spellforge .aprs ul { margin: 2px 0 0 18px; }
+        .ligeia-spellforge .aprs .apr-valor { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .ligeia-spellforge .aprs .apr-valor select { width: auto; flex: 0 1 auto; min-width: 0; }
+        .ligeia-spellforge .aprs .apr-valor small { opacity: 0.75; }
         .ligeia-spellforge .meta-opt { display: block; margin: 4px 0; font-size: 0.92em; }
         .ligeia-spellforge .meta-opt span { opacity: 0.85; }
         .ligeia-spellforge .dica { opacity: 0.75; font-style: italic; }
@@ -3661,8 +3767,15 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         }).join("")
           : `<p class="dica">Nenhuma peculiaridade com modificador numérico encontrada nesta magia.</p>`)
         : `<p class="dica">Escolha a magia de base para listar as peculiaridades dela.</p>`}
-        ${aprs.length ? `<div class="aprs"><b>Aprimoramentos gratuitos do Círculo ${esc(s.tier)}</b> — vêm marcados; desmarque o que não quiser na magia:${
-          aprs.map((a, i) => `<label class="pec"><input type="checkbox" name="apr" value="${i}" ${a.desligado ? "" : "checked"}>
+        ${aprs.length ? `<div class="aprs"><b>Aprimoramentos gratuitos do Círculo ${esc(s.tier)}</b> — ${[
+          escolhasApr.length ? "escolha o valor, do da magia de base ao do círculo" : "",
+          aprsDeMarcar.length ? "vêm marcados; desmarque o que não quiser na magia" : ""].filter(Boolean).join("; ")}:${
+          escolhasApr.map((e) => `<label class="pec apr-valor">${esc(e.rotulo)}
+            <select name="aprValor" data-tipo="${esc(e.tipo)}">${e.opcoes.map((v) => `<option value="${v}" ${v === e.valor ? "selected" : ""}>${v}${
+              v === e.max ? (e.tipo === "dano" && circ > 3 ? ` — o da lendária de ${circ} palavras (+1 por palavra além da 3ª)` : ` — o do Círculo ${esc(tierEfetivo(s.tier))}`)
+                : v === e.de ? " — o da magia de base, sem o aprimoramento" : ""}</option>`).join("")}</select>
+            <small>${esc(e.textos.join("; "))}</small></label>`).join("")}${
+          aprsDeMarcar.map(({ a, i }) => `<label class="pec"><input type="checkbox" name="apr" value="${i}" ${a.desligado ? "" : "checked"}>
             ${esc(a.texto)}${a.tipo === "dano" && circ > 3 ? ` — <b>${esc(String(a.valorNoCirculo))}</b> na lendária de ${circ} palavras (+1 por palavra além da 3ª)` : ""}${a.tipo ? "" : " <em>— registrar/aplicar manualmente</em>"}</label>`).join("")}</div>` : ""}
         <label class="linha" style="margin-top:6px">Ajuste manual (peculiaridades fora da lista):
           <input type="number" name="ajuste" value="${Number(s.ajuste) || 0}" step="1" style="max-width:90px">
@@ -3713,10 +3826,24 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     const on = (sel, ev, fn) => root.querySelectorAll(sel).forEach((n) => n.addEventListener(ev, fn));
     on('select[name=tier]', "change", (e) => { s.tier = e.target.value; this.render(); });
     on('select[name=palavra1]', "change", (e) => {
-      s.palavra1 = e.target.value; s.baseId = ""; s.pecsMarcadas.clear(); s.pecEscolhas = {}; s.aprsDesligados.clear();
+      s.palavra1 = e.target.value; s.baseId = ""; s.pecsMarcadas.clear(); s.pecEscolhas = {}; s.aprsDesligados.clear(); s.aprValores = {};
       this.render();
     });
-    on('select[name=baseId]', "change", (e) => { s.baseId = e.target.value; s.pecsMarcadas.clear(); s.pecEscolhas = {}; s.aprsDesligados.clear(); s.criaturas = []; s.formas = []; this.render(); });
+    on('select[name=baseId]', "change", (e) => { s.baseId = e.target.value; s.pecsMarcadas.clear(); s.pecEscolhas = {}; s.aprsDesligados.clear(); s.aprValores = {}; s.criaturas = []; s.formas = []; this.render(); });
+    // O valor de um aprimoramento com valor (o dano 2 numa Maior que daria 3). O do
+    // círculo é o padrão: escolhê-lo de novo volta a acompanhar o círculo.
+    on('select[name=aprValor]', "change", (e) => {
+      const base = this.bases.find((b) => b.id === s.baseId);
+      const tipo = e.target.dataset.tipo;
+      const esc_ = base ? escolhasDosAprimoramentos(base, s.tier, s.aprValores, s.aprsDesligados).find((x) => x.tipo === tipo) : null;
+      if (!esc_) return;
+      const v = Number(e.target.value);
+      // Desmarcados pelo jeito antigo saem: agora vale o seletor.
+      for (const t of esc_.textos) s.aprsDesligados.delete(t);
+      if (v === esc_.max) delete s.aprValores[tipo];
+      else s.aprValores[tipo] = v;
+      this.render();
+    });
     // Aprimoramentos gratuitos: desmarcar deixa de fora da magia (guardado pelo texto).
     on('input[name=apr]', "change", (e) => {
       const base = this.bases.find((b) => b.id === s.baseId);
@@ -3838,6 +3965,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       base, tier: s.tier, nome: s.nome.trim(), palavra1: s.palavra1, pecs: [], ajuste: s.ajuste,
       criaturas: invocaCriatura(base) ? s.criaturas : [], reacao: s.reacao, sustentarReacao: s.sustentarReacao,
       semAprimoramentos: [...s.aprsDesligados],
+      valoresDosAprimoramentos: { ...s.aprValores },
       bonusHabilidades: bonusDeHabilidades(base, this.actor),
     };
     const metasDaForja = [];

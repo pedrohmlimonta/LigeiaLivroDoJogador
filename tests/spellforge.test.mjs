@@ -622,17 +622,28 @@ console.log('18) Pedidos de 06/12: dano só troca o tipo, resistência, Ampliada
     meta2i: M.ignis.findIndex((m) => m.name === 'Magia Ardente'), meta3i: M.krucigon.findIndex((m) => m.name === 'Magia Planar') });
   await jan.render();
   let hj = jan.element.filho.innerHTML;
-  ok(/name="apr" value="0" checked/.test(hj) && hj.includes('desmarque o que não quiser'), 'janela: o aprimoramento gratuito vem marcado, com a caixa para desmarcar');
+  ok(/<select name="aprValor" data-tipo="dano">/.test(hj) && /<option value="3" selected>3 — o do Círculo Maior<\/option>/.test(hj)
+     && /<option value="1" >1 — o da magia de base, sem o aprimoramento<\/option>/.test(hj) && hj.includes('escolha o valor, do da magia de base ao do círculo'),
+     'janela: o dano do aprimoramento gratuito num seletor, de 1 (o da base) a 3 (o do Maior), no 3');
   ok(hj.includes('value="aliado"') && hj.includes('Num aliado que aceita (sem rolagem)') && hj.includes('Vigor oposto à Conjuração'),
      'janela: a Planar pergunta em quem — no alvo (ele resiste), num aliado que aceita ou em você');
   jan.forja.aprsDesligados.add('Dano: Fogo +3 (apenas Círculo Maior)');
   await jan.render();
-  ok(/name="apr" value="0"\s*>/.test(jan.element.filho.innerHTML), '…desmarcado, fica desmarcado');
+  ok(/<option value="1" selected>1 — o da magia de base/.test(jan.element.filho.innerHTML), '…desmarcado pelo jeito antigo, o seletor fica no 1 (o da base)');
   await jan.criar();
   ok(criadas.at(-1)?.system.actions[0].damage === '1', '…e a magia criada sai sem ele (Fogo +1)');
   Object.assign(jan.forja, { tier: 'Lendária (5 palavras)' });
   jan.forja.aprsDesligados.clear(); await jan.render();
-  ok(jan.element.filho.innerHTML.includes('— <b>5</b> na lendária de 5 palavras'), 'na lendária de 5 palavras, a janela mostra o dano 5');
+  ok(/<option value="5" selected>5 — o da lendária de 5 palavras/.test(jan.element.filho.innerHTML) && (jan.element.filho.innerHTML.match(/<option value="\d" /g) || []).length >= 4,
+     'na lendária de 5 palavras, o seletor vai de 1 a 5, no 5');
+  const ardente = M.ignis.findIndex((m) => m.name === 'Magia Ardente');
+  Object.assign(jan.forja, { palavra2: 'ignis', meta2i: ardente, palavra3: 'ignis', meta3i: ardente, palavra4: 'ignis', meta4i: ardente, palavra5: 'ignis', meta5i: ardente });
+  jan.forja.aprValores.dano = 3; await jan.render();
+  ok(/<option value="3" selected>3<\/option>/.test(jan.element.filho.innerHTML), '…escolhido o 3, fica no 3');
+  await jan.criar();
+  ok(criadas.at(-1)?.system.actions[0].damage === '3' && criadas.at(-1).flags['ligeia-livro-do-jogador'].receita.aprimoramentos?.dano === 3,
+     '…e a lendária de 5 palavras sai com 3 de dano base (a receita guarda o escolhido)');
+  jan.forja.aprValores = {};
   const jan2 = mod.abrirCriacaoDeMagia(mago);
   jan2.forja.palavra1 = 'forjuri'; await jan2.render();
   Object.assign(jan2.forja, { tier: 'Intermediária', baseId: jan2.bases.find((y) => y.name === 'Escudo Arcano')?.id, palavra2: 'majesto',
@@ -751,6 +762,55 @@ ok(codV === 0, `${nDocs} magias criadas: ${saidaV.trim().split('\n')[0]}`);
 if (codV) console.log(saidaV.split('\n').slice(0, 15).join('\n'));
 ok(refsTodos, 'em todas, cada ação em cadeia/ativação prévia aponta para a própria magia (id e nome), para outra ação, e a disparada não cobra PM');
 fs.rmSync(tmpd, { recursive: true, force: true });
+
+console.log('20) O valor dos aprimoramentos gratuitos: qualquer um, do da base ao do círculo');
+{
+  const cria = (slug, tier, palavras, metas = [], extra = {}) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0, ...extra };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const ard = () => M.ignis.find((m) => m.name === 'Magia Ardente');
+  const esc = (slug, tier, valores) => mod.escolhasDosAprimoramentos(load(slug), tier, valores);
+  const um = (slug, tier, valores) => esc(slug, tier, valores)[0];
+  let e = um('esfera-ignea', 'Maior');
+  ok(e.tipo === 'dano' && e.de === 1 && e.max === 3 && e.opcoes.join() === '1,2,3' && e.valor === 3, 'Esfera Ígnea Maior: o dano base de 1 a 3, no 3');
+  ok(um('esfera-ignea', 'Lendária (5 palavras)').opcoes.join() === '1,2,3,4,5' && um('esfera-ignea', 'Lendária (4 palavras)').opcoes.join() === '1,2,3,4'
+     && um('esfera-ignea', 'Intermediária').opcoes.join() === '1,2' && !esc('esfera-ignea', 'Menor').length,
+     'lendária de 5 palavras: de 1 a 5; de 4: de 1 a 4; Intermediária: 1 ou 2; Menor: nada a escolher');
+  ok(um('raio-arcano', 'Maior').opcoes.join() === '2,3,4' && um('consagrar', 'Maior').opcoes.join() === '0,1,2' && um('queimar-magia', 'Maior').opcoes.join() === '2,3,4,5,6',
+     'começa no da base: o Raio Arcano de 2 a 4, o Consagrar de 0 a 2, o Queimar Magia (PM drenados) de 2 a 6');
+  ok(um('curar_', 'Maior').opcoes.join() === '1,2,3' && um('curar_', 'Lendária (5 palavras)').max === 3 && um('armadura-arcana', 'Maior').opcoes.join() === '1,2,3'
+     && um('encantar-objeto', 'Maior').opcoes.join() === '1,2,3' && !esc('escudo-arcano', 'Maior').length,
+     'a cura, a Proteção e o bônus também (a cura na lendária fica a do Maior); o Escudo Arcano, sem valor, fica na caixa de marcar');
+  ok(um('esfera-ignea', 'Maior', { dano: 9 }).valor === 3 && um('esfera-ignea', 'Maior', { dano: 0 }).valor === 1 && um('esfera-ignea', 'Maior', { dano: '2' }).valor === 2,
+     'o escolhido fica entre o da base e o do círculo (9 vira 3; 0 vira 1)');
+  const danoDe = (d) => d.system.actions.find((a) => (a.damage ?? '') !== '' && a.damageResource !== 'mp')?.damage;
+  let x = await cria('esfera-ignea', 'Maior', ['ignis', 'ignis', 'ignis'], [ard(), ard()], { valoresDosAprimoramentos: { dano: 2 } });
+  ok(danoDe(x) === '2' && /<strong>2<\/strong>, escolhido na criação \(de 1 a 3\)/.test(x.system.description)
+     && x.flags['ligeia-livro-do-jogador'].receita.aprimoramentos?.dano === 2 && !x.flags['ligeia-livro-do-jogador'].receita.semAprimoramentos,
+     'Esfera Ígnea Maior com 2 de dano base: nem 3 nem 1 (a descrição e a receita dizem o escolhido)');
+  const lend = (n, valor) => cria('esfera-ignea', `Lendária (${n} palavras)`, Array(n).fill('ignis'), Array(n - 1).fill(0).map(ard), valor == null ? {} : { valoresDosAprimoramentos: { dano: valor } });
+  ok(danoDe(await lend(5, 4)) === '4' && danoDe(await lend(5, 3)) === '3' && danoDe(await lend(5, 2)) === '2' && danoDe(await lend(5)) === '5' && danoDe(await lend(4, 3)) === '3',
+     'lendária de 5 palavras com 4, 3 ou 2 de dano base (sem escolha, 5); a de 4 palavras com 3');
+  x = await lend(5, 1);
+  ok(danoDe(x) === '1' && /dispensado na criação/.test(x.system.description)
+     && x.flags['ligeia-livro-do-jogador'].receita.semAprimoramentos?.includes('Dano: Fogo +3 (apenas Círculo Maior)'),
+     'o 1 (o da base) é o aprimoramento dispensado — como desmarcar antes');
+  x = await cria('raio-arcano', 'Maior', ['energio', 'energio', 'energio'], [], { valoresDosAprimoramentos: { dano: 3 } });
+  ok(danoDe(x) === '3', 'Raio Arcano Maior com 3 (entre o 2 da base e o 4 do Maior)');
+  x = await cria('curar_', 'Maior', ['vitae', 'vitae', 'vitae'], [], { valoresDosAprimoramentos: { cura: 2 } });
+  ok(x.system.actions.find((a) => (a.heal ?? '') !== '')?.heal === '2' && /cura 2 \+1\/2 acima/.test(x.system.actions[0].label), 'Curar Maior curando 2 (e o rótulo diz "cura 2")');
+  x = await cria('queimar-magia', 'Maior', ['sorcdiron', 'sorcdiron', 'sorcdiron'], [], { valoresDosAprimoramentos: { dreno: 3 } });
+  ok(x.system.actions[0].damage === '3' && x.system.actions[0].damageResource === 'mp' && /perde 3 PM/.test(x.system.actions[0].label), 'Queimar Magia Maior drenando 3 PM (o rótulo diz 3)');
+  x = await cria('encantar-objeto', 'Maior', ['forjuri', 'forjuri', 'forjuri'], []);
+  ok(x.system.actions[0].appliesEffects.some((y) => y.fxType === 'bonus' && y.fxValue === '3') && /— \+3;/.test(x.system.actions[0].label), 'Encantar Objeto Maior: +3 (o rótulo, que dizia +1, diz +3)');
+  x = await cria('armadura-arcana', 'Maior', ['forjuri', 'forjuri', 'forjuri'], [], { valoresDosAprimoramentos: { rd: 2 } });
+  const rd = x.system.actions[0].appliesEffects.filter((y) => y.fxType === 'rd');
+  ok(rd.length === 3 && rd.every((y) => y.fxValue === '2') && /Proteção 2/.test(x.system.actions[0].label), 'Armadura Arcana Maior com Proteção 2 (e o rótulo diz 2)');
+  x = await cria('esfera-ignea', 'Maior', ['ignis', 'ignis', 'ignis'], [ard(), ard()], { semAprimoramentos: ['Dano: Fogo +3 (apenas Círculo Maior)'], valoresDosAprimoramentos: { dano: 2 } });
+  ok(danoDe(x) === '2', 'o valor escolhido vale mais que o desmarcado do jeito antigo');
+}
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);
