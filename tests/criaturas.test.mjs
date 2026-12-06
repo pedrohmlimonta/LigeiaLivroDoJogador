@@ -1,0 +1,342 @@
+// Testes da Criação de Criatura (Guia de Criação de Monstros): node tests/criaturas.test.mjs
+// (depois de python3 scripts/generate.py).
+//   - as tabelas do guia: o desafio (1 a 25), os tamanhos, as armas naturais,
+//     os tipos (PV, PM e os traços de graça), as origens e os 61 traços;
+//   - as contas: os pontos de atributo, de habilidade (o triplo do humanoide
+//     fora da vocação; as Aptidões Inferiores) e de traço (o tamanho e as
+//     desvantagens dão pontos), os PV e PM, o tesouro;
+//   - os problemas (o que falta escolher, o que passa dos pontos, proteção e
+//     vulnerabilidade ao mesmo tipo, o vínculo arcano repetido);
+//   - o que vai para a ficha: os atributos, o nível (o desafio 1, nível 0 no
+//     guia), o tipo de criatura, os traços com os efeitos do sistema, as armas
+//     naturais com o ataque (e o que os traços vinculados mudam nele), a
+//     vocação do humanoide, as habilidades e as magias das palavras;
+//   - a janela, passo a passo, numa ficha de NPC.
+import fs from 'fs';
+import path from 'path';
+
+class ApplicationV2 {
+  #element = null;
+  options;
+  constructor(options = {}) { this.options = { ...this.constructor.DEFAULT_OPTIONS, ...options }; }
+  get element() { return this.#element; }
+  async render() {
+    const conteudo = { filho: null, replaceChildren(x) { this.filho = x; } };
+    this.#element = conteudo;
+    this._replaceHTML(await this._renderHTML(), conteudo);
+    return this;
+  }
+  async close() { this.fechada = true; }
+}
+const avisos = [];
+globalThis.foundry = { utils: {}, applications: { api: { ApplicationV2 } } };
+globalThis.Hooks = { on() {}, once() {} };
+globalThis.ui = { notifications: { info: (m) => avisos.push(['info', m]), warn: (m) => avisos.push(['warn', m]) } };
+globalThis.document = { createElement: () => ({ className: '', innerHTML: '' }) };
+globalThis.CONFIG = { LIGEIA: { skillCost: { B: 20, A: 40, E: 80 }, offListMultiplier: 2 } };
+
+const MOD = 'ligeia-livro-do-jogador';
+const raiz = new URL('..', import.meta.url).pathname;
+const src = path.join(raiz, 'packs-source');
+const pack = (p) => fs.readdirSync(path.join(src, p)).map((f) => JSON.parse(fs.readFileSync(path.join(src, p, f), 'utf8')));
+const comoDoc = (p, d) => ({ ...d, uuid: `Compendium.${MOD}.${p}.Item.${d._id}`, toObject: () => JSON.parse(JSON.stringify(d)) });
+const PACKS = {};
+for (const p of ['racas', 'herancas', 'vocacoes', 'organizacoes', 'habilidades', 'complicacoes', 'equipamentos', 'magias']) {
+  PACKS[p] = pack(p).map((d) => comoDoc(p, d));
+}
+const jogo = {
+  packs: new Map(Object.entries(PACKS).map(([p, docs]) => [`${MOD}.${p}`, { getDocuments: async () => docs }])),
+  items: [], user: { id: 'u1' }, settings: { get: () => { throw new Error('sem configuração'); } },
+};
+globalThis.game = jogo;
+
+const C = await import('../esmodules/criacao.mjs');
+const D = await import('../esmodules/criaturas-dados.mjs');
+const K = await import('../esmodules/criaturas.mjs');
+
+let falhas = 0;
+const ok = (cond, msg) => { console.log(`${cond ? '  ✓' : '  ✗'} ${msg}`); if (!cond) falhas++; };
+const cat = await C.carregarCatalogo(jogo);
+const chave = (nome) => cat.habilidades.find((h) => h.name === nome)?.chave;
+const H = (nome) => cat.habilidades.find((h) => h.name === nome);
+/** Um estado com o que se pede por cima do novo. */
+const estado = (extra = {}) => ({ ...K.estadoDaCriatura(), limpar: false, ...extra });
+/** Um traço escolhido. */
+let seq = 0;
+const traco = (id, nivel = 0, escolhas = {}) => ({ uid: `t${++seq}`, id, nivel, ...escolhas });
+
+console.log('1) As tabelas do guia');
+ok(D.DESAFIOS.length === 25 && D.DESAFIOS.every(([d], i) => d === i + 1), 'o desafio vai de 1 a 25');
+const l1 = D.linhaDoDesafio(1); const l6 = D.linhaDoDesafio(6); const l11 = D.linhaDoDesafio(11); const l25 = D.linhaDoDesafio(25);
+ok(l1.atributos === 12 && l1.max === 4 && l1.nivel === 0 && l1.habilidades === 30 && l1.tracos === 1
+   && l6.atributos === 24 && l6.max === 8 && l6.nivel === 3 && l6.habilidades === 270 && l6.tracos === 6
+   && l11.nivel === 6 && l11.habilidades === 590 && l25.atributos === 62 && l25.max === 18 && l25.habilidades === 2060 && l25.tracos === 25,
+   'as linhas da tabela (1: 12 pts, máx. 4, nível 0, 30, 1; 6: 24, 8, 3, 270, 6; 11: nível 6; 25: 62, 18, 6, 2.060, 25)');
+ok(D.linhaDoDesafio(0).desafio === 1 && D.linhaDoDesafio(40).desafio === 25 && D.linhaDoDesafio('7').desafio === 7, 'fora de 1–25, o mais perto');
+const t = D.TAMANHOS;
+ok(Object.keys(t).length === 10 && t.minusculo.custo === -4 && t.grande.custo === 2 && t.continental.custo === 10
+   && t.medio.bipede === 5 && t.medio.quadrupede === 7 && t.continental.quadrupede === 30 && t.imenso.pv === 10 && t.colossal.armas === 4 && t.enorme.alcance === 2,
+   'os 10 tamanhos com o custo, o deslocamento bípede/quadrúpede, os PV, as armas e o alcance');
+ok(D.ARMAS_NATURAIS.garras.dano.grande === 2 && D.ARMAS_NATURAIS.presas.dano.continental === 7 && D.ARMAS_NATURAIS.ferroes.dano.miudo === -2
+   && D.ARMAS_NATURAIS.punhos.tipo === 'concussao' && D.ARMAS_NATURAIS.presas.tipo === 'perfuracao',
+   'as armas naturais por tamanho (Garras Grande +2; Presas Continental +7; Ferrões Miúdo −2)');
+const sistemaTipos = ['aberracao', 'besta', 'construto', 'dragao', 'extraplanar', 'fada', 'fera', 'inseto', 'gigante', 'humanoide', 'morto_vivo', 'planta'];
+ok(Object.keys(D.TIPOS).sort().join() === [...sistemaTipos].sort().join() && D.TIPOS.dragao.pv === 4 && D.TIPOS.dragao.pm === 3
+   && D.TIPOS.construto.pv === 3 && D.TIPOS.fada.pm === 3 && D.TIPOS.morto_vivo.pv === 4,
+   'os 12 tipos com os ids do sistema e os PV/PM do guia');
+const gratis = Object.values(D.TIPOS).flatMap((tp) => tp.tracos('fogo'));
+ok(gratis.every((g) => D.TRACO[g.id] && g.nivel < D.TRACO[g.id].niveis.length) && D.TIPOS.construto.tracos().length === 10 && D.TIPOS.morto_vivo.tracos().length === 8,
+   'os traços de graça dos tipos existem no catálogo (o constructo tem 10; o morto-vivo, 8)');
+ok(Object.keys(D.ORIGENS).length === 13 && D.TRACOS.length === 61 && D.TRACOS.every((tr) => tr.niveis.every((n) => Number.isInteger(n.custo) && n.texto)),
+   '13 origens e 61 traços, cada nível com o custo e o texto');
+ok(D.poderDoValor(5).poder === 'Alto' && D.poderDoValor(0).poder === 'Nulo' && D.poderDoValor(14).poder === 'Lendário', 'o valor dos atributos (5: Alto; 0: Nulo; 14: Lendário)');
+
+console.log('2) Os pontos de traço, de atributo e de habilidade');
+let e = estado({ desafio: 6, tamanho: 'grande' });
+ok(K.contaDosTracos(e).resta === 4, 'desafio 6 (6 pts) com o tamanho Grande (2): restam 4');
+e.tracos = [traco('vulnerabilidade', 0, { danos: ['fogo'] }), traco('voar', 1)];
+ok(K.contaDosTracos(e).resta === 3, 'a Vulnerabilidade (−1) dá 1; o Voar no nível 2 tira 2: restam 3');
+ok(K.contaDosTracos(estado({ desafio: 1, tamanho: 'minusculo' })).resta === 5, 'Minúsculo dá 4 pontos: o desafio 1 fica com 5');
+e = estado({ desafio: 6, atributos: { forca: 8, agilidade: 3, vigor: 7, mente: 3, percepcao: 3 } });
+ok(K.contaDosAtributos(e).resta === 0 && K.contaDosAtributos(e).max === 8, 'os 24 pontos do desafio 6 distribuídos (máximo 8)');
+ok(K.mudarAtributoDaCriatura(e.atributos, 'forca', 1, 8).forca === 8 && K.mudarAtributoDaCriatura({ forca: 0 }, 'forca', -1, 8).forca === 0
+   && K.definirAtributoDaCriatura(e.atributos, 'mente', '9', 8) === e.atributos && K.definirAtributoDaCriatura(e.atributos, 'mente', '6', 8).mente === 6,
+   'cada atributo de 0 ao máximo (o + para no 8; o − no 0; o 9 digitado não entra)');
+e.tracos = [traco('atributos-inferiores', 2, { atributo: 'forca' }), traco('atributos-inferiores', 0, { atributo: 'percepcao' })];
+ok(K.atributosFinais(e).forca === 6 && K.atributosFinais(e).percepcao === 1 && K.contaDosTracos(e).resta === 10,
+   'Atributos Inferiores: −2 na Força (−3 pts) e na Percepção (−1 pt), depois de distribuídos — e dão 4 pontos de traço');
+e = estado({ desafio: 6, tipo: 'dragao', habilidades: [{ chave: chave('Lidar com Venenos'), nivel: 'E' }, { chave: chave('Mestre Conjurador'), nivel: 'E' }] });
+let hb = K.contaDasHabilidades(e, cat);
+ok(hb.total === 270 && hb.gasto === 140 + 80 && hb.resta === 50, 'uma criatura paga o preço normal: Lidar com Venenos no Épico 20+40+80 = 140, Mestre Conjurador 80 — restam 50 de 270');
+e.tracos = [traco('aptidoes-inferiores'), traco('aptidoes-inferiores')];
+ok(K.contaDasHabilidades(e, cat).total === 210, 'duas Aptidões Inferiores: −60 pontos de habilidade');
+const guerreiro = cat.vocacoes.find((v) => v.name === 'Guerreiro');
+e = estado({ desafio: 4, tipo: 'humanoide', vocacao: guerreiro.chave, habilidades: [{ chave: chave('Atletismo'), nivel: 'B' }, { chave: chave('Lidar com Venenos'), nivel: 'B' }] });
+hb = K.contaDasHabilidades(e, cat);
+ok(hb.linhas[0].total === 10 && hb.linhas[1].total === 60 && hb.ctxH.chaves.has('impulso de combate'),
+   'o humanoide (Guerreiro): Atletismo, da vocação, 10; Lidar com Venenos, fora, o triplo (60); a chave é de graça');
+const oferta = K.habilidadesParaCriatura(e, cat);
+ok(oferta.listas.some((h) => h.name === 'Acrobacia') && oferta.fora.some((h) => h.name === 'Magia Silenciosa')
+   && ![...oferta.listas, ...oferta.fora].some((h) => h.name === 'Impulso de Combate' || h.name === 'Atletismo'),
+   'a janela do humanoide: as da vocação (com a progressão) e as de fora; sem a chave e as já escolhidas');
+
+console.log('3) PV, PM e tesouro');
+e = estado({ desafio: 6, tipo: 'dragao', tamanho: 'grande', atributos: { forca: 8, agilidade: 3, vigor: 7, mente: 3, percepcao: 3 } });
+let rec = K.recursosDaCriatura(e, cat);
+ok(rec.pv === 7 + 2 + 4 + 3 && rec.pm === 3 + 3 + 3 && rec.ph === 3, 'PV = Vigor 7 + 2 (Grande) + 4 (dragão) + 3 (nível) = 16; PM = Mente 3 + 3 + 3 = 9; PH = 3');
+let tes = K.tesouroDaCriatura(e, cat);
+ok(tes.quarto === 6 && tes.porAtributos.join() === 'Bens,Consumíveis Mágicos' && tes.doTipo.length === 3,
+   'tesouro: acima de 6 (um quarto de 24), o Vigor 7 dá Bens e a Força 8, Consumíveis Mágicos; o dragão, mais três rolagens');
+rec = K.recursosDaCriatura(estado({ desafio: 4, tipo: 'humanoide', vocacao: guerreiro.chave, atributos: { forca: 6, agilidade: 4, vigor: 5, mente: 2, percepcao: 3 } }), cat);
+ok(rec.pv === 5 + 0 + C.valorDe(guerreiro.system.hpBonus) + 2, `o humanoide: os PV da vocação (Guerreiro +${guerreiro.system.hpBonus})`);
+
+console.log('4) Os problemas');
+let probs = K.problemasDaCriatura(estado(), cat);
+ok(probs.some((p) => p.startsWith('Escolha o tipo')) && probs.some((p) => p.startsWith('Escolha a origem')) && probs.some((p) => p.startsWith('Distribua os 12')),
+   'sem nada: o tipo, a origem e os 12 pontos de atributo');
+e = estado({ desafio: 6, tipo: 'dragao', origem: 'aagn', atributos: { forca: 8, agilidade: 3, vigor: 7, mente: 3, percepcao: 3 } });
+ok(K.problemasDaCriatura(e, cat).join() === 'Escolha o elemento do dragão (passo 1).', 'o dragão pede o elemento');
+e.escolhaDoTipo = 'fogo';
+e.tracos = [traco('imunidade-dano', 0), traco('protecao-natural', 0, { danos: ['frio'] }), traco('vulnerabilidade', 0, { danos: ['frio'] }), traco('vinculo-arcano', 0, { palavra: 'ignis' })];
+probs = K.problemasDaCriatura(e, cat);
+ok(probs.some((p) => p.startsWith('Imunidade a Dano: escolha tipos de dano')) && probs.some((p) => p.includes('Proteção e Vulnerabilidade ao mesmo tipo de dano (Frio)'))
+   && probs.some((p) => p.includes('palavra arcana diferente')),
+   'a imunidade sem o tipo, proteção e vulnerabilidade ao Frio, e o vínculo com ignis repetido (o do dragão de fogo)');
+e.tracos = [traco('imunidade-dano', 2, { danos: ['frio', 'acido', 'raio'] }), traco('armadura-natural', 2), traco('voar', 1)];
+probs = K.problemasDaCriatura(e, cat);
+ok(probs.length === 1 && probs[0] === 'O tamanho e os traços passam dos pontos de traço em 4.', 'traços de 10 pontos com 6: passa em 4');
+
+console.log('5) O que vai para a ficha');
+const garras = { uid: 'a1', arma: 'garras', nome: 'Garras', atributo: 'forca' };
+const mordida = { uid: 'a2', arma: 'presas', nome: 'Mordida', atributo: 'forca' };
+e = estado({
+  desafio: 6, tipo: 'dragao', origem: 'aagn', escolhaDoTipo: 'fogo', tamanho: 'grande', locomocao: 'quadrupede',
+  atributos: { forca: 8, agilidade: 3, vigor: 7, mente: 3, percepcao: 3 },
+  habilidades: [{ chave: chave('Palavra Arcana [ignis]'), nivel: 'B' }, { chave: chave('Atletismo'), nivel: 'A' }],
+  ataques: [garras, mordida],
+  tracos: [traco('voar', 1), traco('dano-adicional', 0, { dano: 'fogo', ataque: 'a1' }), traco('ataque-especial', 1, { nomeAtaque: 'Sopro', atributo: 'vigor', dano: 'fogo' }),
+    traco('vulnerabilidade', 0, { danos: ['frio'] })],
+});
+ok(!K.problemasDaCriatura(e, cat).length, 'o dragão de fogo Grande quadrúpede, desafio 6, sem problemas');
+let plano = K.montarCriatura(e, cat);
+const at = plano.atualizacao;
+ok(at['system.details.level'] === 3 && at['system.details.creatureType'] === 'dragao' && at['system.attributes.forca.value'] === 8
+   && at['system.attributes.vigor.dice'] === 0 && at['system.magic.knownWords'].join() === 'ignis',
+   'a ficha: nível 3, tipo de criatura dragão (o da Presa de Caça), os atributos e a palavra do vínculo arcano');
+const item = (nome) => plano.itens.find((i) => i.name === nome);
+const efeitosDe = (nome) => item(nome)?.system?.effects ?? [];
+ok(efeitosDe('Dragão (desafio 6)').map((x) => `${x.type}:${x.target}:${x.value}`).join() === 'stat:hp:4,stat:mp:3'
+   && item('Dragão (desafio 6)').system.description.includes('Origem:</b> Aagn') && item('Dragão (desafio 6)').system.description.includes('+1 rolagem de Bens'),
+   'o traço do tipo: +4 PV e +3 PM, a origem e o tesouro');
+ok(efeitosDe('Tamanho: Grande (quadrúpede)').map((x) => `${x.type}:${x.target}:${x.value}`).join() === 'size:grande:0,stat:deslocamento:2',
+   'o traço do tamanho: a categoria Grande (o sistema tira dela os PV, o alcance e o bônus de arma) e +2 de deslocamento do quadrúpede (9 − 7)');
+ok(efeitosDe('Imunidade a Dano (Fogo)')[0]?.target === 'dano:fogo' && efeitosDe('Imunidade a Condição (Paralisado)')[0]?.target === 'condicao:paralisado'
+   && efeitosDe('Armadura Natural (Proteção 3)').map((x) => `${x.type}:${x.damageType}:${x.value}`).join() === 'rd:corte:3,rd:concussao:3,rd:perfuracao:3'
+   && item('Vínculo Arcano (ignis)') && item('Visão no Escuro (20m)') && item('Proteção Contra Magia')?.system.effects[0]?.target === 'defenseMagia',
+   'os traços do dragão: imune a fogo e a Paralisado, Proteção 3 contra os três físicos, vínculo com ignis, visão no escuro 20m, + o nível nas defesas contra magia');
+ok(efeitosDe('Vulnerabilidade (Frio)')[0]?.type === 'vuln' && efeitosDe('Vulnerabilidade (Frio)')[0]?.value === '4-floor(@nivel/2)'
+   && efeitosDe('Vulnerabilidade (Frio)')[0]?.polarity === 'negative' && efeitosDe('Imunidade a Dano (Fogo)')[0]?.nature === 'natural',
+   'a vulnerabilidade: 4 − metade do nível, negativa; os efeitos são naturais');
+ok(item('Voar (21m)')?.system.description.includes('Deslocamento de voo: 21m (2 × 9 do quadrúpede Grande + Agilidade 3)'),
+   'Voar no nível 2: o dobro do quadrúpede do tamanho (9) + Agilidade 3 = 21m');
+const acaoGarras = item('Garras').system.actions[0];
+ok(acaoGarras.damage === '2' && acaoGarras.damageType === 'corte' && acaoGarras.isWeapon === false && acaoGarras.isMelee === true
+   && acaoGarras.extraDamage?.[0]?.formula === '1' && acaoGarras.extraDamage[0].type === 'fogo' && acaoGarras.rollAttr === 'forca',
+   'as Garras (Grande): Corte +2, corpo a corpo, sem o bônus de arma do tamanho (já está na tabela) — e o Dano Adicional de fogo vinculado');
+ok(item('Mordida').system.actions[0].damage === '3' && item('Mordida').system.actions[0].damageType === 'perfuracao', 'a Mordida (Grande): Perfuração +3');
+const sopro = item('Ataque Especial (Sopro, 5m)')?.system.actions[0];
+ok(sopro?.damage === 'ceil(@nivel/2)' && sopro.rollAttr === 'vigor' && sopro.damageType === 'fogo' && sopro.isMelee === false && sopro.range === '5',
+   'o Ataque Especial (Sopro): Vigor, fogo, metade do nível para cima, 5m');
+ok(item('Palavra Arcana [ignis]')?.system.level === 'B' && item('Atletismo')?.system.level === 'A'
+   && plano.magias.map((m) => m.name).sort().join() === 'Combustão,Esfera Ígnea',
+   'as habilidades (Atletismo no Avançado) e as magias menores de ignis (Combustão e Esfera Ígnea)');
+// O desafio 1: nível 0 no guia.
+e = estado({ desafio: 1, tipo: 'fera', origem: 'natural', atributos: { forca: 3, agilidade: 3, vigor: 3, mente: 1, percepcao: 2 } });
+plano = K.montarCriatura(e, cat);
+ok(plano.atualizacao['system.details.level'] === 1 && plano.itens[0].system.effects.map((x) => `${x.target}:${x.value}`).join() === 'hp:3,hp:-1,mp:-1,heroic:-1'
+   && plano.itens[0].system.description.includes('incapazes de falar'),
+   'o desafio 1 (nível 0): a ficha fica no 1, com −1 PV, PM e PH; a Mente 1 não fala idiomas');
+// Condição Constante e o humanoide.
+e = estado({ desafio: 4, tipo: 'humanoide', origem: 'gobel', vocacao: guerreiro.chave, atributos: { forca: 6, agilidade: 4, vigor: 5, mente: 2, percepcao: 3 },
+  tracos: [traco('condicao-constante', 2, { condicao: 'invisivel' })] });
+plano = K.montarCriatura(e, cat);
+ok(plano.atualizacao['system.conditions']?.join() === 'invisivel' && plano.itens.some((i) => i.type === 'vocacao' && i.name === 'Guerreiro')
+   && plano.itens.some((i) => i.type === 'habilidade' && i.name === 'Impulso de Combate') && !plano.itens[0].system.effects.length,
+   'o humanoide: a vocação e a chave na ficha (os PV e PM vêm dela, o traço do tipo não soma nada); a Condição Constante marca Invisível');
+const bruxo = cat.vocacoes.find((v) => v.name === 'Bruxo');
+e = estado({ desafio: 4, tipo: 'humanoide', origem: 'abissal', vocacao: bruxo.chave, chaveEscolhida: chave('Pacto [Abissal]'), atributos: { forca: 2, agilidade: 4, vigor: 4, mente: 7, percepcao: 3 } });
+plano = K.montarCriatura(e, cat);
+const voc = plano.itens.find((i) => i.type === 'vocacao');
+ok(voc?.system.keySkills.some((k) => k.name === 'Pacto [Abissal]') && plano.itens.some((i) => i.name === 'Pacto [Abissal]') && !K.problemasDaCriatura(e, cat).length,
+   'o humanoide Bruxo: o Pacto [Abissal] escolhido vira a chave da vocação');
+
+console.log('6) A janela, numa ficha de NPC');
+avisos.length = 0;
+const criados = [];
+const atualizacoes = [];
+const npc = {
+  name: 'Wyrm', type: 'npc', documentName: 'Actor', items: [], system: { resources: { hp: { max: 0 }, mp: { max: 0 }, heroic: { max: 0 } } },
+  async update(u) { atualizacoes.push(u); },
+  async createEmbeddedDocuments(tp, arr, opts) { criados.push({ arr, opts }); this.system.resources = { hp: { max: 16 }, mp: { max: 9 }, heroic: { max: 3 } }; return arr; },
+  async deleteEmbeddedDocuments() {}, sheet: { render() {} },
+};
+const app = new K.CriacaoCriaturaApp(npc, { catalogo: cat });
+await app.render();
+let html = app.element.filho.innerHTML;
+ok(html.includes('1 · Desafio e natureza') && html.includes('6 · Resumo') && html.includes('data-escolher="tipo"') && html.includes('nível 1 ≈ desafio 2 (zumbi, lobo, gnoll)'),
+   'abre no passo 1: o desafio, o tipo, o tamanho e a origem; a tabela de desafio por nível');
+for (let i = 0; i < 5; i++) await app.mudarDesafio(1);
+await app.escolher('tipo', 'construto');
+ok(app.criatura.desafio === 6 && app.criatura.origem === 'artificial' && app.element.filho.innerHTML.includes('Todos os constructos são de origem Artificial'),
+   'desafio 6; o constructo fica de origem Artificial');
+await app.escolher('origem', 'aagn');
+ok(app.criatura.origem === 'artificial', 'e a origem do constructo não muda');
+await app.escolher('tipo', 'dragao');
+await app.escolher('origem', 'aagn');
+await app.escolher('escolhaDoTipo', 'fogo');
+await app.escolher('tamanho', 'grande');
+await app.escolher('locomocao', 'quadrupede');
+html = app.element.filho.innerHTML;
+ok(html.includes('Imunidade a Dano (Fogo)') && html.includes('Vínculo Arcano (ignis)') && html.includes('Deslocamento +9m') && html.includes('<b>Traços</b> resta <b>4</b>'),
+   'o dragão de fogo, Grande quadrúpede: os traços de graça, o deslocamento +9 e 4 pontos de traço');
+await app.irPara(2);
+for (const [k, n] of [['forca', 8], ['agilidade', 3], ['vigor', 7], ['mente', 3], ['percepcao', 3]]) await app.definirAtributo(k, String(n));
+await app.definirAtributo('mente', '9');
+html = app.element.filho.innerHTML;
+ok(app.criatura.atributos.mente === 3 && avisos.at(-1)?.[1].includes('de 0 a 8') && html.includes('Pontos restantes: <b>0</b> de 24')
+   && html.includes('Extraordinário, a força de troll'),
+   'passo 2: os 24 pontos (a Mente 9 não passa do 8); o valor de cada atributo ("Extraordinário, a força de troll")');
+await app.irPara(3);
+await app.comprarHabilidade(chave('Palavra Arcana [ignis]'));
+await app.mudarNivelDaCompra('E');
+await app.comprarHabilidade(chave('Lidar com Venenos'));
+html = app.element.filho.innerHTML;
+ok(app.criatura.habilidades.length === 2 && app.criatura.habilidades[1].nivel === 'E' && html.includes('<b>Habilidades</b> resta <b>120</b>'),
+   'passo 3: Palavra Arcana [ignis] (10) e Lidar com Venenos no Épico (140): restam 120 de 270');
+await app.irPara(4);
+await app.adicionarAtaque('garras');
+await app.adicionarAtaque('presas');
+await app.mudarAtaque(app.criatura.ataques[1].uid, 'nome', 'Mordida');
+html = app.element.filho.innerHTML;
+ok(app.criatura.ataques.map((a) => a.nome).join() === 'Garras,Mordida' && html.includes('Corte +2') && html.includes('Perfuração +3'),
+   'passo 4: Garras (Corte +2) e Mordida (Perfuração +3), no tamanho Grande');
+await app.irPara(5);
+await app.adicionarTraco('voar', 1);
+await app.adicionarTraco('dano-adicional', 0);
+const da = app.criatura.tracos[1];
+await app.definirEscolha(da.uid, 'dano', 'fogo');
+await app.definirEscolha(da.uid, 'ataque', app.criatura.ataques[0].uid);
+await app.adicionarTraco('imunidade-condicao', 0);
+ok(app.criatura.tracos.length === 2 && avisos.at(-1)?.[1].includes('Imunidade a Condição (1 ponto): os pontos de traço não dão conta (restam 0)'),
+   'com Voar (2) e Dano Adicional (2), os 4 pontos acabaram: a Imunidade a Condição não entra');
+await app.adicionarTraco('vulnerabilidade', 0);
+await app.marcarEscolha(app.criatura.tracos[2].uid, 'danos', 'frio', true);
+await app.adicionarTraco('imunidade-condicao', 0);
+const ic = app.criatura.tracos[3];
+await app.mudarNivelDoTraco(ic.uid, 2);
+ok(app.criatura.tracos[3].nivel === 0 && avisos.at(-1)?.[1].includes('os pontos de traço não dão conta'), 'a Vulnerabilidade dá 1 ponto: a Imunidade a Condição entra no de 1 — no de 3, não cabe');
+await app.marcarEscolha(ic.uid, 'condicoes', 'cego', true);
+await app.marcarEscolha(ic.uid, 'condicoes', 'surdo', true);
+ok(app.criatura.tracos[3].condicoes.join() === 'cego' && avisos.at(-1)?.[1].includes('até 1'), 'no nível de 1 ponto, uma condição só');
+html = app.element.filho.innerHTML;
+ok(K.contaDosTracos(app.criatura).resta === 0 && html.includes('Voar (21m)') && html.includes('Dano Adicional (+1 fogo)') && html.includes('<b>Traços</b> resta <b>0</b>'),
+   'passo 5: Voar (2), Dano Adicional (2) nas Garras, Imunidade a Condição (1) e a Vulnerabilidade (dá 1): resta 0');
+await app.irPara(6);
+html = app.element.filho.innerHTML;
+ok(html.includes('Tudo certo: é só criar.') && html.includes('Combustão, Esfera Ígnea') && !/data-acao="criar"[^>]*disabled/.test(html),
+   'passo 6: pronto — e as magias menores de ignis');
+await app.criar();
+const itens = criados[0]?.arr ?? [];
+ok(atualizacoes[0]?.['system.details.level'] === 3 && atualizacoes[0]?.['system.details.creatureType'] === 'dragao'
+   && itens.some((i) => i.name === 'Garras' && i.system.actions[0].extraDamage.length === 1) && itens.some((i) => i.name === 'Imunidade a Condição (Cego)')
+   && criados[0].opts.ligeiaCriacao === true && atualizacoes.at(-1)?.['system.resources.hp.value'] === 16 && app.fechada,
+   'Criar criatura: o nível, o tipo, as garras com o fogo a mais, os traços; PV cheios; a janela fecha');
+
+console.log('7) Todo traço em todo nível, todo tipo e todo tamanho passam no validador');
+const os = await import('os');
+const { execFileSync } = await import('child_process');
+const tmpd = fs.mkdtempSync(path.join(os.tmpdir(), 'criaturas-'));
+fs.mkdirSync(`${tmpd}/packs-source/criadas`, { recursive: true });
+let nDocs = 0;
+const guardar = (plano) => {
+  for (const d of plano.itens) {
+    if (d.type !== 'traco') continue; // as habilidades, a vocação e as magias são as do compêndio
+    const doc = { _id: `cri${String(nDocs).padStart(13, '0')}`, ...JSON.parse(JSON.stringify(d)) };
+    fs.writeFileSync(`${tmpd}/packs-source/criadas/${String(nDocs++).padStart(5, '0')}.json`, JSON.stringify(doc));
+  }
+};
+/** Um traço com escolhas válidas em todos os campos. */
+const completo = (def, nivel, ataque) => {
+  const nv = K.nivelDoTraco(def, nivel);
+  const sel = { uid: `v${++seq}`, id: def.id, nivel };
+  for (const esc of def.escolhas ?? []) {
+    const lista = K.listaDaEscolha(esc, nv);
+    if (esc.tipo === 'multi') sel[esc.campo] = lista.slice(0, K.limiteDaEscolha(esc, nv));
+    else if (esc.tipo === 'um') sel[esc.campo] = lista[0];
+    else if (esc.tipo === 'ataque') sel[esc.campo] = ataque;
+    else sel[esc.campo] = 'teste';
+  }
+  return sel;
+};
+const base = (extra) => estado({ desafio: 8, origem: 'aagn', atributos: { forca: 6, agilidade: 6, vigor: 6, mente: 5, percepcao: 5 },
+  ataques: [{ uid: 'n1', arma: 'garras', nome: 'Garras', atributo: 'forca' }, { uid: 'n2', arma: 'presas', nome: 'Mordida', atributo: 'agilidade' }], ...extra });
+// Cada traço em cada nível (vinculado às garras), num dragão Grande quadrúpede.
+for (const def of D.TRACOS) {
+  for (let i = 0; i < def.niveis.length; i++) guardar(K.montarCriatura(base({ tipo: 'dragao', escolhaDoTipo: 'raio', tamanho: 'grande', locomocao: 'quadrupede', tracos: [completo(def, i, 'n1')] }), cat));
+}
+// Cada tipo (com cada escolha) e cada tamanho, nos dois jeitos de andar.
+for (const [tipo, def] of Object.entries(D.TIPOS)) {
+  const escolhas = def.escolha === 'elemento' ? Object.keys(D.ELEMENTOS_DO_DRAGAO) : def.escolha === 'palavra' ? D.PALAVRAS_DA_FADA : [''];
+  for (const escolhaDoTipo of escolhas) guardar(K.montarCriatura(base({ tipo, escolhaDoTipo, vocacao: guerreiro.chave }), cat));
+}
+for (const tam of Object.keys(D.TAMANHOS)) for (const locomocao of ['bipede', 'quadrupede']) guardar(K.montarCriatura(base({ tipo: 'fera', tamanho: tam, locomocao, desafio: 1 }), cat));
+let saidaV = '';
+let codV = 0;
+try { saidaV = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(new URL('../scripts', import.meta.url).pathname)}); import validate; sys.exit(validate.main(${JSON.stringify(tmpd)}))`], { encoding: 'utf8' }); }
+catch (err) { codV = err.status; saidaV = `${err.stdout}${err.stderr}`; }
+ok(codV === 0 && nDocs > 600, `${nDocs} traços de criatura: ${saidaV.trim().split('\n')[0]}`);
+if (codV) console.log(saidaV.split('\n').slice(0, 15).join('\n'));
+fs.rmSync(tmpd, { recursive: true, force: true });
+
+console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
+process.exit(falhas ? 1 : 0);
