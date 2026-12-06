@@ -48,6 +48,13 @@
  * Palavra Arcana [x] — arrastada, comprada, como for — recebe na ficha as
  * magias menores dessa palavra do compêndio, sem repetir as que já tem.
  *
+ * NA FICHA DE NPC (o sistema não dá XP a NPCs), a mesma janela é livre: os
+ * preços aparecem como referência — o que um personagem pagaria —, sem
+ * barrar nada; os atributos vão de 0 para cima, sem os 15 pontos nem o teto
+ * 5 (o dado de melhoria é opcional); a loja não cobra, e a bolsa do NPC fica
+ * como está. Só a raça, a vocação e a chave de escolha são obrigatórias; o
+ * que um personagem não poderia ter aparece como aviso, sem impedir.
+ *
  * As funções exportadas não dependem do Foundry (testes em Node).
  */
 
@@ -73,6 +80,18 @@ export const DINHEIRO_INICIAL_PO = 100;
 const NIVEIS = ["B", "A", "E"];
 const NOME_DO_NIVEL = { B: "Básico", A: "Avançado", E: "Épico" };
 export const BOLSOS = { creation: "XP de criação", race: "XP de raça" };
+/**
+ * A FICHA DE NPC: o sistema não dá XP a NPCs (o NPC não tem o campo de XP, e
+ * a ficha esconde os custos). Nela a criação é LIVRE: o preço de cada
+ * habilidade aparece como referência — o que um personagem pagaria —, mas
+ * nada é barrado; os atributos vão de 0 para cima, sem os 15 pontos nem o
+ * teto 5; a loja não tem limite de dinheiro, e a bolsa do NPC fica como está.
+ */
+export const ehNpc = (actor) => actor?.type === "npc";
+/** As fichas em que a Criação Rápida e a Evolução abrem (o veículo, não). */
+export const FICHAS_COM_CRIACAO = ["personagem", "npc"];
+/** O menor valor de um atributo na ficha de NPC (o do sistema). */
+export const ATRIBUTO_MIN_LIVRE = 0;
 export const PASSOS = [
   [1, "Origem"], [2, "Atributos"], [3, "Habilidades e complicações"], [4, "Equipamentos"], [5, "Resumo"],
 ];
@@ -419,13 +438,29 @@ export const atributosIniciais = () => Object.fromEntries(ATRIBUTOS.map(([k]) =>
 export const pontosGastos = (attrs) => ATRIBUTOS.reduce((t, [k]) => t + (Number(attrs?.[k]) || 0), 0);
 export const pontosRestantes = (attrs) => PONTOS_DE_ATRIBUTO - pontosGastos(attrs);
 
-/** Sobe (+1) ou desce (−1) um atributo, nunca fora de 2–5 nem além dos 15 pontos. */
-export function mudarAtributo(attrs, chave, delta) {
+/**
+ * Sobe (+1) ou desce (−1) um atributo, nunca fora de 2–5 nem além dos 15
+ * pontos. Livre (NPC): de 0 para cima, sem teto e sem os pontos.
+ */
+export function mudarAtributo(attrs, chave, delta, { livre = false } = {}) {
+  if (livre) {
+    const v = Number(attrs?.[chave]);
+    const novo = (Number.isFinite(v) ? v : ATRIBUTO_MIN) + Math.sign(delta);
+    return novo < ATRIBUTO_MIN_LIVRE ? attrs : { ...attrs, [chave]: novo };
+  }
   const atual = Number(attrs?.[chave]) || ATRIBUTO_MIN;
   const novo = atual + Math.sign(delta);
   if (novo < ATRIBUTO_MIN || novo > ATRIBUTO_MAX) return attrs;
   if (delta > 0 && pontosRestantes(attrs) <= 0) return attrs;
   return { ...attrs, [chave]: novo };
+}
+
+/** Na ficha de NPC: o atributo com o valor digitado (inteiro, de 0 para cima). */
+export function definirAtributo(attrs, chave, valor) {
+  if (!NOME_DO_ATRIBUTO[chave] || String(valor ?? "").trim() === "") return attrs;
+  const n = Math.floor(Number(valor));
+  if (!Number.isFinite(n) || n < ATRIBUTO_MIN_LIVRE) return attrs;
+  return { ...attrs, [chave]: n };
 }
 
 /**
@@ -543,6 +578,8 @@ export function estadoInicial(actor = null, cat = null) {
     nivelDaCompra: "B",
     busca: { listas: "", complicacoes: "", fora: "", loja: "" },
     limpar: !!fichaComItens(actor),
+    // Ficha de NPC: os preços são referência, os atributos e o dinheiro, livres.
+    livre: ehNpc(actor),
   };
   if (actor && cat) {
     for (const [tipo, pack] of DEFINICOES) {
@@ -568,20 +605,60 @@ export function fichaComItens(actor) {
   return [...(actor?.items ?? [])].length;
 }
 
-/** Problemas que impedem criar (a lista vazia = pronto). */
+/**
+ * As palavras que faltam: a Escola Arcana é de uma Palavra Arcana que o
+ * personagem tenha aprendido, e o Efeito Colateral de uma palavra pede a
+ * palavra.
+ */
+export function palavrasQueFaltam(estado, cat, actor = null) {
+  const escola = [];
+  const complicacoes = [];
+  const { escolha } = bolsosDaCriacao(estado, cat);
+  const palavras = palavrasDaCriacao(estado, cat, actor);
+  if (escolha?.escolhida && /^escola arcana \[/.test(semAcento(escolha.escolhida.name))) {
+    const palavra = semAcento(subgrupoDe(escolha.escolhida.name));
+    if (palavra && !palavras.has(palavra)) {
+      escola.push(`${escolha.escolhida.name} pede a Palavra Arcana [${subgrupoDe(escolha.escolhida.name)}] (compre no passo 3).`);
+    }
+  }
+  for (const comp of complicacoesEscolhidas(estado, cat)) {
+    const palavra = palavraDoPreRequisito(comp);
+    if (palavra && !palavras.has(palavra)) complicacoes.push(`${comp.name} pede a Palavra Arcana [${palavra}].`);
+  }
+  return { escola, complicacoes };
+}
+
+/**
+ * O custo de REFERÊNCIA (a ficha de NPC): o que as habilidades e a herança
+ * custariam a um personagem e o XP que ele teria para elas (60, as
+ * complicações e o XP de raça).
+ */
+export function referenciaDaCriacao(estado, cat) {
+  const b = bolsosDaCriacao(estado, cat);
+  return {
+    custo: b.criacao.gasto + b.raca.gasto,
+    habilidades: b.criacao.habilidades + b.raca.gasto,
+    heranca: b.criacao.heranca,
+    teria: b.criacao.max + b.raca.max,
+    base: b.criacao.base, complicacoes: b.criacao.complicacao, raca: b.raca.max,
+  };
+}
+
+/**
+ * Problemas que impedem criar (a lista vazia = pronto). Na ficha de NPC, só
+ * a raça, a vocação e a chave de escolha dela: o resto é referência (ver
+ * avisosDaCriacao).
+ */
 export function problemasDaCriacao(estado, cat, actor = null) {
   const out = [];
   const { criacao, raca, defs, escolha } = bolsosDaCriacao(estado, cat);
   if (!defs.raca) out.push("Escolha a raça.");
   if (!defs.vocacao) out.push("Escolha a vocação.");
   if (escolha && !escolha.escolhida) out.push(`Escolha a habilidade-chave de ${defs.vocacao.name}: ${escolha.familia} (passo 1).`);
+  if (estado?.livre) return out;
   // A Escola Arcana é de uma Palavra Arcana que o personagem tenha aprendido.
-  if (escolha?.escolhida && /^escola arcana \[/.test(semAcento(escolha.escolhida.name))) {
-    const palavra = semAcento(subgrupoDe(escolha.escolhida.name));
-    if (palavra && !palavrasDaCriacao(estado, cat, actor).has(palavra)) {
-      out.push(`${escolha.escolhida.name} pede a Palavra Arcana [${subgrupoDe(escolha.escolhida.name)}] (compre no passo 3).`);
-    }
-  }
+  const faltam = palavrasQueFaltam(estado, cat, actor);
+  out.push(...faltam.escola);
   const resta = pontosRestantes(estado.atributos);
   if (resta > 0) out.push(`Distribua os ${PONTOS_DE_ATRIBUTO} pontos de atributo (faltam ${resta}).`);
   if (resta < 0) out.push(`Pontos de atributo demais (${-resta} acima de ${PONTOS_DE_ATRIBUTO}).`);
@@ -594,13 +671,29 @@ export function problemasDaCriacao(estado, cat, actor = null) {
   }
   if (criacao.resta < 0) out.push(`O XP de criação ficou negativo (${criacao.resta}).`);
   if (raca.resta < 0) out.push(`O XP de raça ficou negativo (${raca.resta}).`);
-  const palavras = palavrasDaCriacao(estado, cat, actor);
-  for (const comp of complicacoesEscolhidas(estado, cat)) {
-    const palavra = palavraDoPreRequisito(comp);
-    if (palavra && !palavras.has(palavra)) out.push(`${comp.name} pede a Palavra Arcana [${palavra}].`);
-  }
+  out.push(...faltam.complicacoes);
   const sobra = orcamentoEmCobre() - gastoNaLoja(estado, cat);
   if (sobra < 0) out.push(`Os equipamentos passam do dinheiro em ${rotuloEmOuro(-sobra)}.`);
+  return out;
+}
+
+/**
+ * Na ficha de NPC, o que um personagem não poderia ter — e o NPC pode: os
+ * atributos fora da regra, o XP de referência acima do de um personagem, a
+ * palavra que a Escola Arcana ou a complicação pede. Não impede criar.
+ */
+export function avisosDaCriacao(estado, cat, actor = null) {
+  if (!estado?.livre) return [];
+  const out = [];
+  const soma = pontosGastos(estado.atributos);
+  if (soma !== PONTOS_DE_ATRIBUTO) out.push(`Os atributos somam ${soma} (um personagem distribui ${PONTOS_DE_ATRIBUTO}).`);
+  if (ATRIBUTOS.some(([k]) => estado.atributos[k] < ATRIBUTO_MIN || estado.atributos[k] > ATRIBUTO_MAX)) {
+    out.push(`Há atributo fora de ${ATRIBUTO_MIN} a ${ATRIBUTO_MAX}, o limite de um personagem.`);
+  }
+  const ref = referenciaDaCriacao(estado, cat);
+  if (ref.custo > ref.teria) out.push(`As habilidades e a herança custariam ${ref.custo} de XP a um personagem — ${ref.custo - ref.teria} a mais do que ele teria (${ref.teria}).`);
+  const faltam = palavrasQueFaltam(estado, cat, actor);
+  out.push(...faltam.escola, ...faltam.complicacoes);
   return out;
 }
 
@@ -700,7 +793,8 @@ export function montarCriacao(estado, cat, actor = null) {
     atualizacao[`system.attributes.${k}.dice`] = estado.dadoDeMelhoria === k ? 1 : 0;
   }
   // A bolsa em ouro, prata e cobre, como o livro conta (58 PO, não 5 PL e 8 PO).
-  atualizacao["system.coins"] = emOuro(orcamentoEmCobre() - gastoNaLoja(estado, cat));
+  // No NPC, a loja não cobra: a bolsa fica como está.
+  if (!estado.livre) atualizacao["system.coins"] = emOuro(orcamentoEmCobre() - gastoNaLoja(estado, cat));
   atualizacao["system.details.race"] = defs.raca?.name ?? "";
   atualizacao["system.details.heritage"] = defs.heranca?.name ?? "";
   atualizacao["system.details.vocation"] = defs.vocacao?.name ?? "";
@@ -805,7 +899,10 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     this.rolagens = {};
   }
 
-  get title() { return `Criação Rápida de Personagem — ${this.actor?.name ?? ""}`; }
+  get title() { return `Criação Rápida de ${ehNpc(this.actor) ? "NPC" : "Personagem"} — ${this.actor?.name ?? ""}`; }
+
+  /** Ficha de NPC: os preços são referência; os atributos e o dinheiro, livres. */
+  #livre() { return !!this.criacao?.livre; }
 
   async #preparar() {
     if (!this.catalogo) this.catalogo = await carregarCatalogo();
@@ -855,11 +952,21 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
   }
 
   mudarAtributo(chave, delta) {
-    this.criacao.atributos = mudarAtributo(this.criacao.atributos, chave, delta);
+    this.criacao.atributos = mudarAtributo(this.criacao.atributos, chave, delta, { livre: this.#livre() });
     return this.render();
   }
 
-  escolherDado(chave) { this.criacao.dadoDeMelhoria = chave; return this.render(); }
+  /** Ficha de NPC: o valor digitado no atributo. */
+  definirAtributo(chave, valor) {
+    if (this.#livre()) this.criacao.atributos = definirAtributo(this.criacao.atributos, chave, valor);
+    return this.render();
+  }
+
+  /** O dado de melhoria da raça ("" = nenhum: só na ficha de NPC). */
+  escolherDado(chave) {
+    if (chave || this.#livre()) this.criacao.dadoDeMelhoria = chave || "";
+    return this.render();
+  }
 
   /**
    * Compra uma habilidade com um bolso, no nível pedido (o da janela, se não
@@ -871,6 +978,11 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     const h = this.catalogo.porChave.get(chave);
     if (!h || s.habilidades.some((e) => e.chave === chave)) return this.render();
     const nv = (nivel ?? s.nivelDaCompra) === "A" && temAvancado(h) ? "A" : "B";
+    // NPC: o preço é referência (o do XP de criação); nada barra a compra.
+    if (this.#livre()) {
+      s.habilidades.push({ chave, bolso: "creation", nivel: nv, bolsoA: null });
+      return this.render();
+    }
     const b = bolsosDaCriacao(s, this.catalogo);
     const custo = custoDaHabilidade(h, b.ctx, bolso, nv);
     const resta = bolso === "race" ? b.raca.resta : b.criacao.resta;
@@ -918,6 +1030,11 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     const e = this.criacao.habilidades.find((x) => x.chave === chave);
     const h = this.catalogo.porChave.get(chave);
     if (!e || !h || (nivel === "A" && !temAvancado(h))) return this.render();
+    if (this.#livre()) {
+      e.nivel = nivel === "A" ? "A" : "B";
+      e.bolsoA = null;
+      return this.render();
+    }
     if (nivel !== "A") {
       // Descer devolve o XP do Avançado ao bolso que o pagou: sempre cabe.
       e.nivel = "B";
@@ -991,7 +1108,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     const eq = this.catalogo.porChave.get(chave);
     if (!eq) return this.render();
     const sobra = orcamentoEmCobre() - gastoNaLoja(s, this.catalogo);
-    if (precoEmCobre(eq) > sobra) {
+    if (!this.#livre() && precoEmCobre(eq) > sobra) {
       globalThis.ui?.notifications?.warn?.(`${eq.name} custa ${rotuloDasMoedas(custoDoItem(eq.system))} e restam ${rotuloEmOuro(sobra, { zero: "0" })}.`);
       return this.render();
     }
@@ -1028,14 +1145,14 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
       const ok = DialogV2 ? await DialogV2.confirm({
         window: { title: "Começar do zero" },
-        content: `<p>Apagar os ${n} itens que <b>${esc(this.actor.name)}</b> tem agora e criar o personagem do zero?</p>`,
+        content: `<p>Apagar os ${n} itens que <b>${esc(this.actor.name)}</b> tem agora e criar ${this.#livre() ? "o NPC" : "o personagem"} do zero?</p>`,
         rejectClose: false,
       }) : true;
       if (!ok) return;
     }
     const plano = await aplicarCriacao(this.actor, this.criacao, this.catalogo);
     const nMagias = plano.magias.length;
-    globalThis.ui?.notifications?.info?.(`${this.actor.name} criado: ${plano.defs.raca?.name} ${plano.defs.vocacao?.name}`
+    globalThis.ui?.notifications?.info?.(`${this.actor.name} ${this.#livre() ? "(NPC) " : ""}criado: ${plano.defs.raca?.name} ${plano.defs.vocacao?.name}`
       + `${plano.defs.heranca ? ` (${plano.defs.heranca.name})` : ""} — ${plano.itens.length} itens na ficha`
       + `${nMagias ? `, ${nMagias} magia${nMagias > 1 ? "s" : ""} menor${nMagias > 1 ? "es" : ""} das Palavras Arcanas` : ""}.`);
     await this.close();
@@ -1056,7 +1173,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     el.innerHTML = `${ESTILO}
       <nav class="cr-passos">${PASSOS.map(([n, nome]) => `<button type="button" data-acao="passo" data-valor="${n}"
         class="${n === s.passo ? "atual" : ""}">${n} · ${esc(nome)}</button>`).join("")}</nav>
-      ${this.#barraDeBolsos(b)}
+      ${this.#livre() ? this.#barraLivre(b) : this.#barraDeBolsos(b)}
       <section class="cr-corpo" data-rolagem="corpo">${corpo}</section>
       <footer class="cr-rodape">
         <button type="button" data-acao="cancelar">Cancelar</button>
@@ -1064,7 +1181,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
         ${s.passo > 1 ? `<button type="button" data-acao="passo" data-valor="${s.passo - 1}"><i class="fa-solid fa-chevron-left"></i> Voltar</button>` : ""}
         ${s.passo < 5 ? `<button type="button" data-acao="passo" data-valor="${s.passo + 1}">Avançar <i class="fa-solid fa-chevron-right"></i></button>`
           : `<button type="button" class="cr-criar" data-acao="criar" ${problemasDaCriacao(s, cat, this.actor).length ? "disabled" : ""}>
-             <i class="fa-solid fa-user-check"></i> Criar personagem</button>`}
+             <i class="fa-solid fa-user-check"></i> ${this.#livre() ? "Criar NPC" : "Criar personagem"}</button>`}
       </footer>`;
     return el;
   }
@@ -1083,6 +1200,26 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       ${b.raca.max ? `<span class="${b.raca.resta < 0 ? "neg" : ""}" title="O XP de raça nunca custa o dobro, nem fora das listas."><b>XP de raça</b> ${b.raca.max} · resta <b>${b.raca.resta}</b></span>` : ""}
       <span class="${resta < 0 ? "neg" : ""}"><b>Atributos</b> restam <b>${resta}</b></span>
       <span class="${sobra < 0 ? "neg" : ""}"><b>Bolsa</b> resta <b>${esc(rotuloEmOuro(sobra, { zero: "0" }))}</b></span>
+    </div>`;
+  }
+
+  /**
+   * A barra da ficha de NPC: o custo de referência (o que as habilidades e a
+   * herança custariam a um personagem, e o XP que ele teria), a soma dos
+   * atributos e o total da loja — nada disso barra.
+   */
+  #barraLivre(b) {
+    const s = this.criacao;
+    const ref = referenciaDaCriacao(s, this.catalogo);
+    const partes = [`${ref.base}`];
+    if (ref.complicacoes) partes.push(`+ ${ref.complicacoes} (complicações)`);
+    if (ref.raca) partes.push(`+ ${ref.raca} (raça)`);
+    return `<div class="cr-bolsos">
+      <span title="NPCs não têm XP: é o que as habilidades e a herança custariam a um personagem. Nada barra a compra.">
+        <b>NPC</b> · custo de referência <b class="${ref.custo > ref.teria ? "neg" : ""}">${ref.custo}</b> de XP
+        <small>(um personagem teria ${ref.teria}: ${esc(partes.join(" "))})</small></span>
+      <span><b>Atributos</b> soma <b>${pontosGastos(s.atributos)}</b> <small>(livres)</small></span>
+      <span><b>Equipamento</b> ${esc(rotuloEmOuro(gastoNaLoja(s, this.catalogo), { zero: "0" }))} <small>(sem limite)</small></span>
     </div>`;
   }
 
@@ -1136,7 +1273,8 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     return `
       ${n ? `<div class="cr-aviso">A ficha já tem ${n} item(ns).
         <label><input type="checkbox" data-alternar="limpar" ${s.limpar ? "checked" : ""}> Começar do zero (apagar o que ela tem ao criar)</label>
-        ${s.limpar ? "" : "<br><em>Sem começar do zero, a raça, a herança e a vocação são trocadas e o resto fica — e o XP mostrado aqui não conta o que a ficha já tem.</em>"}</div>` : ""}
+        ${s.limpar ? "" : `<br><em>Sem começar do zero, a raça, a herança e a vocação são trocadas e o resto fica${this.#livre() ? "." : " — e o XP mostrado aqui não conta o que a ficha já tem."}</em>`}</div>` : ""}
+      ${this.#livre() ? `<div class="cr-aviso cr-npc"><b>Ficha de NPC:</b> NPCs não têm XP. Os preços aparecem como referência — o que um personagem pagaria —, mas nada é barrado: os atributos são livres, a loja não cobra (a bolsa do NPC fica como está) e o Épico se compra depois, na Evolução.</div>` : ""}
       <div class="cr-grade2">
         <fieldset><legend>Raça</legend>${this.#seletor("raca", "racas", "Raça", false)}
           ${this.#fichaDaDefinicao(raca, raca ? `<p><b>Dado de melhoria:</b> ${esc(dadosEmPalavras(permitidos))}${xpDaRaca(raca) ? ` · <b>XP de raça:</b> ${xpDaRaca(raca)}` : ""}</p>` : "")}</fieldset>
@@ -1144,7 +1282,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
           ${this.#escolhaDaChave(b)}
           ${this.#fichaDaDefinicao(vocacao, vocacao ? `<p><b>PV:</b> +${esc(vocacao.system.hpBonus ?? 0)} · <b>PM:</b> +${esc(vocacao.system.mpBonus ?? 0)}</p>` : "")}</fieldset>
         <fieldset><legend>Herança <em>(opcional)</em></legend>${this.#seletor("heranca", "herancas", "Herança", true)}
-          ${heranca ? this.#fichaDaDefinicao(heranca, `<p><b>Custo:</b> ${custoDaHeranca(heranca)} de XP de criação</p>`)
+          ${heranca ? this.#fichaDaDefinicao(heranca, `<p><b>Custo${this.#livre() ? " de referência" : ""}:</b> ${custoDaHeranca(heranca)} de XP de criação</p>`)
             : `<p class="cr-dica">Uma herança custa XP de criação (Celestial e Entrópico 20; Draconiano, Infernal e Psiônico 30) e traz traços e mais uma lista.</p>`}</fieldset>
         <fieldset><legend>Nação ou organização <em>(opcional)</em></legend>${this.#seletor("organizacao", "organizacoes", "Nação ou organização", true)}
           ${organizacao ? this.#fichaDaDefinicao(organizacao) : `<p class="cr-dica">A nação dá acesso às Habilidades Regionais dela.</p>`}</fieldset>
@@ -1152,6 +1290,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
   }
 
   #passo2(b) {
+    if (this.#livre()) return this.#passo2Livre(b);
     const s = this.criacao;
     const resta = pontosRestantes(s.atributos);
     const permitidos = dadosDeMelhoria(b.defs.raca);
@@ -1180,6 +1319,37 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
         ${b.defs.vocacao ? ` PV iniciais: <b>${pv}</b> · PM iniciais: <b>${pm}</b> (antes dos traços e das habilidades).` : ""}</p>`;
   }
 
+  /** Os atributos da ficha de NPC: de 0 para cima, sem os 15 pontos nem o teto 5 (digita-se o valor ou usa-se − e +). */
+  #passo2Livre(b) {
+    const s = this.criacao;
+    const permitidos = dadosDeMelhoria(b.defs.raca);
+    const voc = b.defs.vocacao?.system ?? {};
+    const tamanho = globalThis.CONFIG?.LIGEIA?.sizes?.[b.defs.raca?.system?.size || "medio"]?.hp ?? 0;
+    const dado = (k) => (s.dadoDeMelhoria === k ? 1 : 0);
+    const pv = s.atributos.vigor + dado("vigor") + valorDe(voc.hpBonus) + tamanho + 1;
+    const pm = s.atributos.mente + dado("mente") + valorDe(voc.mpBonus) + 1;
+    const linhas = ATRIBUTOS.map(([k, nome, dica]) => {
+      const v = s.atributos[k];
+      const pode = permitidos.includes(k);
+      return `<div class="cr-atributo">
+        <span class="nome"><b>${esc(nome)}</b><br><small>${esc(dica)}</small></span>
+        <button type="button" data-acao="atributo" data-chave="${k}" data-valor="-1" ${v <= ATRIBUTO_MIN_LIVRE ? "disabled" : ""} title="−1">−</button>
+        <input type="number" class="valor" data-atributo="${k}" value="${v}" min="${ATRIBUTO_MIN_LIVRE}" step="1" aria-label="${esc(nome)}">
+        <button type="button" data-acao="atributo" data-chave="${k}" data-valor="1" title="+1">+</button>
+        <label class="dado ${pode ? "" : "fora"}" title="${pode ? "O dado de melhoria da raça: +1D neste atributo" : "A raça não dá o dado de melhoria neste atributo"}">
+          <input type="radio" name="dadoDeMelhoria" data-dado="${k}" ${s.dadoDeMelhoria === k ? "checked" : ""} ${pode ? "" : "disabled"}> +1D</label>
+      </div>`;
+    }).join("");
+    const soma = pontosGastos(s.atributos);
+    return `<div class="cr-restam">Atributos livres — soma <b>${soma}</b>
+        <small>(um personagem distribui ${PONTOS_DE_ATRIBUTO}, cada um entre ${ATRIBUTO_MIN} e ${ATRIBUTO_MAX})</small></div>
+      <div class="cr-atributos">${linhas}
+        <label class="cr-sem-dado"><input type="radio" name="dadoDeMelhoria" data-dado="" ${s.dadoDeMelhoria ? "" : "checked"}> Sem o dado de melhoria</label></div>
+      <p class="cr-dica">${b.defs.raca ? `Dado de melhoria (${esc(b.defs.raca.name)}): ${esc(dadosEmPalavras(permitidos))} — opcional no NPC.`
+        : "Escolha a raça para o dado de melhoria."}
+        ${b.defs.vocacao ? ` PV iniciais: <b>${pv}</b> · PM iniciais: <b>${pm}</b> (antes dos traços e das habilidades).` : ""}</p>`;
+  }
+
   #linhaDeCompra(h, b, { fora = false } = {}) {
     const ctx = b.ctx;
     const n = normalizarNome(h.name);
@@ -1198,9 +1368,13 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       temAvancado(h) ? `Básico ${custoDoNivel(h, "B")} + Avançado ${custoDoNivel(h, "A")} = ${custoDoNivel(h, "B") + custoDoNivel(h, "A")} no Avançado`
         : `Custo ${custoDoNivel(h, "B")} (só Básico)`].filter(Boolean).join(" — ");
     const sufixo = avancado ? " · Avançado" : "";
-    const botaoC = `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="creation" data-nivel="${nv}"
+    const livre = this.#livre();
+    const botaoC = livre
+      ? `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="creation" data-nivel="${nv}"
+          title="Pôr no NPC${sufixo} — o preço é o que um personagem pagaria com o XP de criação (referência)">+ <b>${cC}</b>${dobro ? " <em>(dobro)</em>" : ""}</button>`
+      : `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="creation" data-nivel="${nv}"
       ${cC > b.criacao.resta ? "disabled" : ""} title="Pagar com o XP de criação${sufixo}">+ criação <b>${cC}</b>${dobro ? " <em>(dobro)</em>" : ""}</button>`;
-    const botaoR = b.raca.max ? `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="race" data-nivel="${nv}"
+    const botaoR = !livre && b.raca.max ? `<button type="button" data-acao="comprar" data-chave="${esc(h.chave)}" data-bolso="race" data-nivel="${nv}"
       ${cR > b.raca.resta ? "disabled" : ""} title="Pagar com o XP de raça (nunca custa o dobro)${sufixo}">+ raça <b>${cR}</b></button>` : "";
     const nivelTag = this.criacao.nivelDaCompra === "A"
       ? (avancado ? ' <span class="tag av">Avançado</span>' : ' <span class="tag">só Básico</span>') : "";
@@ -1234,9 +1408,18 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     return `<select data-avancado="${esc(h.chave)}">${opcoes.join("")}</select>`;
   }
 
+  /** O nível de uma escolhida na ficha de NPC: Básico ou Avançado, com o preço de referência de cada. */
+  #celulaDoNivelLivre(l, b) {
+    const h = l.hab;
+    if (!temAvancado(h)) return "Básico";
+    return `<select data-nivel-livre="${esc(h.chave)}">${["B", "A"].map((lv) =>
+      `<option value="${lv}" ${l.nivel === lv ? "selected" : ""}>${NOME_DO_NIVEL[lv]} (${custoDaHabilidade(h, b.ctx, "creation", lv)})</option>`).join("")}</select>`;
+  }
+
   #passo3(b) {
     const s = this.criacao;
     const cat = this.catalogo;
+    const livre = this.#livre();
     const { listas, fora } = habilidadesDisponiveis(s, cat, { jaTem: this.#jaTem() });
     const chaves = (b.defs.vocacao?.system?.keySkills ?? []).map((k) => (familiaDaChave(k.name)
       ? (b.escolha?.escolhida?.name ?? `${familiaDaChave(k.name)} — escolha no passo 1`) : k.name));
@@ -1246,8 +1429,8 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       const conta = l.passos.length > 1 ? `<small class="cr-conta">${l.passos.map((p) => `${p.nivel} ${p.total}`).join(" + ")}</small> ` : "";
       return `<tr>
         <td>${esc(h.name)}</td>
-        <td>${this.#celulaDoBasico(l, b)}</td>
-        <td>${this.#celulaDoAvancado(l, b)}</td>
+        ${livre ? `<td>${this.#celulaDoNivelLivre(l, b)}</td>` : `<td>${this.#celulaDoBasico(l, b)}</td>
+        <td>${this.#celulaDoAvancado(l, b)}</td>`}
         <td class="num">${conta}<b>${l.total}</b>${motivo ? ` <small>(${esc(motivo)})</small>` : ""}</td>
         <td><button type="button" data-acao="remover" data-chave="${esc(h.chave)}" title="Tirar">✕</button></td></tr>`;
     }).join("");
@@ -1256,7 +1439,8 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       <span>Comprar no nível:</span>
       <button type="button" data-acao="nivel-compra" data-valor="B" class="${nivelCompra === "B" ? "ativo" : ""}" aria-pressed="${nivelCompra === "B"}">Básico</button>
       <button type="button" data-acao="nivel-compra" data-valor="A" class="${nivelCompra === "A" ? "ativo" : ""}" aria-pressed="${nivelCompra === "A"}">Avançado</button>
-      <small>${nivelCompra === "A" ? "Os botões compram o Básico e o Avançado de uma vez — os níveis somam (10 + 30 = 40)."
+      <small>${livre ? "No Avançado, os botões põem a habilidade já nos dois níveis (o preço de referência soma os dois); o Épico vem depois, na Evolução."
+        : nivelCompra === "A" ? "Os botões compram o Básico e o Avançado de uma vez — os níveis somam (10 + 30 = 40)."
         : "Para gastar mais pontos numa habilidade só, compre já no Avançado — ou suba depois na tabela acima, escolhendo de qual XP sai o Avançado."}</small>
     </div>`;
     const marcadas = new Set(b.complicacoes.map((c) => c.chave));
@@ -1265,26 +1449,27 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       const efeito = semTags(c.system?.descBasic).split(/Concede \d+ de XP|Regra:/)[0];
       return `<div class="cr-linha ${marcada ? "marcada" : ""}" data-busca="${esc(semAcento(`${c.name} ${efeito}`))}" title="${esc(efeito)}">
         <span class="nome">${esc(c.name)}</span>
-        <span class="sub"><small>${c.system?.prereq ? `Pré-requisito: ${esc(c.system.prereq)}` : ""}</small><span class="botoes">
+        <span class="sub"><small>${[c.system?.prereq ? `Pré-requisito: ${esc(c.system.prereq)}` : "",
+          livre ? `um personagem ganharia +${xpDaComplicacao(c)} de XP de criação` : ""].filter(Boolean).join(" · ")}</small><span class="botoes">
           <button type="button" data-acao="complicacao" data-chave="${esc(c.chave)}" class="${marcada ? "ativo" : ""}">
-          ${marcada ? "✓ " : ""}+${xpDaComplicacao(c)} XP de criação</button></span></span></div>`;
+          ${livre ? (marcada ? "✓ Escolhida" : "Escolher") : `${marcada ? "✓ " : ""}+${xpDaComplicacao(c)} XP de criação`}</button></span></span></div>`;
     }).join("");
     const busca = (qual, ph) => `<input type="search" class="cr-busca" data-busca-de="${qual}" placeholder="${esc(ph)}" value="${esc(s.busca[qual] ?? "")}">`;
     return `
       <div class="cr-escolhidas">
         <b>Habilidades escolhidas</b>
         ${chaves.length ? `<span class="tag chave">${esc(chaves.join(", "))} — chave, de graça</span>` : ""}
-        ${b.linhas.length ? `<table><thead><tr><th>Habilidade</th><th>Básico — pago com</th><th>Avançado — subir com</th><th class="num">XP</th><th></th></tr></thead><tbody>${escolhidas}</tbody></table>`
-          : `<p class="cr-dica">Nenhuma ainda: compre nas colunas abaixo, escolhendo o bolso de cada uma.</p>`}
+        ${b.linhas.length ? `<table><thead><tr><th>Habilidade</th>${livre ? "<th>Nível</th>" : "<th>Básico — pago com</th><th>Avançado — subir com</th>"}<th class="num">${livre ? "XP (referência)" : "XP"}</th><th></th></tr></thead><tbody>${escolhidas}</tbody></table>`
+          : `<p class="cr-dica">${livre ? "Nenhuma ainda: escolha nas colunas abaixo — o preço é só referência." : "Nenhuma ainda: compre nas colunas abaixo, escolhendo o bolso de cada uma."}</p>`}
       </div>
       ${seletorDeNivel}
       <div class="cr-colunas">
         <div class="cr-coluna" data-coluna="listas"><h3>Das suas listas <small>(${listas.length})</small></h3>${busca("listas", "Buscar habilidade…")}
           <div class="cr-rolar" data-rolagem="listas">${listas.map((h) => this.#linhaDeCompra(h, b)).join("") || '<p class="cr-dica">Escolha a raça e a vocação.</p>'}</div></div>
-        <div class="cr-coluna" data-coluna="complicacoes"><h3>Complicações <small>(${marcadas.size ? `${marcadas.size} · +${b.criacao.complicacao} XP` : "quantas quiser"})</small></h3>${busca("complicacoes", "Buscar complicação…")}
+        <div class="cr-coluna" data-coluna="complicacoes"><h3>Complicações <small>(${marcadas.size ? (livre ? `${marcadas.size}` : `${marcadas.size} · +${b.criacao.complicacao} XP`) : "quantas quiser"})</small></h3>${busca("complicacoes", "Buscar complicação…")}
           <div class="cr-rolar" data-rolagem="complicacoes">${comps}</div></div>
         <div class="cr-coluna" data-coluna="fora"><h3>Fora das listas <small>(${fora.length})</small></h3>${busca("fora", "Buscar habilidade…")}
-          <p class="cr-dica">No XP de criação custam o dobro; no XP de raça, o preço normal.</p>
+          <p class="cr-dica">${livre ? "Preço de referência: o dobro, como no XP de criação de um personagem." : "No XP de criação custam o dobro; no XP de raça, o preço normal."}</p>
           <div class="cr-rolar" data-rolagem="fora">${fora.map((h) => this.#linhaDeCompra(h, b, { fora: true })).join("")}</div></div>
       </div>`;
   }
@@ -1292,7 +1477,9 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
   #passo4() {
     const s = this.criacao;
     const cat = this.catalogo;
-    const sobra = orcamentoEmCobre() - gastoNaLoja(s, cat);
+    const livre = this.#livre();
+    // NPC: a loja não cobra — o "resta" nunca apaga um botão.
+    const sobra = livre ? Infinity : orcamentoEmCobre() - gastoNaLoja(s, cat);
     let categoria = "";
     const loja = itensDaLoja(cat).map((e) => {
       const cab = e.system?.category !== categoria ? `<h4 data-cabecalho="1">${esc(categoria = e.system?.category ?? "")}</h4>` : "";
@@ -1315,10 +1502,11 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       <div class="cr-coluna" data-coluna="loja"><h3>Equipamentos <small>(Sessão 10)</small></h3>
         <input type="search" class="cr-busca" data-busca-de="loja" placeholder="Buscar equipamento…" value="${esc(s.busca.loja ?? "")}">
         <div class="cr-rolar" data-rolagem="loja">${loja}</div></div>
-      <div class="cr-coluna"><h3>Comprados</h3>
-        <p>Dinheiro inicial: <b>${esc(rotuloEmOuro(orcamentoEmCobre(), { zero: "0" }))}</b> · gasto <b>${esc(rotuloEmOuro(gastoNaLoja(s, cat), { zero: "0" }))}</b>
-          · resta <b class="${sobra < 0 ? "neg" : ""}">${esc(rotuloEmOuro(sobra, { zero: "0" }))}</b></p>
-        ${carrinho ? `<table><tbody>${carrinho}</tbody></table>` : `<p class="cr-dica">Nada comprado ainda. O que sobrar fica na bolsa (com o troco).</p>`}
+      <div class="cr-coluna"><h3>${livre ? "Do NPC" : "Comprados"}</h3>
+        ${livre ? `<p>Sem limite: o NPC não paga, e a bolsa dele fica como está. Total de referência: <b>${esc(rotuloEmOuro(gastoNaLoja(s, cat), { zero: "0" }))}</b>.</p>`
+          : `<p>Dinheiro inicial: <b>${esc(rotuloEmOuro(orcamentoEmCobre(), { zero: "0" }))}</b> · gasto <b>${esc(rotuloEmOuro(gastoNaLoja(s, cat), { zero: "0" }))}</b>
+          · resta <b class="${sobra < 0 ? "neg" : ""}">${esc(rotuloEmOuro(sobra, { zero: "0" }))}</b></p>`}
+        ${carrinho ? `<table><tbody>${carrinho}</tbody></table>` : `<p class="cr-dica">${livre ? "Nada ainda." : "Nada comprado ainda. O que sobrar fica na bolsa (com o troco)."}</p>`}
       </div></div>`;
   }
 
@@ -1326,18 +1514,22 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     const s = this.criacao;
     const cat = this.catalogo;
     const problemas = problemasDaCriacao(s, cat, this.actor);
+    const avisos = avisosDaCriacao(s, cat, this.actor);
+    const livre = this.#livre();
     const plano = montarCriacao(s, cat, this.actor);
     const { raca, heranca, vocacao, organizacao } = b.defs;
     const tracos = plano.itens.filter((i) => i.type === "traco").map((i) => i.name);
     const n = fichaComItens(this.actor);
+    const ref = livre ? referenciaDaCriacao(s, cat) : null;
     return `
       ${problemas.length ? `<div class="cr-problemas"><b>Falta resolver:</b><ul>${problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`
         : `<div class="cr-pronto">Tudo certo: é só criar.</div>`}
+      ${avisos.length ? `<div class="cr-aviso"><b>Para saber</b> (um personagem não poderia; o NPC pode — não impede criar):<ul>${avisos.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>` : ""}
       <div class="cr-grade2">
         <fieldset><legend>Origem</legend>
           <p><b>Raça:</b> ${esc(raca?.name ?? "—")}${s.dadoDeMelhoria ? ` (+1D em ${esc(NOME_DO_ATRIBUTO[s.dadoDeMelhoria])})` : ""}</p>
           <p><b>Vocação:</b> ${esc(vocacao?.name ?? "—")}</p>
-          <p><b>Herança:</b> ${esc(heranca?.name ?? "nenhuma")}${heranca ? ` (${custoDaHeranca(heranca)} de XP de criação)` : ""}</p>
+          <p><b>Herança:</b> ${esc(heranca?.name ?? "nenhuma")}${heranca ? ` (${custoDaHeranca(heranca)} de XP de criação${livre ? ", referência" : ""})` : ""}</p>
           <p><b>Nação ou organização:</b> ${esc(organizacao?.name ?? "nenhuma")}</p>
           ${tracos.length ? `<p><b>Traços:</b> ${esc(tracos.join(", "))}</p>` : ""}
         </fieldset>
@@ -1347,18 +1539,21 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
         <fieldset><legend>Habilidades e complicações</legend>
           <p>${(plano.defs.vocacao?.system?.keySkills ?? []).map((k) => `${esc(familiaDaChave(k.name) ? `${k.name} (por escolher)` : k.name)} (chave)`)
             .concat(b.linhas.map((l) => {
+              if (livre) return `${esc(l.hab.name)}${l.nivel === "A" ? " (Avançado)" : ""} — ${l.total} de XP (referência)`;
               const bolsos = new Set(l.passos.map((p) => p.bolso));
               const pago = bolsos.size > 1
                 ? l.passos.map((p) => `${NOME_DO_NIVEL[p.nivel]} ${p.total} de ${BOLSOS[p.bolso]}`).join(" + ")
                 : `${l.total} de ${BOLSOS[l.bolso]}`;
               return `${esc(l.hab.name)}${l.nivel === "A" ? " (Avançado)" : ""} — ${esc(pago)}`;
             })).join("<br>") || "—"}</p>
-          <p><b>Complicações:</b> ${b.complicacoes.length ? `${b.complicacoes.map((c) => `${esc(c.name)} (+${xpDaComplicacao(c)})`).join(", ")} — +${b.criacao.complicacao} XP de criação` : "nenhuma"}</p>
-          <p><b>XP de criação:</b> resta ${b.criacao.resta}${b.raca.max ? ` · <b>XP de raça:</b> resta ${b.raca.resta}` : ""}</p>
+          <p><b>Complicações:</b> ${b.complicacoes.length ? (livre ? esc(b.complicacoes.map((c) => c.name).join(", "))
+            : `${b.complicacoes.map((c) => `${esc(c.name)} (+${xpDaComplicacao(c)})`).join(", ")} — +${b.criacao.complicacao} XP de criação`) : "nenhuma"}</p>
+          ${livre ? `<p><b>Custo de referência:</b> ${ref.custo} de XP (um personagem teria ${ref.teria})</p>`
+            : `<p><b>XP de criação:</b> resta ${b.criacao.resta}${b.raca.max ? ` · <b>XP de raça:</b> resta ${b.raca.resta}` : ""}</p>`}
         </fieldset>
         <fieldset><legend>Equipamentos e magias</legend>
           <p>${s.equipamentos.map((x) => `${esc(cat.porChave.get(x.chave)?.name ?? "?")}${x.qtd > 1 ? ` ×${x.qtd}` : ""}`).join(", ") || "nenhum"}</p>
-          <p><b>Bolsa:</b> ${esc(rotuloDasMoedas(plano.atualizacao["system.coins"], { zero: "vazia" }))}</p>
+          <p><b>Bolsa:</b> ${livre ? "fica como está (o NPC não paga a loja)" : esc(rotuloDasMoedas(plano.atualizacao["system.coins"], { zero: "vazia" }))}</p>
           <p><b>Magias menores das Palavras Arcanas:</b> ${esc(plano.magias.map((m) => m.name).join(", ") || "nenhuma")}</p>
         </fieldset>
       </div>
@@ -1424,7 +1619,10 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       const t = ev.target;
       if (t?.dataset?.escolher) return this.escolher(t.dataset.escolher, t.value);
       if (t?.dataset?.escolherChave) return this.escolherChave(t.value);
-      if (t?.dataset?.dado) return this.escolherDado(t.dataset.dado);
+      // O "sem o dado de melhoria" (NPC) tem data-dado vazio.
+      if (t?.dataset && t.dataset.dado !== undefined && t.type === "radio") return this.escolherDado(t.dataset.dado);
+      if (t?.dataset?.atributo) return this.definirAtributo(t.dataset.atributo, t.value);
+      if (t?.dataset?.nivelLivre && t.tagName === "SELECT") return this.mudarNivel(t.dataset.nivelLivre, t.value);
       if (t?.dataset?.avancado && t.tagName === "SELECT") return this.mudarAvancado(t.dataset.avancado, t.value);
       if (t?.dataset?.bolso && t.tagName === "SELECT") return this.mudarBolso(t.dataset.bolso, t.value, t.dataset.degrau || "B");
       if (t?.dataset?.alternar === "limpar") { this.criacao.limpar = !!t.checked; return this.render(); }
@@ -1439,7 +1637,8 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
   }
 }
 
-const ESTILO = `<style>
+/** O estilo da janela (a da Evolução usa o mesmo: ver evolucao.mjs). */
+export const ESTILO = `<style>
   .ligeia-criacao .window-content { padding: 0; }
   .ligeia-criacao .criacao-raiz { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .ligeia-criacao .cr-passos { display: flex; gap: 2px; padding: 6px 8px 0; flex-wrap: wrap; }
@@ -1474,6 +1673,10 @@ const ESTILO = `<style>
   .ligeia-criacao .cr-atributo button { font-size: 1.2em; font-weight: bold; line-height: 1; height: 30px; }
   .ligeia-criacao .cr-atributo .dado { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
   .ligeia-criacao .cr-atributo .dado.fora { opacity: 0.35; }
+  .ligeia-criacao .cr-atributo input.valor { width: 100%; height: 30px; padding: 0; text-align: center; font-size: 1.3em; font-weight: bold; }
+  .ligeia-criacao .cr-sem-dado { align-self: flex-end; font-size: 0.9em; opacity: 0.85; display: flex; align-items: center; gap: 4px; }
+  .ligeia-criacao .cr-aviso ul { margin: 2px 0 0 18px; }
+  .ligeia-criacao .cr-npc { background: rgba(90,120,200,0.15); }
   .ligeia-criacao .cr-escolhidas { border: 1px solid var(--color-border-light-primary, #888); border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; }
   .ligeia-criacao .cr-escolhidas table, .ligeia-criacao .cr-loja table { width: 100%; border-collapse: collapse; margin-top: 4px; }
   .ligeia-criacao td, .ligeia-criacao th { padding: 2px 6px; text-align: left; }
@@ -1522,7 +1725,7 @@ const ESTILO = `<style>
 
 export function abrirCriacaoDePersonagem(actor) {
   actor ??= globalThis.canvas?.tokens?.controlled?.[0]?.actor ?? globalThis.game?.user?.character;
-  if (!actor || actor.type !== "personagem") return globalThis.ui?.notifications?.warn?.("Abra a ficha de um personagem (não de um NPC).");
+  if (!actor || !FICHAS_COM_CRIACAO.includes(actor.type)) return globalThis.ui?.notifications?.warn?.("Abra a ficha de um personagem ou de um NPC.");
   const app = new CriacaoPersonagemApp(actor);
   app.render({ force: true });
   return app;
@@ -1530,7 +1733,7 @@ export function abrirCriacaoDePersonagem(actor) {
 
 function inserirBotao(app, html) {
   const doc = app.actor ?? app.document;
-  if (!doc || doc.documentName !== "Actor" || doc.type !== "personagem" || !doc.isOwner) return;
+  if (!doc || doc.documentName !== "Actor" || !FICHAS_COM_CRIACAO.includes(doc.type) || !doc.isOwner) return;
   const el = html instanceof HTMLElement ? html : html?.[0];
   const header = el?.closest?.(".app, .application")?.querySelector(".window-header")
     ?? el?.querySelector?.(".window-header")
@@ -1539,7 +1742,8 @@ function inserirBotao(app, html) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "header-control ligeia-criacao-btn";
-  btn.title = "Criação Rápida de Personagem (Livro do Jogador)";
+  btn.title = ehNpc(doc) ? "Criação Rápida de NPC — os preços como referência, sem limite (Livro do Jogador)"
+    : "Criação Rápida de Personagem (Livro do Jogador)";
   btn.innerHTML = '<i class="fa-solid fa-user-plus"></i>';
   btn.style.cssText = "flex:0; min-width:24px;";
   btn.addEventListener("click", (ev) => { ev.preventDefault(); abrirCriacaoDePersonagem(doc); });
@@ -1558,13 +1762,16 @@ export async function magiasMenoresDaPalavra(palavra, g = globalThis.game) {
 /**
  * Personagem que ganha Palavra Arcana [x] recebe as magias menores da
  * palavra — sem repetir as que já tem. A Criação Rápida já as põe junto
- * (ligeiaCriacao), e o Mestre pode desligar nas configurações do módulo.
+ * (ligeiaCriacao), e o Mestre pode desligar nas configurações do módulo. No
+ * NPC, só a palavra comprada na Evolução (ligeiaEvolucao): a arrastada para
+ * a ficha de NPC fica como sempre ficou.
  */
 export async function magiasDaPalavraNova(item, options = {}, userId = null, g = globalThis.game) {
   if (userId && g?.user?.id && userId !== g.user.id) return [];
   if (options?.ligeiaCriacao || options?.ligeiaMagiasDaPalavra) return [];
   const actor = item?.parent;
-  if (actor?.documentName !== "Actor" || actor.type !== "personagem" || item.type !== "habilidade") return [];
+  if (actor?.documentName !== "Actor" || item.type !== "habilidade") return [];
+  if (actor.type !== "personagem" && !(ehNpc(actor) && options?.ligeiaEvolucao)) return [];
   const palavra = palavraDaHabilidade(item.name);
   if (!palavra) return [];
   try { if (g?.settings?.get?.(MODULE_ID, "magiasDaPalavra") === false) return []; } catch (e) { /* sem configuração: ligado */ }

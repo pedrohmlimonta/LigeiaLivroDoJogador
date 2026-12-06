@@ -15,7 +15,10 @@
 //   - as chaves de escolha ao arrastar (chaves.mjs) e o Pacto Avançado
 //     (concessoes.mjs);
 //   - os subgrupos do compêndio: Aspectos, Escolas Arcanas, Presas de Caça e
-//     o ritual do Pacto com os benefícios concedidos.
+//     o ritual do Pacto com os benefícios concedidos;
+//   - a ficha de NPC: a criação livre (atributos de 0 para cima, digitados;
+//     o preço de referência sem barrar; a loja sem cobrar, a bolsa intocada;
+//     os avisos à parte; "Criar NPC").
 import fs from 'fs';
 import path from 'path';
 
@@ -647,6 +650,115 @@ ok(voc('Bruxo').keySkills[0].name === 'Pacto [Único]' && voc('Clérigo').keySki
    'as vocações de chave de escolha trazem a genérica e as opções nas listas');
 ok(H('Guerreiro da Fé').system.actions.filter((a) => a.label.startsWith('Servo Divino (A')).length === 3,
    'o Guerreiro da Fé (Avançado) tem o Servo Divino (1, 3 ou 5 PH)');
+
+console.log('14) A ficha de NPC: a criação livre');
+ok(C.estadoInicial({ type: 'npc', items: [] }).livre === true && C.estadoInicial({ type: 'personagem', items: [] }).livre === false && C.ehNpc({ type: 'npc' }),
+   'numa ficha de NPC a janela começa livre; na de personagem, não');
+let atl = C.atributosIniciais();
+for (let i = 0; i < 6; i++) atl = C.mudarAtributo(atl, 'forca', 1, { livre: true });
+for (let i = 0; i < 4; i++) atl = C.mudarAtributo(atl, 'mente', -1, { livre: true });
+ok(atl.forca === 8 && atl.mente === 0 && C.pontosGastos(atl) === 14, 'livre: a Força passa de 5 (8) e dos 15 pontos; a Mente desce até 0 e para');
+ok(C.definirAtributo(atl, 'vigor', '12').vigor === 12 && C.definirAtributo(atl, 'vigor', '-1') === atl && C.definirAtributo(atl, 'vigor', 'x') === atl
+   && C.definirAtributo(atl, 'vigor', '') === atl && C.definirAtributo(atl, 'sorte', '3') === atl,
+   'o valor digitado: um inteiro de 0 para cima (negativo, texto, vazio e atributo que não existe ficam de fora)');
+const livreBase = { ...estado({ raca: ch('racas', 'Humano'), vocacao: ch('vocacoes', 'Guerreiro') }), livre: true };
+const caros = ['Lidar com Venenos', 'Alta Arcana', 'Ameaça Invisível', 'Asas', 'Artes Marciais'].map((n) => ({ chave: ch('habilidades', n), bolso: 'creation', nivel: 'A', bolsoA: null }));
+const lojaCara = C.itensDaLoja(cat).sort((a, b) => C.precoEmCobre(b) - C.precoEmCobre(a))[0];
+const npcCheio = { ...livreBase, atributos: atl, habilidades: caros, equipamentos: [{ chave: lojaCara.chave, qtd: 5 }] };
+ok(C.problemasDaCriacao(npcCheio, cat).length === 0 && C.problemasDaCriacao({ ...npcCheio, livre: false }, cat).length >= 3,
+   'atributos fora da regra, XP muito acima e a loja estourada: no NPC nada impede criar (no personagem, sim)');
+ok(C.problemasDaCriacao({ ...npcCheio, raca: '' }, cat)[0] === 'Escolha a raça.'
+   && C.problemasDaCriacao({ ...npcCheio, vocacao: ch('vocacoes', 'Mago') }, cat).some((p) => p.includes('habilidade-chave de Mago')),
+   'a raça, a vocação e a chave de escolha continuam obrigatórias no NPC');
+let ref = C.referenciaDaCriacao(npcCheio, cat);
+const somaRef = caros.reduce((t, e) => t + C.custoDaHabilidade(cat.porChave.get(e.chave), C.bolsosDaCriacao(npcCheio, cat).ctx, 'creation', 'A'), 0);
+ok(ref.custo === somaRef && ref.teria === 80, `o custo de referência: o que um personagem pagaria com o XP de criação (${ref.custo}); ele teria 60 + 20 do Humano = 80`);
+const avisosNpc = C.avisosDaCriacao(npcCheio, cat);
+ok(avisosNpc.some((a) => a.includes('Os atributos somam 14')) && avisosNpc.some((a) => a.includes('fora de 2 a 5'))
+   && avisosNpc.some((a) => a.includes(`custariam ${ref.custo} de XP a um personagem`)) && !C.avisosDaCriacao({ ...npcCheio, livre: false }, cat).length,
+   'os avisos do NPC: a soma dos atributos, o atributo fora de 2 a 5 e o XP acima do de um personagem (no personagem, nenhum: lá são problemas)');
+const escolaSemPalavra = { ...livreBase, vocacao: ch('vocacoes', 'Mago'), chaveEscolhida: ch('habilidades', 'Escola Arcana [kreo]') };
+ok(!C.problemasDaCriacao(escolaSemPalavra, cat).length && C.avisosDaCriacao(escolaSemPalavra, cat).some((a) => a.includes('Escola Arcana [kreo] pede a Palavra Arcana [kreo]')),
+   'a Escola Arcana sem a palavra: no NPC, aviso, não impedimento');
+const planoNpc = C.montarCriacao(npcCheio, cat);
+ok(!('system.coins' in planoNpc.atualizacao) && planoNpc.atualizacao['system.attributes.forca.value'] === 8
+   && planoNpc.itens.filter((i) => i.type === 'equipamento').length === 1 && planoNpc.itens.find((i) => i.type === 'equipamento').system.qty >= 5,
+   'o plano do NPC: os atributos como estão, os equipamentos sem cobrar — e a bolsa fica como está (sem system.coins)');
+
+// A janela numa ficha de NPC.
+const criadosNpc = [];
+const atualizacoesNpc = [];
+const npc = {
+  name: 'Capitão Vorn', type: 'npc', documentName: 'Actor', items: [],
+  system: { resources: { hp: { max: 0 }, mp: { max: 0 }, heroic: { max: 0 } }, coins: { ouro: 7 } },
+  async update(u) { atualizacoesNpc.push(u); },
+  async createEmbeddedDocuments(t, arr, opts) { criadosNpc.push({ arr, opts }); arr.forEach((x, i) => this.items.push({ ...x, id: `v${this.items.length + i}` }));
+    this.system.resources = { hp: { max: 14 }, mp: { max: 4 }, heroic: { max: 1 } }; return arr; },
+  async deleteEmbeddedDocuments(t, ids) { this.items = this.items.filter((i) => !ids.includes(i.id)); },
+  sheet: { render() {} },
+};
+avisos.length = 0;
+const appNpc = new C.CriacaoPersonagemApp(npc, { catalogo: cat });
+await appNpc.render();
+html = appNpc.element.filho.innerHTML;
+ok(appNpc.title === 'Criação Rápida de NPC — Capitão Vorn' && html.includes('<b>Ficha de NPC:</b> NPCs não têm XP.')
+   && html.includes('<b>NPC</b> · custo de referência') && !html.includes('<b>XP de criação</b>') && !html.includes('<b>Bolsa</b>'),
+   'o título, o aviso da ficha de NPC e a barra com o custo de referência (sem os bolsos nem a bolsa)');
+await appNpc.escolher('raca', ch('racas', 'Humano'));
+await appNpc.escolher('vocacao', ch('vocacoes', 'Guerreiro'));
+await appNpc.irPara(2);
+html = appNpc.element.filho.innerHTML;
+ok(html.includes('Atributos livres — soma <b>10</b>') && (html.match(/data-atributo="/g) || []).length === 5 && html.includes('Sem o dado de melhoria'),
+   'passo 2: atributos livres (soma 10), um campo para digitar em cada e a opção de ficar sem o dado de melhoria');
+for (let i = 0; i < 5; i++) await appNpc.mudarAtributo('forca', 1);
+await appNpc.definirAtributo('vigor', '9');
+for (let i = 0; i < 3; i++) await appNpc.mudarAtributo('mente', -1);
+await appNpc.escolherDado('forca');
+await appNpc.escolherDado('');
+html = appNpc.element.filho.innerHTML;
+ok(appNpc.criacao.atributos.forca === 7 && appNpc.criacao.atributos.vigor === 9 && appNpc.criacao.atributos.mente === 0
+   && appNpc.criacao.dadoDeMelhoria === '' && html.includes('data-atributo="forca" value="7"') && html.includes('Atributos livres — soma <b>20</b>'),
+   'Força 7 pelo +, Vigor 9 digitado, Mente 0 (para no 0); o dado de melhoria escolhido e desfeito');
+await appNpc.irPara(3);
+html = appNpc.element.filho.innerHTML;
+ok(!html.includes('+ criação') && !html.includes('+ raça') && !/data-acao="comprar"[^>]*disabled/.test(html)
+   && html.includes('Preço de referência: o dobro') && />\s*Escolher<\/button>/.test(html),
+   'passo 3: um botão por habilidade, com o preço de referência, nenhum apagado; as complicações com "Escolher"');
+for (const e of caros) await appNpc.adicionarHabilidade(e.chave, 'creation', 'A');
+ok(appNpc.criacao.habilidades.length === caros.length && appNpc.criacao.habilidades.every((e) => e.nivel === 'A' && e.bolso === 'creation')
+   && !avisos.some(([t]) => t === 'warn'),
+   `${caros.length} habilidades no Avançado, muito além dos 80 de um personagem: todas entram, sem aviso`);
+await appNpc.mudarNivel(caros[0].chave, 'B');
+html = appNpc.element.filho.innerHTML;
+ok(appNpc.criacao.habilidades[0].nivel === 'B' && html.includes('<th>Nível</th>') && html.includes('XP (referência)')
+   && html.includes(`data-nivel-livre="${caros[1].chave}"`) && !html.includes('Básico — pago com'),
+   'a tabela das escolhidas do NPC: o nível (Básico ou Avançado) e o XP de referência, sem os bolsos');
+await appNpc.escolherComplicacao(ch('complicacoes', cat.complicacoes.find((c) => !C.palavraDoPreRequisito(c)).name));
+ok(appNpc.element.filho.innerHTML.includes('✓ Escolhida'), 'a complicação escolhida');
+await appNpc.irPara(4);
+for (let i = 0; i < 4; i++) await appNpc.adicionarEquipamento(lojaCara.chave);
+html = appNpc.element.filho.innerHTML;
+ok(appNpc.criacao.equipamentos[0]?.qtd === 4 && C.gastoNaLoja(appNpc.criacao, cat) > C.orcamentoEmCobre()
+   && html.includes('Sem limite: o NPC não paga') && !/data-acao="loja"[^>]*disabled/.test(html),
+   `passo 4: ${lojaCara.name} ×4, além dos 100 PO — a loja não cobra nem apaga nada`);
+await appNpc.irPara(5);
+html = appNpc.element.filho.innerHTML;
+ok(html.includes('Tudo certo: é só criar.') && html.includes('<b>Para saber</b>') && html.includes('Criar NPC')
+   && !/data-acao="criar"[^>]*disabled/.test(html) && html.includes('fica como está (o NPC não paga a loja)'),
+   'passo 5: pronto para criar, com os avisos à parte; "Criar NPC"; a bolsa fica como está');
+await appNpc.criar();
+const plNpc = criadosNpc[0]?.arr ?? [];
+ok(!('system.coins' in (atualizacoesNpc[0] ?? {})) && atualizacoesNpc[0]?.['system.attributes.forca.value'] === 7
+   && atualizacoesNpc[0]?.['system.attributes.vigor.value'] === 9 && atualizacoesNpc[0]?.['system.attributes.mente.value'] === 0
+   && plNpc.filter((i) => i.type === 'habilidade' && caros.some((e) => cat.porChave.get(e.chave).name === i.name)).length === caros.length
+   && plNpc.some((i) => i.type === 'equipamento' && i.name === lojaCara.name) && appNpc.fechada
+   && avisos.at(-1)?.[1].startsWith('Capitão Vorn (NPC) criado: Humano Guerreiro'),
+   'Criar NPC: os atributos (7, 9, 0), as habilidades e o equipamento na ficha; a bolsa intocada; a janela fecha');
+const npcMago = { type: 'npc', documentName: 'Actor', name: 'Oráculo', items: [],
+  async createEmbeddedDocuments(t, arr, opts) { this.novas = arr; arr.forEach((x) => this.items.push(x)); return arr; } };
+ok(!(await C.magiasDaPalavraNova({ type: 'habilidade', name: 'Palavra Arcana [lumo]', parent: npcMago }, {}, 'u1', jogo)).length
+   && (await C.magiasDaPalavraNova({ type: 'habilidade', name: 'Palavra Arcana [lumo]', parent: npcMago }, { ligeiaEvolucao: true }, 'u1', jogo)).length === 2,
+   'no NPC, as magias menores vêm com a Palavra Arcana comprada na Evolução (a arrastada, como sempre, não)');
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);
