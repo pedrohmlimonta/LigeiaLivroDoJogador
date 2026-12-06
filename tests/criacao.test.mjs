@@ -210,6 +210,9 @@ const ignis = ch('habilidades', 'Palavra Arcana [ignis]');
 const lumo = ch('habilidades', 'Palavra Arcana [lumo]');
 const silenciosa = ch('habilidades', 'Magia Silenciosa');
 const daEscolha = (k) => app.criacao.habilidades.find((h) => h.chave === k);
+/** O valor escolhido no seletor <select data-{attr}="{chave}"> da tabela das escolhidas. */
+const seletor = (html, attr, chave) => html.match(new RegExp(`<select data-${attr}="${chave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>([\\s\\S]*?)</select>`))?.[1] ?? null;
+const selecionado = (html, attr, chave) => seletor(html, attr, chave)?.match(/<option value="([^"]*)" selected/)?.[1] ?? null;
 await app.adicionarHabilidade(ignis, 'creation');
 await app.mudarNivelDaCompra('A');
 html = app.element.filho.innerHTML;
@@ -226,8 +229,9 @@ await app.adicionarHabilidade(silenciosa, 'race');
 b = C.bolsosDaCriacao(app.criacao, cat);
 ok(daEscolha(silenciosa)?.nivel === 'B' && b.raca.resta === 10, 'no Básico: fora das listas, 10 de raça (sem o dobro) — restam 10');
 await app.mudarNivel(ignis, 'A');
-ok(daEscolha(ignis).nivel === 'B' && avisos.at(-1)[1].includes('não dá conta do Avançado de Palavra Arcana [ignis] (30 a mais)'),
-   'ignis no Avançado: os 30 do Avançado não cabem nos 10 — fica no Básico');
+ok(daEscolha(ignis).nivel === 'B' && daEscolha(ignis).bolsoA === null
+   && avisos.at(-1)[1] === 'Nenhum XP dá conta do Avançado de Palavra Arcana [ignis]: 30 do XP de criação (restam 10) ou 30 do XP de raça (restam 10).',
+   'ignis no Avançado: os 30 não cabem nos 10 do XP de criação nem nos 10 do de raça — fica no Básico, e avisa os dois');
 await app.escolherComplicacao(ch('complicacoes', 'Efeito Colateral [ignis]'));
 await app.escolherComplicacao(ch('complicacoes', 'Mudo'));
 b = C.bolsosDaCriacao(app.criacao, cat);
@@ -243,7 +247,7 @@ await app.mudarBolso(lumo, 'race', 'B');
 b = C.bolsosDaCriacao(app.criacao, cat);
 html = app.element.filho.innerHTML;
 ok(daEscolha(lumo).bolso === 'race' && daEscolha(lumo).bolsoA === 'creation' && b.raca.resta === 0 && b.criacao.resta === 30
-   && html.includes('data-degrau="A"'),
+   && selecionado(html, 'bolso', lumo) === 'race' && selecionado(html, 'avancado', lumo) === 'creation',
    'um bolso por nível: o Básico de lumo vai para o XP de raça (10) e o Avançado fica no de criação (30)');
 await app.mudarNivel(ignis, 'A');
 b = C.bolsosDaCriacao(app.criacao, cat);
@@ -305,6 +309,111 @@ ok(u['system.attributes.mente.value'] === 5 && u['system.attributes.mente.dice']
 ok(atualizacoes.at(-1)['system.resources.hp.value'] === 9 && atualizacoes.at(-1)['system.resources.mp.value'] === 8,
    'e começa com os PV e os PM cheios');
 ok(plano.magias.length === 4, 'o plano devolvido diz o que entrou');
+
+console.log('7b) Subir para o Avançado com outro XP');
+{
+  const criados2 = [];
+  const ator2 = {
+    name: 'Bram', type: 'personagem', documentName: 'Actor', items: [],
+    system: { resources: { hp: { max: 0 }, mp: { max: 0 }, heroic: { max: 0 } } },
+    async update() {},
+    async createEmbeddedDocuments(t, arr, opts) { criados2.push({ arr, opts }); arr.forEach((x, i) => this.items.push({ ...x, id: `m${this.items.length + i}` })); return arr; },
+    async deleteEmbeddedDocuments(t, ids) { this.items = this.items.filter((i) => !ids.includes(i.id)); },
+    sheet: { render() {} },
+  };
+  const app2 = new C.CriacaoPersonagemApp(ator2, { catalogo: cat });
+  await app2.render();
+  await app2.escolher('raca', ch('racas', 'Humano'));
+  await app2.escolher('vocacao', ch('vocacoes', 'Guerreiro'));
+  const atletismo = ch('habilidades', 'Atletismo');
+  const acrobacia = ch('habilidades', 'Acrobacia');
+  const daEscolha2 = (k) => app2.criacao.habilidades.find((h) => h.chave === k);
+  const restos = () => { const x = C.bolsosDaCriacao(app2.criacao, cat); return `${x.criacao.resta}/${x.raca.resta}`; };
+  await app2.irPara(3);
+  await app2.adicionarHabilidade(atletismo, 'race');
+  let h2 = app2.element.filho.innerHTML;
+  ok(daEscolha2(atletismo).nivel === 'B' && restos() === '60/10' && selecionado(h2, 'bolso', atletismo) === 'race'
+     && selecionado(h2, 'avancado', atletismo) === ''
+     && seletor(h2, 'avancado', atletismo).includes('XP de criação (+30)') && seletor(h2, 'avancado', atletismo).includes('XP de raça (+30)'),
+     'Atletismo no Básico pelo XP de raça (10; criação 60, raça 10) — o seletor do Avançado oferece os dois XP, com o preço da subida');
+  await app2.mudarNivel(atletismo, 'A');
+  h2 = app2.element.filho.innerHTML;
+  ok(daEscolha2(atletismo).nivel === 'A' && daEscolha2(atletismo).bolso === 'race' && daEscolha2(atletismo).bolsoA === 'creation'
+     && restos() === '30/10' && selecionado(h2, 'avancado', atletismo) === 'creation' && h2.includes('B 10 + A 30'),
+     'subir sem dizer o XP: o de raça não dá conta dos 30, então a subida sai do de criação — o Básico continua no de raça');
+  await app2.mudarAvancado(atletismo, 'race');
+  ok(daEscolha2(atletismo).bolsoA === 'creation' && restos() === '30/10'
+     && avisos.at(-1)[1] === 'O XP de raça não dá conta do Avançado de Atletismo (30 a mais; restam 10).',
+     'pedir a subida pelo XP de raça (30 em 10): fica onde estava, e avisa');
+  await app2.mudarAvancado(atletismo, '');
+  ok(daEscolha2(atletismo).nivel === 'B' && daEscolha2(atletismo).bolsoA === null && restos() === '60/10',
+     '"só o Básico" desce de novo: os 30 voltam ao XP de criação');
+  await app2.adicionarHabilidade(acrobacia, 'race');
+  h2 = app2.element.filho.innerHTML;
+  ok(restos() === '60/0' && seletor(h2, 'avancado', acrobacia).includes('XP de criação (+60, dobro)')
+     && seletor(h2, 'avancado', acrobacia).includes('XP de raça (+30)'),
+     'Acrobacia (só na progressão do Guerreiro) no Básico pelo XP de raça, sem o dobro — a subida pelo de criação mostra o dobro (+60)');
+  await app2.mudarAvancado(acrobacia, 'creation');
+  b = C.bolsosDaCriacao(app2.criacao, cat);
+  ok(daEscolha2(acrobacia).nivel === 'A' && daEscolha2(acrobacia).bolsoA === 'creation' && restos() === '0/0'
+     && b.linhas.find((l) => l.chave === acrobacia).passos.map((p) => `${p.nivel}:${p.bolso}:${p.total}`).join() === 'B:race:10,A:creation:60',
+     'Acrobacia sobe pelo XP de criação: Básico 10 de raça + Avançado 60 de criação (o dobro só no nível pago com ele) — os dois bolsos chegam a 0');
+  await app2.mudarNivel(atletismo, 'A');
+  ok(daEscolha2(atletismo).nivel === 'B'
+     && avisos.at(-1)[1] === 'Nenhum XP dá conta do Avançado de Atletismo: 30 do XP de raça (restam 0) ou 30 do XP de criação (restam 0).',
+     'sem XP em nenhum bolso, a subida não entra — e o aviso diz o preço em cada um');
+  await app2.removerHabilidade(atletismo);
+  await app2.mudarAvancado(acrobacia, '');
+  const medicina = ch('habilidades', 'Medicina');
+  await app2.mudarNivelDaCompra('A');
+  await app2.adicionarHabilidade(medicina, 'race');
+  ok(!daEscolha2(medicina) && restos() === '60/10' && avisos.at(-1)[1].startsWith('Medicina (Avançado) custa 40 de XP de raça e restam 10.')
+     && avisos.at(-1)[1].includes('Compre no Básico e suba o Avançado com o outro XP'),
+     'comprar já no Avançado (40) com os 10 do XP de raça: não entra — e o aviso ensina a separar os níveis');
+  await app2.mudarNivelDaCompra('B');
+  await app2.adicionarHabilidade(medicina, 'race');
+  await app2.mudarAvancado(medicina, 'creation');
+  ok(restos() === '30/0' && daEscolha2(medicina).nivel === 'A' && daEscolha2(medicina).bolsoA === 'creation',
+     'Medicina como o aviso disse: o Básico pelo XP de raça (10) e a subida pelo de criação (30)');
+  await app2.mudarAvancado(acrobacia, 'creation');
+  ok(daEscolha2(acrobacia).nivel === 'B' && restos() === '30/0', 'a Acrobacia não sobe com 30 (a subida pelo XP de criação custa 60)');
+  await app2.mudarBolso(medicina, 'creation', 'B');
+  ok(daEscolha2(medicina).bolso === 'creation' && daEscolha2(medicina).bolsoA === null && restos() === '20/10',
+     'trocar o Básico da Medicina para o XP de criação: o Avançado já estava nele — a habilidade inteira sai dele (40)');
+  await app2.adicionarHabilidade(atletismo, 'race');
+  await app2.mudarAvancado(acrobacia, 'race');
+  ok(daEscolha2(acrobacia).nivel === 'B' && avisos.at(-1)[1] === 'O XP de raça não dá conta do Avançado de Acrobacia (30 a mais; restam 0).',
+     'a subida pelo XP de raça (30) com 0 nele: não entra');
+  for (const [k, n] of [['forca', 3], ['vigor', 2]]) for (let i = 0; i < n; i++) await app2.mudarAtributo(k, 1);
+  await app2.escolherDado('forca');
+  await app2.irPara(5);
+  h2 = app2.element.filho.innerHTML;
+  ok(h2.includes('Tudo certo') && h2.includes('Acrobacia — 10 de XP de raça') && h2.includes('Atletismo — 10 de XP de raça')
+     && h2.includes('Medicina (Avançado) — 40 de XP de criação'),
+     'o resumo diz de qual XP saiu cada uma');
+  await app2.mudarBolso(medicina, 'race', 'B');
+  ok(restos() === '20/0' && daEscolha2(medicina).bolso === 'creation', 'o XP de raça (0) não dá conta do Básico da Medicina agora: fica no de criação');
+  await app2.removerHabilidade(atletismo);
+  await app2.mudarBolso(medicina, 'race', 'B');
+  ok(restos() === '30/0' && daEscolha2(medicina).bolso === 'race' && daEscolha2(medicina).bolsoA === 'creation',
+     'com o Atletismo fora, o Básico da Medicina volta ao XP de raça — e o Avançado fica no de criação');
+  await app2.escolherComplicacao(ch('complicacoes', 'Cegueira'));
+  await app2.escolherComplicacao(ch('complicacoes', 'Mudo'));
+  await app2.mudarAvancado(acrobacia, 'creation');
+  await app2.irPara(5);
+  h2 = app2.element.filho.innerHTML;
+  ok(restos() === '0/0' && h2.includes('Tudo certo')
+     && h2.includes('Medicina (Avançado) — Básico 10 de XP de raça + Avançado 30 de XP de criação')
+     && h2.includes('Acrobacia (Avançado) — Básico 10 de XP de raça + Avançado 60 de XP de criação'),
+     'com a Cegueira e o Mudo (+30), a Acrobacia sobe pelo XP de criação — o resumo diz de qual XP saiu cada nível');
+  await app2.criar();
+  const habs2 = criados2[0].arr.filter((i) => i.type === 'habilidade');
+  const daHab2 = (n) => habs2.find((x) => x.name === n)?.system;
+  ok(daHab2('Acrobacia')?.level === 'A' && daHab2('Acrobacia').xpSource === 'race' && daHab2('Acrobacia').xpSourceA === 'creation'
+     && daHab2('Medicina')?.level === 'A' && daHab2('Medicina').xpSource === 'race' && daHab2('Medicina').xpSourceA === 'creation'
+     && !daHab2('Atletismo'),
+     'na ficha: o Básico com xpSource "race" e o Avançado com xpSourceA "creation" — o sistema cobra cada nível do XP certo');
+}
 
 console.log('8) Começar do zero e problemas');
 const velho = { ...ator, items: [{ id: 'x1', type: 'raca', name: 'Anão das Montanhas' }, { id: 'x2', type: 'traco', name: 'Versátil' }], async update() {},

@@ -298,7 +298,8 @@ def validar_aplicavel(v, onde, ap):
     v.choice(onde, "applies.fxPolarity", ap.get("fxPolarity", "none"), POLARIDADES)
     v.choice(onde, "applies.fxNature", ap.get("fxNature", "none"), NATUREZAS)
     if ap.get("fxType") == "condition" and ap.get("fxPolarity") in ("positive", "negative"):
-        esperado = "positive" if ap.get("fxTarget") in COND_POSITIVAS else "negative"
+        # A condição boa posta à força (resistida: "Vigor anula") atrapalha quem recebe.
+        esperado = "positive" if ap.get("fxTarget") in COND_POSITIVAS and not ap.get("resist") else "negative"
         if ap.get("fxPolarity") != esperado:
             v.err(onde, f"applies de condição {ap.get('fxTarget')!r} com polaridade {ap.get('fxPolarity')!r} (é {esperado})")
     validar_condicional(v, onde, ap.get("conditional"), "applies.conditional")

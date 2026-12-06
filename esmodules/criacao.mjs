@@ -17,7 +17,9 @@
  *      habilidades fora das listas, com busca. Cada compra diz de que bolso
  *      sai — XP de criação ou XP de raça — e mostra o preço em cada um, no
  *      nível escolhido: o Básico ou o Avançado de uma vez (mais pontos numa
- *      habilidade só, em vez de várias).
+ *      habilidade só, em vez de várias). Na tabela das escolhidas, cada nível
+ *      tem o seu bolso: o Básico comprado com um XP sobe para o Avançado
+ *      com o outro (o seletor "Avançado — subir com" mostra o preço em cada).
  *   4. EQUIPAMENTOS — 100 PO para gastar no compêndio de Equipamentos.
  *   5. RESUMO — e "Criar personagem": a ficha recebe a raça, a herança, a
  *      vocação e a nação (com os traços e a habilidade-chave, como o arraste
@@ -873,7 +875,10 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     const custo = custoDaHabilidade(h, b.ctx, bolso, nv);
     const resta = bolso === "race" ? b.raca.resta : b.criacao.resta;
     if (custo > resta) {
-      globalThis.ui?.notifications?.warn?.(`${h.name}${nv === "A" ? " (Avançado)" : ""} custa ${custo} de ${BOLSOS[bolso]} e restam ${resta}.`);
+      // No Avançado, cada nível pode sair de um XP: o Básico deste e a subida do outro.
+      const dica = nv === "A" && b.raca.max > 0 && custoDaHabilidade(h, b.ctx, bolso, "B") <= resta
+        ? " Compre no Básico e suba o Avançado com o outro XP, na tabela das escolhidas." : "";
+      globalThis.ui?.notifications?.warn?.(`${h.name}${nv === "A" ? " (Avançado)" : ""} custa ${custo} de ${BOLSOS[bolso]} e restam ${resta}.${dica}`);
       return this.render();
     }
     s.habilidades.push({ chave, bolso, nivel: nv, bolsoA: null });
@@ -897,20 +902,51 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
     return (d.criacao < 0 && d.criacao < antes.criacao) || (d.raca < 0 && d.raca < antes.raca);
   }
 
-  /** Troca o nível (Básico/Avançado) de uma habilidade escolhida — se os bolsos dão conta do Avançado. */
-  mudarNivel(chave, nivel) {
+  /** Os bolsos que existem para este personagem (o da raça, só com uma raça que carrega XP). */
+  #bolsosDisponiveis() {
+    const b = bolsosDaCriacao(this.criacao, this.catalogo);
+    return Object.keys(BOLSOS).filter((k) => k !== "race" || b.raca.max > 0);
+  }
+
+  /**
+   * Troca o nível (Básico/Avançado) de uma habilidade escolhida. Subir para
+   * o Avançado é uma compra à parte, com o bolso dela: `bolsoA` escolhe de
+   * qual XP sai (o Básico pago com o XP de raça pode subir com o de criação);
+   * sem ele, sai do bolso do Básico — ou, se ele não der conta, do outro.
+   */
+  mudarNivel(chave, nivel, bolsoA = null) {
     const e = this.criacao.habilidades.find((x) => x.chave === chave);
     const h = this.catalogo.porChave.get(chave);
     if (!e || !h || (nivel === "A" && !temAvancado(h))) return this.render();
+    if (nivel !== "A") {
+      // Descer devolve o XP do Avançado ao bolso que o pagou: sempre cabe.
+      e.nivel = "B";
+      e.bolsoA = null;
+      return this.render();
+    }
     const antes = { nivel: e.nivel, bolsoA: e.bolsoA };
     const restos = this.#restos();
-    e.nivel = nivel === "A" ? "A" : "B";
-    if (e.nivel === "B") e.bolsoA = null;
-    if (this.#estourou(restos)) {
-      Object.assign(e, antes);
-      globalThis.ui?.notifications?.warn?.(`O ${BOLSOS[e.bolso]} não dá conta do Avançado de ${h.name} (${custoDoNivel(h, "A")} a mais).`);
+    const disponiveis = this.#bolsosDisponiveis();
+    const candidatos = bolsoA ? [bolsoA].filter((k) => disponiveis.includes(k))
+      : [e.bolso, ...disponiveis.filter((k) => k !== e.bolso)];
+    e.nivel = "A";
+    for (const k of candidatos) {
+      e.bolsoA = k === e.bolso ? null : k;
+      if (!this.#estourou(restos)) return this.render();
     }
+    Object.assign(e, antes);
+    const ctx = bolsosDaCriacao(this.criacao, this.catalogo).ctx;
+    const custo = (k) => passosDeCusto(h, ctx, e.bolso, "A", k)[1]?.total ?? custoDoNivel(h, "A");
+    const resta = (k) => (k === "race" ? restos.raca : restos.criacao);
+    globalThis.ui?.notifications?.warn?.(bolsoA
+      ? `O ${BOLSOS[bolsoA] ?? bolsoA} não dá conta do Avançado de ${h.name} (${custo(bolsoA)} a mais; restam ${resta(bolsoA)}).`
+      : `Nenhum XP dá conta do Avançado de ${h.name}: ${candidatos.map((k) => `${custo(k)} do ${BOLSOS[k]} (restam ${resta(k)})`).join(" ou ")}.`);
     return this.render();
+  }
+
+  /** O seletor do Avançado de uma escolhida: "" = só o Básico; um bolso = sobe pagando com ele. */
+  mudarAvancado(chave, bolso) {
+    return bolso ? this.mudarNivel(chave, "A", bolso) : this.mudarNivel(chave, "B");
   }
 
   /**
@@ -1174,14 +1210,28 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       <span class="sub"><small>${esc(info)}</small><span class="botoes">${botaoC}${botaoR}</span></span></div>`;
   }
 
-  /** Os seletores de bolso de uma habilidade escolhida: um por nível. */
-  #bolsosDaLinha(l, b) {
+  /** O Básico de uma escolhida: o bolso que o pagou (um seletor, quando há XP de raça). */
+  #celulaDoBasico(l, b) {
     const h = l.hab;
-    const sel = (degrau, valor) => `<select data-bolso="${esc(h.chave)}" data-degrau="${degrau}">${Object.entries(BOLSOS)
-      .map(([k, r]) => `<option value="${k}" ${valor === k ? "selected" : ""}>${r}</option>`).join("")}</select>`;
     if (!b.raca.max) return BOLSOS.creation;
-    if (l.nivel !== "A") return sel("B", l.bolso);
-    return `<span class="cr-degraus"><span>Básico ${sel("B", l.bolso)}</span><span>Avançado ${sel("A", l.bolsoA || l.bolso)}</span></span>`;
+    return `<select data-bolso="${esc(h.chave)}" data-degrau="B">${Object.entries(BOLSOS)
+      .map(([k, r]) => `<option value="${k}" ${l.bolso === k ? "selected" : ""}>${r}</option>`).join("")}</select>`;
+  }
+
+  /**
+   * O Avançado de uma escolhida: subir (ou não) e de qual XP sai a subida —
+   * cada opção com o preço do Avançado naquele bolso.
+   */
+  #celulaDoAvancado(l, b) {
+    const h = l.hab;
+    if (!temAvancado(h)) return `<span class="cr-dica">—</span>`;
+    const bolsos = Object.keys(BOLSOS).filter((k) => k !== "race" || b.raca.max > 0);
+    const atual = l.nivel === "A" ? (l.bolsoA || l.bolso) : "";
+    const opcoes = [`<option value="" ${atual ? "" : "selected"}>— só o Básico —</option>`].concat(bolsos.map((k) => {
+      const passo = passosDeCusto(h, b.ctx, l.bolso, "A", k)[1];
+      return `<option value="${k}" ${atual === k ? "selected" : ""}>${BOLSOS[k]} (+${passo?.total ?? custoDoNivel(h, "A")}${passo?.mult > 1 ? ", dobro" : ""})</option>`;
+    }));
+    return `<select data-avancado="${esc(h.chave)}">${opcoes.join("")}</select>`;
   }
 
   #passo3(b) {
@@ -1196,9 +1246,8 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       const conta = l.passos.length > 1 ? `<small class="cr-conta">${l.passos.map((p) => `${p.nivel} ${p.total}`).join(" + ")}</small> ` : "";
       return `<tr>
         <td>${esc(h.name)}</td>
-        <td>${temAvancado(h) ? `<select data-nivel="${esc(h.chave)}"><option value="B" ${l.nivel === "B" ? "selected" : ""}>Básico (${custoDoNivel(h, "B")})</option>
-          <option value="A" ${l.nivel === "A" ? "selected" : ""}>Avançado (+${custoDoNivel(h, "A")})</option></select>` : NOME_DO_NIVEL[l.nivel]}</td>
-        <td>${this.#bolsosDaLinha(l, b)}</td>
+        <td>${this.#celulaDoBasico(l, b)}</td>
+        <td>${this.#celulaDoAvancado(l, b)}</td>
         <td class="num">${conta}<b>${l.total}</b>${motivo ? ` <small>(${esc(motivo)})</small>` : ""}</td>
         <td><button type="button" data-acao="remover" data-chave="${esc(h.chave)}" title="Tirar">✕</button></td></tr>`;
     }).join("");
@@ -1208,7 +1257,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       <button type="button" data-acao="nivel-compra" data-valor="B" class="${nivelCompra === "B" ? "ativo" : ""}" aria-pressed="${nivelCompra === "B"}">Básico</button>
       <button type="button" data-acao="nivel-compra" data-valor="A" class="${nivelCompra === "A" ? "ativo" : ""}" aria-pressed="${nivelCompra === "A"}">Avançado</button>
       <small>${nivelCompra === "A" ? "Os botões compram o Básico e o Avançado de uma vez — os níveis somam (10 + 30 = 40)."
-        : "Para gastar mais pontos numa habilidade só, compre já no Avançado — ou troque o nível na tabela acima."}</small>
+        : "Para gastar mais pontos numa habilidade só, compre já no Avançado — ou suba depois na tabela acima, escolhendo de qual XP sai o Avançado."}</small>
     </div>`;
     const marcadas = new Set(b.complicacoes.map((c) => c.chave));
     const comps = complicacoesPossiveis(s, cat, this.actor).map((c) => {
@@ -1225,7 +1274,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       <div class="cr-escolhidas">
         <b>Habilidades escolhidas</b>
         ${chaves.length ? `<span class="tag chave">${esc(chaves.join(", "))} — chave, de graça</span>` : ""}
-        ${b.linhas.length ? `<table><thead><tr><th>Habilidade</th><th>Nível</th><th>Pago com</th><th class="num">XP</th><th></th></tr></thead><tbody>${escolhidas}</tbody></table>`
+        ${b.linhas.length ? `<table><thead><tr><th>Habilidade</th><th>Básico — pago com</th><th>Avançado — subir com</th><th class="num">XP</th><th></th></tr></thead><tbody>${escolhidas}</tbody></table>`
           : `<p class="cr-dica">Nenhuma ainda: compre nas colunas abaixo, escolhendo o bolso de cada uma.</p>`}
       </div>
       ${seletorDeNivel}
@@ -1376,7 +1425,7 @@ export class CriacaoPersonagemApp extends ApplicationV2 {
       if (t?.dataset?.escolher) return this.escolher(t.dataset.escolher, t.value);
       if (t?.dataset?.escolherChave) return this.escolherChave(t.value);
       if (t?.dataset?.dado) return this.escolherDado(t.dataset.dado);
-      if (t?.dataset?.nivel && t.tagName === "SELECT") return this.mudarNivel(t.dataset.nivel, t.value);
+      if (t?.dataset?.avancado && t.tagName === "SELECT") return this.mudarAvancado(t.dataset.avancado, t.value);
       if (t?.dataset?.bolso && t.tagName === "SELECT") return this.mudarBolso(t.dataset.bolso, t.value, t.dataset.degrau || "B");
       if (t?.dataset?.alternar === "limpar") { this.criacao.limpar = !!t.checked; return this.render(); }
       return null;
@@ -1463,8 +1512,6 @@ const ESTILO = `<style>
   .ligeia-criacao .cr-chave.falta { background: rgba(200,140,0,0.15); }
   .ligeia-criacao .cr-campo-linha { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .ligeia-criacao .cr-campo-linha select { flex: 1 1 160px; min-width: 0; }
-  .ligeia-criacao .cr-degraus { display: inline-flex; flex-direction: column; gap: 2px; font-size: 0.86em; }
-  .ligeia-criacao .cr-degraus > span { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
   .ligeia-criacao .cr-conta { opacity: 0.7; }
   @media (max-width: 760px) { .ligeia-criacao .cr-colunas, .ligeia-criacao .cr-loja { grid-template-columns: minmax(0, 1fr); } }
 </style>`;

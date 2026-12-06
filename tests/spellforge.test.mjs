@@ -176,7 +176,8 @@ if (app) {
   const lend = criadas.at(-1);
   ok(lend?.system.tier === 'Maior' && lend.flags['ligeia-livro-do-jogador'].receita.lendaria === 5 && lend.system.metamagics.length === 4
      && lend.system.actions[0].costMp === '5', 'criou a lendária: Círculo Maior no sistema, 5 palavras na receita, 4 metamagias, 5 PM');
-  const telepata = { name: 'Telepata', items: [{ type: 'habilidade', name: 'Palavra Arcana [menso]', system: { level: 'B' } }],
+  const telepata = { name: 'Telepata', items: [{ type: 'habilidade', name: 'Palavra Arcana [menso]', system: { level: 'B' } },
+    { type: 'habilidade', name: 'Palavra Arcana [saeculorum]', system: { level: 'B' } }],
     async createEmbeddedDocuments(tipo, lista) { criadas.push(...lista); return lista.map((x) => ({ ...x, sheet: null })); } };
   const app3 = mod.abrirCriacaoDeMagia(telepata);
   Object.assign(app3.forja, { palavra1: 'menso' });
@@ -184,8 +185,13 @@ if (app) {
   app3.forja.baseId = app3.bases.find((x) => x.name === 'Telepatia')?.id;
   await app3.render();
   html = app3.element.filho.innerHTML;
-  ok(!!app3.forja.baseId && html.includes('name="reacao"') && html.includes('Conjuração: <b>Ação Rápida</b>'),
-     'Telepatia (Ação Rápida): a janela oferece conjurá-la como reação');
+  ok(!!app3.forja.baseId && !html.includes('name="reacao"') && html.includes('Conjuração: <b>Ação Rápida</b>'),
+     'Telepatia (Ação Rápida) sem a Magia Acelerada: conjurada como o livro diz — a janela não oferece a reação');
+  Object.assign(app3.forja, { tier: 'Intermediária', palavra2: 'saeculorum', meta2i: M.saeculorum.findIndex((m) => m.name === 'Magia Acelerada') });
+  await app3.render();
+  html = app3.element.filho.innerHTML;
+  ok(html.includes('name="reacao"') && html.includes('Conjuração: <b>Ação Rápida</b>') && html.includes('(Magia Acelerada)'),
+     'com a Acelerada, a Telepatia continua na ação rápida — e a janela oferece conjurá-la como reação');
   app3.forja.reacao = true;
   await app3.render();
   ok(app3.element.filho.innerHTML.includes('Conjuração: <b>Reação</b>'), '…e, marcada, o resumo diz Reação');
@@ -514,6 +520,205 @@ if (app) {
   ok(!app3.element.filho.innerHTML.includes('escolha2-dimensional'), 'numa magia de alvo (Esfera Ígnea), não há o que escolher');
 }
 
+console.log('18) Pedidos de 06/12: dano só troca o tipo, resistência, Ampliada em toque, gratuitos opcionais e lendárias');
+{
+  // Monta direto: palavras e metamagias da 2ª em diante, com as escolhas e o resto do estado.
+  const cria = (slug, tier, palavras, metas = [], escolhas = [], extra = {}) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0, ...extra };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: escolhas[i] ?? {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const MG = (w, n) => M[w].find((m) => m.name === n);
+  const continuos = (a) => (a.appliesEffects ?? []).filter((e) => e.fxTarget === 'dano_continuo');
+  // 1) Metamagia de dano em magia que JÁ causa dano: só o tipo muda — o dano contínuo também é dano.
+  let x = await cria('combustao', 'Intermediária', ['ignis', 'glacios'], [MG('glacios', 'Magia Glacial')]);
+  let a0 = x.system.actions[0];
+  ok(!a0.damage && continuos(a0).length === 1 && continuos(a0)[0].tickType === 'frio' && continuos(a0)[0].tickAmount === '1'
+     && continuos(a0)[0].label === 'Dano contínuo de frio (Vigor anula)',
+     'Combustão (só dano contínuo de fogo) + Glacial: o contínuo vira de frio, o mesmo 1 por turno — e nenhum dano a mais');
+  x = await cria('corrosao', 'Intermediária', ['acida', 'traumato'], [MG('traumato', 'Magia Psíquica')]);
+  a0 = x.system.actions[0];
+  ok(!a0.damage && continuos(a0)[0].tickType === 'psiquico' && continuos(a0)[0].resistAttr === 'mente',
+     'Corrosão + Psíquica: dano contínuo psíquico, que a Mente anula');
+  x = await cria('nuvem-toxica', 'Maior', ['noxia', 'ignis', 'fulgur'], [MG('ignis', 'Magia Flamejante'), MG('fulgur', 'Magia Eletrizante')]);
+  ok(continuos(x.system.actions[0]).every((e) => e.tickType === 'raio') && !x.system.actions[0].damage,
+     'Nuvem Tóxica Maior + Flamejante + Eletrizante: a 3ª palavra prevalece (raio), sem dano a mais');
+  x = await cria('queimar-magia', 'Maior', ['inanis', 'ignis', 'fulgur'], [MG('ignis', 'Magia Flamejante'), MG('fulgur', 'Magia Eletrizante')]);
+  ok((x.system.actions[0].extraDamage ?? []).filter((e) => e.resource === 'hp').length === 1 && x.system.actions[0].extraDamage.find((e) => e.resource === 'hp').type === 'raio',
+     'Queimar Magia com duas metamagias de dano: um dano extra só (a segunda troca o tipo do da primeira)');
+  x = await cria('esfera-ignea', 'Maior', ['ignis', 'glacios', 'ignis'], [MG('glacios', 'Magia Glacial'), MG('ignis', 'Magia Ardente')]);
+  ok(x.system.actions[0].damage === '3' && x.system.actions[0].damageType === 'frio', 'Esfera Ígnea Maior + Glacial: Frio +3 — o dano da magia, só o tipo muda');
+  x = await cria('cegueira', 'Intermediária', ['tenebrae', 'glacios'], [MG('glacios', 'Magia Glacial')]);
+  ok(x.system.actions.some((a) => a.damage === '2' && a.damageType === 'frio' && a.scalingDamage), 'magia sem dano (Cegueira) + Glacial: ganha Frio +2, como antes');
+
+  // 2) Resistência: krucigon no alvo — Vigor oposto à Conjuração; num aliado que aceita, sem rolagem.
+  const sub = (d) => d.system.actions.find((a) => /^↳ Magia (Planar|Etérea)/.test(a.label));
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Planar')]);
+  ok(sub(x)?.canRoll && sub(x).rollAttr === 'conjuracao' && sub(x).defenseAttr === 'vigor' && sub(x).movement.who === 'targets'
+     && /Conjuração vs Vigor/.test(sub(x).label), 'Esfera Ígnea + Planar no alvo: o teleporte rola Conjuração contra o Vigor de quem foi atingido');
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Planar')], [{ quem: 'aliado' }]);
+  ok(!sub(x)?.canRoll && sub(x).movement.who === 'targets' && /teleporta o aliado/.test(sub(x).label)
+     && x.flags['ligeia-livro-do-jogador'].receita.escolhas[0].quem === 'aliado', '…num aliado que aceita: sem rolagem (e a receita guarda a escolha)');
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Planar')], [{ quem: 'voce' }]);
+  ok(!sub(x)?.canRoll && sub(x).movement.who === 'self', '…em você: sem rolagem');
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Etérea')]);
+  const fxE = sub(x)?.appliesEffects?.[0];
+  ok(sub(x)?.canRoll && sub(x).defenseAttr === 'vigor' && fxE?.resist && fxE.resistAttr === 'vigor' && fxE.fxPolarity === 'negative',
+     'Esfera Ígnea + Etérea no alvo: Conjuração contra o Vigor, Vigor anula — e o intangível posto à força é negativo para ele');
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Etérea')], [{ quem: 'aliado' }]);
+  ok(!sub(x)?.canRoll && !sub(x).appliesEffects[0].resist && sub(x).appliesEffects[0].fxPolarity === 'positive', '…num aliado que aceita: sem rolagem, e positivo');
+  const fe = todas.find((m) => m.name === 'Forma Etérea');
+  const inv = fe.system.actions.find((a) => /involuntário/.test(a.label));
+  ok(fe.system.actions.length === 2 && inv?.canRoll && inv.rollAttr === 'conjuracao' && inv.defenseAttr === 'vigor'
+     && inv.appliesEffects[0].resist && inv.appliesEffects[0].fxSustain === 'simple' && inv.appliesEffects[0].fxPolarity === 'negative',
+     'Forma Etérea (compêndio): a versão num alvo involuntário — Conjuração vs Vigor, Vigor anula, sustentada pela rápida — como o Teletransporte');
+
+  // 3) Magia Ampliada: em você → toque; emanação → sai de quem você tocar.
+  x = await cria('escudo-arcano', 'Intermediária', ['forjuri', 'majesto'], [MG('majesto', 'Magia Ampliada')], [{ ampliada: 'toque' }]);
+  a0 = x.system.actions[0];
+  ok(a0.targetMode === 'target' && a0.isMelee && a0.range === '' && !a0.includeSelf && /em quem você tocar/.test(a0.label)
+     && x.flags['ligeia-livro-do-jogador'].receita.escolhas[0].ampliada === 'toque', 'Escudo Arcano + Ampliada (toque): o escudo vai em quem você tocar');
+  x = await cria('causar-medo', 'Intermediária', ['carmo', 'majesto'], [MG('majesto', 'Magia Ampliada')], [{ ampliada: 'toque' }]);
+  a0 = x.system.actions[0];
+  ok(a0.targetMode === 'area' && a0.range === '1.5' && a0.area === '@nivel' && /emanando de quem você tocar/.test(a0.label),
+     'Causar Medo + Ampliada (toque): a emanação sai de quem você tocar — uma área do mesmo raio, ao alcance da mão');
+  x = await cria('causar-medo', 'Intermediária', ['carmo', 'majesto'], [MG('majesto', 'Magia Ampliada')]);
+  ok(x.system.actions[0].targetMode === 'aura' && x.system.actions[0].area === '2*(@nivel)', '…sem escolher, continua: a emanação dobra a área');
+  x = await cria('teletransporte', 'Intermediária', ['krucigon', 'majesto'], [MG('majesto', 'Magia Ampliada')], [{ ampliada: 'toque' }]);
+  ok(x.system.actions[0].targetMode === 'target' && x.system.actions[0].movement.who === 'targets', 'Teletransporte + Ampliada (toque): o teleporte leva quem você tocar');
+  x = await cria('revelar-passado', 'Intermediária', ['augurado', 'majesto'], [MG('majesto', 'Magia Ampliada')], [{ ampliada: 'toque' }]);
+  ok(x.system.actions.some((a) => /\(você\)/.test(a.label) && a.targetMode === 'self'), 'o transe do Revelar Passado (que a magia dispara em você) continua em você');
+  x = await cria('revelar-passado', 'Intermediária', ['augurado', 'majesto'], [MG('majesto', 'Magia Dimensional')], [{ dimensional: 'alvo' }]);
+  ok(x.system.actions.some((a) => /\(você\)/.test(a.label) && a.targetMode === 'self'), '…e com a Dimensional "viram alvo" também');
+
+  // 4) Aprimoramentos gratuitos: opcionais; o de dano segue nas lendárias.
+  x = await cria('esfera-ignea', 'Maior', ['ignis', 'ignis', 'ignis'], [MG('ignis', 'Magia Ardente'), MG('ignis', 'Magia Ardente')], [],
+    { semAprimoramentos: ['Dano: Fogo +3 (apenas Círculo Maior)'] });
+  ok(x.system.actions[0].damage === '1' && x.flags['ligeia-livro-do-jogador'].receita.semAprimoramentos?.[0] === 'Dano: Fogo +3 (apenas Círculo Maior)'
+     && /dispensado na criação/.test(x.system.description), 'Esfera Ígnea Maior sem o aprimoramento gratuito: Fogo +1 (a receita registra o dispensado)');
+  const lend = async (slug, w, n) => {
+    const ws = [w, 'ignis', 'ignis', 'ignis', 'ignis'].slice(0, n);
+    return cria(slug, `Lendária (${n} palavras)`, ws, ws.slice(1).map(() => MG('ignis', 'Magia Ardente')));
+  };
+  const danoDe = (d) => d.system.actions.find((a) => (a.damage ?? '') !== '' && a.damageResource !== 'mp')?.damage;
+  ok(danoDe(await lend('esfera-ignea', 'ignis', 4)) === '4' && danoDe(await lend('esfera-ignea', 'ignis', 5)) === '5',
+     'Esfera Ígnea lendária: 4 de dano base com 4 palavras, 5 com 5');
+  ok(danoDe(await lend('raio-arcano', 'energio', 4)) === '5' && danoDe(await lend('raio-arcano', 'energio', 5)) === '6',
+     'Raio Arcano (Energia +4 no Maior) segue o passo: 5 e 6');
+  x = await lend('esfera-ignea', 'ignis', 5);
+  ok(/<strong>5<\/strong> na lendária de 5 palavras/.test(x.system.description), 'a receita diz o dano da lendária');
+  x = await lend('curar_', 'vitae', 5);
+  ok(x.system.actions.find((a) => (a.heal ?? '') !== '')?.heal === '3', 'a cura do Curar fica a do Maior (o pedido foi o dano)');
+  x = await cria('esfera-ignea', 'Lendária (4 palavras)', ['ignis', 'ignis', 'ignis', 'ignis'], [MG('ignis', 'Magia Ardente'), MG('ignis', 'Magia Ardente'), MG('ignis', 'Magia Ardente')], [],
+    { semAprimoramentos: ['Dano: Fogo +3 (apenas Círculo Maior)'] });
+  ok(danoDe(x) === '1', 'na lendária também dá para dispensar: Fogo +1');
+
+  // 5) A janela.
+  const mago = { name: 'Mago', items: ['ignis', 'krucigon', 'majesto', 'forjuri', 'carmo', 'saeculorum'].map((w) => ({ type: 'habilidade', name: `Palavra Arcana [${w}]`, system: { level: 'B' } })),
+    async createEmbeddedDocuments(tipo, lista) { criadas.push(...lista); return lista.map((y) => ({ ...y, sheet: null })); } };
+  const jan = mod.abrirCriacaoDeMagia(mago);
+  jan.forja.palavra1 = 'ignis'; await jan.render();
+  Object.assign(jan.forja, { tier: 'Maior', baseId: jan.bases.find((y) => y.name === 'Esfera Ígnea')?.id, palavra2: 'ignis', palavra3: 'krucigon',
+    meta2i: M.ignis.findIndex((m) => m.name === 'Magia Ardente'), meta3i: M.krucigon.findIndex((m) => m.name === 'Magia Planar') });
+  await jan.render();
+  let hj = jan.element.filho.innerHTML;
+  ok(/name="apr" value="0" checked/.test(hj) && hj.includes('desmarque o que não quiser'), 'janela: o aprimoramento gratuito vem marcado, com a caixa para desmarcar');
+  ok(hj.includes('value="aliado"') && hj.includes('Num aliado que aceita (sem rolagem)') && hj.includes('Vigor oposto à Conjuração'),
+     'janela: a Planar pergunta em quem — no alvo (ele resiste), num aliado que aceita ou em você');
+  jan.forja.aprsDesligados.add('Dano: Fogo +3 (apenas Círculo Maior)');
+  await jan.render();
+  ok(/name="apr" value="0"\s*>/.test(jan.element.filho.innerHTML), '…desmarcado, fica desmarcado');
+  await jan.criar();
+  ok(criadas.at(-1)?.system.actions[0].damage === '1', '…e a magia criada sai sem ele (Fogo +1)');
+  Object.assign(jan.forja, { tier: 'Lendária (5 palavras)' });
+  jan.forja.aprsDesligados.clear(); await jan.render();
+  ok(jan.element.filho.innerHTML.includes('— <b>5</b> na lendária de 5 palavras'), 'na lendária de 5 palavras, a janela mostra o dano 5');
+  const jan2 = mod.abrirCriacaoDeMagia(mago);
+  jan2.forja.palavra1 = 'forjuri'; await jan2.render();
+  Object.assign(jan2.forja, { tier: 'Intermediária', baseId: jan2.bases.find((y) => y.name === 'Escudo Arcano')?.id, palavra2: 'majesto',
+    meta2i: M.majesto.findIndex((m) => m.name === 'Magia Ampliada') });
+  await jan2.render();
+  hj = jan2.element.filho.innerHTML;
+  ok(hj.includes('name="escolha2-ampliada"') && hj.includes('value="area" selected') && /class="aviso"/.test(hj) && /Viram toque/.test(hj),
+     'janela: numa magia em você, a Ampliada pergunta se vira toque — e avisa que, continuando, não muda nada');
+  jan2.forja.escolha2.ampliada = 'toque'; await jan2.render();
+  ok(!/a Ampliada não muda nada/.test(jan2.element.filho.innerHTML), '…escolhendo "viram toque", o aviso sai');
+  Object.assign(jan2.forja, { palavra2: 'saeculorum', meta2i: M.saeculorum.findIndex((m) => m.name === 'Magia Acelerada'), escolha2: { acelerada: 'sustentacao' } });
+  await jan2.render();
+  hj = jan2.element.filho.innerHTML;
+  ok(hj.includes('name="sustentarReacao"') && !hj.includes('name="reacao"'),
+     'Escudo Arcano + Acelerada na sustentação: a janela oferece sustentar com a reação (e não conjurar como reação)');
+  jan2.forja.sustentarReacao = true; await jan2.render();
+  ok(jan2.element.filho.innerHTML.includes('Duração: <b>Sustentável — Reação</b>'), '…marcada, o resumo diz "Sustentável — Reação"');
+  await jan2.criar();
+  ok(criadas.at(-1)?.system.duration === 'Sustentável — Reação' && criadas.at(-1).system.actions[0].appliesEffects.every((e) => e.fxSustain === 'reaction'),
+     '…e a magia criada é sustentada pela reação');
+}
+
+console.log('19) Magia Focada (energio): área ou emanação vira cone ou linha');
+{
+  const cria = (slug, tier, palavras, metas = [], escolhas = [], extra = {}) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0, ...extra };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: escolhas[i] ?? {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const MG = (w, n) => M[w].find((m) => m.name === n);
+  const FOC = MG('energio', 'Magia Focada');
+  ok(FOC?.kind === 'focada' && FOC.lvl === 'Básica', 'a Magia Focada está no catálogo de energio');
+  let x = await cria('combustao', 'Intermediária', ['ignis', 'energio'], [FOC]);
+  let a0 = x.system.actions[0];
+  ok(a0.targetMode === 'cone' && a0.range === '6*@nivel' && a0.coneAngle === '45' && !a0.includeSelf && /em cone de 6m × Nível/.test(a0.label)
+     && x.flags['ligeia-livro-do-jogador'].receita.escolhas[0].forma === 'cone',
+     'Combustão (área a 6m × Nível) + Focada: cone de 45° saindo de você, com o alcance da magia de comprimento (padrão: cone)');
+  x = await cria('combustao', 'Intermediária', ['ignis', 'energio'], [FOC], [{ forma: 'linha' }]);
+  a0 = x.system.actions[0];
+  ok(a0.targetMode === 'line' && a0.range === '6*@nivel' && a0.lineWidth === '1.5' && /em linha de 6m × Nível/.test(a0.label),
+     '…em linha: 6m × Nível de comprimento, 1,5m de largura');
+  x = await cria('causar-medo', 'Intermediária', ['carmo', 'energio'], [FOC], [{ forma: 'linha' }]);
+  a0 = x.system.actions[0];
+  ok(a0.targetMode === 'line' && a0.range === '@nivel' && /em linha de 1m × Nível/.test(a0.label),
+     'Causar Medo (emanação de 1m × Nível) + Focada: a linha vai até o raio da emanação');
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'energio'], [FOC]);
+  ok(x.system.actions[0].targetMode === 'target' && /não é de área nem de emanação/.test(x.system.description),
+     'Esfera Ígnea (alvo) + Focada: não tem efeito (e a receita diz)');
+  x = await cria('escudo-arcano', 'Intermediária', ['forjuri', 'energio'], [FOC]);
+  ok(x.system.actions[0].targetMode === 'self' && /não é de área nem de emanação/.test(x.system.description), 'Escudo Arcano (pessoal) + Focada: não tem efeito');
+  const amp = MG('majesto', 'Magia Ampliada');
+  const xa = await cria('esfera-ignea', 'Maior', ['ignis', 'majesto', 'energio'], [amp, FOC]);
+  const xb = await cria('esfera-ignea', 'Maior', ['ignis', 'energio', 'majesto'], [FOC, amp]);
+  ok(xa.system.actions[0].targetMode === 'cone' && xa.system.actions[0].range === '15*@nivel' && xb.system.actions[0].targetMode === 'cone'
+     && xb.system.actions[0].range === '15*@nivel', 'Esfera Ígnea + Ampliada (o alvo vira área) + Focada: cone de 15m × Nível — em qualquer ordem das palavras');
+  x = await cria('esfera-ignea', 'Maior', ['ignis', 'energio', 'energio'], [MG('energio', 'Magia Vórtica'), FOC], [{}, { forma: 'linha' }]);
+  ok(x.system.actions[0].targetMode === 'line' && x.system.actions[0].range === '3*@nivel', 'Esfera Ígnea + Vórtica (emanação de 3m × Nível) + Focada: linha de 3m × Nível');
+  x = await cria('causar-medo', 'Maior', ['carmo', 'majesto', 'energio'], [MG('majesto', 'Magia Dimensional'), FOC]);
+  ok(x.system.actions[0].targetMode === 'cone' && x.system.actions[0].range === '2*@nivel', 'com a Dimensional, o cone da emanação vai o dobro (2m × Nível)');
+  x = await cria('causar-medo', 'Maior', ['carmo', 'majesto', 'energio'], [amp, FOC], [{ ampliada: 'toque' }]);
+  ok(x.system.actions[0].targetMode === 'area' && x.system.actions[0].range === '1.5', 'a emanação que a Ampliada pôs em quem você tocou continua saindo dela');
+  x = await cria('aura-arcana', 'Intermediária', ['energio', 'energio'], [FOC]);
+  ok(x.system.actions[0].targetMode === 'aura' && x.system.actions[0].persistArea && /continua em círculo/.test(x.system.description),
+     'Aura Arcana (fica no mapa) + Focada: continua em círculo — o sistema só confere círculo no começo do turno (e a receita diz)');
+  x = await cria('combustao', 'Maior', ['ignis', 'energio', 'energio'], [FOC, FOC]);
+  ok(x.system.actions[0].targetMode === 'cone' && /não se aplica duas vezes/.test(x.system.description), 'duas Focadas: a segunda não se aplica');
+  // A janela.
+  const mago = { name: 'Focado', items: ['ignis', 'energio', 'majesto', 'carmo'].map((w) => ({ type: 'habilidade', name: `Palavra Arcana [${w}]`, system: { level: 'B' } })),
+    async createEmbeddedDocuments(tipo, lista) { criadas.push(...lista); return lista.map((y) => ({ ...y, sheet: null })); } };
+  const jan = mod.abrirCriacaoDeMagia(mago);
+  jan.forja.palavra1 = 'ignis'; await jan.render();
+  Object.assign(jan.forja, { tier: 'Intermediária', baseId: jan.bases.find((y) => y.name === 'Esfera Ígnea')?.id, palavra2: 'energio',
+    meta2i: M.energio.findIndex((m) => m.name === 'Magia Focada') });
+  await jan.render();
+  let hj = jan.element.filho.innerHTML;
+  ok(hj.includes('name="escolha2-forma"') && hj.includes('value="cone" selected') && /class="aviso">⚠ esta magia é de alvo ou pessoal/.test(hj),
+     'janela: a Focada pergunta a forma (cone ou linha) — e, numa magia de alvo, avisa que não tem efeito');
+  Object.assign(jan.forja, { tier: 'Maior', palavra3: 'majesto', meta3i: M.majesto.findIndex((m) => m.name === 'Magia Ampliada') });
+  await jan.render();
+  ok(!/esta magia é de alvo ou pessoal/.test(jan.element.filho.innerHTML), '…com a Ampliada na 3ª palavra (o alvo vira área), o aviso sai');
+  jan.forja.escolha2.forma = 'linha'; await jan.render();
+  ok(jan.element.filho.innerHTML.includes('value="linha" selected') && /uma linha de 1,5m/.test(jan.element.filho.innerHTML), '…e escolhendo a linha, a explicação acompanha');
+  await jan.criar();
+  ok(criadas.at(-1)?.system.actions[0].targetMode === 'line' && criadas.at(-1).system.actions[0].range === '15*@nivel', '…e a magia criada sai em linha de 15m × Nível');
+}
+
 console.log('17) Todas as metamagias, com cada escolha (no alvo / em você; Dimensional em você / no alvo), em magias diferentes, passam no validador');
 const os = await import('os');
 const path = await import('path');
@@ -525,8 +730,10 @@ let refsTodos = true;
 const bases = [['esfera-ignea', 'ignis'], ['curar', 'vitae'], ['escudo-arcano', 'forjuri'], ['imagem-ilusoria', 'iluzio'], ['causar-medo', 'carmo']];
 for (const [palavra, lista] of Object.entries(M)) {
   for (const m of lista) {
-    const variantes = m.alvoOuVoce ? [{ quem: 'alvo' }, { quem: 'voce' }]
-      : m.kind === 'range2x' ? [{ dimensional: 'voce' }, { dimensional: 'alvo' }] : [{}];
+    const variantes = m.alvoOuVoce ? [{ quem: 'alvo' }, { quem: 'voce' }, ...(mod.RESISTE_NO_ALVO.has(m.kind) ? [{ quem: 'aliado' }] : [])]
+      : m.kind === 'range2x' ? [{ dimensional: 'voce' }, { dimensional: 'alvo' }]
+        : m.kind === 'area2x' ? [{ ampliada: 'area' }, { ampliada: 'toque' }]
+          : m.kind === 'focada' ? [{ forma: 'cone' }, { forma: 'linha' }] : [{}];
     for (const escolha of variantes) {
       for (const [slug, p1] of bases) {
         const doc = await com(slug, p1, palavra, m, escolha);

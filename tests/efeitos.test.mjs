@@ -125,7 +125,8 @@ const percorrer = (onde, tipo, s) => {
       totalFx++;
       if (!['magical', 'natural'].includes(e.fxNature) || (!['positive', 'negative'].includes(e.fxPolarity) && e.fxType !== 'areaFilter')) semClasse.push(`${onde}: ${e.label}`);
       if (tipo === 'magia' && e.fxNature !== 'magical') magiaNatural.push(`${onde}: ${e.label}`);
-      if (e.fxType === 'condition' && e.fxPolarity !== (cls.COND_POSITIVAS.has(e.fxTarget) ? 'positive' : 'negative')) condErrada.push(`${onde}: ${e.label}`);
+      // A condição boa posta à força ("Vigor anula": a Forma Etérea num alvo involuntário) é negativa.
+      if (e.fxType === 'condition' && e.fxPolarity !== (cls.COND_POSITIVAS.has(e.fxTarget) && !e.resist ? 'positive' : 'negative')) condErrada.push(`${onde}: ${e.label}`);
     }
   }
   for (const e of s.effects ?? []) {
@@ -136,7 +137,7 @@ const percorrer = (onde, tipo, s) => {
 for (const [p, docs] of Object.entries(PACKS)) for (const d of docs) percorrer(`${p}/${d.name}`, d.type, d.system);
 ok(totalFx > 1400 && !semClasse.length, `${totalFx} efeitos, todos com polaridade e natureza${semClasse.length ? ` (faltam: ${semClasse.slice(0, 4).join('; ')})` : ''}`);
 ok(!magiaNatural.length, `o que uma magia aplica é mágico${magiaNatural.length ? ` (${magiaNatural.slice(0, 4).join('; ')})` : ''}`);
-ok(!condErrada.length, `condição ruim é negativa; Invisível, Oculto, Intangível e as coberturas, positivas${condErrada.length ? ` (${condErrada.slice(0, 4).join('; ')})` : ''}`);
+ok(!condErrada.length, `condição ruim é negativa; Invisível, Oculto, Intangível e as coberturas, positivas — menos postas à força (Vigor anula)${condErrada.length ? ` (${condErrada.slice(0, 4).join('; ')})` : ''}`);
 let difs = 0;
 for (const docs of Object.values(PACKS)) {
   for (const d of docs) {
@@ -404,8 +405,8 @@ ok(d.system.actions[2].canRoll && d.system.actions[2].defenseAttr === 'vigor' &&
 console.log('10) Saeculorum: a Acelerada na sustentação e a Duradoura (durações do sistema build 35)');
 const DUR = sf.METAMAGIAS.saeculorum.find((m) => m.name === 'Magia Duradoura');
 const ACEL = sf.METAMAGIAS.saeculorum.find((m) => m.name === 'Magia Acelerada');
-const comMetas = (nome, tier, metas = [], res = []) => {
-  const st = { base: base(nome), tier, nome: '', palavra1: base(nome).system.wordId, pecs: pecs(nome, ...res), ajuste: 0 };
+const comMetas = (nome, tier, metas = [], res = [], extra = {}) => {
+  const st = { base: base(nome), tier, nome: '', palavra1: base(nome).system.wordId, pecs: pecs(nome, ...res), ajuste: 0, ...extra };
   metas.forEach(([p, m, e], i) => Object.assign(st, { [`palavra${i + 2}`]: p, [`meta${i + 2}`]: m, [`escolha${i + 2}`]: e ?? {} }));
   return sf.construirMagia(st, { animar: false });
 };
@@ -430,9 +431,21 @@ ok(d.system.duration === 'Sustentável — Ação Rápida' && d.system.actions[0
    && d.system.actions[1].appliesEffects[0].fxSustain === 'simple', 'Invocar (Sustentável — Movimento): a criatura e o objeto sustentados pela Ação Rápida');
 d = await sx('Escudo Arcano', 'Maior', [['saeculorum', ACEL, { acelerada: 'sustentacao' }], ['saeculorum', ACEL, { acelerada: 'sustentacao' }]]);
 ok(d.system.duration === 'Sustentável — Ação Rápida' && d.system.actions[0].appliesEffects.every((e) => e.fxSustain === 'simple')
-   && /o mínimo \(sustentar nunca vira reação\)/.test(d.system.description) && sf.acelerarSustentacao('simple') === 'simple'
+   && /dali, só a reação/.test(d.system.description) && sf.acelerarSustentacao('simple') === 'simple'
    && sf.acelerarSustentacao('standard') === 'simple' && sf.acelerarSustentacao('movement') === 'simple',
-   'a Ação Rápida é o mínimo: sustentar nunca vira reação (Escudo Arcano já é rápida — avisa e não muda)');
+   'a Ação Rápida é o último passo: Escudo Arcano já é rápida — sem marcar a reação, avisa e não muda');
+d = await sx('Escudo Arcano', 'Intermediária', [['saeculorum', ACEL, { acelerada: 'sustentacao' }]], [], { sustentarReacao: true });
+ok(d.system.duration === 'Sustentável — Reação' && d.system.actions[0].appliesEffects.every((e) => e.fxSustain === 'reaction')
+   && receita(d).sustentarReacao === true && d.system.casting === 'Ação',
+   'chegando na ação rápida, a sustentação pode ser a reação: o Escudo Arcano sustentado pela reação (conjurar continua a Ação)');
+d = await sx('Barreira Arcana', 'Intermediária', [['saeculorum', ACEL, { acelerada: 'sustentacao' }]], [], { sustentarReacao: true });
+ok(d.system.duration === 'Sustentável — Reação' && d.system.actions[0].persistSustain === 'reaction',
+   'Barreira Arcana (Sustentável — Ação): a Acelerada leva a sustentação até a rápida, e dali para a reação');
+d = await sx('Barreira Arcana', 'Intermediária', [['saeculorum', ACEL]], [], { sustentarReacao: true });
+ok(d.system.duration === 'Sustentável — Ação' && d.system.actions[0].persistSustain === 'standard' && !receita(d).sustentarReacao,
+   'a Acelerada na conjuração não mexe na sustentação: marcar a reação de sustentar não vale sem a Acelerada nela');
+d = await sx('Escudo Arcano', 'Intermediária', [['saeculorum', DUR]], [], { sustentarReacao: true });
+ok(d.system.duration === 'Uma cena' && !receita(d).sustentarReacao, 'com a Duradoura não há sustentação — nem pela reação');
 d = await sx('Míssil Mágico', 'Intermediária', [['saeculorum', ACEL, { acelerada: 'sustentacao' }]]);
 ok(d.system.casting === 'Ação' && /não é sustentável/.test(d.system.description), 'na magia que não é sustentável, escolher a sustentação não muda nada (e avisa)');
 // Duradoura: a sustentável deixa de ser sustentável e dura uma cena; de novo, uma hora; depois, um dia.

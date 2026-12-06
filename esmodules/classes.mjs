@@ -37,7 +37,9 @@ export function sinal(v) {
 /** A polaridade de um efeito que a ação aplica (appliesEffects). */
 export function polaridadeAplicavel(ap, acao = {}, irmaos = []) {
   const t = ap?.fxType;
-  if (t === "condition") return COND_POSITIVAS.has(ap.fxTarget) ? "positive" : "negative";
+  // A condição boa posta à força ("Vigor anula": a Forma Etérea ou a Magia
+  // Etérea num alvo involuntário) atrapalha quem recebe, como todo resistido.
+  if (t === "condition") return COND_POSITIVAS.has(ap.fxTarget) && !ap.resist ? "positive" : "negative";
   // "X anula": quem recebe quer se livrar dele — atrapalha (o Aumentar num
   // alvo involuntário é negativo para ele).
   if (ap?.resist) return "negative";

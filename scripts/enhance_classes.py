@@ -100,7 +100,9 @@ def polaridade_aplicavel(ap, acao=None, irmaos=()):
     t = ap.get("fxType")
     if t == "condition":
         alvo = ap.get("fxTarget", "")
-        return "positive" if alvo in COND_POSITIVAS else "negative"
+        # A condição boa posta à força ("Vigor anula": a Forma Etérea num alvo
+        # involuntário) atrapalha quem recebe, como todo efeito resistido.
+        return "positive" if alvo in COND_POSITIVAS and not ap.get("resist") else "negative"
     if ap.get("resist"):
         # "X anula": quem recebe quer se livrar dele — atrapalha.
         return "negative"

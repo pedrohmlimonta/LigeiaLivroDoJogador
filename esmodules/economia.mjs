@@ -18,6 +18,10 @@
  * O gancho tem de rodar DEPOIS do gancho do sistema, que marca de onde o
  * token saiu — e o sistema o registra no "ready". Por isso este registra o
  * seu no "ready" também (os do sistema, carregado antes, rodam primeiro).
+ *
+ * No build 39 o sistema já pula o movimento das ações sozinho (a trava e a
+ * cobrança param antes de marcar de onde o token saiu): este gancho fica
+ * para os builds anteriores e, no 39, não encontra o que tirar.
  */
 
 /* ------------------------------------------------------------------ */

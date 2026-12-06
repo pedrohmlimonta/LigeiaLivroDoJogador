@@ -363,10 +363,19 @@ MAGIAS_1 = [
        "Sustentável — Ação Rápida",
        "Tocando uma criatura ou objeto e pronunciando a palavra krucigon, você faz com que ela translade para o Véu Etéreo, ficando intangível.\n\nEfeitos: O alvo fica intangível pela duração da magia.\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração.",
        "O alvo não provoca reações de ataque quando se move (apenas Círculo Intermediário ou Maior) (-3). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
+       # Como o Teletransporte, o Aumentar e o Diminuir: quem aceita fica
+       # intangível sem rolagem; o alvo que não aceita rola Vigor contra a sua
+       # Conjuração — se vencer, não sai do lugar — e, se falhar, tenta de novo
+       # a cada turno (Vigor anula).
        actions=[action("Forma Etérea (toque)",
                        can_roll=False, cost_mp=1,
                        applies_effects=[applies("Intangível (sustentável)", fx_type="condition",
-                                                fx_target="intangivel", duration_mode="scene")])],
+                                                fx_target="intangivel", duration_mode="scene")]),
+                action("Forma Etérea num alvo involuntário — Conjuração vs Vigor, Vigor anula (toque)",
+                       roll_attr="conjuracao", defense_attr="vigor", cost_mp=1,
+                       applies_effects=[applies("Intangível (sustentável) — Vigor anula", fx_type="condition",
+                                                fx_target="intangivel", duration_mode="scene",
+                                                resist=True, resist_attr="vigor")])],
        img=IMG_BUFF),
     _m("Teletransporte", "krucigon", "Movimento", "Uma criatura ou objeto", "", "Toque", "",
        "Enquanto sussurra a palavra krucigon, você rasga o véu etéreo, permitindo que você, uma criatura ou um objeto no qual tocar viaje através dos planos.\n\nEfeitos: O alvo é teleportado até uma distância igual a 10m x Círculo x Nível, à sua escolha, em terra firme, para onde você possa ver.\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração.",

@@ -147,7 +147,11 @@ d = await criar('Raio Arcano', 'Intermediária', { palavra2: 'saeculorum', meta2
 ok(d.system.casting === 'Reação' && d.system.actions[0].actionCost === 'reaction' && d.flags[MOD].receita.reacao,
    'Acelerada + "conjurar como reação": a magia gasta a reação');
 d = await criar('Aumento Arcano', 'Menor', { reacao: true });
-ok(d.system.actions.every((a) => a.actionCost === 'reaction'), 'magia que já é de ação rápida (Aumento Arcano) também pode ser feita reação');
+ok(d.system.casting === 'Ação Rápida' && d.system.actions.every((a) => a.actionCost === 'simple') && !d.flags[MOD].receita.reacao,
+   'magia que já é de ação rápida (Aumento Arcano), sem a Acelerada: a reação não vale — conjurada como o livro diz');
+d = await criar('Aumento Arcano', 'Intermediária', { palavra2: 'saeculorum', meta2: MM('saeculorum', 'Magia Acelerada'), reacao: true });
+ok(d.system.casting === 'Reação' && d.system.actions.every((a) => a.actionCost === 'reaction') && d.flags[MOD].receita.reacao,
+   'com a Acelerada, a que já é rápida chega na rápida — e pode ser feita reação');
 d = await criar('Raio Arcano', 'Menor', { reacao: true });
 ok(d.system.actions[0].actionCost === 'standard' && d.system.casting === 'Ação', 'de Ação, sem Acelerada, a reação não vale (fica a padrão)');
 d = await criar('Reparar', 'Intermediária', { palavra2: 'saeculorum', meta2: MM('saeculorum', 'Magia Acelerada') });
