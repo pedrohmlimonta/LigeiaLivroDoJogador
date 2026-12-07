@@ -213,7 +213,7 @@
         "actionCost": "standard"
       },
       {
-        "label": "Invocar um objeto encantado (+1 nas rolagens com ele)",
+        "label": "Invocar um objeto encantado (+1 nas rolagens com ele) — arraste o equipamento para esta ação",
         "level": "all",
         "canRoll": false,
         "rollAttr": "forca",
@@ -258,10 +258,10 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Objeto invocado (krucigon): +1 nas rolagens relacionadas a ele",
+            "label": "Objeto invocado (krucigon): +1 nas rolagens com ele",
             "fxType": "bonus",
-            "fxTarget": "all",
-            "fxValue": "0",
+            "fxTarget": "item:Objeto encantado",
+            "fxValue": "1",
             "fxAll": false,
             "durationMode": "scene",
             "durationRounds": "1",
@@ -297,7 +297,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "oDGemBZFAnFK3ueg",
+          "id": "kVkV9BcgJ67eEqwd",
           "label": "Invocar",
           "menu": "ontoken",
           "macro": {
@@ -419,6 +419,19 @@
         "transformKeepHp": false,
         "transformDurationMode": "rounds",
         "persistDurationMode": "rounds",
+        "itemSummons": [
+          {
+            "itemUuid": "",
+            "itemName": "Objeto encantado — arraste o equipamento para esta ação",
+            "count": "1",
+            "useGlobalCount": true,
+            "where": "self",
+            "durationMode": "scene",
+            "rounds": "0",
+            "enabled": true
+          }
+        ],
+        "itemSummonCount": "1",
         "actionCost": "standard"
       }
     ],

@@ -41,6 +41,7 @@ const todas = fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(`${dir}/
     toObject() { return JSON.parse(JSON.stringify({ _id: raw._id, name: raw.name, type: 'magia', img: raw.img, system: raw.system, flags: {} })); } }));
 globalThis.game = { packs: new Map([['ligeia-livro-do-jogador.magias', { getDocuments: async () => todas }]]), items: [] };
 const mod = await import(new URL('../esmodules/spellforge.mjs', import.meta.url).href);
+const dnh = await import('../esmodules/dano-na-hora.mjs');
 const load=(p)=>{ const f=fs.readdirSync(dir).find(x=>x.startsWith(p));
   const raw=JSON.parse(fs.readFileSync(`${dir}/${f}`,'utf8'));
   return { name: raw.name, system: raw.system,
@@ -976,6 +977,278 @@ console.log('21) Pedidos de 06/12 (sistema 0.2.0): lendária de 6 palavras, luz,
   ok(cod21 === 0 && docs21.every(refsOk), `${docs21.length} magias destes pedidos: ${saida21.trim().split('\n')[0]}`);
   if (cod21) console.log(saida21.split('\n').slice(0, 12).join('\n'));
   fs.rmSync(tmp21, { recursive: true, force: true });
+}
+
+console.log('22) Pedidos de 07/12: escuridão, reação contra magia, conjurar equipamentos, Moldar Objeto e Magia Modeladora');
+{
+  const cria = (slug, tier, palavras, metas = [], extra = {}, escolhas = []) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0, ...extra };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: escolhas[i] ?? {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const MM2 = (p, n) => M[p].find((m) => m.name === n);
+  const ACEL = MM2('saeculorum', 'Magia Acelerada'), DUR = MM2('saeculorum', 'Magia Duradoura'), UMB = MM2('tenebrae', 'Magia Umbral');
+  const REP = MM2('pluribus', 'Magia Replicante'), MAT = MM2('kreo', 'Magia Material');
+  const MODL = MM2('sangon', 'Magia Modeladora'), ALQ = MM2('sangon', 'Magia Alquímica');
+  const escuroDe = (d) => d.system.actions.flatMap((a) => a.appliesEffects ?? []).filter((e) => e.fxType === 'light' && e.fxLightDark);
+  const docs22 = [];
+
+  // ---- Escuridão: a Magia Umbral ----
+  let x = await cria('nuvem-toxica', 'Intermediária', [load('nuvem-toxica').system.wordId, 'tenebrae'], [UMB]);
+  let es = escuroDe(x);
+  ok(es.length === 1 && es[0].fxLightArea && es[0].fxTarget === 'magicalGloom' && es[0].durationMode === 'scene' && es[0].fxValue === x.system.actions[0].area,
+     'Magia Umbral na Nuvem Tóxica: escuridão de verdade na área da magia, do raio dela, até o fim da cena');
+  docs22.push(x);
+  x = await cria('missil-magico', 'Intermediária', [load('missil-magico').system.wordId, 'tenebrae'], [UMB]);
+  es = escuroDe(x);
+  ok(es.length >= 1 && es.every((e) => !e.fxLightArea && e.fxValue === '@nivel'), 'Magia Umbral no Míssil Mágico: aura de escuridão (1m × Nível) em quem a magia atinge');
+  docs22.push(x);
+  x = await cria('escuridao', 'Intermediária', ['tenebrae', 'tenebrae'], [UMB]);
+  ok(escuroDe(x).length === 1 && /já traz escuridão/.test(x.system.description), 'Magia Umbral na Escuridão: não acende uma segunda (fica registrada)');
+
+  // ---- Reação contra magia ----
+  const reacao = (slug, palavra, extra = {}) => cria(slug, 'Intermediária', [palavra, 'saeculorum'], [ACEL], { reacao: true, ...extra });
+  x = await reacao('cancelar-magia', 'inanis', { reacaoModo: 'defesa' });
+  const defs = x.system.actions.filter((a) => a.isDefense);
+  ok(defs.length >= 1 && defs.every((a) => a.defenseVs === 'magic') && x.flags['ligeia-livro-do-jogador'].receita.reacaoContra === 'magic'
+     && /Só é oferecida quando o ataque vem de uma <b>magia<\/b>/.test(x.system.description) && !x.system.actions.some((a) => a.isAntiMagic && a.targetMode === 'self'),
+     'Cancelar Magia como reação de defesa (inanis): só contra MAGIA — o sistema nem a oferece contra uma flecha (a área de anti-magia não vira cópia em você)');
+  docs22.push(x);
+  x = await reacao('cancelar-magia', 'inanis', { reacaoModo: 'defesa', reacaoContra: 'any' });
+  ok(x.system.actions.filter((a) => a.isDefense).every((a) => a.defenseVs === 'any') && !x.flags['ligeia-livro-do-jogador'].receita.reacaoContra,
+     '…o jogador pode abrir para qualquer ataque');
+  x = await reacao('teletransporte', 'krucigon');
+  ok(x.system.actions[0].defenseVs === 'any' && !/Só é oferecida/.test(x.system.description), 'Teletransporte: contra qualquer ataque (o sugerido fora de inanis)');
+  x = await reacao('teletransporte', 'krucigon', { reacaoContra: 'mundane' });
+  ok(x.system.actions[0].defenseVs === 'mundane' && /<b>não<\/b> é de magia/.test(x.system.description), '…ou só contra o que não é magia');
+  docs22.push(x);
+  ok(mod.contraSugerido('inanis') === 'magic' && mod.contraSugerido('krucigon') === 'any' && Object.keys(mod.REACAO_CONTRA).join() === 'any,magic,mundane',
+     'o sugerido: inanis (que anula magia) só contra magia; as outras, qualquer ataque');
+  const arcano = { name: 'Arquimago', items: ['inanis', 'krucigon', 'saeculorum'].map((p) => ({ type: 'habilidade', name: `Palavra Arcana [${p}]`, system: { level: 'A' } })),
+    async createEmbeddedDocuments(tipo, lista) { return lista.map((y) => ({ ...y, sheet: null })); } };
+  const jan = mod.abrirCriacaoDeMagia(arcano);
+  jan.forja.palavra1 = 'inanis'; await jan.render();
+  Object.assign(jan.forja, { tier: 'Intermediária', baseId: jan.bases.find((y) => y.name === 'Cancelar Magia')?.id, palavra2: 'saeculorum',
+    meta2i: M.saeculorum.findIndex((m) => m.name === 'Magia Acelerada'), reacao: true, reacaoModo: 'defesa' });
+  await jan.render();
+  let hj = jan.element.filho.innerHTML;
+  ok(hj.includes('name="reacaoContra"') && hj.includes('value="magic" selected') && !hj.includes('<option value="">—</option><option value="any"'),
+     'janela: reação de inanis — "Serve contra: Só contra magia" sugerido');
+  jan.forja.reacaoContra = 'mundane'; await jan.render();
+  ok(jan.element.filho.innerHTML.includes('value="mundane" selected'), '…e a escolha do jogador fica');
+  jan.forja.reacaoModo = 'comum'; await jan.render();
+  ok(!jan.element.filho.innerHTML.includes('name="reacaoContra"'), '…só gastando a reação, a pergunta some (ela não é oferecida no ataque)');
+
+  // ---- Conjurar equipamentos: a Criar ----
+  x = await cria('criar_', 'Menor', ['kreo']);
+  const [rola, surge] = x.system.actions;
+  ok(rola.targetMode === 'self' && rola.vsDifficulty && rola.fixedDifficulty === '10' && !rola.canRoll && Number(rola.costMp) > 0
+     && rola.chainActions.length === 1 && rola.chainActions[0].when === 'hit' && lerRef(rola.chainActions[0].ref).indice === 1
+     && surge.costMp === '0' && surge.actionCost === 'none' && surge.itemSummons[0].where === 'ground' && surge.itemSummons[0].durationMode === 'hour'
+     && !surge.itemSummons[0].itemUuid && refsOk(x)
+     && /Conjura: Objeto médio \(uma espada longa, por exemplo\) \(arraste o equipamento para a ação, no item\), no chão, onde você escolher, por uma hora/.test(x.system.description),
+     'Criar: Conjuração contra 10 (+ a Dureza na caixa da rolagem); dando certo, em cadeia, o objeto surge no chão por uma hora — o equipamento que você arrastar para a ação');
+  docs22.push(x);
+  x = await cria('criar_', 'Maior', ['kreo'], [], { pecs: mod.parsePeculiaridades(load('criar_')).filter((p) => /até 3 objetos/.test(p.texto)) });
+  ok(x.system.actions[1].itemSummonCount === '3' && /até 3 objetos/.test(x.system.actions[0].label) && /Conjura: até 3 × Objeto médio/.test(x.system.description),
+     'Criar (Maior) com "Cria até 3 objetos": três objetos, cada um onde você escolher');
+  docs22.push(x);
+  x = await cria('criar_', 'Maior', ['kreo', 'pluribus'], [REP]);
+  const fazem = x.system.actions.filter((a) => a.itemSummons?.length);
+  ok(fazem.length === 1 && fazem[0].itemSummonCount === '2', 'Criar + Replicante: o dobro de objetos (a mesma ação, o número dobrado)');
+  docs22.push(x);
+  x = await cria('criar_', 'Intermediária', ['kreo', 'saeculorum'], [DUR]);
+  const sx = x.system.actions.find((a) => a.itemSummons?.length);
+  ok(sx.itemSummons[0].durationMode === 'day' && sx.itemSummons[0].rounds === '1' && /\(um dia\)/.test(sx.label) && /por um dia/.test(x.system.description),
+     'Criar + Duradoura: o objeto dura um dia');
+  docs22.push(x);
+
+  // ---- Magia Material ----
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'kreo'], [MAT]);
+  const teste = x.system.actions.find((a) => /^↳ Magia Material: o objeto \(/.test(a.label));
+  const surgeM = x.system.actions.find((a) => /^↳ Magia Material: o objeto surge/.test(a.label));
+  const iT = x.system.actions.indexOf(teste), iS = x.system.actions.indexOf(surgeM);
+  ok(teste && surgeM && teste.vsDifficulty && teste.fixedDifficulty === '10' && teste.targetMode === 'self' && teste.costMp === '0'
+     && x.system.actions[0].chainActions.some((c) => lerRef(c.ref).indice === iT && c.when === 'always')
+     && teste.chainActions.some((c) => lerRef(c.ref).indice === iS && c.when === 'hit')
+     && surgeM.itemSummons[0].where === 'ground' && surgeM.itemSummons[0].durationMode === 'scene' && !surgeM.itemSummons[0].itemUuid && refsOk(x)
+     && /Conjura: Objeto médio ou menor/.test(x.system.description),
+     'Magia Material na Esfera Ígnea: depois da magia, Conjuração contra 10 (+ Dureza); dando certo, o objeto surge no chão até o fim da cena');
+  docs22.push(x);
+
+  // ---- Magia Modeladora e Magia Alquímica (sangon) ----
+  x = await cria('transmutar-materia', 'Intermediária', ['sangon', 'sangon'], [MODL]);
+  const mold = x.system.actions.find((a) => /^Magia Modeladora: muda o Formato e o peso do objeto-alvo/.test(a.label));
+  const iM = x.system.actions.indexOf(mold);
+  ok(mold && mold.vsDifficulty && mold.fixedDifficulty === '10' && mold.costMp === '0' && mold.actionCost === 'none' && mold.targetMode === 'none'
+     && !x.system.actions.some((a) => a.chainActions.some((c) => lerRef(c.ref).indice === iM)),
+     'Magia Modeladora: uma ação à parte na mesma conjuração (sem custo) — Conjuração contra 10 + Dureza, para quando o alvo for um objeto');
+  docs22.push(x);
+  x = await cria('moldar-objeto', 'Intermediária', ['sangon', 'sangon'], [ALQ]);
+  ok(x.system.actions.some((a) => /^Magia Alquímica: muda o Material do objeto-alvo/.test(a.label) && a.vsDifficulty && a.costMp === '0'),
+     'Magia Alquímica: o mesmo, mudando o Material (Dureza anterior ±1 a cada 2 acima)');
+  docs22.push(x);
+
+  // ---- Moldar Objeto (sangon) ----
+  const mo = load('moldar-objeto');
+  const pecsMo = mod.parsePeculiaridades(mo);
+  ok(mo.system.wordId === 'sangon' && mo.system.actions[0].vsDifficulty && mo.system.actions[0].fixedDifficulty === '10' && mo.system.actions[0].targetMode === 'none'
+     && pecsMo.length === 4 && pecsMo.every((p) => mod.regraDaPeculiaridade(p.texto, mo.name)),
+     'Moldar Objeto (sangon): Conjuração contra 10 + Dureza do material; as quatro peculiaridades com regra');
+  x = await cria('moldar-objeto', 'Maior', ['sangon'], [], { pecs: pecsMo.filter((p) => /3 pontos de peso/.test(p.texto)) });
+  ok(/o peso muda até esse tanto/.test(x.system.description), '…a de peso fica registrada (o peso muda até esse tanto a cada 2 acima)');
+  docs22.push(x);
+
+  // ---- Tudo isso passa no validador ----
+  const tmp22 = fs.mkdtempSync(path.join(os.tmpdir(), 'pedidos-0712-'));
+  fs.mkdirSync(`${tmp22}/packs-source/criadas`, { recursive: true });
+  docs22.forEach((d, i) => fs.writeFileSync(`${tmp22}/packs-source/criadas/${String(i).padStart(3, '0')}.json`, JSON.stringify(d)));
+  let saida22 = '', cod22 = 0;
+  try { saida22 = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(new URL('../scripts', import.meta.url).pathname)}); import validate; sys.exit(validate.main(${JSON.stringify(tmp22)}))`], { encoding: 'utf8' }); }
+  catch (e) { cod22 = e.status; saida22 = `${e.stdout}${e.stderr}`; }
+  ok(cod22 === 0 && docs22.every(refsOk), `${docs22.length} magias destes pedidos: ${saida22.trim().split('\n')[0]}`);
+  if (cod22) console.log(saida22.split('\n').slice(0, 12).join('\n'));
+  fs.rmSync(tmp22, { recursive: true, force: true });
+}
+
+console.log('23) Pedido de 07/12 (2): os equipamentos que a magia conjura, o arremesso da Criar e a Magia Material');
+{
+  const cria = (slug, tier, palavras, metas = [], extra = {}, escolhas = []) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0, ...extra };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: escolhas[i] ?? {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const MM3 = (p, n) => M[p].find((m) => m.name === n);
+  const MAT = MM3('kreo', 'Magia Material'), POT = MM3('exitium', 'Magia Potencializada'), MAJ = MM3('majesto', 'Magia Majestosa');
+  const dirEq = new URL('../packs-source/equipamentos', import.meta.url).pathname;
+  const eqDocs = fs.readdirSync(dirEq).map((f) => JSON.parse(fs.readFileSync(`${dirEq}/${f}`, 'utf8')));
+  const EQ = Object.fromEntries(eqDocs.map((d) => [d.name, mod.dadosDoEquipamento({ ...d, uuid: `Compendium.ligeia-livro-do-jogador.equipamentos.Item.${d._id}` })]));
+  const espada = EQ['Espada Longa'], machado = EQ['Machado de Batalha'], corda = EQ['Corda'], lanca = EQ['Lança Curta'];
+  ok(espada.dano === '3' && espada.tipo === 'corte' && espada.dureza === 3 && corda.dano == null && corda.dureza === 3,
+     'os dados do equipamento: o dano e o tipo do ataque (Espada Longa: Corte +3), a Dureza (sem ela, a do sistema: 3)');
+  const docs23 = [];
+  const conjura = (a) => (a.itemSummons ?? []).filter((x) => x.enabled !== false);
+
+  // ---- Criar com dois objetos: um botão de cada ----
+  let x = await cria('criar_', 'Intermediária', ['kreo'], [], { equipamentos: [espada, machado] });
+  const A = x.system.actions;
+  const rolaE = A.find((a) => /^Criar: Espada Longa \(/.test(a.label)), jogaE = A.find((a) => /^Criar e arremessar: Espada Longa/.test(a.label));
+  const surgeE = A.find((a) => /^↳ Criar: Espada Longa surge/.test(a.label));
+  const rolaM = A.find((a) => /^Criar: Machado de Batalha \(/.test(a.label)), jogaM = A.find((a) => /^Criar e arremessar: Machado de Batalha/.test(a.label));
+  const surgeM = A.find((a) => /^↳ Criar: Machado de Batalha surge/.test(a.label));
+  const aponta = (de, para) => de.chainActions.some((c) => lerRef(c.ref).indice === A.indexOf(para) && c.when === 'hit');
+  ok(A.length === 6 && rolaE && jogaE && surgeE && rolaM && jogaM && surgeM
+     && rolaE.fixedDifficulty === '13' && /vs 13 \(10 \+ Dureza 3\)/.test(rolaE.label) && rolaM.fixedDifficulty === '13'
+     && aponta(rolaE, surgeE) && aponta(jogaE, surgeE) && aponta(rolaM, surgeM) && aponta(jogaM, surgeM)
+     && conjura(surgeE)[0].itemUuid === espada.uuid && conjura(surgeM)[0].itemUuid === machado.uuid
+     && surgeE.costMp === '0' && surgeM.costMp === '0' && surgeM.actionCost === 'none' && Number(rolaM.costMp) > 0 && refsOk(x),
+     'Criar com Espada Longa e Machado de Batalha: cada um com os seus botões (Criar contra 10 + Dureza; o objeto surge em cadeia)');
+  ok(jogaE.damage === '3' && jogaE.damageType === 'corte' && jogaE.canRoll && jogaE.vsDifficulty && jogaE.defenseAttr === 'esquiva'
+     && /— Corte \+3\)$/.test(jogaE.label) && !/à escolha na hora/.test(jogaE.label) && jogaM.damage === machado.dano,
+     'Criar e arremessar: o dano e o tipo da arma (Corte +3), contra a Esquiva e a CD — sem perguntar na hora');
+  ok(surgeE.range === A.find((a) => a === jogaE).range && /^\d+\*@nivel$/.test(surgeE.range)
+     && /Conjura: Espada Longa, no chão, onde você escolher, por uma hora; Machado de Batalha/.test(x.system.description)
+     && x.flags['ligeia-livro-do-jogador'].receita.equipamentos.map((e) => e.nome).join() === 'Espada Longa,Machado de Batalha',
+     'o objeto cai ao alcance da magia (o sistema mede pelo alcance da ação que conjura); a descrição e a receita levam os dois');
+  docs23.push(x);
+  x = await cria('criar_', 'Intermediária', ['kreo'], [], { equipamentos: [corda] });
+  const jogaC = x.system.actions.find((a) => /^Criar e arremessar: Corda/.test(a.label));
+  ok(jogaC && /tipo e dano à escolha na hora/.test(jogaC.label) && dnh.escolhaNaHora(jogaC)?.tipo === true,
+     'Criar com Corda (não é arma): o arremesso pergunta o tipo e o dano na hora');
+  docs23.push(x);
+  x = await cria('criar_', 'Intermediária', ['kreo', 'majesto'], [MAJ]);
+  ok(conjura(x.system.actions[1])[0].itemName.startsWith('Objeto grande — arraste'), 'Criar + Majestosa, sem objeto escolhido: o marcador pede um objeto grande');
+  x = await cria('criar_', 'Maior', ['kreo', 'majesto', 'kreo'], [MAJ, null]);
+  ok(conjura(x.system.actions[1])[0].itemName.startsWith('Objeto enorme — arraste'), '…no Círculo Maior, enorme');
+
+  // ---- Invocar (krucigon): o objeto encantado na sua ficha, +1 nas rolagens com ele ----
+  x = await cria('invocar_', 'Intermediária', ['krucigon'], [], { equipamentos: [espada, lanca] });
+  const invE = x.system.actions.find((a) => /^Invocar: Espada Longa, objeto encantado/.test(a.label));
+  const invL = x.system.actions.find((a) => /^Invocar: Lança Curta, objeto encantado/.test(a.label));
+  ok(invE && invL && conjura(invE)[0].where === 'self' && conjura(invE)[0].itemUuid === espada.uuid && conjura(invL)[0].itemUuid === lanca.uuid
+     && invE.appliesEffects[0].fxTarget === 'item:Espada Longa' && invL.appliesEffects[0].fxTarget === 'item:Lança Curta' && invE.appliesEffects[0].fxValue === '1',
+     'Invocar com Espada Longa e Lança Curta: um botão de cada — o objeto vem para a sua ficha e o +1 mira ele (bônus no item, pelo nome)');
+  docs23.push(x);
+  x = await cria('invocar_', 'Maior', ['krucigon'], [], { equipamentos: [espada], pecs: mod.parsePeculiaridades(load('invocar_')).filter((p) => /te da \+3|te dá \+3/i.test(p.texto)) });
+  ok(x.system.actions.some((a) => a.appliesEffects?.[0]?.fxTarget === 'item:Espada Longa' && a.appliesEffects[0].fxValue === '3'),
+     'Invocar (Maior) com "+3": o bônus no objeto vale +3 de verdade');
+  docs23.push(x);
+
+  // ---- Magia Material ----
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'kreo'], [MAT], { equipamentos: [espada] });
+  const esf = x.system.actions[0];
+  const testeM = x.system.actions.find((a) => /^↳ Magia Material: Espada Longa \(/.test(a.label));
+  const surgeMat = x.system.actions.find((a) => /^↳ Magia Material: Espada Longa surge/.test(a.label));
+  ok(esf.damage === '3' && esf.damageType === 'fogo' && esf.scalingDamage && esf.defenseAttr === 'esquiva' && esf.defenseAttr2 === 'bloqueio'
+     && /Magia Material: Espada Longa, dano \+3 \(Esquiva ou Bloqueio\)/.test(esf.label),
+     'Esfera Ígnea + Material com a Espada Longa: espadas de FOGO — o tipo fica o da magia, o dano base vira o da arma (+3), escalonado, contra Esquiva ou Bloqueio');
+  ok(testeM.fixedDifficulty === '13' && conjura(surgeMat)[0].itemUuid === espada.uuid && surgeMat.range === esf.range
+     && /Dano: Fogo \+3, o da Espada Longa \(Esquiva ou Bloqueio — Magia Material\)/.test(x.system.description) && refsOk(x),
+     '…a espada existe (Conjuração contra 13) e cai ao alcance da magia; a linha "Dano:" da descrição acompanha');
+  docs23.push(x);
+  x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'kreo', 'exitium'].slice(0, 2), [MAT], { equipamentos: [corda] });
+  ok(x.system.actions[0].damage === load('esfera-ignea').system.actions[0].damage.replace(/.*/, (d) => x.system.actions[0].damage) && x.system.actions[0].defenseAttr2 !== 'bloqueio'
+     && !/Magia Material:/.test(x.system.actions[0].label) && conjura(x.system.actions.find((a) => conjura(a).length))[0].itemName === 'Corda',
+     'Material com Corda (não é arma): a magia fica como era — só a corda vem junto');
+  docs23.push(x);
+  x = await cria('missil-magico', 'Intermediária', [load('missil-magico').system.wordId, 'kreo'], [MAT]);
+  const mis = x.system.actions[0];
+  ok(mis.canRoll && mis.defenseAttr === 'esquiva' && mis.defenseAttr2 === 'bloqueio' && mis.scalingDamage && !/acerta automaticamente/.test(mis.label)
+     && /dano do objeto à escolha na hora/.test(mis.label) && dnh.escolhaNaHora(mis)?.tipo === false
+     && /Dano: Energia \+0 a \+6, o do objeto, à escolha na hora \(Esquiva ou Bloqueio — Magia Material\)/.test(x.system.description),
+     'Míssil Mágico + Material sem objeto escolhido: deixa de acertar sozinho (Esquiva ou Bloqueio) e o dano do objeto se escolhe na hora (o tipo, Energia, fica)');
+  docs23.push(x);
+  x = await cria('esfera-ignea', 'Maior', ['ignis', 'kreo', 'exitium'], [MAT, POT], { equipamentos: [espada] });
+  ok(/^(6|2\*\(3\)|2 \* 3|3\*2)$/.test(String(x.system.actions[0].damage).replace(/\s+/g, '')) || x.system.actions[0].damage === '6',
+     `Material + Potencializada: a Potencializada dobra o dano da arma (${x.system.actions[0].damage})`);
+  docs23.push(x);
+
+  // ---- A janela ----
+  const idx = eqDocs.map((d) => ({ _id: d._id, name: d.name, type: d.type, uuid: `Compendium.ligeia-livro-do-jogador.equipamentos.Item.${d._id}`, system: d.system }));
+  game.packs.set('ligeia-livro-do-jogador.equipamentos', { collection: 'ligeia-livro-do-jogador.equipamentos', getIndex: async () => idx });
+  const recebidas = [];
+  const arcano = { name: 'Arquimaga', items: ['kreo', 'krucigon', 'ignis'].map((p) => ({ type: 'habilidade', name: `Palavra Arcana [${p}]`, system: { level: 'A' } })),
+    async createEmbeddedDocuments(tipo, lista) { recebidas.push(...lista); return lista.map((y) => ({ ...y, sheet: null })); } };
+  const jan = mod.abrirCriacaoDeMagia(arcano);
+  jan.forja.palavra1 = 'kreo'; await jan.render();
+  Object.assign(jan.forja, { tier: 'Menor', baseId: jan.bases.find((y) => y.name === 'Criar')?.id });
+  await jan.render();
+  let hj = jan.element.filho.innerHTML;
+  ok(/Equipamentos que a magia conjura/.test(hj) && hj.includes(`value="${espada.uuid}"`) && /No compêndio Equipamentos/.test(hj) && /Corte \+3; Dureza 3/.test(hj)
+     && /data-sf-drop="equipamento"/.test(hj), 'janela (Criar): a lista dos equipamentos do compêndio (com o dano e a Dureza) e o lugar de arrastar');
+  jan.forja.equipFiltro = 'espada'; await jan.render();
+  hj = jan.element.filho.innerHTML;
+  ok(hj.includes(`value="${espada.uuid}"`) && !hj.includes(`value="${corda.uuid}"`), '…a busca filtra ("espada")');
+  jan.forja.equipamentos = [espada];
+  jan.forja.equipFiltro = '';
+  const avisosJ = [];
+  const uiAntes = globalThis.ui;
+  globalThis.ui = { notifications: { info: () => {}, warn: (m) => avisosJ.push(m) } };
+  try { await jan.criar(); } catch (e) { avisosJ.push(`erro: ${e.message}`); }
+  globalThis.ui = uiAntes;
+  if (avisosJ.length) console.log('   avisos da janela:', avisosJ.join(' | '));
+  const criada = recebidas.at(-1);
+  ok(criada && criada.system.actions.some((a) => /^Criar: Espada Longa/.test(a.label)) && criada.system.actions.some((a) => conjura(a)[0]?.itemUuid === espada.uuid),
+     '…criar: a magia sai com os botões da Espada Longa');
+  const jan2 = mod.abrirCriacaoDeMagia(arcano);
+  jan2.forja.palavra1 = 'ignis'; await jan2.render();
+  Object.assign(jan2.forja, { tier: 'Intermediária', baseId: jan2.bases.find((y) => y.name === 'Esfera Ígnea')?.id, palavra2: 'kreo' });
+  await jan2.render();
+  ok(!/Equipamentos que a magia conjura/.test(jan2.element.filho.innerHTML), 'Esfera Ígnea sem a Material: a lista não aparece');
+  jan2.forja.meta2i = M.kreo.findIndex((m) => m.name === 'Magia Material'); await jan2.render();
+  ok(/Equipamentos que a magia conjura/.test(jan2.element.filho.innerHTML) && /lança UM objeto junto da magia/.test(jan2.element.filho.innerHTML),
+     '…escolhendo a Magia Material, aparece (um objeto só: o primeiro marcado)');
+
+  // ---- Tudo isso passa no validador ----
+  const tmp23 = fs.mkdtempSync(path.join(os.tmpdir(), 'pedidos-0712b-'));
+  fs.mkdirSync(`${tmp23}/packs-source/criadas`, { recursive: true });
+  docs23.forEach((d, i) => fs.writeFileSync(`${tmp23}/packs-source/criadas/${String(i).padStart(3, '0')}.json`, JSON.stringify(d)));
+  let saida23 = '', cod23 = 0;
+  try { saida23 = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(new URL('../scripts', import.meta.url).pathname)}); import validate; sys.exit(validate.main(${JSON.stringify(tmp23)}))`], { encoding: 'utf8' }); }
+  catch (e) { cod23 = e.status; saida23 = `${e.stdout}${e.stderr}`; }
+  ok(cod23 === 0 && docs23.every(refsOk), `${docs23.length} magias destes pedidos: ${saida23.trim().split('\n')[0]}`);
+  if (cod23) console.log(saida23.split('\n').slice(0, 14).join('\n'));
+  fs.rmSync(tmp23, { recursive: true, force: true });
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

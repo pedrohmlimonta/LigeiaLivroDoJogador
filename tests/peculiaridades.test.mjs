@@ -1,5 +1,5 @@
 // Testes das PECULIARIDADES na Criação de Magias: node tests/peculiaridades.test.mjs
-// (após python3 scripts/generate.py). Toda peculiaridade das 70 magias do
+// (após python3 scripts/generate.py). Toda peculiaridade das 71 magias do
 // livro tem regra — muda a magia criada (⚙) ou fica registrada (✎) —, as que
 // mudam mudam mesmo, as alternativas se excluem e tudo passa no validador.
 import fs from 'fs';
@@ -55,7 +55,7 @@ const receita = (d) => d.flags['ligeia-livro-do-jogador'].receita;
 const efeitos = (d) => d.system.actions.flatMap((a) => a.appliesEffects ?? []);
 const ORDEM = ['Menor', 'Intermediária', 'Maior'];
 
-console.log('1) Cobertura: toda peculiaridade das 70 magias tem regra, e as que mudam a magia mudam');
+console.log('1) Cobertura: toda peculiaridade das 71 magias tem regra, e as que mudam a magia mudam');
 let total = 0, mudam = 0, semRegra = [], naoAplicaram = [];
 for (const b of todas) {
   for (const p of sf.parsePeculiaridades(b)) {
@@ -68,7 +68,7 @@ for (const b of todas) {
     else if (r.aplicada) naoAplicaram.push(`${b.name}: ${p.texto} — marcada ✎ mas aplicada`);
   }
 }
-ok(todas.length === 70 && total > 300, `${total} peculiaridades em ${todas.length} magias`);
+ok(todas.length === 71 && total > 300, `${total} peculiaridades em ${todas.length} magias`);
 ok(!semRegra.length, `todas têm regra${semRegra.length ? `; sem: ${semRegra.slice(0, 5).join(' | ')}` : ''}`);
 ok(!naoAplicaram.length && mudam > 120, `as ${mudam} que mudam a magia mudaram, sozinhas, no menor círculo em que valem${naoAplicaram.length ? `; falharam: ${naoAplicaram.slice(0, 5).join(' | ')}` : ''}`);
 

@@ -84,8 +84,10 @@ export function doModulo(item, nomes = null) {
  */
 export function corrigirRolagemDupla(dados) {
   const acoes = dados?.system?.actions;
-  if (!Array.isArray(acoes) || !acoes.some((a) => a?.vsDifficulty && a?.canRoll)) return null;
-  return { "system.actions": acoes.map((a) => (a?.vsDifficulty && a.canRoll ? { ...a, canRoll: false } : a)) };
+  // O ataque que também precisa da CD (com dano: a Criar e arremessar) fica.
+  const dupla = (a) => a?.vsDifficulty && a?.canRoll && !String(a?.damage ?? "").trim();
+  if (!Array.isArray(acoes) || !acoes.some(dupla)) return null;
+  return { "system.actions": acoes.map((a) => (dupla(a) ? { ...a, canRoll: false } : a)) };
 }
 
 const nomesDe = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === "string" && n) : []);

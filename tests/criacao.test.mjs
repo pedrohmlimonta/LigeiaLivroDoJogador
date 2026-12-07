@@ -78,8 +78,8 @@ const estado = (extra = {}) => ({ ...C.estadoInicial(), limpar: false, ...extra 
 console.log('1) O catálogo dos compêndios');
 ok(cat.racas.length === 15 && cat.vocacoes.length === 12 && cat.herancas.length === 5 && cat.organizacoes.length === 14,
    '15 raças, 12 vocações, 5 heranças e 14 nações');
-ok(cat.habilidades.length === PACKS.habilidades.length && cat.complicacoes.length === 50 && cat.magias.length === 70,
-   `${cat.habilidades.length} habilidades, 50 complicações e 70 magias`);
+ok(cat.habilidades.length === PACKS.habilidades.length && cat.complicacoes.length === 50 && cat.magias.length === 71,
+   `${cat.habilidades.length} habilidades, 50 complicações e 71 magias`);
 ok(cat.porChave.get(ch('racas', 'Humano')).chave === `Compendium.${MOD}.racas.Item.${PACKS.racas.find((r) => r.name === 'Humano')._id}`,
    'cada entrada pela uuid do compêndio');
 jogo.items = [{ ...PACKS.racas.find((r) => r.name === 'Humano'), name: 'Humano', uuid: 'Item.casa', type: 'raca', toObject() { return { ...PACKS.racas.find((r) => r.name === 'Humano').toObject(), system: { ...PACKS.racas.find((r) => r.name === 'Humano').system, creationXp: '30' } }; } }];

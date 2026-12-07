@@ -159,9 +159,15 @@ ok(acao(macula, /\(A\)/).appliesEffects.every((e) => e.fxNature === 'magical') &
 console.log('3) Dissipação: o que cada ação anula');
 const anula = (a) => (a?.removesEffects ?? []).map((r) => `${r.mode}:${r.value}|${r.polarity}|${r.nature}|${r.ask ? 'pergunta' : 'direto'}|${r.count}`);
 let cm = doc('magias', 'Cancelar Magia');
-ok(cm.system.actions.length === 2 && cm.system.actions.every((a) => anula(a).join() === 'all:|any|magical|pergunta|')
+ok(cm.system.actions.length === 3 && cm.system.actions.slice(0, 2).every((a) => anula(a).join() === 'all:|any|magical|pergunta|')
    && cm.system.actions[0].canRoll && cm.system.actions[0].defenseAttr === 'conjuracao' && !cm.system.actions[1].canRoll,
    'Cancelar Magia: os efeitos MÁGICOS do alvo, à escolha (Conjuração vs Conjuração; num aliado, sem rolagem)');
+{
+  // Sistema de 07/12: a terceira ação é ANTI-MAGIA — a área desfaz as áreas de magia cujo centro ela cobre.
+  const zona = cm.system.actions[2];
+  ok(zona.isAntiMagic === true && zona.targetMode === 'area' && zona.area === '1.5' && zona.range === '5*@nivel' && !zona.persistArea,
+     'Cancelar Magia numa área de magia: anti-magia passageira (só desfaz, não fica barrando magia ali)');
+}
 ok(anula(doc('magias', 'Restaurar').system.actions[0]).join() === 'all:|negative|any|pergunta|',
    'Restaurar: os efeitos NEGATIVOS dos aliados na área, à escolha');
 const cons = doc('magias', 'Consagrar');
@@ -340,8 +346,12 @@ for (const docs of Object.values(PACKS)) {
     ver(d0.system);
   }
 }
-ok(comCD.length >= 13 && comCD.every(([, a]) => !a.canRoll),
-   `${comCD.length} ações contra CD fixa (Curar, Reparar, Criar, Transmutar Matéria, a sobrevida do Aumento Arcano, Medicina, Kit, Insanidades, Moldar Energia): nenhuma rola também a defesa`);
+// Só o ATAQUE que também precisa da CD (com dano: a Criar e arremessar — o
+// objeto tem de existir e de acertar) rola as duas.
+const ataqueComCD = comCD.filter(([, a]) => String(a.damage ?? '').trim());
+ok(comCD.length >= 13 && comCD.every(([, a]) => !a.canRoll || String(a.damage ?? '').trim())
+   && ataqueComCD.length === 1 && ataqueComCD[0][0] === 'Criar' && ataqueComCD[0][1].canRoll && ataqueComCD[0][1].defenseAttr === 'esquiva',
+   `${comCD.length} ações contra CD fixa (Curar, Reparar, Criar, Transmutar Matéria, a sobrevida do Aumento Arcano, Medicina, Kit, Insanidades, Moldar Energia): nenhuma rola também a defesa — só o arremesso da Criar (o objeto tem de existir E acertar a Esquiva)`);
 const curar = doc('magias', 'Curar').system.actions[0];
 ok(curar.vsDifficulty && curar.fixedDifficulty === '10' && !curar.canRoll && curar.rollAttr === 'conjuracao' && curar.scalingHeal,
    'Curar: Conjuração contra 10 (a cura escala +1 a cada 2 acima da CD), sem a Esquiva do alvo');
@@ -378,6 +388,12 @@ ok(migrados === 3 && [doCompendio, criadaNaOficina, pelaNome].every((x) => x.upd
    && !caseira.updates.length && mig.corrigirRolagemDupla(doc('magias', 'Curar')) === null,
    'ao abrir o mundo, o Mestre acerta as cópias do módulo (do compêndio, da oficina, pelo nome) — a ação caseira com outro nome não é tocada');
 ok(await mig.migrarMundo({ ...mundo, user: { isGM: false, id: 'p1' } }) === 0, '…e só o Mestre ativo faz isso');
+{
+  // O ataque que também precisa da CD (a Criar e arremessar) não é "acertado": as duas valem.
+  const joga = doc('magias', 'Criar').system.actions[2];
+  ok(mig.corrigirRolagemDupla(doc('magias', 'Criar')) === null && cls.rolagemUnica({ ...joga }).canRoll === true && cls.exigeCdEDefesa(joga),
+     'a migração e a classificação deixam o arremesso da Criar com as duas (o objeto tem de existir e acertar)');
+}
 
 console.log('9) Alvo involuntário: Vigor contra a Conjuração (Vigor anula)');
 const tp = doc('magias', 'Teletransporte').system.actions;
@@ -580,7 +596,7 @@ console.log('12) Sistema 0.2.0: adjacência, luz e visão no compêndio e nos it
   const [acesa, chao] = doc('equipamentos', 'Tocha').system.actions;
   ok(acesa.targetMode === 'self' && acesa.appliesEffects[0].fxType === 'light' && acesa.appliesEffects[0].fxTarget === 'torch'
      && acesa.appliesEffects[0].fxValue === '5' && acesa.appliesEffects[0].durationMode === 'hour' && acesa.appliesEffects[0].fxLightColor === '#ff9329'
-     && chao.targetMode === 'area' && chao.range === '1.5' && chao.persistArea && chao.persistDurationMode === 'hour' && chao.appliesEffects[0].fxLightArea,
+     && chao.targetMode === 'area' && chao.range === '1.5' && !chao.persistArea && chao.appliesEffects[0].durationMode === 'hour' && chao.appliesEffects[0].fxLightArea,
      'Tocha: acesa na mão, o token ilumina 5m (1 hora); deixada no chão ao seu lado, a luz fica onde ela caiu');
   ok(doc('equipamentos', 'Lanterna').system.actions.map((a) => a.appliesEffects[0].fxValue).join() === '10,10', 'Lanterna: 10m, na mão ou pendurada');
   for (const m of [10, 20]) {
@@ -617,16 +633,63 @@ console.log('12) Sistema 0.2.0: adjacência, luz e visão no compêndio e nos it
   const ruim = JSON.parse(JSON.stringify(tat));
   ruim.system.effects[0].target = 'arma:espadas';
   ruim.system.effects.push({ ...ruim.system.effects[1], type: 'vision', target: 'raio-x' });
+  ruim.system.actions[0].targetMode = 'self';
   ruim.system.actions[0].appliesEffects.push({ ...ruim.system.actions[0].appliesEffects[0], fxType: 'light', fxTarget: 'torch', fxLightArea: true, fxValue: '5' });
+  // Sistema de 07/12: escuridão com animação de luz, "serve contra" fora de reação, anti-magia sem área,
+  // equipamento na ficha do alvo numa ação em você, a ação de um alvo que não é item.
+  ruim.system.actions[0].appliesEffects.push({ ...ruim.system.actions[0].appliesEffects[0], fxType: 'light', fxTarget: 'torch', fxLightDark: true, fxValue: '5' });
+  Object.assign(ruim.system.actions[0], { defenseVs: 'magic', isAntiMagic: true,
+    itemSummons: [{ itemUuid: '', itemName: 'Corda', count: '1', useGlobalCount: true, where: 'target', durationMode: 'scene', rounds: '0', enabled: true }] });
+  ruim.system.effects[1].targetAction = 'Golpe';
   Object.assign(ruim.system.actions[1], { isDefense: true, actionCost: 'standard', defenseRollAttr: 'carisma' });
   fs.writeFileSync(`${tmpV}/packs-source/habilidades/ruim.json`, JSON.stringify(ruim));
   let saidaV = '';
   try { execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(path.join(raiz, 'scripts'))}); import validate; sys.exit(validate.main(${JSON.stringify(tmpV)}))`], { encoding: 'utf8' }); }
   catch (e) { saidaV = `${e.stdout}${e.stderr}`; }
-  ok(/adjacência só vale/.test(saidaV) && /visão com modo 'raio-x'/.test(saidaV) && /luz na área numa área passageira/.test(saidaV)
-     && /reação ao ser atacado com custo 'standard'/.test(saidaV) && /defenseRollAttr 'carisma'/.test(saidaV),
-     'validador: adjacência fora das rolagens, modo de visão inexistente, luz na área que apagaria em 3 s e reação com custo errado são recusados');
+  ok(/adjacência só vale/.test(saidaV) && /visão com modo 'raio-x'/.test(saidaV) && /luz na área numa ação sem área/.test(saidaV)
+     && /reação ao ser atacado com custo 'standard'/.test(saidaV) && /defenseRollAttr 'carisma'/.test(saidaV)
+     && /escuridão com animação 'torch'/.test(saidaV) && /defenseVs 'magic' numa ação que não é reação/.test(saidaV)
+     && /anti-magia numa ação sem área/.test(saidaV) && /equipamento na ficha do alvo numa ação sem alvo/.test(saidaV)
+     && /targetAction 'Golpe' num efeito sem alvo de item/.test(saidaV),
+     'validador: adjacência fora das rolagens, modo de visão inexistente, luz na área sem área, reação com custo errado, escuridão com animação de luz, "serve contra" fora de reação, anti-magia sem área, equipamento no alvo sem alvo e a ação de um alvo que não é item são recusados');
   fs.rmSync(tmpV, { recursive: true, force: true });
+}
+
+console.log('13) Sistema de 07/12 no compêndio: escuridão, anti-magia, Moldar Objeto e o bônus no item');
+{
+  const escuro = (d) => aplica(d).filter((e) => e.fxType === 'light' && e.fxLightDark);
+  const esc = escuro(doc('magias', 'Escuridão'));
+  ok(esc.length === 1 && esc[0].fxTarget === 'magicalGloom' && esc[0].fxLightArea && esc[0].durationMode === 'scene' && esc[0].fxLightPriority === '0'
+     && /desligue "Escuridão na área"/.test(doc('magias', 'Escuridão').system.actions[0].label),
+     'Escuridão: a área fica escura de verdade (fonte negativa, animação de trevas) — ao parar de sustentar, desliga-se o efeito na ficha');
+  const vazio = doc('itens-magicos', 'Anel do Vazio (Maior)');
+  ok(vazio.system.actions[0].isAntiMagic === true && vazio.system.actions[0].targetMode === 'aura' && vazio.system.actions[0].area === '10'
+     && !/sem automação/.test(vazio.system.description), 'Vazio: aura de 10m de anti-magia de verdade (magia nenhuma funciona dentro)');
+  const prio = (nome) => escuro(doc('itens-magicos', nome)).map((e) => e.fxLightPriority).join();
+  ok(prio('Lanterna do Crepúsculo (Menor)') === '1' && prio('Lanterna do Crepúsculo (Maior)') === '3' && prio('Espada Curta Macabra (Intermediário)') === '2',
+     'Crepúsculo e Macabra: escuridão em quem usa, com a prioridade do nível do item (só a luz de um item de nível maior a vence)');
+  const luzes = (nome) => aplica(doc('itens-magicos', nome)).filter((e) => e.fxType === 'light' && !e.fxLightDark).map((e) => e.fxLightPriority);
+  ok(luzes('Espada Longa Brilhante (Menor)').join() === '1' && luzes('Armadura de Couro de Cores Cintilantes (Maior)').join() === '3',
+     'Brilhante e Cores Cintilantes: luz de item com a prioridade do nível dele');
+  const mo = doc('magias', 'Moldar Objeto');
+  ok(mo.system.wordId === 'sangon' && mo.system.actions.length === 1 && mo.system.actions[0].vsDifficulty && mo.system.actions[0].fixedDifficulty === '10'
+     && !/Transmutar Matéria/.test(mo.system.description) && /altera o Formato dele porém mantendo o mesmo peso/.test(mo.system.description),
+     'Moldar Objeto (sangon): Conjuração contra 10 + Dureza do material, com o texto do pedido');
+  const nat = doc('habilidades', 'Conhecimento [Natureza]').system.effects.find((e) => e.target === 'item:Moldar Objeto');
+  ok(nat && nat.type === 'bonus' && nat.value === '1', 'Conhecimento (Natureza): +1 em Conjuração de Moldar Objeto (bônus no item, pelo nome)');
+  const criar = doc('magias', 'Criar');
+  const [criarRola, criarSurge, criarJoga] = criar.system.actions;
+  ok(criarRola.vsDifficulty && criarRola.targetMode === 'self' && criarSurge.itemSummons?.[0]?.where === 'ground' && criarSurge.range === '5*@nivel',
+     'Criar: rola contra 10 + Dureza e, dando certo, o objeto surge no chão, ao alcance da magia (o sistema mede pelo da ação que conjura)');
+  ok(criarJoga.canRoll && criarJoga.vsDifficulty && criarJoga.fixedDifficulty === '10' && criarJoga.defenseAttr === 'esquiva'
+     && criarJoga.damage === '0' && criarJoga.damageType === 'concussao' && criarJoga.scalingDamage && criarJoga.targetMode === 'target'
+     && /tipo e dano à escolha na hora/.test(criarJoga.label) && criarJoga.chainActions?.[0]?.when === 'hit',
+     'Criar e arremessar: Conjuração contra a Esquiva — o objeto tem de existir (CD) e acertar; o tipo e o dano (+0 a +6) na hora; acertando, o objeto cai no chão');
+  const invocar = doc('magias', 'Invocar');
+  const objInv = invocar.system.actions[1];
+  ok(objInv.itemSummons?.[0]?.where === 'self' && !objInv.itemSummons[0].itemUuid && objInv.appliesEffects?.[0]?.fxTarget === 'item:Objeto encantado'
+     && objInv.appliesEffects[0].fxValue === '1' && objInv.appliesEffects[0].fxSustain === 'movement',
+     'Invocar (krucigon): o objeto encantado vem para a sua ficha, com +1 nas rolagens com ele (sustentado pelo movimento)');
 }
 
 console.log('11) Tudo isso passa no validador do schema do sistema');

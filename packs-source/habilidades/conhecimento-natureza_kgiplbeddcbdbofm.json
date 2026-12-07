@@ -361,6 +361,20 @@
       },
       {
         "type": "bonus",
+        "target": "item:Moldar Objeto",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Conhecimento [Natureza]: +1 em Conjuração de Moldar Objeto",
+        "enabled": true,
+        "enchant": false,
+        "level": "B",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "natural"
+      },
+      {
+        "type": "bonus",
         "target": "item:Transmutar Criatura",
         "value": "1",
         "rerollAll": false,

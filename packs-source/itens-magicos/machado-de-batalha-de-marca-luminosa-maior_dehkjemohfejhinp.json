@@ -521,7 +521,9 @@
             "fxLightColor": "#fff6cc",
             "fxLightAlpha": "0.3",
             "fxLightSpeed": "3",
-            "fxLightIntensity": "3"
+            "fxLightIntensity": "3",
+            "fxLightDark": false,
+            "fxLightPriority": "0"
           }
         ],
         "lineWidth": "1.5",
@@ -780,7 +782,9 @@
             "fxLightColor": "#fff6cc",
             "fxLightAlpha": "0.3",
             "fxLightSpeed": "3",
-            "fxLightIntensity": "3"
+            "fxLightIntensity": "3",
+            "fxLightDark": false,
+            "fxLightPriority": "0"
           }
         ],
         "lineWidth": "1.5",

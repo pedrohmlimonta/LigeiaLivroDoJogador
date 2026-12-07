@@ -288,8 +288,19 @@ const marcador = (label, extra = {}) => ap(label, { fxType: "bonus", fxTarget: "
  */
 const luzAp = (label, raio, anim, cor = "", extra = {}) => ap(label, {
   fxType: "light", fxTarget: anim, fxValue: String(raio), fxLightDim: "", fxLightColor: cor,
-  fxLightAlpha: "0.4", fxLightSpeed: "3", fxLightIntensity: "3", ...extra,
+  fxLightAlpha: "0.4", fxLightSpeed: "3", fxLightIntensity: "3", fxLightDark: false, fxLightPriority: "0", ...extra,
 });
+/**
+ * ESCURIDÃO (sistema de 07/12): a mesma fonte, ao contrário — apaga a luz e
+ * a visão de quem está dentro. A prioridade decide a briga com a luz: a do
+ * item mágico é o NÍVEL dele (a lanterna do livro: "fontes de luz mágicas
+ * vindas de itens devem ser de um nível superior"); no empate, a escuridão.
+ */
+const escuroAp = (label, raio, prioridade, extra = {}) => luzAp(label, raio, "magicalGloom", "", {
+  fxLightDark: true, fxLightPriority: String(prioridade), fxLightSpeed: "2", fxLightIntensity: "5", ...extra,
+});
+/** O nível do item mágico daquela variante (a prioridade da luz e da escuridão dele). */
+const nivelDaVariante = (c) => Number(c.v?.nivel) || c.G || 1;
 /**
  * Ações a mais na rodada (efeito "Ações por rodada"). A ficha guarda o que já
  * foi gasto (sistema build 32), então a ação concedida no meio do turno já
@@ -454,14 +465,21 @@ const REGRAS = {
     obs: "Ao acertar com a arma, todos os efeitos benéficos (positivos) do alvo são cancelados — a ação ✦ já os tira da ficha dele." }),
   "inanis-sangramento-arcano": (c) => ({ arma: { aplica: [ap("Sangramento Arcano (−1 PM por rodada)", {
     fxType: "bonus", fxTarget: "all", fxValue: "0", tickAmount: "1", tickResource: "mp", ...resiste("vigor", c.CD) })] } }),
-  "inanis-vazio": () => acaoInfo("aura de 10m sem magia (1 PM por rodada)"),
+  // Anti-magia (sistema de 07/12): a aura de 10m desfaz as áreas de magia
+  // ali dentro e não deixa magia acontecer nela enquanto durar.
+  "inanis-vazio": () => ({ acao: { rotulo: "aura de 10m sem magia (1 PM por rodada para manter)", targetMode: "aura",
+    area: "10", includeSelf: false, persistArea: true, persistRounds: "0", persistTrigger: "both", antiMagia: true } }),
   // kreo
   "kreo-artesao": (c) => ({ info: `+${c.V} ponto(s) heroico(s) por dia para criar itens` }),
   "kreo-absorcao-material": (c) => ({ info: `arma que o ferir testa Dureza ou perde ${c.V}` }),
   "kreo-fortaleza": (c) => acaoInfo(`ergue uma construção (${c.v.rotulo})`),
   "kreo-identificacao": () => ({ info: "1D para identificar propriedades mágicas" }),
   "kreo-indestrutivel": (c) => ({ info: `Dureza +${c.V}` }),
-  "kreo-laminas-infinitas": (c) => acaoInfo(`cria ${c.v.rotulo || "uma lâmina"} na bainha (cena)`),
+  // Conjurar equipamentos (sistema de 07/12): a lâmina nasce na sua ficha e
+  // some no fim da cena. Qual lâmina é escolha sua: arraste a arma para a
+  // ação, na ficha do item (o marcador diz o tipo que cabe ali).
+  "kreo-laminas-infinitas": (c) => ({ acao: { rotulo: `cria uma arma de ${c.v.rotulo || "lâmina"} na bainha (até o fim da cena)`,
+    conjura: [{ nome: `Uma arma de ${c.v.rotulo || "lâmina"} — arraste o equipamento para esta ação`, where: "self", durationMode: "scene" }] } }),
   "kreo-reparacao": (c) => acaoInfo(`recupera ${c.V} de Dureza de um objeto`),
   // krucigon
   "krucigon-arrombar-portais": () => acaoInfo("abre um portal planar trancado"),
@@ -471,18 +489,18 @@ const REGRAS = {
   "krucigon-toque-planar": () => ({ info: "magias e ataques ignoram a intangibilidade" }),
   // lumo
   // lumo — luz de verdade no token (sistema 0.2.0): tirar o efeito da ficha apaga.
-  "lumo-brilhante": () => ({ acao: { rotulo: "irradia luz de 10m (até o fim da cena)",
-    aplica: [luzAp("Brilhante: o item irradia luz de 10m", 10, "pulse", "#dfe9ff")] } }),
+  "lumo-brilhante": (c) => ({ acao: { rotulo: "irradia luz de 10m (até o fim da cena)",
+    aplica: [luzAp("Brilhante: o item irradia luz de 10m", 10, "pulse", "#dfe9ff", { fxLightPriority: String(nivelDaVariante(c)) })] } }),
   // A armadura brilha (em você, em cadeia) enquanto atordoa quem está em volta.
   "lumo-cores-cintilantes": (c) => ({ acao: { rotulo: `luz de 3m: Percepção ${c.CD} ou Atordoado`,
     targetMode: "aura", area: "3", includeSelf: false, aplica: [cond("atordoado", "percepcao", c.CD)],
-    emVoce: [luzAp("Cores Cintilantes: o item brilha (luz de 3m) até o fim da cena", 3, "chroma", "", { fxLightSpeed: "4", fxLightIntensity: "5" })] } }),
+    emVoce: [luzAp("Cores Cintilantes: o item brilha (luz de 3m) até o fim da cena", 3, "chroma", "", { fxLightSpeed: "4", fxLightIntensity: "5", fxLightPriority: String(nivelDaVariante(c)) })] } }),
   // O alvo marcado emite uma luz fraca (só a penumbra, 1,5m em volta dele).
   "lumo-marca-luminosa": () => ({ arma: { aplica: [marcador("Marca Luminosa: não consegue se esconder; ataques contra ele recebem 1D"),
     luzAp("Marca Luminosa: emite uma luz fraca", 0, "pulse", "#fff6cc", { fxLightDim: "1.5", fxLightAlpha: "0.3" })] } }),
   "lumo-orientacao": () => acaoInfo("mostra o caminho até um lugar"),
   "lumo-solar": (c) => ({ acao: { rotulo: `irradia luz de ${c.V}m por 1 dia`,
-    aplica: [luzAp(`Solar: o item irradia luz de ${c.V}m (1 dia)`, c.V, "sunburst", "#fff0b3", { durationMode: "day", durationRounds: "1", fxLightSpeed: "1" })] } }),
+    aplica: [luzAp(`Solar: o item irradia luz de ${c.V}m (1 dia)`, c.V, "sunburst", "#fff0b3", { durationMode: "day", durationRounds: "1", fxLightSpeed: "1", fxLightPriority: String(nivelDaVariante(c)) })] } }),
   "lumo-visao-clara": () => ({ info: "1D em rolagens fora de combate que dependem da visão" }),
   // majesto
   "majesto-aumento": () => ({ acao: { rotulo: "+1 categoria de tamanho (cena)",
@@ -591,12 +609,16 @@ const REGRAS = {
   // tenebrae — escuridão: quem está dentro fica cego enquanto estiver lá
   "tenebrae-crepusculo": (c) => ({ acao: { rotulo: `aura de escuridão (${c.V}m): Cego dentro dela`, targetMode: "aura",
     area: String(c.V), includeSelf: false, persistArea: true, persistRounds: "0", persistTrigger: "both",
-    aplica: [cond("cego", null, null, { durationMode: "rounds", durationRounds: "1" })] },
+    aplica: [cond("cego", null, null, { durationMode: "rounds", durationRounds: "1" })],
+    // A escuridão de verdade no token de quem leva a lanterna (luz de item só
+    // a vence sendo de nível maior: a prioridade é o nível da lanterna).
+    emVoce: [escuroAp(`Crepúsculo: a lanterna emite escuridão (${c.V}m)`, c.V, nivelDaVariante(c))] },
     obs: "Luz não mágica não funciona na aura; a de itens precisa ser de nível superior ao da lanterna, e a de magias, Conjuração 12 (Difícil)." }),
   "tenebrae-lugubre": () => ({ efeitos: [rd("radiante", 1)], info: "1D para evitar ser notado" }),
   "tenebrae-macabra": (c) => ({ acao: { rotulo: `escuridão de ${c.V}m (Percepção ${c.CD} para enxergar)`, targetMode: "aura",
     area: String(c.V), includeSelf: false, persistArea: true, persistRounds: "0", persistTrigger: "both",
-    aplica: [cond("cego", "percepcao", c.CD, { durationMode: "rounds", durationRounds: "1" })] } }),
+    aplica: [cond("cego", "percepcao", c.CD, { durationMode: "rounds", durationRounds: "1" })],
+    emVoce: [escuroAp(`Macabra: aura de escuridão (${c.V}m) até o fim da cena`, c.V, nivelDaVariante(c))] } }),
   "tenebrae-tentaculos-negros": (c) => ({ acao: { rotulo: `tentáculos (${c.V}m): Agilidade ${10 + 2 * (c.G - 1)} ou Agarrado`,
     targetMode: "aura", area: String(c.V), includeSelf: false, persistArea: true, persistRounds: "0", persistTrigger: "both",
     aplica: [cond("agarrado", "agilidade", 10 + 2 * (c.G - 1))] } }),
@@ -728,8 +750,10 @@ export function automatizada(regra) {
   const a = regra.arma;
   if (a && (a.extra?.length || a.aplica?.length || a.final || a.base || a.dreno || a.remove?.length)) return true;
   const x = regra.acao;
+  // Sistema de 07/12: a anti-magia, o equipamento conjurado e a luz ou a
+  // escuridão em quem usa também fazem.
   return !!(x && (x.aplica?.length || x.heal || x.damage || x.movement || x.invoca?.length || x.custoEscolhido
-    || x.remove?.length));
+    || x.remove?.length || x.emVoce?.length || x.antiMagia || x.conjura?.length));
 }
 
 /* ------------------------------------------------------------------ */
@@ -875,6 +899,8 @@ function acaoDaRegra(label, s, custo) {
     Object.assign(extra, { persistArea: true, persistRounds: s.persistRounds ?? "0",
       persistTrigger: s.persistTrigger ?? "both", persistAffectsSelf: false });
   }
+  // Anti-magia (sistema de 07/12): a área da ação vale contra a magia.
+  if (s.antiMagia) extra.isAntiMagic = true;
   // Gasto à escolha (sistema build 30): é ele que ativa — a mana do item não
   // se soma a ele.
   if (s.custoEscolhido) {
@@ -883,6 +909,15 @@ function acaoDaRegra(label, s, custo) {
   }
   if (s.invoca?.length) {
     extra.summons = s.invoca.map(({ nome, ...resto }) => novaInvocacao(nome, resto));
+  }
+  // Conjurar equipamentos (sistema de 07/12): sem código, a entrada é um
+  // marcador — o equipamento arrastado para a ação ocupa o lugar dele.
+  if (s.conjura?.length) {
+    extra.itemSummons = s.conjura.map(({ nome, uuid = "", where = "self", durationMode = "scene", rounds = "0", count = "1" }) => ({
+      itemUuid: uuid, itemName: nome, count: String(count), useGlobalCount: true, where, durationMode,
+      rounds: String(rounds), enabled: true,
+    }));
+    extra.itemSummonCount = "1";
   }
   return novaAcao(label, extra);
 }

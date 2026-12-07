@@ -331,6 +331,59 @@ avisos.length = 0;
 ouvinte?.({ target: { closest: (sel) => (sel.includes('itemRoll') ? { dataset: { actionIndex: '0' }, closest: () => ({ dataset: { itemId: 'i1' } }) } : null) } });
 ok(avisos.some(([t, m]) => t === 'warn' && /falta a ficha da criatura \(Fera pequena\)/.test(m)), 'usar a ação sem a ficha avisa o que arrastar');
 
+console.log('7b) Equipamentos conjurados (sistema de 07/12): o equipamento arrastado ocupa o marcador');
+{
+  const marc = sf.marcadorDeEquipamento('Objeto médio', { where: 'ground', durationMode: 'hour', rounds: '1' });
+  const antesE = [{ label: 'Criar', itemSummonCount: '2', itemSummons: [marc] }];
+  const depoisE = JSON.parse(JSON.stringify(antesE));
+  depoisE[0].itemSummons.push({ itemUuid: 'Compendium.x.Item.espada', itemName: 'Espada Longa', count: '1', useGlobalCount: true,
+    where: 'self', durationMode: 'scene', rounds: '0', enabled: true });
+  const nomesE = inv.encaixarNosMarcadores(antesE, depoisE);
+  const e0 = depoisE[0].itemSummons;
+  ok(nomesE.join() === 'Espada Longa' && e0.length === 1 && e0[0].itemUuid === 'Compendium.x.Item.espada' && e0[0].itemName === 'Espada Longa'
+     && e0[0].where === 'ground' && e0[0].durationMode === 'hour' && e0[0].rounds === '1' && depoisE[0].itemSummonCount === '2',
+     'a espada arrastada entra no marcador e fica com o lugar (o chão), a duração (uma hora) e o número de objetos dele');
+  ok(inv.ehMarcadorDeItem(marc) && !inv.ehMarcadorDeItem(e0[0]) && inv.faltaEquipamento(antesE[0]) && !inv.faltaEquipamento(depoisE[0])
+     && !inv.faltaEquipamento({ itemSummons: [] }) && inv.requisitoDoEquipamento(marc) === 'Objeto médio',
+     'falta o equipamento: só quando a ação tem marcadores e nenhum equipamento');
+  // A Criar do compêndio: a ação que se usa rola; a que faz o objeto surgir vem em cadeia.
+  const criarC = doc('magias', 'Criar');
+  const itemC = { id: criarC._id, name: criarC.name, system: criarC.system };
+  ok(inv.equipamentosQueFaltam(itemC, criarC.system.actions[0]).join() === 'Objeto médio (uma espada longa, por exemplo)',
+     'Criar: usar a ação sem o equipamento avisa (o marcador está na ação disparada em cadeia)');
+  // O gancho também encaixa o equipamento.
+  const mud = { system: { actions: JSON.parse(JSON.stringify(antesE)) } };
+  mud.system.actions[0].itemSummons.push({ itemUuid: 'Item.corda', itemName: 'Corda', count: '1', useGlobalCount: true, where: 'self', durationMode: 'scene', rounds: '0', enabled: true });
+  avisos.length = 0;
+  ganchos.preUpdateItem?.forEach((fn) => fn({ system: { actions: antesE } }, mud));
+  ok(mud.system.actions[0].itemSummons.length === 1 && mud.system.actions[0].itemSummons[0].itemUuid === 'Item.corda'
+     && avisos.some(([t, m]) => t === 'info' && /Corda/.test(m)), 'gancho preUpdateItem: encaixa o equipamento e avisa');
+  // Clicar na ação da ficha do personagem sem o equipamento: avisa o que arrastar.
+  let ouv = null;
+  const el2 = { dataset: {}, addEventListener(t, fn) { ouv = fn; } };
+  inv.ligarNaFicha({ element: el2, document: { items: { get: () => itemC } } }, el2);
+  avisos.length = 0;
+  ouv?.({ target: { closest: (sel) => (sel.includes('itemRoll') ? { dataset: { actionIndex: '0' }, closest: () => ({ dataset: { itemId: itemC.id } }) } : null) } });
+  ok(avisos.some(([t, m]) => t === 'warn' && /falta o equipamento \(Objeto médio \(uma espada longa, por exemplo\)\)/.test(m)),
+     'usar a Criar sem o equipamento avisa o que arrastar');
+  // O objeto do Invocar (krucigon): arrastado, o +1 passa a mirar ele e a ação para de pedir o equipamento.
+  const invC = doc('magias', 'Invocar');
+  const antesI = JSON.parse(JSON.stringify(invC.system.actions));
+  const depoisI = JSON.parse(JSON.stringify(antesI));
+  depoisI[1].itemSummons.push({ itemUuid: 'Item.alaude', itemName: 'Alaúde', count: '1', useGlobalCount: true, where: 'ground', durationMode: 'rounds', rounds: '1', enabled: true });
+  inv.encaixarNosMarcadores(antesI, depoisI);
+  ok(depoisI[1].itemSummons.length === 1 && depoisI[1].itemSummons[0].itemUuid === 'Item.alaude' && depoisI[1].itemSummons[0].where === 'self'
+     && depoisI[1].appliesEffects[0].fxTarget === 'item:Alaúde' && !/arraste o equipamento/.test(depoisI[1].label)
+     && depoisI[1].label === 'Invocar um objeto encantado (+1 nas rolagens com ele)',
+     'Invocar: o alaúde arrastado vem para a sua ficha, o +1 passa a mirar ele (item:Alaúde) e a ação para de pedir o equipamento');
+  // A bainha das Lâminas Infinitas: a lâmina nasce na sua ficha, até o fim da cena.
+  const bainha = todos.find((y) => y.pack === 'itens-magicos' && /^Bainha das Lâminas Infinitas \(Lâminas Grandes\)/.test(y.doc.name))?.doc;
+  const lam = bainha?.system.actions.find((a) => (a.itemSummons ?? []).length);
+  ok(lam && lam.itemSummons[0].where === 'self' && lam.itemSummons[0].durationMode === 'scene' && inv.faltaEquipamento(lam)
+     && /Lâminas Grandes/.test(inv.requisitoDoEquipamento(lam.itemSummons[0])) && !/sem automação/.test(bainha.system.description),
+     'Lâminas Infinitas: a arma (Lâminas Grandes) nasce na sua ficha e some no fim da cena — arraste a arma para a ação');
+}
+
 console.log('8) Validador: custo escolhido, invocações e os alvos novos');
 const tmpd = fs.mkdtempSync(path.join(os.tmpdir(), 'invocacao-'));
 fs.mkdirSync(`${tmpd}/packs-source/teste`, { recursive: true });

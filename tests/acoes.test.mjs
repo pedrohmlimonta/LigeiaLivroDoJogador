@@ -63,10 +63,11 @@ ok(velocidade.appliesEffects[0].fxType === 'action' && velocidade.appliesEffects
   // Sistema 0.2.0: luz de verdade — no ponto do cenário (a área fica a hora da magia) e no alvo.
   const [noChao, noAlvo] = doc('magias', 'Luz').system.actions;
   const l0 = noChao.appliesEffects[0], l1 = noAlvo.appliesEffects[0];
-  ok(noChao.targetMode === 'area' && noChao.range === '1.5' && noChao.persistArea && noChao.persistDurationMode === 'hour'
+  // Sistema de 07/12: a luz no ponto vive presa a um efeito na ficha de quem conjurou (pela hora) — a área some.
+  ok(noChao.targetMode === 'area' && noChao.range === '1.5' && !noChao.persistArea && l0.durationMode === 'hour'
      && l0.fxType === 'light' && l0.fxLightArea === true && l0.fxValue === '10*@nivel' && l0.fxTarget === 'pulse'
      && noAlvo.targetMode === 'target' && noAlvo.isMelee && l1.fxType === 'light' && !l1.fxLightArea && l1.durationMode === 'hour',
-     'Luz: num ponto do cenário ao alcance da mão (a luz fica onde a área caiu, pela hora) ou no alvo tocado (o token ilumina)');
+     'Luz: num ponto do cenário ao alcance da mão (a luz fica onde a área caiu, pela hora, presa a um efeito na ficha) ou no alvo tocado (o token ilumina)');
 }
 ok(doc('magias', 'Invocar os Mortos').system.actions[0].summons.length === 1, 'Invocar os Mortos: o cadáver tocado entra pelo marcador de invocação');
 

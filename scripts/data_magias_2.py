@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Magias de exemplo (Círculo Menor) — parte 2 (majesto a vitae). Fonte: Sessão 11."""
-from builders import magia, effect, cost, action, applies, summon, remover, cadeia_propria
+from builders import magia, effect, cost, action, applies, summon, remover, cadeia_propria, luz
+
+# A escuridão mágica (sistema de 07/12): a penumbra mágica do Foundry, densa.
+# A mesma da Magia Umbral na Criação de Magias (spellforge.mjs: ESCURIDAO_MAGICA).
+ESCURIDAO_MAGICA = luz(alpha="0.5", speed="2", intensity="5", dark=True, priority="0")
 from data_magias_1 import _m, IMG, IMG_DMG, IMG_BUFF, IMG_HEAL
 
 def _contra_a_vontade(involuntario):
@@ -198,6 +202,14 @@ MAGIAS_2 = [
        actions=[action("Transmutar Matéria (Conjuração vs 10 + Dureza)",
                        roll_attr="conjuracao", vs_difficulty=True, fixed_difficulty=10,
                        target_mode="none", cost_mp=1)]),
+    # Pedido de 07/12 (o texto veio do Pedro; a linha "Transmutar Matéria"
+    # no meio dele era sobra da cópia da magia vizinha e ficou de fora).
+    _m("Moldar Objeto", "sangon", "Ação", "Um objeto", "", "Toque", "Cena",
+       "Você toca um objeto enquanto pronuncia a palavra sangon, alterando suas propriedades químicas.\n\nEfeitos: Você toca um objeto e altera o Formato dele porém mantendo o mesmo peso em uma rolagem de dificuldade 10 + Dureza do material. Você pode aumentar ou diminuir 1 ponto de peso pra cada 2 na sua rolagem acima da dificuldade.\n\nConhecimento (Natureza) concede +1 em Conjuração para esta conjuração.",
+       "Aumenta ou diminui 2 pontos de peso (apenas Círculo Intermediário ou Maior) (-4). Aumenta ou diminui 3 pontos de peso (apenas Círculo Maior) (-6). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
+       actions=[action("Moldar Objeto (Conjuração vs 10 + Dureza do material: muda o Formato, mantendo o peso; ±1 de peso a cada 2 acima)",
+                       roll_attr="conjuracao", vs_difficulty=True, fixed_difficulty=10,
+                       target_mode="none", cost_mp=1)]),
     _m("Transmutar Criatura", "sangon", "Ação", "Uma criatura", "", "Toque", "Cena",
        "Você pronuncia a palavra sangon enquanto toca uma criatura com a palma de sua mão, alterando sua estrutura física ou parte dela.\n\nEfeitos: Há duas formas de se transmutar uma criatura: a transmutação parcial e a completa. O alvo pode resistir à magia com uma rolagem bem sucedida de Vigor oposta a Conjuração, ou ficará transmutado pela duração da magia (Vigor anula). Na transmutação parcial, você altera apenas uma parte do corpo do alvo, transformando em parte de uma outra criatura. O alvo troca um de seus traços por um traço de uma criatura cujos Pontos de Criação custem no máximo a metade do seu nível (ou o mesmo valor em um custo negativo, caso o alvo seja um inimigo). Um mesmo alvo pode sofrer mais de uma transmutação parcial. Na transmutação completa, você altera totalmente a forma física do alvo para a forma física de uma criatura de Desafio 2 x Nível, mantendo apenas seus pontos de vida, pontos de magia, pontos heróicos e Mente originais. A criatura recebe um bônus para a rolagem igual à diferença entre seu Desafio atual e o Desafio da criatura na qual ela será transformada.\n\nConhecimento (Natureza) concede +1 em Conjuração para esta conjuração.",
        "O Desafio da Transmutação Completa aumenta em +2 (apenas Círculo Intermediário ou Maior) (-6). O Desafio da Transmutação Completa aumenta em +4 (apenas Círculo Maior) (-8). Apenas Parcial, aumentar +2 nos Pontos de Criação (-3). O alvo recebe o traço da outra criatura sem ter que perder um seu em troca (-2). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
@@ -343,12 +355,21 @@ MAGIAS_2 = [
        "Sustentável — Ação Rápida",
        "Você pronuncia a palavra tenebrae, lançando uma escuridão profunda e sinistra sobre uma área, deixando cegas todas as criaturas dentro dela.\n\nEfeitos: Você conjura uma escuridão densa por toda a área da magia. Nenhuma fonte de iluminação não mágica funciona dentro da área. Todas as criaturas que iniciarem seus turnos ou entrarem dentro da área ficam cegas enquanto estiverem dentro dela (o conjurador não é afetado). Conjurar fontes de luz dentro dessa área requer ser bem sucedido em uma rolagem de Conjuração oposta a Conjuração.\n\nConhecimento (Ocultismo) concede +1 em Conjuração para esta conjuração.",
        "A área da magia se torna também terreno difícil (apenas Círculo Intermediário ou Maior) (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Escuridão (área persistente — cega quem entra)",
+       # Sistema de 07/12: ESCURIDÃO de verdade no mapa — a fonte negativa no
+       # centro da área, do raio dela, apaga a luz e a visão de quem está
+       # dentro (a luz comum não vence: no empate de prioridade, ganha a
+       # escuridão). Ela fica presa ao efeito "Escuridão na área" na ficha de
+       # quem conjurou, até o fim da cena — ao parar de sustentar, desligue-o.
+       actions=[action("Escuridão (área persistente — cega quem entra; ao parar de sustentar, desligue \"Escuridão na área\" na sua ficha)",
                        can_roll=False, target_mode="area", area=2, rng=6, cost_mp=1,
                        persist_area=True, persist_rounds=0, persist_trigger="both",
                        applies_effects=[applies("Cego (dentro da área)", fx_type="condition",
                                                 fx_target="cego", duration_mode="rounds",
-                                                duration_rounds=1)])]),
+                                                duration_rounds=1),
+                                        applies("Escuridão (a área inteira)", fx_type="light",
+                                                fx_target="magicalGloom", fx_value="@nivel",
+                                                duration_mode="scene", light=ESCURIDAO_MAGICA,
+                                                light_area=True)])]),
     # ------------------------------- TRAUMATO ---------------------------
     _m("Rajada Psíquica", "traumato", "Ação", "Uma criatura ou objeto", "",
        "5m x Círculo x Nível", "",

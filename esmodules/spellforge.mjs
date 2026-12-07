@@ -154,8 +154,8 @@ export const METAMAGIAS = {
       desc: "Alvos perdem 4 PM (6 no Círculo Maior). Não pode ser aplicada a Queimar Magia." },
   ],
   kreo: [
-    { name: "Magia Material", lvl: "Básica", kind: "other",
-      desc: "Cria um objeto médio (Conjuração vs 10 + Dureza), lançável junto à magia; arma criada causa dano escalonado." },
+    { name: "Magia Material", lvl: "Básica", kind: "material",
+      desc: "Cria um objeto médio ou menor (Conjuração vs 10 + Dureza do material), lançado junto à magia: ele surge no chão onde você escolher. Se for uma arma, causa dano escalonado com o resultado da Conjuração como ataque, e a magia fica Bloqueável e Esquivável." },
     { name: "Magia Reparadora", lvl: "Básica", kind: "other",
       desc: "Se o alvo for um objeto, recupera 2 pontos de Dureza (3 no Círculo Maior)." },
   ],
@@ -214,8 +214,12 @@ export const METAMAGIAS = {
       desc: "Reduz o tempo de conjuração (hora→cena; cena→rodada; rodada→ação; ação→rápida...) — ou, numa magia sustentável, a ação de sustentar (até a ação rápida): uma das duas, a cada vez que for aplicada. Chegando na ação rápida (a ação simples), pode ser reação no lugar dela — a conjuração e a sustentação." },
   ],
   sangon: [
-    { name: "Magia Alquímica", lvl: "Básica", kind: "other",
-      desc: "Transmuta o material de objetos-alvo (Conjuração vs 10 + Dureza; ±1 por 2 acima)." },
+    { name: "Magia Alquímica", lvl: "Básica", kind: "objeto", muda: "muda o Material",
+      escala: "Dureza anterior ±1 a cada 2 acima",
+      desc: "Quando a magia tem um objeto como alvo, altera o Material dele (Conjuração vs 10 + Dureza do material; Dureza anterior ±1 a cada 2 acima)." },
+    { name: "Magia Modeladora", lvl: "Básica", kind: "objeto", muda: "muda o Formato e o peso",
+      escala: "±1 de peso a cada 2 acima",
+      desc: "Quando a magia tem um objeto como alvo, altera o Formato e o peso dele (Conjuração vs 10 + Dureza do material; ±1 de peso a cada 2 acima)." },
     { name: "Magia Deformante", lvl: "Básica", kind: "marcador", marcador: "Traço trocado (Magia Deformante)", resist: "vigor", alvoOuVoce: true,
       desc: "Troca um traço do alvo por um de outra criatura (até 2x Nível em Pontos de Criação) até o fim da cena (Vigor anula). Pode aplicar em você." },
     { name: "Magia Metamórfica", lvl: "Básica", kind: "metamorfica", resist: "vigor", alvoOuVoce: true,
@@ -252,8 +256,8 @@ export const METAMAGIAS = {
   tenebrae: [
     { name: "Magia Cegante", lvl: "Básica", kind: "condition", cond: "cego", resist: "percepcao",
       desc: "Percepção oposta à Conjuração ou Cego pela duração da magia (Percepção anula)." },
-    { name: "Magia Umbral", lvl: "Básica", kind: "other",
-      desc: "Área de escuridão na área da magia, ou aura (1m x Nível) de escuridão no alvo (não o afeta)." },
+    { name: "Magia Umbral", lvl: "Básica", kind: "umbral",
+      desc: "Área de escuridão na área da magia, ou aura (1m x Nível) de escuridão no alvo (não o afeta) — escuridão de verdade no mapa, até o fim da cena." },
   ],
   traumato: [
     { name: "Magia Psíquica", lvl: "Básica", kind: "damage", dtype: "psiquico",
@@ -1269,7 +1273,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       // brilha; numa que só descreve, os alvos marcados ao conjurar. A ação
       // que já acende luz (a própria Luz) não ganha outra.
       garantirInicial();
-      const temLuz = (a) => (a.appliesEffects ?? []).some((e) => e.fxType === "light");
+      const temLuz = (a) => (a.appliesEffects ?? []).some((e) => e.fxType === "light" && !e.fxLightDark);
       const fx = () => novoApplies(`${meta.name}: irradia luz (10m × Nível) até o fim da cena`, {
         fxType: "light", fxTarget: ANIM_LUZ_MAGICA, fxValue: "10*@nivel", durationMode: "scene", ...LUZ_MAGICA,
       });
@@ -1277,6 +1281,33 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       if (semLuz.length) for (const a of semLuz) (a.appliesEffects ??= []).push(fx());
       else if (iniciais.some(temLuz)) return "a magia já acende luz: a Magia Luminosa não acrescenta outra (fica registrada).";
       else encadearEfeito("irradia luz (10m × Nível) até o fim da cena", { appliesEffects: [fx()] });
+      break;
+    }
+    case "umbral": {
+      // MAGIA UMBRAL (tenebrae; sistema de 07/12): escuridão de verdade. Na
+      // ação de ÁREA, a fonte negativa no centro dela, do raio dela (num cone
+      // ou numa linha, metade do alcance, no meio da forma), presa a um
+      // efeito na ficha de quem conjurou; na de ALVO (ou em você), uma aura
+      // de escuridão de 1m × Nível em quem a magia atinge. Até o fim da cena.
+      garantirInicial();
+      const temEscuro = (a) => (a.appliesEffects ?? []).some((e) => e.fxType === "light" && e.fxLightDark);
+      const REGIOES = ["area", "aura", "cone", "line", "lineCustom"];
+      const regioes = iniciais.filter((a) => REGIOES.includes(a.targetMode) && !temEscuro(a));
+      const comAlvo = iniciais.filter((a) => ["target", "self"].includes(a.targetMode) && !temEscuro(a));
+      for (const a of regioes) {
+        const raio = ["cone", "line", "lineCustom"].includes(a.targetMode) ? `(${a.area || "@nivel"})/2` : String(a.area || "@nivel");
+        (a.appliesEffects ??= []).push(novoApplies(`${meta.name}: escuridão na área da magia (até o fim da cena)`, {
+          fxType: "light", fxTarget: ANIM_ESCURIDAO, fxValue: raio, durationMode: "scene", fxLightArea: true, ...ESCURIDAO_MAGICA,
+        }));
+      }
+      const aura = () => novoApplies(`${meta.name}: aura de escuridão (1m × Nível) até o fim da cena`, {
+        fxType: "light", fxTarget: ANIM_ESCURIDAO, fxValue: "@nivel", durationMode: "scene", ...ESCURIDAO_MAGICA,
+      });
+      for (const a of comAlvo) (a.appliesEffects ??= []).push(aura());
+      if (!regioes.length && !comAlvo.length) {
+        if (iniciais.some(temEscuro)) return "a magia já traz escuridão: a Magia Umbral não acrescenta outra (fica registrada).";
+        encadearEfeito("aura de escuridão (1m × Nível) até o fim da cena", { appliesEffects: [aura()] });
+      }
       break;
     }
     case "acelerada":
@@ -1324,12 +1355,17 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       for (const a of sys.actions) {
         if (deMetamagia(a)) continue;
         const luzes = (a.appliesEffects ?? []).filter((e) => e.fxType === "light");
-        if (luzes.some((e) => e.fxLightArea) || (dobraLuz && a.targetMode === "target" && luzes.length)) {
+        const soLuzNoChao = luzes.some((e) => e.fxLightArea) && (a.appliesEffects ?? []).every((e) => e.fxType === "light")
+          && !String(a.damage ?? "").trim() && !String(a.heal ?? "").trim() && !a.movement?.enabled;
+        if (soLuzNoChao || (dobraLuz && a.targetMode === "target" && luzes.length)) {
           for (const e of luzes) ampliarLuz(e);
           a._rotuloLuz ??= a.label;
           a.label = `${a._rotuloLuz} — raio da luz ${luzes[0]._luzVezes > 1 ? `×${luzes[0]._luzVezes + 1}` : "dobrado"}`;
           continue;
         }
+        // A área de verdade com luz (ou escuridão) no chão — a Escuridão: a
+        // área dobra adiante e a fonte acompanha (o raio dela é o da área).
+        for (const e of luzes.filter((x) => x.fxLightArea)) ampliarLuz(e);
         if (toque && a.targetMode === "self" && !sozinhas.has(a)) {
           a.targetMode = "target";
           a.includeSelf = false;
@@ -1569,6 +1605,68 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       }
       break;
     }
+    case "material": {
+      // "Cria um objeto médio ou menor, caso sua rolagem de Conjuração supere
+      // 10 + maior Dureza dentre os materiais do objeto, que é lançado junto à
+      // magia. Se for uma arma, causará dano escalonado usando o resultado de
+      // Conjuração como rolagem de ataque e a magia se tornará Bloqueável e
+      // Esquivável." CONJURAR EQUIPAMENTOS (sistema de 07/12): depois da
+      // magia, a Conjuração contra 10 + Dureza; dando certo, em cadeia, o
+      // objeto surge no chão, onde você escolher, ao alcance da magia.
+      // Pedido de 07/12: o TIPO do dano fica o da magia (espadas de fogo: Fogo);
+      // o dano BASE passa a ser o do objeto — a arma escolhida na oficina
+      // (o primeiro equipamento marcado), ou à escolha na hora de usar.
+      garantirInicial();
+      const obj = (data._equipamentos ?? [])[0] ?? null;
+      const arma = !!obj && String(obj.dano ?? "").trim() !== "";
+      const teste = subAcao(`${meta.name}: o objeto (Conjuração vs 10 + Dureza do material — dando certo, ele é lançado junto à magia)`, {
+        targetMode: "self", includeSelf: true, vsDifficulty: true, fixedDifficulty: "10", rollAttr: "conjuracao",
+      });
+      const surge = subAcao(`${meta.name}: o objeto surge onde a magia chegou (até o fim da cena) — arraste o equipamento para esta ação`, {
+        targetMode: "none", itemSummonCount: "1",
+        itemSummons: [marcadorDeEquipamento("Objeto médio ou menor", { where: "ground", durationMode: "scene" })],
+      });
+      teste._semVisual = true;
+      surge._semVisual = true;
+      // O alcance (o sistema mede onde o objeto pode cair pelo alcance da
+      // ação que o conjura) sai no fim, com o alcance final da magia.
+      surge._material = true;
+      sys.actions.push(teste, surge);
+      encadear(iniciais, teste, "always", "own");
+      encadear([teste], surge, "hit", "own");
+      // Objeto que não é arma: a magia fica como era (só o objeto vem junto).
+      if (obj && !arma) break;
+      let mudou = 0;
+      for (const a of danosas()) {
+        // Dano final não escala nem se defende (Explodir).
+        if (a.damageType === "final") continue;
+        if (!a.canRoll && !a.vsDifficulty) {
+          // Indefensável antes (o Míssil Mágico): agora rola contra a defesa.
+          a.canRoll = true;
+          a.rollAttr = "conjuracao";
+          a.label = String(a.label).replace(/\s*\(acerta automaticamente\)/, " (Conjuração vs Esquiva ou Bloqueio)");
+        }
+        if (a.canRoll) { a.defenseAttr = "esquiva"; a.defenseAttr2 = "bloqueio"; }
+        a.scalingDamage = true;
+        if (arma) a.damage = String(obj.dano);
+        a._materialDano = arma ? { nome: obj.name, dano: String(obj.dano) } : { escolha: true };
+        mudou++;
+      }
+      if (!mudou && danosas().length) return `${meta.name}: o dano final da magia não muda (só o objeto vem junto).`;
+      break;
+    }
+    case "objeto": {
+      // Magia Alquímica e Magia Modeladora (sangon): "quando sua magia tem
+      // como alvo um objeto ou mais", a Conjuração contra 10 + Dureza do
+      // material (some a Dureza na caixa da rolagem). Uma ação à parte, na
+      // mesma conjuração: use quando o alvo for um objeto. O que muda (o
+      // Material; o Formato e o peso) fica com a mesa, pelo resultado.
+      sys.actions.push(Object.assign(novaAcao(`${meta.name}: ${meta.muda} do objeto-alvo (Conjuração vs 10 + Dureza do material; ${meta.escala}) — use quando o alvo for um objeto`, {
+        canRoll: false, vsDifficulty: true, fixedDifficulty: "10", rollAttr: "conjuracao",
+        targetMode: "none", includeSelf: false, costMp: "0",
+      }), { _interna: true }));
+      break;
+    }
     case "telecinetica": {
       const alvo1 = ancora();
       alvo1.appliesEffects ??= [];
@@ -1656,7 +1754,12 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       // mapa (cada uma onde você escolher).
       // A Múltipla numa magia que invoca: o dobro de criaturas (aplicada
       // duas vezes, o triplo) — o número geral do cardápio cresce.
-      const invocou = multipla ? multiplicarInvocacoes(iniciais) : dobrarInvocacoes(iniciais);
+      // Replicante numa magia que conjura equipamentos (a Criar): o dobro de
+      // objetos — a ação que os faz surgir é disparada em cadeia, por isso
+      // todas as ações, não só as iniciais.
+      const criaturas = multipla ? multiplicarInvocacoes(iniciais) : dobrarInvocacoes(iniciais);
+      const objetos = !multipla && dobrarEquipamentos(sys.actions);
+      const invocou = criaturas || objetos;
       if (multipla && invocou && !iniciais.some((a) => a.targetMode === "target")) break;
       const servem = multipla
         ? iniciais.filter((a) => a.targetMode === "target")
@@ -1732,7 +1835,18 @@ export const FORMAS_FOCADA = {
  * suave, branco-dourado. Os extras vão como estão no efeito aplicado.
  */
 export const ANIM_LUZ_MAGICA = "pulse";
-export const LUZ_MAGICA = { fxLightDim: "", fxLightColor: "#fff3c4", fxLightAlpha: "0.35", fxLightSpeed: "2", fxLightIntensity: "2" };
+export const LUZ_MAGICA = { fxLightDim: "", fxLightColor: "#fff3c4", fxLightAlpha: "0.35", fxLightSpeed: "2", fxLightIntensity: "2",
+  fxLightDark: false, fxLightPriority: "0" };
+
+/**
+ * A ESCURIDÃO mágica (sistema de 07/12): a fonte ao contrário — apaga a luz
+ * e a visão de quem está dentro. Prioridade 0: no empate com a luz, ganha a
+ * escuridão (a luz comum não a vence). A mesma da magia Escuridão do
+ * compêndio (data_magias_2.py: ESCURIDAO_MAGICA).
+ */
+export const ANIM_ESCURIDAO = "magicalGloom";
+export const ESCURIDAO_MAGICA = { fxLightDim: "", fxLightColor: "", fxLightAlpha: "0.5", fxLightSpeed: "2", fxLightIntensity: "5",
+  fxLightDark: true, fxLightPriority: "0" };
 
 /** Dobra (ou triplica, na segunda vez...) o raio de uma luz aplicada — e o rótulo dela. */
 export function ampliarLuz(e) {
@@ -1775,6 +1889,22 @@ export const MODOS_DE_REACAO = {
 };
 
 /**
+ * CONTRA O QUÊ a reação serve (sistema de 07/12): o sistema sabe quando o
+ * ataque vem de uma magia — a reação "só contra magia" nem é oferecida contra
+ * uma flecha, e a "só contra o que não é magia", contra uma magia.
+ */
+export const REACAO_CONTRA = {
+  any: "Qualquer ataque",
+  magic: "Só contra magia",
+  mundane: "Só contra o que não é magia",
+};
+
+/** Contra o quê a magia serve, se ninguém escolher: a de inanis (que anula magia), só contra magia. */
+export function contraSugerido(palavra1) {
+  return palavra1 === "inanis" ? "magic" : "any";
+}
+
+/**
  * O modo que a magia pede: o teleporte (ou outro movimento) que tira você
  * dali é defesa; o que põe algo bom em você (Proteção, escudo, bônus, cura)
  * é ativável; o resto, só a reação.
@@ -1794,12 +1924,15 @@ export function reacaoSugerida(acoes) {
  * as próprias ações (o contra-ataque). Na de defesa, a ação rola Conjuração
  * — é a mesma rolagem da defesa que chega congelada.
  */
-export function marcarReacao(data, acoes, modo) {
+export function marcarReacao(data, acoes, modo, contra = "any") {
   if (!MODOS_DE_REACAO[modo] || modo === "comum") return [];
   const sys = data.system;
   let alvo = acoes.filter((a) => a.targetMode === "self");
   if (!alvo.length) {
-    const benignas = acoes.filter((a) => !(a.canRoll && !["self", "none"].includes(a.targetMode)));
+    // A de área (a anti-magia, a luz no chão, a emanação) não tem como vir
+    // "em você": fica de fora das cópias.
+    const benignas = acoes.filter((a) => !(a.canRoll && !["self", "none"].includes(a.targetMode))
+      && !["area", "aura", "cone", "line", "lineCustom"].includes(a.targetMode));
     if (benignas.length) {
       alvo = benignas.map((a) => {
         const limpa = Object.fromEntries(Object.entries(a).filter(([k]) => !k.startsWith("_")));
@@ -1816,6 +1949,7 @@ export function marcarReacao(data, acoes, modo) {
   }
   for (const a of alvo) {
     a.actionCost = "reaction";
+    a.defenseVs = REACAO_CONTRA[contra] ? contra : "any";
     if (modo === "defesa") {
       Object.assign(a, { isDefense: true, isReaction: false, defenseRollAttr: "conjuracao", defenseRollTriggers: true });
       // Em você, a rolagem é só a Conjuração (que chega congelada da defesa).
@@ -1852,6 +1986,7 @@ function copiarAcao(a) {
   c.costMp = "0";
   c.variableCost = { ...CUSTO_ESCOLHIDO_PADRAO, ...(c.variableCost ?? {}), enabled: false };
   c.summons = [];
+  c.itemSummons = [];
   // Dispara em cadeia: a ação da rodada e a sustentação são da original.
   c.actionCost = "none";
   c.persistSustain = "none";
@@ -1890,6 +2025,250 @@ function metrosLegiveis(f) {
 /** "2*@nivel" → "2 × Nível", para os rótulos. */
 function formulaCurta(f) {
   return String(f).replace(/\*/g, " × ").replace(/@nivel/g, "Nível").replace(/@(\w+)/g, (_, v) => ATTRS[v] ?? v);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Equipamentos conjurados (sistema de 07/12)                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Entrada de equipamento sem código: o MARCADOR do que cabe ali. O
+ * equipamento arrastado para a ação ocupa o lugar dele (invocacao.mjs),
+ * com o lugar, a duração e a quantidade.
+ */
+export function marcadorDeEquipamento(requisito, { where = "ground", durationMode = "scene", rounds = "0" } = {}) {
+  return { itemUuid: "", itemName: `${requisito} — arraste o equipamento para esta ação`, count: "1",
+           useGlobalCount: true, where, durationMode, rounds: String(rounds), enabled: true };
+}
+
+/** Os equipamentos (ligados) que as ações conjuram. */
+function equipamentosDe(acoes) {
+  return (acoes ?? []).flatMap((a) => (a.itemSummons ?? []).filter((x) => x && x.enabled !== false));
+}
+
+/** A magia conjura algum equipamento? */
+export function conjuraEquipamento(item) {
+  return equipamentosDe(item?.system?.actions).length > 0;
+}
+
+/**
+ * Dobra a quantidade dos equipamentos conjurados (Replicante: "tudo o que
+ * sua magia cria ou invoca é duplicado"). @returns {boolean} algum?
+ */
+function dobrarEquipamentos(acoes) {
+  let algum = false;
+  for (const a of acoes ?? []) {
+    const lista = (a.itemSummons ?? []).filter((x) => x && x.enabled !== false);
+    if (!lista.length) continue;
+    algum = true;
+    a.itemSummonCount = dobro(a.itemSummonCount);
+    for (const x of lista) if (x.useGlobalCount === false) x.count = dobro(x.count);
+  }
+  return algum;
+}
+
+const ONDE_EQUIPAMENTO = { self: "na sua ficha", target: "na ficha de quem a magia atinge", ground: "no chão, onde você escolher" };
+
+/** Linha da descrição com o que a magia conjura: o quê, onde, quanto tempo. */
+function descreverEquipamentos(acoes) {
+  const partes = [];
+  for (const a of acoes ?? []) {
+    for (const x of (a.itemSummons ?? []).filter((y) => y && y.enabled !== false)) {
+      const n = String(x.useGlobalCount === false ? x.count : a.itemSummonCount ?? "1").trim();
+      const quantas = n && n !== "1" ? `até ${formulaCurta(n)} × ` : "";
+      const nome = x.itemUuid ? x.itemName
+        : `${String(x.itemName ?? "").replace(/\s+—\s+arraste o equipamento.*$/i, "")} (arraste o equipamento para a ação, no item)`;
+      const prazo = x.durationMode === "permanent" ? ", para sempre"
+        : x.durationMode === "rounds" ? `, por ${x.rounds} rodada(s)`
+          : x.durationMode === "scene" ? ", até o fim da cena"
+            : `, por ${String(TEXTO_DURACAO[x.durationMode] ?? x.durationMode).toLowerCase()}`;
+      partes.push(`${quantas}${nome}, ${ONDE_EQUIPAMENTO[x.where] ?? x.where}${prazo}`);
+    }
+  }
+  return partes.join("; ");
+}
+
+/**
+ * Os dados de um equipamento que a oficina usa: o código, o nome, a Dureza
+ * (a dificuldade de criá-lo é 10 + ela; sem ela, a do sistema, 3) e, se for
+ * arma, o dano e o tipo do primeiro ataque dele.
+ */
+export function dadosDoEquipamento(doc) {
+  if (!doc) return null;
+  const sys = doc.system ?? {};
+  const ataque = (sys.actions ?? []).find((a) => String(a?.damage ?? "").trim() !== "" && (a.damageResource ?? "hp") === "hp"
+    && (a.isWeapon || /^Ataque\b/i.test(String(a.label ?? ""))));
+  const d = Number(sys.dureza);
+  return {
+    uuid: doc.uuid ?? "", name: doc.name ?? "",
+    dureza: Number.isFinite(d) && String(sys.dureza ?? "").trim() !== "" ? d : 3,
+    categoria: sys.category ?? "",
+    ...(ataque ? { dano: String(ataque.damage).trim(), tipo: ataque.damageType || "concussao" } : {}),
+  };
+}
+
+const TAMANHOS_OBJETO = ["minúsculo", "pequeno", "médio", "grande", "enorme", "colossal"];
+
+/** "Objeto médio (…)" → "Objeto grande" pela Majestosa (o exemplo sai). */
+function nomeDoObjeto(nome, mud) {
+  const passos = mud?.majestosa ?? 0;
+  if (!passos) return nome;
+  return String(nome).replace(new RegExp(`^Objeto (${TAMANHOS_OBJETO.join("|")})( ou menor)?(\\s*\\([^)]*\\))?`), (m, t, menor) => {
+    const i = Math.min(TAMANHOS_OBJETO.indexOf(t) + passos, TAMANHOS_OBJETO.length - 1);
+    return `Objeto ${TAMANHOS_OBJETO[i]}${menor ?? ""}`;
+  });
+}
+
+/** O nome da ação sem o "— arraste o equipamento para esta ação". */
+const semPedidoDeEquipamento = (rotulo) => String(rotulo ?? "").replace(/\s+—\s+arraste o equipamento para esta ação/gi, "");
+
+/** As ações da magia que disparam `c` em cadeia (a do compêndio ou a da oficina). */
+function gatilhosDe(acoes, c) {
+  const i = acoes.indexOf(c);
+  return acoes.filter((t) => t !== c && ((t.chainActions ?? []).some((e) => {
+    const r = lerRef(e?.ref);
+    return r?.tipo === "action" && r.indice === i;
+  }) || (t._cadeia ?? []).some((e) => e.alvo === c)));
+}
+
+/**
+ * Uma cópia da ação que conjura e das que a disparam, para mais um objeto:
+ * a cadeia do compêndio que apontava para a original passa a apontar (pela
+ * oficina) para a cópia; o resto das ligações fica como era.
+ */
+function clonarPacote(sys, c, gatilhos) {
+  const iC = sys.actions.indexOf(c);
+  const limpa = (a) => {
+    const { _antes, _cadeia, _copias, _copiaDe, _copiaMultipla, ...resto } = a;
+    const b = JSON.parse(JSON.stringify(resto));
+    if (_antes) b._antes = [..._antes];
+    return b;
+  };
+  const c2 = limpa(c);
+  if (c._cadeia) c2._cadeia = [...c._cadeia];
+  const g2 = gatilhos.map((t) => {
+    const t2 = limpa(t);
+    const doCompendio = (t2.chainActions ?? []).filter((e) => {
+      const r = lerRef(e?.ref);
+      return r?.tipo === "action" && r.indice === iC;
+    });
+    t2.chainActions = (t2.chainActions ?? []).filter((e) => !doCompendio.includes(e));
+    t2._cadeia = [
+      ...doCompendio.map((e) => ({ alvo: c2, when: e.when ?? "always", targets: e.targets ?? "own" })),
+      ...(t._cadeia ?? []).map((e) => (e.alvo === c ? { ...e, alvo: c2 } : e)),
+    ];
+    return t2;
+  });
+  sys.actions.push(...g2, c2);
+  return { c: c2, gatilhos: g2 };
+}
+
+/** "Criar (…" → "Criar: Espada Longa (…". */
+const comNomeDoObjeto = (rotulo, nome) =>
+  String(rotulo).replace(/^(↳\s*)?([^(:—]+?)( \()/, (m, seta, cabeca, par) => `${seta ?? ""}${cabeca.trim()}: ${nome}${par}`);
+
+/** Um objeto escolhido ocupa o marcador da ação e as que a disparam se ajustam a ele. */
+function personalizarObjeto({ c, gatilhos }, eq) {
+  const k = (c.itemSummons ?? []).findIndex((x) => x && x.enabled !== false && !x.itemUuid);
+  if (k < 0) return;
+  const requisito = String(c.itemSummons[k].itemName ?? "").replace(/\s+—\s+arraste o equipamento.*$/i, "").trim();
+  c.itemSummons[k] = { ...c.itemSummons[k], itemUuid: eq.uuid, itemName: eq.name };
+  // O bônus que mirava o marcador (o +1 do objeto do Invocar) mira o objeto.
+  for (const e of c.appliesEffects ?? []) {
+    if (String(e.fxTarget ?? "") === `item:${requisito}`) e.fxTarget = `item:${eq.name}`;
+  }
+  const tinhaObjeto = /\b(o|um) objeto( encantado)?\b/.test(semPedidoDeEquipamento(c.label));
+  c.label = semPedidoDeEquipamento(c.label)
+    // "Invocar um objeto encantado (+1…)" → "Invocar: Espada Longa, objeto encantado (+1…)".
+    .replace(/ um objeto encantado \(/, `: ${eq.name}, objeto encantado (`)
+    .replace(/\b(o|um) objeto( encantado)?\b/, eq.name);
+  if (!tinhaObjeto && !gatilhos.length) c.label = comNomeDoObjeto(c.label, eq.name);
+  const d = Number(eq.dureza);
+  for (const t of gatilhos) {
+    // A dificuldade de criar: 10 + a Dureza deste objeto.
+    if (t.vsDifficulty && String(t.fixedDifficulty).trim() === "10" && Number.isFinite(d)) {
+      t.fixedDifficulty = String(10 + d);
+      t.label = String(t.label).replace(/vs 10 \+ Dureza( do material)?/, `vs ${10 + d} (10 + Dureza ${d})`);
+    }
+    t.label = /^↳/.test(t.label) ? String(t.label).replace(/\bo objeto\b/, eq.name) : comNomeDoObjeto(t.label, eq.name);
+    // O arremesso: o dano e o tipo da arma; o que não é arma, à escolha na hora.
+    if (/tipo e dano à escolha na hora/.test(t.label) && String(eq.dano ?? "").trim() !== "") {
+      t.damage = String(eq.dano);
+      if (["concussao", "corte", "perfuracao"].includes(t.damageType)) t.damageType = eq.tipo || t.damageType;
+      t.label = t.label.replace(/\s*—\s*tipo e dano à escolha na hora/, ` — ${DTYPES[t.damageType] ?? t.damageType} +${eq.dano}`);
+    }
+  }
+}
+
+/**
+ * Os equipamentos marcados na oficina (sistema de 07/12) entram nos
+ * marcadores da magia. Numa magia que faz um objeto por conjuração (a Criar,
+ * o objeto do Invocar), cada equipamento ganha os seus botões — a ação que se
+ * usa e a que ela dispara, repetidas para ele; a Magia Material lança um
+ * objeto só: o primeiro marcado. Sem nenhum, ficam os marcadores (arrastar o
+ * equipamento para a ação, na ficha do item) — do tamanho da Majestosa.
+ * @returns {object[]} os equipamentos que entraram
+ */
+export function preencherEquipamentos(data, equipamentos = [], mud = null) {
+  const sys = data.system;
+  const lista = (equipamentos ?? []).filter((e) => e?.uuid);
+  const vagas = sys.actions.filter((a) => (a.itemSummons ?? []).some((x) => x && x.enabled !== false && !x.itemUuid));
+  for (const c of vagas) for (const x of c.itemSummons) if (!x.itemUuid) x.itemName = nomeDoObjeto(x.itemName, mud);
+  if (!lista.length) return [];
+  for (const c of vagas) {
+    const gatilhos = gatilhosDe(sys.actions, c);
+    if (c._material) {
+      personalizarObjeto({ c, gatilhos }, lista[0]);
+      continue;
+    }
+    const pacotes = [{ c, gatilhos }, ...lista.slice(1).map(() => clonarPacote(sys, c, gatilhos))];
+    pacotes.forEach((pac, k) => personalizarObjeto(pac, lista[k]));
+  }
+  return lista;
+}
+
+/** O alcance da magia para o objeto que vem junto: o da primeira ação que tem; na aura, o raio; senão, ao lado. */
+function alcanceDoObjeto(acoes) {
+  for (const a of acoes) {
+    const r = String(a.range ?? "").trim();
+    if (r && r !== "0") return r;
+  }
+  for (const a of acoes) {
+    const r = String(a.area ?? "").trim();
+    if (a.targetMode === "aura" && r && r !== "0") return r;
+  }
+  return "1.5";
+}
+
+/**
+ * O fim da Magia Material: o rótulo das ações que ela mudou, a linha "Dano:"
+ * da descrição (o dano passou a escalonar, contra Esquiva ou Bloqueio) e o
+ * alcance da ação que faz o objeto surgir.
+ */
+function finalizarMaterial(data) {
+  const sys = data.system;
+  const mudadas = sys.actions.filter((a) => a._materialDano);
+  const REGIAO = ["area", "aura", "cone", "line", "lineCustom"];
+  for (const a of mudadas) {
+    const m = a._materialDano;
+    a.label = String(a.label) + (m.escolha
+      ? (REGIAO.includes(a.targetMode)
+        ? " — Magia Material: Esquiva ou Bloqueio (o dano do objeto: escolha a arma na Criação de Magias)"
+        : " — Magia Material: dano do objeto à escolha na hora (Esquiva ou Bloqueio)")
+      : ` — Magia Material: ${m.nome}, dano +${m.dano} (Esquiva ou Bloqueio)`);
+  }
+  if (mudadas.length) {
+    const a = mudadas[0];
+    const tipo = DTYPES[a.damageType] ?? a.damageType ?? "";
+    const quanto = a._materialDano.escolha ? "+0 a +6, o do objeto, à escolha na hora" : `+${a._materialDano.dano}, o da ${a._materialDano.nome}`;
+    sys.description = String(sys.description ?? "").replace(/Dano:\s*([^\n(<]*?)\s*\(([^)]*)\)/,
+      `Dano: ${tipo} ${quanto} (Esquiva ou Bloqueio — Magia Material)`);
+  }
+  const iniciais = acoesIniciais(data);
+  for (const a of sys.actions) {
+    if (a._material) a.range = alcanceDoObjeto(iniciais);
+    delete a._material; delete a._materialDano;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -2070,7 +2449,7 @@ function descreverInvocacoes(lista, acoes = []) {
  * também as ações do item criado. As demais (restrições de alvo e terreno,
  * componentes, o que o Mestre arbitra) ficam registradas na receita, com o
  * que fazem. REGRAS_PECULIARIDADES classifica cada uma; o teste confere que
- * nenhuma das 70 magias do livro ficou sem regra.
+ * nenhuma das 71 magias do compêndio ficou sem regra.
  */
 
 /** Palavras do livro → id da condição no sistema. */
@@ -2378,6 +2757,17 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
       if (!sust && !eraSustentavel && (atual === "rounds" || atual === "permanent")) continue;
       const m = sust || eraSustentavel ? degrau("scene", n - 1) : alvoDe(atual);
       x.sustain = "none";
+      x.durationMode = m;
+      x.rounds = m === "scene" ? "0" : "1";
+      passou(atual, m, a);
+    }
+    // Os equipamentos conjurados (sistema de 07/12): o objeto da Criar, a
+    // arma que a Magia Material lança — um degrau a mais.
+    for (const x of a.itemSummons ?? []) {
+      if (!x || x.enabled === false) continue;
+      const atual = x.durationMode || "scene";
+      if (["rounds", "permanent"].includes(atual)) continue;
+      const m = alvoDe(atual);
       x.durationMode = m;
       x.rounds = m === "scene" ? "0" : "1";
       passou(atual, m, a);
@@ -2733,7 +3123,11 @@ export const REGRAS_PECULIARIDADES = [
       for (const [, e] of efs) e.label = rot;
       return efs.length ? `${m[1] ? "mover e atacar" : "mover"} não cancela a invisibilidade` : null;
     } },
-  { magia: "criar", re: /^cria ate (\d) objetos/, grupo: "criar", aplicar: (data, { m }) => anotarAcoes(data, `até ${m[1]} objetos`) },
+  // Conjurar equipamentos (07/12): o número de objetos da ação que os faz surgir.
+  { magia: "criar", re: /^cria ate (\d) objetos/, grupo: "criar", aplicar: (data, { m }) => {
+    for (const a of data.system.actions) if ((a.itemSummons ?? []).length) a.itemSummonCount = m[1];
+    return anotarAcoes(data, `até ${m[1]} objetos`);
+  } },
   { magia: "reparar", re: /^repara (\d+) pontos/, grupo: "reparar",
     aplicar: (data, { m }) => {
       const lista = acoesDaMagia(data).filter((a) => (a.heal ?? "") !== "");
@@ -2747,7 +3141,13 @@ export const REGRAS_PECULIARIDADES = [
       return efs.length ? "o alvo não provoca reações de ataque quando se move" : null;
     } },
   { magia: "invocar", re: /^o objeto encantado te da \+(\d)/, grupo: "objeto",
-    aplicar: (data, { m }) => (trocarTexto(data, /\+1 nas rolagens/g, `+${m[1]} nas rolagens`) ? `o objeto invocado dá +${m[1]}` : null) },
+    aplicar: (data, { m }) => {
+      // O bônus do objeto mira o item (sistema de 07/12): o valor também muda.
+      for (const a of data.system.actions) {
+        for (const e of a.appliesEffects ?? []) if (e.fxType === "bonus" && String(e.fxTarget ?? "").startsWith("item:")) e.fxValue = m[1];
+      }
+      return trocarTexto(data, /\+1 nas rolagens/g, `+${m[1]} nas rolagens`) ? `o objeto invocado dá +${m[1]}` : null;
+    } },
   { magia: "teletransporte", re: /^teleporta o alvo para (qualquer lugar do mesmo plano|outro plano)/, grupo: "teletransporte",
     aplicar: (data, { m }) => anotarAcoes(data, `ou para ${m[1] === "outro plano" ? "outro plano" : "qualquer lugar do mesmo plano"} que você já visitou: fora do mapa, com o Mestre`) },
   { magia: "luz", re: /^o alvo pode ser uma criatura/,
@@ -2824,6 +3224,7 @@ export const REGRAS_PECULIARIDADES = [
     } },
   { magia: "transmutar criatura", re: /./, nota: "muda o que a transmutação permite — o Mestre confere" },
   { magia: "transmutar materia", re: /^dureza anterior/, grupo: "dureza", nota: "a Dureza muda até esse tanto a cada 2 pontos acima" },
+  { magia: "moldar objeto", re: /^aumenta ou diminui \d pontos de peso/, grupo: "peso", nota: "o peso muda até esse tanto a cada 2 pontos acima" },
   { magia: "chama sagrada", re: /^o alvo perde (\d) pontos de corrupcao/, grupo: "corrupcao",
     nota: "a criatura perde esses pontos de Corrupção, em vez de 1 (à mão)" },
   { magia: "imitar sons", re: /^se usado para imitar a voz/,
@@ -3143,6 +3544,9 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     if (aviso) avisos.push(aviso);
     for (const a of data.system.actions) if (!antes.has(a)) a._palavra = palavra;
   };
+  // Os equipamentos marcados na oficina (sistema de 07/12): a Magia Material
+  // lê o primeiro; os marcadores são preenchidos depois das metamagias.
+  data._equipamentos = (Array.isArray(state.equipamentos) ? state.equipamentos : []).filter((e) => e?.uuid);
   const fila = [];
   const vezes = new Map();
   for (let k = 1; k < W.length; k++) {
@@ -3163,7 +3567,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // nascem com o alcance certo, no alvo certo. A Focada vem depois delas:
   // ela focaliza a área que a Ampliada ou a Vórtica fizeram, com o alcance
   // que a Dimensional dobrou.
-  const prioridade = (m) => (m.kind === "damage" ? 0
+  const prioridade = (m) => (m.kind === "damage" || m.kind === "material" ? 0
     : ["area2x", "range2x", "aura"].includes(m.kind) ? 0.5
       : m.kind === "focada" ? 0.6
       : ["condition", "mpdrain", "telecinetica", "marcador", "metamorfica"].includes(m.kind) ? 1
@@ -3186,6 +3590,13 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // Criaturas invocadas: tamanho, Desafio e atitude pelas peculiaridades e
   // pela Majestosa; o cardápio com as fichas escolhidas na oficina.
   const mudancas = mudancasDaInvocacao(pecsValidas, { circ, metas: M.filter(Boolean) });
+  // EQUIPAMENTOS (sistema de 07/12): os escolhidos na oficina entram nos
+  // marcadores — um botão por objeto na Criar e no Invocar; o da Magia
+  // Material, um só. Depois, o fim da Material (rótulos, "Dano:", alcance).
+  const equipamentos = preencherEquipamentos(data, data._equipamentos, mudancas)
+    .map((e) => ({ uuid: e.uuid, nome: e.name ?? "" }));
+  delete data._equipamentos;
+  finalizarMaterial(data);
   const invocadas = ajustarInvocacoes(data, mudancas, state.criaturas ?? state.criatura);
   const linhaInvoca = invocadas.length ? descreverInvocacoes(invocadas, data.system.actions) : "";
   for (const x of invocadas) delete x._requisito;
@@ -3235,7 +3646,8 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const usaveis = data.system.actions.filter((a) => !internas.has(a) && !a._custoFixo);
   const reacaoModo = casting === "Reação"
     ? (MODOS_DE_REACAO[state.reacaoModo] ? state.reacaoModo : reacaoSugerida(usaveis)) : "";
-  const reacoes = reacaoModo ? marcarReacao(data, usaveis, reacaoModo) : [];
+  const reacaoContra = REACAO_CONTRA[state.reacaoContra] ? state.reacaoContra : contraSugerido(state.palavra1);
+  const reacoes = reacaoModo ? marcarReacao(data, usaveis, reacaoModo, reacaoContra) : [];
 
   // SUSTENTAÇÃO: a da base ("Sustentável — Ação Rápida") ou a de uma
   // peculiaridade escolhida ("Sustentável — Movimento (apenas Círculo
@@ -3364,8 +3776,8 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     : "";
   const linhaReacao = reacoes.length
     ? `<p><b>Reação ao ser atacado</b> — ${reacaoModo === "defesa"
-      ? "de <b>defesa</b>: quando você vira alvo de um ataque, o sistema oferece esta magia no lugar da esquiva ou do bloqueio. Você rola <b>Conjuração</b> contra o ataque (é preciso superá-lo para não ser atingido) e essa mesma rolagem conjura a magia."
-      : "<b>ativável</b>: quando você vira alvo de um ataque, o sistema oferece esta magia antes da defesa. Ela acontece primeiro (a Proteção, o escudo, a cura já valem neste ataque) e a defesa é rolada normalmente."}</p>`
+      ? "de <b>defesa</b>: quando você vira alvo de um ataque, o sistema oferece esta magia no lugar da esquiva ou do bloqueio. Você rola <b>Conjuração</b> contra o ataque (é preciso superá-lo para não ser atingido) e essa mesma rolagem conjura a magia — perdendo, nada dela acontece (a reação é gasta)."
+      : "<b>ativável</b>: quando você vira alvo de um ataque, o sistema oferece esta magia antes da defesa. Ela acontece primeiro (a Proteção, o escudo, a cura já valem neste ataque) e a defesa é rolada normalmente."}${reacaoContra === "magic" ? " Só é oferecida quando o ataque vem de uma <b>magia</b>." : reacaoContra === "mundane" ? " Só é oferecida quando o ataque <b>não</b> é de magia." : ""}</p>`
     : (reacaoModo === "comum" ? "<p>Conjurada como reação: gasta a reação, mas não é oferecida sozinha quando você é atacado.</p>" : "");
   const linhaDuracao = data.system.duration !== duracaoBase
     ? `<p>Duração: ${esc(duracaoBase || "instantânea")} → <b>${esc(data.system.duration || "instantânea")}</b>${feitoDuradoura ? ` (Magia Duradoura: ${esc(feitoDuradoura)})` : ""}.</p>`
@@ -3373,6 +3785,9 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const linhaSustenta = custoSustentar !== "none"
     ? `<p>Sustentável: ${esc(ROTULO_ACAO[custoSustentar])} por turno (com a economia de ações ligada, o vínculo na sua ficha cobra; sem a ação, a magia cai).</p>`
     : "";
+  // EQUIPAMENTOS (sistema de 07/12): o que a magia conjura, onde e por quanto
+  // tempo — depois da Duradoura, que muda a duração deles.
+  const linhaEquip = descreverEquipamentos(data.system.actions);
   data.system.description = (data.system.description || "") + `
 <hr><p><strong>${titulo}</strong> (custo ${pm} PM; ${esc(ROTULO_ACAO[custoAcao])}; bônus de peculiaridades: ${delta >= 0 ? "+" : ""}${delta})</p>
 ${bonusHab.length ? `<p>Bônus de habilidades da ficha (na Conjuração): ${bonusHab.map((b) => `${esc(b.nome)} +${b.bonus}`).join(", ")}.</p>` : ""}
@@ -3380,6 +3795,7 @@ ${bonusHab.length ? `<p>Bônus de habilidades da ficha (na Conjuração): ${bonu
 ${linhaTempo}${linhaReacao}${linhaDuracao}${linhaSustenta}
 ${linhaDano ? `<p>Dano: ${linhaDano}.</p>` : ""}
 ${linhaInvoca ? `<p>Invoca: ${esc(linhaInvoca)}.</p>` : ""}
+${linhaEquip ? `<p>Conjura: ${esc(linhaEquip)}.</p>` : ""}
 ${linhaForma ? `<p>${esc(linhaForma)}.</p>` : ""}
 ${linhasApr ? `<p>Aprimoramentos do círculo (gratuitos):</p><ul>${linhasApr}</ul>` : ""}
 ${linhasPec ? `<p>Peculiaridades escolhidas (⚙ mudam a magia; ✎ ficam registradas — o Mestre arbitra):</p><ul>${linhasPec}</ul>` : ""}
@@ -3404,6 +3820,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
       metamagias: data.system.metamagics.map((m) => m.name),
       escolhas: escolhas.map(({ texto, ...resto }) => resto),
       conjuracao: casting, ...(comoReacao ? { reacao: true } : {}), ...(reacaoModo ? { reacaoModo } : {}),
+      ...(reacoes.length && reacaoContra !== "any" ? { reacaoContra } : {}),
       ...(sustentarReacao && custoDeSustentar(data.system.duration) === "reaction" ? { sustentarReacao: true } : {}),
       ...(dispensados.length || escolhasApr.some((e) => e.valor === e.de && e.valor !== e.max)
         ? { semAprimoramentos: [...dispensados.map((a) => a.texto), ...escolhasApr.filter((e) => e.valor === e.de && e.valor !== e.max).flatMap((e) => e.textos)] } : {}),
@@ -3411,6 +3828,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
         ? { aprimoramentos: Object.fromEntries(escolhasApr.filter((e) => e.valor !== e.max).map((e) => [e.tipo, e.valor])) } : {}),
       ...(criaturas.length ? { criatura: criaturas[0], criaturas } : {}),
       ...(formas.length ? { formas } : {}),
+      ...(equipamentos.length ? { equipamentos } : {}),
     },
   };
 
@@ -3573,6 +3991,9 @@ const EXPLICACAO = {
   focada: (m, c, e = {}) => `A área ou a emanação vira ${e.forma === "linha" ? "uma linha de 1,5m de largura" : "um cone de 45°"} saindo de você — o comprimento é o alcance da magia (na emanação, o raio dela; com a Dimensional, o dobro). Quem lança fica de fora. A área que fica no mapa (persistente) continua em círculo.`,
   area2x: () => "Dobra a área; uma magia de alvo vira Área (1m × Círculo × Nível) — a de toque, posta ao alcance da mão (só a Dimensional a leva longe). Nas ações em você ou de emanação, escolha abaixo: continuam (a emanação dobra a área) ou viram toque — a ação em você vai para quem você tocar, e a emanação sai de quem você tocar (uma área do mesmo raio posta nele: a aura em outra pessoa). Numa magia de luz: a luz acesa num ponto dobra o raio; a que um alvo emite, escolha abaixo — vira área (todos dentro passam a emitir luz) ou fica no alvo com o dobro do raio.",
   luminosa: () => "Os alvos da magia (ou você, numa magia só em você) passam a irradiar luz de verdade no mapa — 10m × Nível, até o fim da cena; tirar o efeito da ficha apaga a luz.",
+  material: () => "Depois da magia, em cadeia, a Conjuração contra 10 + a Dureza do objeto; dando certo, ele surge no chão, onde você escolher, ao alcance da magia (até o fim da cena). O objeto é o primeiro equipamento marcado em \"Equipamentos que a magia conjura\" (ou arraste-o depois para a ação, na ficha). Sendo arma (ou sem objeto escolhido), a magia fica Bloqueável e Esquivável, com a Conjuração como ataque, e o dano BASE passa a ser o da arma — o TIPO continua o da magia (espadas de fogo: Fogo), escalonado; sem arma escolhida, o dano se escolhe na hora de usar.",
+  objeto: (m) => `Uma ação à parte, na mesma conjuração, para quando o alvo for um objeto: a Conjuração contra 10 (some a Dureza do material na caixa da rolagem) — dando certo, ${m.muda} dele (${m.escala}); o resultado fica com a mesa.`,
+  umbral: () => "Escuridão de verdade no mapa até o fim da cena: na área da magia (a fonte negativa do raio da área, presa a um efeito na sua ficha — desligá-lo apaga), ou uma aura de 1m × Nível em quem a magia atinge (ou em você). A luz comum não vence a escuridão; quem está dentro não enxerga.",
   duradoura: () => "Um degrau a mais na duração, cumulativo até o permanente (cena → hora → dia → mês → ano → permanente): a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia, um mês, um ano, permanente); o que dura uma cena passa a durar uma hora; o que dura um dia, um mês; um mês, um ano; um ano, para sempre; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente), e uma de cura, a cura contínua (1 PV por turno).",
   metamorfica: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): você vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação; apagar o "Transformado em…" desfaz).`
@@ -3671,11 +4092,16 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       // Fichas do cardápio de FORMAS das ações que transformam (Transmutar
       // Criatura, Magia Metamórfica): [{ uuid, name }].
       formas: [],
+      // EQUIPAMENTOS que a magia conjura (sistema de 07/12): [{ uuid, name,
+      // dureza, dano?, tipo? }] — e o filtro da lista.
+      equipamentos: [], equipFiltro: "",
       // Chegando na ação rápida pela Magia Acelerada, conjurar como reação.
       reacao: false,
       // Conjurada como reação: como o sistema a oferece quando você é atacado
       // ("" = a que a magia pede; ver MODOS_DE_REACAO).
       reacaoModo: "",
+      // Contra o quê ("" = o que a magia pede; ver REACAO_CONTRA).
+      reacaoContra: "",
       // ...e, na sustentação acelerada até a rápida, sustentar com a reação.
       sustentarReacao: false,
       // Aprimoramentos gratuitos do círculo que o jogador desmarcou (textos).
@@ -3806,6 +4232,48 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
    * magia, escolhe-se na hora qual; sem nenhuma marcada, arraste-as depois
    * para a ação, na ficha do item.
    */
+  /**
+   * EQUIPAMENTOS QUE A MAGIA CONJURA (sistema de 07/12): a Criar e o objeto
+   * do Invocar (um botão por equipamento marcado), e a Magia Material (o
+   * primeiro marcado). A lista: os da sua ficha, os do mundo e os do
+   * compêndio Equipamentos, com a busca; ou arraste um de qualquer lugar.
+   */
+  #equipamentoBloco(base, metas) {
+    const material = (metas ?? []).some((m) => m?.kind === "material");
+    const conjura = !!base && conjuraEquipamento(base);
+    if (!base || (!conjura && !material)) return "";
+    const s = this.forja;
+    const marcados = new Set(s.equipamentos.map((e) => e.uuid));
+    const { seus, mundo, compendio } = this.equipDisponiveis ?? { seus: [], mundo: [], compendio: [] };
+    const filtro = semAcento(String(s.equipFiltro ?? "")).trim();
+    const casa = (e) => !filtro || semAcento(`${e.name} ${e.categoria ?? ""}`).includes(filtro);
+    const resumo = (e) => ` <em>(${e.dano != null ? `${DTYPES[e.tipo] ?? e.tipo} +${e.dano}; ` : ""}Dureza ${e.dureza})</em>`;
+    const linha = (e) => `<label class="pec"><input type="checkbox" name="equipamento" value="${esc(e.uuid)}" ${marcados.has(e.uuid) ? "checked" : ""}> ${esc(e.name)}${resumo(e)}</label>`;
+    const grupo = (titulo, lista) => {
+      const l = lista.filter((e) => !marcados.has(e.uuid) && casa(e));
+      return l.length ? `<div class="sf-criaturas sf-equip-lista"><b>${titulo}</b>${l.map(linha).join("")}</div>` : "";
+    };
+    const nomeBase = base.name;
+    const explica = [
+      conjura && /^criar$/i.test(nomeBase)
+        ? "A Criar faz um objeto por conjuração: cada equipamento marcado ganha os seus botões — <b>Criar</b> (Conjuração contra 10 + a Dureza dele; dando certo, ele surge no chão, ao alcance da magia) e <b>Criar e arremessar</b> (contra a Esquiva, com o dano e o tipo da arma; num objeto que não é arma, o tipo e o dano se escolhem na hora)."
+        : conjura ? "Cada equipamento marcado ganha o seu botão: ele vem para onde a magia o conjura (o objeto encantado do Invocar, na sua ficha, com o bônus nas rolagens com ele)." : "",
+      material ? "A <b>Magia Material</b> lança UM objeto junto da magia — o primeiro marcado: a dificuldade é 10 + a Dureza dele e, se for arma, o dano base da magia passa a ser o dela (o tipo continua o da magia), contra Esquiva ou Bloqueio. Sem nenhum, o dano do objeto se escolhe na hora de usar." : "",
+      "Sem nenhum marcado, a magia fica com o marcador: arraste o equipamento para a ação depois, na ficha do item.",
+    ].filter(Boolean).join(" ");
+    const escolhidos = s.equipamentos;
+    return `
+      <fieldset class="sf-equipamentos"><legend>Equipamentos que a magia conjura</legend>
+        <p class="dica">${explica}</p>
+        ${escolhidos.length ? `<div class="sf-criaturas"><b>Marcados</b>${escolhidos.map(linha).join("")}</div>` : ""}
+        <label class="linha">Procurar: <input type="search" name="equipFiltro" value="${esc(s.equipFiltro ?? "")}" placeholder="espada, lança, corda…"></label>
+        ${grupo("Na sua ficha", seus)}
+        ${grupo("No mundo", mundo)}
+        ${grupo("No compêndio Equipamentos", compendio)}
+        <div class="sf-drop" data-sf-drop="equipamento">…ou arraste para cá um equipamento (da ficha, do mundo ou de um compêndio)</div>
+      </fieldset>`;
+  }
+
   #formaBloco(base, metas) {
     if (!base || !transformaNaMagia(base, metas)) return "";
     const s = this.forja;
@@ -3829,6 +4297,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
   async _renderHTML() {
     await this.carregarBases();
     const s = this.forja;
+    this.equipDisponiveis = await equipamentosDisponiveis(this.actor);
     const { circ, pm } = TIERS[s.tier];
     const base = this.bases.find((b) => b.id === s.baseId) ?? null;
     const pecs = base ? parsePeculiaridades(base) : [];
@@ -3932,6 +4401,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         .ligeia-spellforge .sf-criaturas { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0; }
         .ligeia-spellforge .sf-criaturas > b { flex: 1 0 100%; }
         .ligeia-spellforge .sf-criaturas .pec { flex: 0 1 auto; }
+        .ligeia-spellforge .sf-equip-lista { max-height: 11em; overflow-y: auto; }
       </style>
       ${semPalavras ? `<p class="dica">⚠ ${esc(this.actor.name)} não possui nenhuma habilidade
         "Palavra Arcana [x]" na ficha (em qualquer nível) — adicione ao menos uma para criar magias.</p>` : ""}
@@ -3993,6 +4463,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       </fieldset>`).join("")}
       ${this.#criaturaBloco(base, mudancas, String(contagem))}
       ${this.#formaBloco(base, metasEscolhidas)}
+      ${this.#equipamentoBloco(base, metasEscolhidas)}
       <fieldset><legend>Nome e resumo</legend>
         <label>Nome da nova magia
           <input type="text" name="nome" value="${esc(s.nome)}" placeholder="${esc(base ? `${base.name} (${s.tier})` : "")}"></label>
@@ -4009,7 +4480,9 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
           Conjurar como <b>reação</b>, em vez da ação rápida (Magia Acelerada)</label>` : ""}
         ${base && castingFinal === "Reação" ? `<label class="linha sf-reacao">Quando você for atacado:
           <select name="reacaoModo">${this.#opcoes(Object.entries(MODOS_DE_REACAO), MODOS_DE_REACAO[s.reacaoModo] ? s.reacaoModo : reacaoSugerida(base.system?.actions), "—").replace('<option value="">—</option>', "")}</select></label>
-          <p class="dica">Defesa: anula o ataque se a Conjuração o superar (sumir, bloquear de vez). Ativável: reduz o dano, protege ou cura — acontece antes da defesa, que é rolada normalmente.</p>` : ""}
+          <p class="dica">Defesa: anula o ataque se a Conjuração o superar (sumir, bloquear de vez) — perdendo, nada dela acontece. Ativável: reduz o dano, protege ou cura — acontece antes da defesa, que é rolada normalmente.</p>
+          ${(MODOS_DE_REACAO[s.reacaoModo] ? s.reacaoModo : reacaoSugerida(base.system?.actions)) !== "comum" ? `<label class="linha sf-reacao-contra">Serve contra:
+          <select name="reacaoContra">${this.#opcoes(Object.entries(REACAO_CONTRA), REACAO_CONTRA[s.reacaoContra] ? s.reacaoContra : contraSugerido(s.palavra1), "—").replace('<option value="">—</option>', "")}</select></label>` : ""}` : ""}
         ${podeSustentarReacao ? `<label class="pec"><input type="checkbox" name="sustentarReacao" ${s.sustentarReacao ? "checked" : ""}>
           Sustentar com a <b>reação</b>, em vez da ação rápida (Magia Acelerada)</label>` : ""}
       </fieldset>
@@ -4122,6 +4595,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     }
     on('input[name=reacao]', "change", (e) => { s.reacao = e.target.checked; this.render(); });
     on('select[name=reacaoModo]', "change", (e) => { s.reacaoModo = e.target.value; this.render(); });
+    on('select[name=reacaoContra]', "change", (e) => { s.reacaoContra = e.target.value; this.render(); });
     on('input[name=sustentarReacao]', "change", (e) => { s.sustentarReacao = e.target.checked; this.render(); });
     on('input[name=nome]', "input", (e) => { s.nome = e.target.value; });
     on('input[name=criatura]', "change", (e) => {
@@ -4162,6 +4636,29 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       if (!s.formas.some((c) => c.uuid === ficha.uuid)) s.formas.push({ uuid: ficha.uuid, name: ficha.name });
       this.render();
     });
+    // EQUIPAMENTOS (sistema de 07/12): marcar, procurar, arrastar.
+    on('input[name=equipamento]', "change", (e) => {
+      const uuid = e.target.value;
+      if (e.target.checked) {
+        const { seus = [], mundo = [], compendio = [] } = this.equipDisponiveis ?? {};
+        const achado = [...seus, ...mundo, ...compendio].find((x) => x.uuid === uuid);
+        if (achado && !s.equipamentos.some((x) => x.uuid === uuid)) s.equipamentos.push({ ...achado });
+      } else {
+        s.equipamentos = s.equipamentos.filter((x) => x.uuid !== uuid);
+      }
+      this.render();
+    });
+    on('input[name=equipFiltro]', "change", (e) => { s.equipFiltro = e.target.value; this.render(); });
+    on('[data-sf-drop=equipamento]', "dragover", (e) => { e.preventDefault(); e.currentTarget.classList.add("sobre"); });
+    on('[data-sf-drop=equipamento]', "dragleave", (e) => e.currentTarget.classList.remove("sobre"));
+    on('[data-sf-drop=equipamento]', "drop", async (e) => {
+      e.preventDefault();
+      e.currentTarget.classList.remove("sobre");
+      const eq = await equipamentoArrastado(e);
+      if (!eq) return ui.notifications.warn("Arraste um equipamento (da ficha, do mundo ou de um compêndio).");
+      if (!s.equipamentos.some((x) => x.uuid === eq.uuid)) s.equipamentos.push(eq);
+      this.render();
+    });
     on('[data-action=cancelar]', "click", () => this.close());
     on('[data-action=criar]', "click", () => this.criar());
   }
@@ -4174,7 +4671,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     const estado = {
       base, tier: s.tier, nome: s.nome.trim(), palavra1: s.palavra1, pecs: [], ajuste: s.ajuste,
       criaturas: invocaCriatura(base) ? s.criaturas : [], reacao: s.reacao, sustentarReacao: s.sustentarReacao,
-      reacaoModo: s.reacaoModo || "",
+      reacaoModo: s.reacaoModo || "", reacaoContra: s.reacaoContra || "",
       semAprimoramentos: [...s.aprsDesligados],
       valoresDosAprimoramentos: { ...s.aprValores },
       bonusHabilidades: bonusDeHabilidades(base, this.actor),
@@ -4189,6 +4686,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       metasDaForja.push(meta);
     }
     estado.formas = transformaNaMagia(base, metasDaForja) ? s.formas : [];
+    estado.equipamentos = conjuraEquipamento(base) || metasDaForja.some((m) => m.kind === "material") ? s.equipamentos : [];
 
     const pecsAll = parsePeculiaridades(base);
     estado.pecs = [...s.pecsMarcadas].sort((a, b) => a - b).map((i) => (pecsAll[i]
@@ -4228,6 +4726,45 @@ export function fichasParaInvocar(actor, atores = globalThis.game?.actors ?? [],
   const deDono = (a) => (donos ? donos.some((u) => a.testUserPermission?.(u, "OWNER")) : !!a.isOwner);
   const suas = todas.filter((a) => !ehConjuravel(a) && deDono(a));
   return { suas, conjuraveis };
+}
+
+/* Os equipamentos que a janela oferece: os da ficha, os do mundo e os do
+   compêndio Equipamentos do módulo (o índice, uma vez só). */
+let _equipCompendio = null;
+async function equipamentosDoCompendio() {
+  if (_equipCompendio) return _equipCompendio;
+  const pack = globalThis.game?.packs?.get?.(`${MODULE_ID}.equipamentos`);
+  if (!pack?.getIndex) return [];
+  try {
+    const idx = await pack.getIndex({ fields: ["system.actions", "system.dureza", "system.category"] });
+    _equipCompendio = [...idx].filter((e) => (e.type ?? "equipamento") === "equipamento")
+      .map((e) => dadosDoEquipamento({ ...e, uuid: e.uuid ?? `Compendium.${pack.collection}.Item.${e._id}` }))
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  } catch (err) {
+    console.warn(`${MODULE_ID} | equipamentos do compêndio`, err);
+    return [];
+  }
+  return _equipCompendio;
+}
+
+/** Os equipamentos para a lista da janela. */
+export async function equipamentosDisponiveis(actor) {
+  const ordena = (l) => l.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const daColecao = (c) => ordena([...(c ?? [])].filter((i) => i?.type === "equipamento").map(dadosDoEquipamento).filter((e) => e?.uuid));
+  return { seus: daColecao(actor?.items), mundo: daColecao(globalThis.game?.items), compendio: await equipamentosDoCompendio() };
+}
+
+/** O equipamento arrastado para a janela (da ficha, do mundo ou de um compêndio). */
+async function equipamentoArrastado(event) {
+  let dados;
+  try { dados = JSON.parse(event.dataTransfer?.getData("text/plain") || "null"); } catch (e) { return null; }
+  if (dados?.type !== "Item") return null;
+  try {
+    const item = await (globalThis.Item?.implementation?.fromDropData?.(dados) ?? (dados.uuid ? fromUuid(dados.uuid) : null));
+    return item?.type === "equipamento" ? dadosDoEquipamento(item) : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 /** A ficha arrastada (dados de arrasto do Foundry), ou null. */

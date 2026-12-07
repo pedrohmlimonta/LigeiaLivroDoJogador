@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Magias de exemplo (Círculo Menor) — parte 1 (acida a lumo). Fonte: Sessão 11."""
-from builders import magia, effect, cost, action, applies, summon, make_id, remover, luz
+from builders import magia, effect, cost, action, applies, summon, make_id, remover, luz, item_summon
 
 # A luz mágica (sistema 0.2.0) — a mesma da Magia Luminosa na Criação de
 # Magias (spellforge.mjs: ANIM_LUZ_MAGICA, LUZ_MAGICA): um pulso suave,
@@ -334,14 +334,22 @@ MAGIAS_1 = [
        # Anula os efeitos MÁGICOS (sistema de 29/11: a classe dos efeitos) —
        # uma caixa mostra os que o alvo carrega e você marca os da magia a
        # cancelar. Num inimigo, ele resiste com a Conjuração; num aliado, não.
-       # A área no mapa e o item mágico ficam com a mesa (o sistema anula só
-       # efeitos postos em fichas).
+       # A área no mapa sai pela anti-magia (a terceira ação); o item mágico
+       # fica com a mesa (o sistema anula só efeitos postos em fichas).
        actions=[action("Cancelar Magia (Conjuração vs Conjuração — anule os efeitos mágicos do alvo; área no mapa ou item mágico, com o Mestre)",
                        roll_attr="conjuracao", defense_attr="conjuracao", rng=10, cost_mp=1,
                        removes_effects=[remover("all", nature="magical", ask=True)]),
                 action("Cancelar Magia num aliado (sem rolagem contra ele — anule os efeitos mágicos que o afetam)",
                        can_roll=False, target_mode="target", include_self=True, rng=10, cost_mp=1,
-                       removes_effects=[remover("all", nature="magical", ask=True)])]),
+                       removes_effects=[remover("all", nature="magical", ask=True)]),
+                # Sistema de 07/12 — ANTI-MAGIA: a área desta ação desfaz as
+                # áreas de MAGIA cujo centro ela cobre (e o que estava preso a
+                # elas). Passageira: só desfaz, não fica impedindo magia ali.
+                # Quem conjurou a área pode mantê-la (Conjuração contra
+                # Conjuração): role antes de marcar o centro.
+                action("Cancelar Magia numa área de magia no mapa (marque o centro dela: a área se desfaz — quem a conjurou pode mantê-la com Conjuração contra Conjuração; role antes)",
+                       can_roll=False, target_mode="area", area="1.5", rng=10, include_self=False, cost_mp=1,
+                       is_anti_magic=True)]),
     _m("Queimar Magia", "inanis", "Ação", "Uma criatura", "", "Toque", "",
        "Você pronuncia a palavra inanis, enquanto mira um alvo, fazendo com que sua energia arcana queime, deixando seu corpo.\n\nEfeitos: O alvo deve ser bem sucedido em uma rolagem de Agilidade oposta a Conjuração, para não ser tocado por você e perder 2 pontos de magia.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "O alvo perde 4 pontos de magia (apenas Círculo Intermediário) (-). O alvo perde 6 pontos de magia (apenas Círculo Maior) (-). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
@@ -353,9 +361,31 @@ MAGIAS_1 = [
     _m("Criar", "kreo", "Ação", "Espaço vazio", "", "5m x Círculo x Nível", "Uma hora",
        "Quando pronuncia a palavra kreo, se concentrando no formato do que deseja criar, sua vontade molda a realidade e cria a matéria, dando forma a sua imaginação.\n\nEfeitos: Você cria um objeto do nada, de tamanho médio (uma espada longa, por exemplo). Para conseguir sucesso em criar, você precisa ser bem sucedido em sua rolagem de Conjuração contra um número alvo igual a 10 somado à Dureza mais alta dentre os materiais dos quais o item será composto. Se for bem sucedido, o item surge no espaço escolhido. Os objetos podem ser arremessados em uma criatura como parte da mesma ação usada para criá-los. Caso atinja a criatura, ela deve ser bem sucedida em uma rolagem de Esquiva oposta a Conjuração, para não sofrer dano do tipo apropriado (Concussão +0, Perfuração +0 ou Corte +0).\n\nOfícios concede +1 em Conjuração para esta conjuração.",
        "Cria até 2 objetos (apenas Círculo Intermediário ou Maior) (-4). Cria até 3 objetos (apenas Círculo Maior) (-6). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Criar (Conjuração vs dificuldade 10 + Dureza)",
+       # Sistema de 07/12 — CONJURAR EQUIPAMENTOS: a Conjuração contra 10 +
+       # Dureza (some a Dureza do material na caixa da rolagem); dando certo,
+       # em cadeia, o objeto surge no chão, onde você escolher — ao ALCANCE DA
+       # MAGIA (o sistema mede pelo alcance da ação que conjura) —, pela hora
+       # da magia. O compêndio não sabe QUAL objeto: a ação vem com um
+       # marcador — arraste o equipamento para ela, na ficha do item (ou
+       # escolha os objetos na Criação de Magias: um botão para cada).
+       # "Os objetos podem ser arremessados em uma criatura como parte da
+       # mesma ação": a terceira ação cria E arremessa — Conjuração contra a
+       # Esquiva, e o objeto precisa existir (contra 10 + Dureza também: o
+       # sistema exige as duas). O tipo e o dano (o do objeto: Concussão,
+       # Perfuração ou Corte, +0 a +6) se escolhem ao usar a ação.
+       actions=[action("Criar (Conjuração vs 10 + Dureza do material — dando certo, o objeto surge onde você escolher)",
                        roll_attr="conjuracao", vs_difficulty=True, fixed_difficulty=10,
-                       target_mode="none", cost_mp=1)]),
+                       target_mode="self", include_self=True, cost_mp=1,
+                       chain_actions=[_cadeia_propria("Criar", 1, when="hit")]),
+                action("↳ Criar: o objeto surge no chão, ao alcance da magia (uma hora) — arraste o equipamento para esta ação",
+                       can_roll=False, target_mode="none", rng=1, cost_mp=0, action_cost="none",
+                       item_summons=[item_summon("Objeto médio (uma espada longa, por exemplo) — arraste o equipamento para esta ação",
+                                                 where="ground", duration_mode="hour", rounds=1)]),
+                action("Criar e arremessar (Conjuração vs Esquiva; o objeto precisa existir: vs 10 + Dureza — tipo e dano à escolha na hora)",
+                       roll_attr="conjuracao", defense_attr="esquiva", vs_difficulty=True, fixed_difficulty=10,
+                       target_mode="target", include_self=False, rng=1, cost_mp=1,
+                       damage="0", damage_type="concussao", scaling_damage=True,
+                       chain_actions=[_cadeia_propria("Criar", 1, when="hit")])]),
     _m("Reparar", "kreo", "Cena", "Um objeto ou Constructo", "", "Toque", "",
        "Você toca um objeto ou constructo defeituoso enquanto pronuncia a palavra kreo, transmitindo sua energia arcana de forma a repará-lo.\n\nEfeitos: Você recupera 1 ponto da Dureza perdida do objeto com defeito (+1 ponto para cada 2 pontos do seu resultado de Conjuração acima de 10). Quando conjurada em um constructo, ele recupera a mesma quantidade de pontos de vida.\n\nOfícios concede +1 em Conjuração para esta conjuração.",
        "Repara 3 pontos (apenas Círculo Intermediário ou Maior) (-2). Repara 5 pontos (apenas Círculo Maior) (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
@@ -409,26 +439,32 @@ MAGIAS_1 = [
        "Invoca criatura média (apenas Círculo Intermediário ou Maior) (-1). Invoca criatura grande (apenas Círculo Maior) (-3). Aumente o Desafio em +1 ponto (apenas Círculo Intermediário ou Maior) (-4). Aumente o Desafio em +3 pontos (apenas Círculo Maior) (-6). O objeto encantado te dá +2 para rolagens relacionadas ao objeto (apenas Círculo Intermediário ou Maior) (-4). O objeto encantado te dá +3 para rolagens relacionadas ao objeto (apenas Círculo Maior) (-6). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
        actions=[_invocar("Invocar (criatura pequena, Desafio até 2× Nível)",
                          "Criatura pequena, Desafio até 2× Nível", "1.5"),
-                action("Invocar um objeto encantado (+1 nas rolagens com ele)",
+                # Sistema de 07/12: o objeto vem de verdade, NA SUA FICHA, e o
+                # +1 vale nas rolagens com ele (o bônus mira o item pelo nome).
+                # Qual objeto o compêndio não sabe: arraste o equipamento para
+                # a ação (o marcador vira ele, e o bônus passa a mirá-lo) — ou
+                # escolha-os na Criação de Magias, um botão para cada.
+                action("Invocar um objeto encantado (+1 nas rolagens com ele) — arraste o equipamento para esta ação",
                        can_roll=False, target_mode="self", include_self=True, cost_mp=1,
-                       applies_effects=[applies("Objeto invocado (krucigon): +1 nas rolagens relacionadas a ele",
-                                                fx_type="bonus", fx_target="all", fx_value=0,
+                       item_summons=[item_summon("Objeto encantado — arraste o equipamento para esta ação",
+                                                 where="self", duration_mode="scene")],
+                       applies_effects=[applies("Objeto invocado (krucigon): +1 nas rolagens com ele",
+                                                fx_type="bonus", fx_target="item:Objeto encantado", fx_value=1,
                                                 duration_mode="scene")])]),
     # --------------------------------- LUMO -----------------------------
     _m("Luz", "lumo", "Ação", "Um objeto", "", "Toque", "Uma hora",
        "Você pronuncia a palavra lumo enquanto toca um objeto, fazendo com que o mesmo irradie uma luz intensa o suficiente para que todos possam enxergar.\n\nEfeitos: O alvo emite uma luz brilhante que ilumina uma área de 10m multiplicado pelo seu nível, centrada nele.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "O alvo pode ser uma criatura (-2). Revela criaturas escondidas dentro da área no momento da conjuração (apenas Círculo Intermediário ou Maior) (-4). Criaturas invisíveis se tornam visíveis sob a luz desta magia (apenas Círculo Maior) (-6). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
        # Sistema 0.2.0: luz de verdade. O alvo do livro é UM OBJETO — no mapa,
-       # um ponto do cenário ao alcance da mão (a área pequena fica no lugar
-       # pela hora da magia e acende a luz ali; apagar a área apaga a luz).
+       # um ponto do cenário ao alcance da mão (a luz acende ali e fica, pela
+       # hora da magia, presa a um efeito na ficha de quem conjurou).
        # O objeto que alguém carrega (ou a criatura, com a peculiaridade)
        # faz o token de quem o leva iluminar. Majesto: a Dimensional leva o
        # toque longe; a Ampliada dobra o raio da luz no ponto e, no alvo,
        # vira área (todos dentro passam a emitir luz) ou dobra a luz dele.
        actions=[action("Luz (toque — num objeto ou ponto do cenário ao seu lado: ilumina 10m × Nível em volta dele)",
                        can_roll=False, target_mode="area", area="0.5", rng="1.5", include_self=False,
-                       cost_mp=1, persist_area=True, persist_duration_mode="hour", persist_rounds=1,
-                       persist_trigger="turn",
+                       cost_mp=1,
                        applies_effects=[applies("Luz (ilumina 10m × Nível em volta do ponto tocado)", fx_type="light",
                                                 fx_target=ANIM_LUZ_MAGICA, fx_value="10*@nivel",
                                                 duration_mode="hour", light=LUZ_MAGICA, light_area=True)]),

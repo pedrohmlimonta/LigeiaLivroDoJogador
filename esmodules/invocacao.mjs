@@ -24,6 +24,14 @@
  *      cardápio da Criação de Magias de qualquer conjurador, junto das fichas
  *      que o jogador já possui.
  *
+ * EQUIPAMENTOS (sistema de 07/12): a ação também conjura equipamentos — na
+ * ficha de quem conjurou, na do alvo ou no chão. O compêndio não sabe QUAL
+ * objeto a Criar faz, nem qual lâmina a bainha das Lâminas Infinitas tira: a
+ * entrada vem como MARCADOR (sem código, o nome diz o que cabe ali — "Objeto
+ * médio — arraste o equipamento para esta ação"), já com o lugar e a duração.
+ * O equipamento arrastado ocupa o marcador, e a ação que só tem marcadores
+ * (ou dispara, em cadeia, uma que só tem) avisa que falta o equipamento.
+ *
  * Desde o build 31 a lista de criaturas de uma ação é um CARDÁPIO: a ação
  * conjura UMA delas (escolhida na hora), na quantidade do número geral da
  * ação (summonCount) — Múltipla e Replicante aumentam esse número. Cada
@@ -45,6 +53,21 @@ export function faltaFicha(acao) {
 /** "Fera pequena, Desafio até 2× Nível — arraste a ficha abaixo" → "Fera pequena, Desafio até 2× Nível". */
 export const requisitoDoMarcador = (x) => String(x?.actorName ?? "").replace(/\s+—\s+arraste a ficha.*$/i, "").trim();
 
+/** Entrada de equipamento sem código: o marcador do que cabe ali. */
+export const ehMarcadorDeItem = (x) => !!x && !String(x.itemUuid ?? "").trim();
+
+/** A ação só tem marcadores de equipamento (ligados) — nada para conjurar ainda? */
+export function faltaEquipamento(acao) {
+  const ligadas = (acao?.itemSummons ?? []).filter((x) => x && x.enabled !== false);
+  return ligadas.length > 0 && ligadas.every(ehMarcadorDeItem);
+}
+
+/** "Objeto médio — arraste o equipamento para esta ação" → "Objeto médio". */
+export const requisitoDoEquipamento = (x) => String(x?.itemName ?? "").replace(/\s+—\s+arraste o equipamento.*$/i, "").trim();
+
+/** O nome da ação sem o "— arraste o equipamento para esta ação". */
+export const semPedidoDeEquipamento = (rotulo) => String(rotulo ?? "").replace(/\s+—\s+arraste o equipamento para esta ação/gi, "");
+
 /**
  * Encaixa nos marcadores as fichas que a soltura do sistema acrescentou.
  *
@@ -60,6 +83,32 @@ export const requisitoDoMarcador = (x) => String(x?.actorName ?? "").replace(/\s
 export function encaixarNosMarcadores(antes, depois) {
   const encaixadas = [];
   if (!Array.isArray(antes) || !Array.isArray(depois)) return encaixadas;
+  // Os equipamentos: o mesmo arranjo, com o código e o nome do item.
+  depois.forEach((acao, i) => {
+    const velhas = antes[i]?.itemSummons;
+    const novas = acao?.itemSummons;
+    if (!Array.isArray(velhas) || !Array.isArray(novas) || novas.length !== velhas.length + 1) return;
+    if (!velhas.every((v, k) => String(v?.itemUuid ?? "") === String(novas[k]?.itemUuid ?? ""))) return;
+    const nova = novas[novas.length - 1];
+    if (!nova?.itemUuid || velhas.some((v) => v?.itemUuid === nova.itemUuid)) return;
+    const k = novas.slice(0, -1).findIndex((x) => ehMarcadorDeItem(x) && x.enabled !== false);
+    if (k < 0) return;
+    // O marcador fica com o que é dele (onde nasce, quanto dura, quantos).
+    const requisito = requisitoDoEquipamento(novas[k]);
+    novas[k] = { ...novas[k], itemUuid: nova.itemUuid, itemName: nova.itemName || novas[k].itemName };
+    novas.pop();
+    // O bônus que mirava o marcador (o +1 do objeto do Invocar: "item:Objeto
+    // encantado") passa a mirar o objeto, pelo nome — a cópia que chega na
+    // ficha tem o mesmo nome.
+    for (const e of acao.appliesEffects ?? []) {
+      if (requisito && String(e?.fxTarget ?? "") === `item:${requisito}`) e.fxTarget = `item:${novas[k].itemName}`;
+    }
+    // Sem marcador sobrando, a ação deixa de pedir o equipamento no nome.
+    if (!novas.some((x) => ehMarcadorDeItem(x) && x.enabled !== false)) {
+      acao.label = semPedidoDeEquipamento(acao.label);
+    }
+    encaixadas.push(nova.itemName || "equipamento");
+  });
   depois.forEach((acao, i) => {
     const velhas = antes[i]?.summons;
     const novas = acao?.summons;
@@ -87,7 +136,7 @@ export function aoAtualizarItem(item, mudancas) {
   const antes = item?.system?.actions;
   const nomes = encaixarNosMarcadores(antes, depois);
   if (nomes.length) {
-    globalThis.ui?.notifications?.info(`${nomes.join(", ")}: no lugar do marcador da criatura (quantidade, atitude e duração dele).`);
+    globalThis.ui?.notifications?.info(`${nomes.join(", ")}: no lugar do marcador (quantidade, duração e o resto dele).`);
   }
 }
 
@@ -106,13 +155,49 @@ export function ligarNaFicha(app, html) {
     const actor = app.document ?? app.actor;
     const item = actor?.items?.get(btn.closest("[data-item-id]")?.dataset?.itemId);
     const acao = item?.system?.actions?.[Number(btn.dataset.actionIndex ?? 0)];
-    if (!faltaFicha(acao)) return;
-    const quais = acao.summons.filter((x) => x && x.enabled !== false).map(requisitoDoMarcador).join("; ");
-    globalThis.ui?.notifications?.warn(
-      `${item.name}: falta a ficha da criatura (${quais}). Arraste-a para a ação, na ficha do item — sem ela, nada é invocado.`,
-      { permanent: false },
-    );
+    if (faltaFicha(acao)) {
+      const quais = acao.summons.filter((x) => x && x.enabled !== false).map(requisitoDoMarcador).join("; ");
+      globalThis.ui?.notifications?.warn(
+        `${item.name}: falta a ficha da criatura (${quais}). Arraste-a para a ação, na ficha do item — sem ela, nada é invocado.`,
+        { permanent: false },
+      );
+    }
+    // O equipamento: nesta ação ou numa que ela dispara em cadeia (a Criar
+    // rola e, dando certo, dispara a que faz o objeto surgir).
+    const vazias = equipamentosQueFaltam(item, acao);
+    if (vazias.length) {
+      globalThis.ui?.notifications?.warn(
+        `${item.name}: falta o equipamento (${vazias.join("; ")}). Arraste-o para a ação, na ficha do item — sem ele, nada é conjurado.`,
+        { permanent: false },
+      );
+    }
   }, true);
+}
+
+/**
+ * Os marcadores de equipamento ainda vazios desta ação e das que ela dispara
+ * em cadeia no mesmo item — em qualquer profundidade: a Magia Material
+ * dispara o teste, e o teste dispara a ação que faz o objeto surgir.
+ */
+export function equipamentosQueFaltam(item, acao) {
+  const acoes = item?.system?.actions ?? [];
+  const vistas = new Set();
+  const fila = [acao];
+  while (fila.length) {
+    const a = fila.shift();
+    if (!a || vistas.has(a)) continue;
+    vistas.add(a);
+    for (const c of a.chainActions ?? []) {
+      if (c?.enabled === false) continue;
+      const partes = String(c?.ref ?? "").split("|");
+      if (partes[0] !== "action") continue;
+      // Só as do mesmo item (pelo id; pelo nome, se o id não bater).
+      if (partes[1] && item?.id && partes[1] !== item.id && partes.slice(3).join("|") !== item.name) continue;
+      fila.push(acoes[Number(partes[2])]);
+    }
+  }
+  return [...vistas].filter(faltaEquipamento)
+    .flatMap((a) => a.itemSummons.filter((x) => x && x.enabled !== false).map(requisitoDoEquipamento));
 }
 
 /* ------------------------------------------------------------------ */
@@ -171,5 +256,5 @@ globalThis.Hooks?.on?.("renderActorSheetV2", ligarNaFicha);
 globalThis.Hooks?.on?.("renderActorSheet", ligarNaFicha);
 globalThis.Hooks?.once?.("ready", () => {
   const mod = globalThis.game?.modules?.get(MODULE_ID);
-  if (mod) mod.api = Object.assign(mod.api ?? {}, { encaixarNosMarcadores, faltaFicha, ehConjuravel, alternarConjuravel });
+  if (mod) mod.api = Object.assign(mod.api ?? {}, { encaixarNosMarcadores, faltaFicha, faltaEquipamento, ehConjuravel, alternarConjuravel });
 });

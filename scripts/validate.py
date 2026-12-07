@@ -42,6 +42,11 @@ LIGHT_ANIMS = {"none", "torch", "flame", "pulse", "chroma", "wave", "fog", "sunb
                "emanation", "hexa", "ghost", "energy", "roiling", "hole", "vortex", "witchwave",
                "rainbowswirl", "radialrainbow", "starlight", "smokepatch", "grid", "fairy"}
 COR = re.compile(r"^#[0-9a-fA-F]{6}$")
+# Sistema de 07/12: a ESCURIDÃO usa as animações do registro de escuridão.
+DARK_ANIMS = {"none", "magicalGloom", "roiling", "hole"}
+DEFENSE_VS = {"any", "magic", "mundane"}
+ITEM_SUMMON_WHERE = {"self", "target", "ground"}
+SUMMON_DURATION_MODES = {"rounds", "scene", "hour", "day", "week", "month", "year", "permanent"}
 # Sistema build 38: os tipos de criatura (os efeitos "contra" um tipo miram
 # "criatura:<tipo>:", com a raça ou herança opcional depois dos dois-pontos)
 # e os itens que um efeito aplicado pode conceder.
@@ -295,8 +300,20 @@ def validar_visao_luz_adj(v, onde, tp, t, valor, campos, pre):
         if t not in VISION_MODES:
             v.err(onde, f"impedir visão com modo {t!r}")
     elif tp == "light":
-        if t not in LIGHT_ANIMS:
+        escura = campos.get(nome("LightDark"), False)
+        if not isinstance(escura, bool):
+            v.err(onde, f"{nome('LightDark')} deveria ser bool")
+        # A animação de luz numa fonte de escuridão é ignorada pelo Foundry (e
+        # vice-versa): cada uma da sua lista.
+        if escura and t not in DARK_ANIMS:
+            v.err(onde, f"escuridão com animação {t!r} (as de escuridão: {sorted(DARK_ANIMS)})")
+        elif not escura and t not in LIGHT_ANIMS:
             v.err(onde, f"luz com animação {t!r}")
+        pri = campos.get(nome("LightPriority"), "0")
+        v.formula(onde, nome("LightPriority"), pri)
+        n_pri = _num(pri)
+        if n_pri is not None and n_pri < 0:
+            v.err(onde, f"{nome('LightPriority')}={pri!r}: a prioridade é de 0 para cima")
         forte = _num(valor)
         dim = campos.get(nome("LightDim"), "")
         v.formula(onde, nome("LightDim"), dim)
@@ -353,6 +370,9 @@ def validar_efeito(v, onde, e, leveled):
         v.err(onde, f"efeito condition com condição {t!r}")
     elif tp in ADJ_TYPES | VISION_FX:
         validar_visao_luz_adj(v, onde, tp, t, e.get("value"), e, "")
+    # Sistema de 07/12: "ação" restringe o alvo de ITEM a uma ação dele.
+    if str(e.get("targetAction", "") or "").strip() and not str(t).startswith("item:"):
+        v.err(onde, f"targetAction {e.get('targetAction')!r} num efeito sem alvo de item ({t!r})")
 
 
 def validar_custo(v, onde, c):
@@ -431,6 +451,8 @@ def validar_aplicavel(v, onde, ap):
         v.err(onde, "encantamento com valor 0 é descartado pelo sistema")
     if tp in ADJ_TYPES | VISION_FX:
         validar_visao_luz_adj(v, onde, tp, t, ap.get("fxValue"), ap, "fx")
+    if str(ap.get("fxTargetAction", "") or "").strip() and not str(t).startswith("item:"):
+        v.err(onde, f"fxTargetAction {ap.get('fxTargetAction')!r} num efeito sem alvo de item ({t!r})")
     if not isinstance(ap.get("fxLightArea", False), bool):
         v.err(onde, "applies.fxLightArea deveria ser bool")
     if ap.get("fxLightArea") and tp != "light":
@@ -495,8 +517,10 @@ def validar_acao(v, onde, a):
     if a.get("canRoll") or a.get("vsDifficulty"):
         v.choice(onde, "action.rollAttr", a.get("rollAttr"), ATTACK_ATTRS)
     # CD fixa OU a defesa do alvo: com as duas, o sistema exige as duas (o
-    # Curar contra CD 10 e também contra a Esquiva de quem recebe a cura).
-    if a.get("canRoll") and a.get("vsDifficulty"):
+    # Curar contra CD 10 e também contra a Esquiva de quem recebe a cura). Só
+    # o ATAQUE que também precisa da CD (com dano: o objeto da Criar, criado e
+    # arremessado, tem de existir e de acertar) pede as duas.
+    if a.get("canRoll") and a.get("vsDifficulty") and not str(a.get("damage", "") or "").strip():
         v.err(onde, "ação contra CD fixa que também rola a defesa do alvo (canRoll e vsDifficulty juntos): é uma ou a outra")
     v.choice(onde, "action.defenseAttr", a.get("defenseAttr", "esquiva"), DEFENSE_ATTRS)
     v.choice(onde, "action.defenseAttr2", a.get("defenseAttr2", ""), DEFENSE_ATTRS)
@@ -589,14 +613,46 @@ def validar_acao(v, onde, a):
         v.err(onde, f"defenseRollAttr {dra!r} não é atributo de rolagem")
     if (dra or a.get("defenseRollTriggers")) and not a.get("isDefense"):
         v.err(onde, "atributo/rolagem de defesa numa ação que não é reação de defesa")
-    # Luz NA ÁREA (sistema 0.2.0): acende onde a área caiu e apaga quando a
-    # área some. Sem área no mapa não acende; com área passageira, o sistema
-    # apaga o círculo (e a luz) três segundos depois.
+    # Luz NA ÁREA (sistema de 07/12): acende no centro da área e fica presa a
+    # um efeito na ficha de quem a acendeu, pela duração dele — a área pode
+    # sumir na hora. Sem área no mapa, não tem onde acender.
+    REGIOES = ("area", "aura", "cone", "line", "lineCustom")
     if any(ap.get("fxLightArea") for ap in a.get("appliesEffects", [])):
-        if a.get("targetMode") not in ("area", "aura", "cone", "line", "lineCustom"):
+        if a.get("targetMode") not in REGIOES:
             v.err(onde, "luz na área numa ação sem área: não tem onde acender")
-        elif not a.get("persistArea"):
-            v.err(onde, "luz na área numa área passageira: apagaria em três segundos (persistArea)")
+    # ANTI-MAGIA: vale na forma que a ação já tem — precisa de uma área.
+    if "isAntiMagic" in a and not isinstance(a["isAntiMagic"], bool):
+        v.err(onde, "isAntiMagic deveria ser bool")
+    if a.get("isAntiMagic") and a.get("targetMode") not in REGIOES:
+        v.err(onde, "anti-magia numa ação sem área: não tem zona para valer")
+    # "Serve contra": só faz sentido numa reação oferecida no ataque.
+    dvs = a.get("defenseVs", "any")
+    if dvs not in DEFENSE_VS:
+        v.err(onde, f"defenseVs {dvs!r} (any/magic/mundane)")
+    elif dvs != "any" and not (a.get("isDefense") or a.get("isReaction")):
+        v.err(onde, f"defenseVs {dvs!r} numa ação que não é reação ao ser atacado")
+    # CONJURAR EQUIPAMENTOS.
+    conj = a.get("itemSummons", [])
+    if not isinstance(conj, list):
+        v.err(onde, "itemSummons deveria ser lista")
+        conj = []
+    if conj:
+        v.formula(onde, "itemSummonCount", a.get("itemSummonCount", "1"))
+    for k, x in enumerate(conj):
+        o = f"{onde} › equipamento {k}"
+        if not isinstance(x, dict):
+            v.err(o, "entrada de equipamento deveria ser objeto")
+            continue
+        if x.get("where", "self") not in ITEM_SUMMON_WHERE:
+            v.err(o, f"onde {x.get('where')!r} (self/target/ground)")
+        if x.get("durationMode", "scene") not in SUMMON_DURATION_MODES:
+            v.err(o, f"duração {x.get('durationMode')!r}")
+        for campo in ("count", "rounds"):
+            v.formula(o, campo, x.get(campo, "0"))
+        if not str(x.get("itemUuid", "") or "").strip() and not str(x.get("itemName", "") or "").strip():
+            v.err(o, "equipamento sem código nem nome (um marcador precisa dizer o que cabe ali)")
+        if x.get("where") == "target" and a.get("targetMode") in ("self", "none"):
+            v.err(o, "equipamento na ficha do alvo numa ação sem alvo")
     v.formula(onde, "action.summonCount", a.get("summonCount", "1"), gasto=True)
     for i, elo in enumerate(a.get("chainActions", [])):
         v.choice(onde, f"chainActions[{i}].when", elo.get("when", "hit"), CHAIN_WHEN)
@@ -814,6 +870,11 @@ def validar_sistema(v, onde, tipo, s):
     if tipo == "equipamento":
         if not isinstance(s.get("qty"), int):
             v.err(onde, "qty deveria ser inteiro")
+        # Sistema de 07/12: a DUREZA do equipamento (2d6 + dureza no chão;
+        # cada acerto tira 1; em 0 quebra). Inteiro de 0 a 20.
+        if "dureza" in s and (not isinstance(s["dureza"], int) or isinstance(s["dureza"], bool)
+                              or not 0 <= s["dureza"] <= 20):
+            v.err(onde, f"dureza {s['dureza']!r}: inteiro de 0 a 20")
         if not isinstance(s.get("tags"), list):
             v.err(onde, "tags deveria ser lista")
         # Sistema build 37: o preço é o CUSTO nas quatro peças (o que a ficha

@@ -97,7 +97,9 @@
             "fxLightColor": "#fff0b3",
             "fxLightAlpha": "0.4",
             "fxLightSpeed": "1",
-            "fxLightIntensity": "3"
+            "fxLightIntensity": "3",
+            "fxLightDark": false,
+            "fxLightPriority": "1"
           }
         ],
         "lineWidth": "1.5",

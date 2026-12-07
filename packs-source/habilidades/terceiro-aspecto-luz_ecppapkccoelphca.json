@@ -98,6 +98,8 @@
             "fxLightAlpha": "0.4",
             "fxLightSpeed": "2",
             "fxLightIntensity": "3",
+            "fxLightDark": false,
+            "fxLightPriority": "0",
             "fxLightArea": false
           }
         ],
@@ -350,6 +352,8 @@
             "fxLightAlpha": "0.4",
             "fxLightSpeed": "2",
             "fxLightIntensity": "3",
+            "fxLightDark": false,
+            "fxLightPriority": "0",
             "fxLightArea": false
           }
         ],
@@ -479,6 +483,8 @@
             "fxLightAlpha": "0.4",
             "fxLightSpeed": "2",
             "fxLightIntensity": "3",
+            "fxLightDark": false,
+            "fxLightPriority": "0",
             "fxLightArea": false
           }
         ],
@@ -608,6 +614,8 @@
             "fxLightAlpha": "0.4",
             "fxLightSpeed": "2",
             "fxLightIntensity": "3",
+            "fxLightDark": false,
+            "fxLightPriority": "0",
             "fxLightArea": false
           }
         ],

@@ -18,10 +18,10 @@
       "cobre": 0
     },
     "notes": "",
-    "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p><hr><h3>✦ Encantamento — Item Menor (kreo)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Lâminas Infinitas</b> (kreo · Ação Rápida · Lâminas Pequenas · +1.000 Vo · <b>1 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Enquanto estiver usando este item e ele estiver vazio, você pode gastar 1 ponto de magia para que ele crie dentro dele uma arma do tipo Lâminas Pequenas ou Lâminas Grandes (dependendo do valor do item). Os itens criados desaparecem no fim da cena.</li></ul><p>Preço das propriedades: +1.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 3 (1.000 Vo).</p>",
+    "description": "<p><b>Itens Maravilhosos</b>: Quaisquer itens que não pertençam as categorias acima são chamados de itens maravilhosos.</p><hr><h3>✦ Encantamento — Item Menor (kreo)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Lâminas Infinitas</b> (kreo · Ação Rápida · Lâminas Pequenas · +1.000 Vo · <b>1 PM por uso</b>)<br>Enquanto estiver usando este item e ele estiver vazio, você pode gastar 1 ponto de magia para que ele crie dentro dele uma arma do tipo Lâminas Pequenas ou Lâminas Grandes (dependendo do valor do item). Os itens criados desaparecem no fim da cena.</li></ul><p>Preço das propriedades: +1.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 3 (1.000 Vo).</p>",
     "actions": [
       {
-        "label": "✦ Lâminas Infinitas — cria Lâminas Pequenas na bainha (cena) (1 PM)",
+        "label": "✦ Lâminas Infinitas — cria uma arma de Lâminas Pequenas na bainha (até o fim da cena) (1 PM)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "agilidade",
@@ -75,7 +75,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "RYIfloG9UM5sR78K",
+          "id": "Aqx8x3RLf0ynGNao",
           "label": "Bainha das Lâminas Infinitas (Lâminas Pequenas)",
           "menu": "ontoken",
           "macro": {
@@ -197,7 +197,20 @@
         "transformRounds": "0",
         "transformKeepHp": false,
         "persistDurationMode": "rounds",
-        "transformDurationMode": "rounds"
+        "transformDurationMode": "rounds",
+        "itemSummons": [
+          {
+            "itemUuid": "",
+            "itemName": "Uma arma de Lâminas Pequenas — arraste o equipamento para esta ação",
+            "count": "1",
+            "useGlobalCount": true,
+            "where": "self",
+            "durationMode": "scene",
+            "rounds": "0",
+            "enabled": true
+          }
+        ],
+        "itemSummonCount": "1"
       }
     ],
     "enchantments": [],

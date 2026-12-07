@@ -88,9 +88,17 @@ export function polaridadeEfeito(e) {
  * pedir a defesa (o sistema rola quando há CD, mesmo sem `canRoll`).
  */
 export function rolagemUnica(a) {
-  if (a?.vsDifficulty && a.canRoll) a.canRoll = false;
+  if (a?.vsDifficulty && a.canRoll && !exigeCdEDefesa(a)) a.canRoll = false;
   return a;
 }
+
+/**
+ * O ATAQUE que também precisa da CD (sistema de 07/12): a ação que causa dano
+ * e é contra CD — o objeto da Criar, criado E arremessado, tem de existir (10
+ * + Dureza) e de acertar (a Esquiva). O sistema exige as duas, e aqui é o que
+ * o livro quer.
+ */
+export const exigeCdEDefesa = (a) => !!String(a?.damage ?? "").trim();
 
 /** A ação rola alguma coisa (contra a defesa do alvo ou contra uma CD)? */
 export const rola = (a) => !!(a?.canRoll || a?.vsDifficulty);

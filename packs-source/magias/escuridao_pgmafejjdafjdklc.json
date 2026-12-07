@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Escuridão (área persistente — cega quem entra)",
+        "label": "Escuridão (área persistente — cega quem entra; ao parar de sustentar, desligue \"Escuridão na área\" na sua ficha)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "forca",
@@ -177,6 +177,43 @@
             "fxSustain": "none",
             "fxPolarity": "negative",
             "fxNature": "magical"
+          },
+          {
+            "label": "Escuridão (a área inteira)",
+            "fxType": "light",
+            "fxTarget": "magicalGloom",
+            "fxValue": "@nivel",
+            "fxAll": false,
+            "durationMode": "scene",
+            "durationRounds": "1",
+            "resist": false,
+            "resistAttr": "vigor",
+            "resistVsCast": true,
+            "resistDc": "0",
+            "resistReroll": false,
+            "tickAmount": "0",
+            "tickType": "",
+            "tickResource": "hp",
+            "tickHealAmount": "0",
+            "tickHealResource": "hp",
+            "fxFile": "",
+            "fxScale": "1",
+            "fxAaConfig": null,
+            "fxAaName": "",
+            "fxAaPersist": true,
+            "fxEnchant": false,
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical",
+            "fxLightDim": "",
+            "fxLightColor": "",
+            "fxLightAlpha": "0.5",
+            "fxLightSpeed": "2",
+            "fxLightIntensity": "5",
+            "fxLightDark": true,
+            "fxLightPriority": "0",
+            "fxLightArea": true
           }
         ],
         "lineWidth": "1.5",
@@ -189,7 +226,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "o5I8CHKQOu9IvdVW",
+          "id": "BJlWkCdt20eQkeNh",
           "label": "Escuridão",
           "menu": "ontoken",
           "macro": {
@@ -351,7 +388,7 @@
   },
   "effects": [],
   "folder": null,
-  "sort": 6500,
+  "sort": 6600,
   "ownership": {
     "default": 0
   },

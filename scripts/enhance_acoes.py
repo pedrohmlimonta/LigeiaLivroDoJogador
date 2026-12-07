@@ -430,13 +430,12 @@ LUZ_LANTERNA = luz(color="#ffb35c", alpha="0.35", speed="2", intensity="2")
 
 def _luz_no_chao(label, efeito, anim, raio, cfg, custo="simple", horas=1):
     """A fonte de luz deixada no chão, apoiada ou pendurada ao seu lado: uma
-    área pequena (o lugar dela) ao alcance da mão, que fica no mapa pelo tempo
-    do combustível e acende a luz ali (sistema 0.2.0: luz na área). Quem
-    começa o turno em cima dela não sofre nada — a ação não aplica nada em
-    ninguém."""
+    área pequena (o lugar dela) ao alcance da mão, que acende a luz ali
+    (sistema 0.2.0: luz na área). Desde o sistema de 07/12 a luz fica presa a
+    um efeito na sua ficha, pela hora do combustível — a mancha da área some
+    na hora; tirar (ou desligar) o efeito apaga a tocha."""
     return action(label, can_roll=False, target_mode="area", area="0.5", rng="1.5",
-                  include_self=False, persist_area=True, persist_duration_mode="hour",
-                  persist_rounds=horas, persist_trigger="turn", action_cost=custo,
+                  include_self=False, action_cost=custo,
                   applies_effects=[applies(efeito, fx_type="light", fx_target=anim, fx_value=raio,
                                            duration_mode="hour", duration_rounds=horas,
                                            light=cfg, light_area=True)])
@@ -709,7 +708,7 @@ _EQUIP = {
     # Sistema 0.2.0: LUZ de verdade no token (e no chão). Acesa na mão, o
     # token ilumina enquanto o efeito durar — desligar ou tirar o efeito da
     # ficha apaga. Deixada no chão (ou pendurada), a luz fica onde a área
-    # caiu, pela hora do combustível: apagar a área do mapa apaga a luz.
+    # caiu, pela hora do combustível, presa a um efeito na sua ficha.
     "tocha": lambda n: [
         _em_si("Acender a tocha (ilumina 5m por 1 hora)", "Tocha acesa (luz 5m)", "light", "torch", 5,
                custo="standard", duracao=("hour", 1), luz_cfg=LUZ_TOCHA),

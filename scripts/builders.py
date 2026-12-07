@@ -94,7 +94,7 @@ def remover(mode="all", value="", count="", polarity="any", nature="any", ask=Fa
 
 def effect(etype, target, value, level="all", label="", damage_type="",
            enabled=True, reroll_all=False, vuln_percent=False, enchant=False,
-           polarity="", nature="", conditional=None, per=None, light=None):
+           polarity="", nature="", conditional=None, per=None, light=None, target_action=""):
     """Efeito mecânico de item.
 
     Tipos: dice, rollDice, bonus, attr, stat, set, damage, rd, vuln,
@@ -118,6 +118,9 @@ def effect(etype, target, value, level="all", label="", damage_type="",
         extras["per"] = _s(per if per is not None else 1, "1")
     if etype == "light":
         extras.update(_campos_de_luz(light or {}, ""))
+    # Sistema de 07/12: no alvo "item:<nome ou código>", só UMA ação dele.
+    if target_action:
+        extras["targetAction"] = str(target_action)
     return {
         "type": etype,
         "target": target,
@@ -138,12 +141,16 @@ def effect(etype, target, value, level="all", label="", damage_type="",
     }
 
 
-def luz(dim="", color="", alpha="0.5", speed="5", intensity="5"):
+def luz(dim="", color="", alpha="0.5", speed="5", intensity="5", dark=False, priority="0"):
     """Os extras de uma luz (sistema 0.2.0): raio da luz FRACA em metros (em
     branco = só a luz forte, do raio do valor), cor (#rrggbb; vazio = branca),
     intensidade da cor (0 a 1), velocidade (0 a 10) e intensidade (1 a 10) da
-    animação."""
-    return {"dim": dim, "color": color, "alpha": alpha, "speed": speed, "intensity": intensity}
+    animação. Sistema de 07/12: dark=True faz da fonte ESCURIDÃO (apaga a luz
+    e a visão de quem está dentro; a animação é das de escuridão —
+    "magicalGloom", "roiling", "hole"); priority (0+) decide a briga entre luz
+    e escuridão sobrepostas — ganha a maior; no empate, a escuridão."""
+    return {"dim": dim, "color": color, "alpha": alpha, "speed": speed, "intensity": intensity,
+            "dark": dark, "priority": priority}
 
 
 def _campos_de_luz(cfg, prefixo):
@@ -157,6 +164,8 @@ def _campos_de_luz(cfg, prefixo):
         nome("Alpha"): _s(cfg["alpha"], "0.5"),
         nome("Speed"): _s(cfg["speed"], "5"),
         nome("Intensity"): _s(cfg["intensity"], "5"),
+        nome("Dark"): bool(cfg["dark"]),
+        nome("Priority"): _s(cfg["priority"], "0"),
     }
 
 
@@ -190,7 +199,7 @@ def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
             tick_resource="hp", tick_heal_amount=0, tick_heal_resource="hp",
             fx_enchant=False, grant_temp_hp=0, fx_sustain="none",
             fx_polarity="", fx_nature="", conditional=None, grants=None,
-            fx_per=None, light=None, light_area=False):
+            fx_per=None, light=None, light_area=False, fx_target_action=""):
     """Efeito aplicado ao alvo quando a ação acerta (vira efeito ativo com
     duração). fx_value aceita fórmula com @variáveis do CONJURADOR.
 
@@ -207,6 +216,8 @@ def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
     if fx_type == "light":
         extras.update(_campos_de_luz(light or {}, "fx"))
         extras["fxLightArea"] = bool(light_area)
+    if fx_target_action:
+        extras["fxTargetAction"] = str(fx_target_action)
     return {
         **({"grants": [dict(g) for g in grants]} if grants else {}),
         "label": label,
@@ -268,7 +279,8 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
            summon_count=1, apply_all=True, transforms=None, transform_rounds=0,
            transform_keep_hp=False, persist_duration_mode="rounds",
            transform_duration_mode="rounds", is_defense=False, is_reaction=False,
-           defense_roll_attr="", defense_roll_triggers=False):
+           defense_roll_attr="", defense_roll_triggers=False, defense_vs="any",
+           is_anti_magic=False, item_summons=None, item_summon_count="1"):
     """Uma ação de item (schema do sistema, build 30).
 
     Sistema 0.2.0 (reações ao ser atacado): is_defense=True faz da ação uma
@@ -278,6 +290,12 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
     efeitos. is_reaction=True é a REAÇÃO ATIVÁVEL: oferecida no mesmo
     momento, acontece antes da defesa sem mexer nela (um escudo, uma
     armadura). As duas custam a reação (o custo é imposto).
+
+    Sistema de 07/12: defense_vs ("any", "magic", "mundane") diz contra o
+    que a reação serve; is_anti_magic=True faz da ÁREA da ação uma zona de
+    anti-magia (desfaz as áreas de magia ali e impede magia enquanto durar);
+    item_summons (ver item_summon()) conjura equipamentos — na sua ficha, na
+    do alvo ou no chão —, item_summon_count é o número geral.
 
     - level: "all"/"B"/"A"/"E" — nível em que a ação existe (habilidades).
     - roll_bonus/roll_dice/rng/area/custos/damage/heal aceitam fórmulas
@@ -384,6 +402,22 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
             "defenseRollTriggers": bool(defense_roll_triggers), "actionCost": "reaction"} if is_defense else {}),
         **({"isDefense": False, "isReaction": True, "defenseRollAttr": "",
             "defenseRollTriggers": False, "actionCost": "reaction"} if is_reaction and not is_defense else {}),
+        **({"defenseVs": defense_vs} if (is_defense or is_reaction) else {}),
+        **({"isAntiMagic": True} if is_anti_magic else {}),
+        **({"itemSummons": list(item_summons), "itemSummonCount": _s(item_summon_count, "1")} if item_summons else {}),
+    }
+
+
+def item_summon(nome, uuid="", where="ground", duration_mode="scene", rounds=0, count=1, global_count=True,
+                enabled=True):
+    """Um equipamento que a ação conjura (sistema de 07/12): onde nasce
+    ("self" — na sua ficha; "target" — na de quem a ação atingiu; "ground" —
+    um token no chão, onde você escolher) e quanto dura (some sozinho no fim).
+    Sem uuid é um MARCADOR: o nome diz o que cabe ali, e o equipamento
+    arrastado para a ação na ficha do item ocupa o lugar dele (invocacao.mjs)."""
+    return {
+        "itemUuid": uuid, "itemName": nome, "count": _s(count, "1"), "useGlobalCount": bool(global_count),
+        "where": where, "durationMode": duration_mode, "rounds": _s(rounds, "0"), "enabled": bool(enabled),
     }
 
 

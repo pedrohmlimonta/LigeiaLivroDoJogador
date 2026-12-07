@@ -96,6 +96,8 @@
             "fxLightAlpha": "0.35",
             "fxLightSpeed": "2",
             "fxLightIntensity": "2",
+            "fxLightDark": false,
+            "fxLightPriority": "0",
             "fxLightArea": true
           }
         ],
@@ -205,11 +207,11 @@
         "costMp": "1",
         "costHp": "0",
         "costHeroic": "0",
-        "persistArea": true,
+        "persistArea": false,
         "persistRounds": "1",
         "persistAffectsSelf": false,
         "persistRerollAttack": false,
-        "persistTrigger": "turn",
+        "persistTrigger": "both",
         "variableCost": {
           "enabled": false,
           "resource": "mp",
@@ -230,7 +232,7 @@
         "transformRounds": "0",
         "transformKeepHp": false,
         "transformDurationMode": "rounds",
-        "persistDurationMode": "hour",
+        "persistDurationMode": "rounds",
         "actionCost": "standard"
       },
       {
@@ -311,6 +313,8 @@
             "fxLightAlpha": "0.35",
             "fxLightSpeed": "2",
             "fxLightIntensity": "2",
+            "fxLightDark": false,
+            "fxLightPriority": "0",
             "fxLightArea": false
           }
         ],

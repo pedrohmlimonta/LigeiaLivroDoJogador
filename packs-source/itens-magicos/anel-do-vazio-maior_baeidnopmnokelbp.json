@@ -18,10 +18,10 @@
       "cobre": 0
     },
     "notes": "",
-    "description": "<p><b>Anéis</b>: São itens que podem ser equipados nos dedos, mas apenas um por mão.</p><hr><h3>✦ Encantamento — Item Maior (inanis)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Vazio</b> (inanis · Ação Rápida · +2.000.000 Vo · <b>3 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Você pode ativar um item com essa propriedade pagando 1 ponto de magia. A cada rodada ele exigirá 1 ponto de magia seu para continuar ativo. Se você iniciar seu turno sem pontos de magia, o efeito se encerra. Enquanto esta aura durar, nenhuma magia ou item mágico num raio de 10m funcionará (apenas este).</li></ul><p>Preço das propriedades: +2.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 18 (2.000.000 Vo).</p>",
+    "description": "<p><b>Anéis</b>: São itens que podem ser equipados nos dedos, mas apenas um por mão.</p><hr><h3>✦ Encantamento — Item Maior (inanis)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Vazio</b> (inanis · Ação Rápida · +2.000.000 Vo · <b>3 PM por uso</b>)<br>Você pode ativar um item com essa propriedade pagando 1 ponto de magia. A cada rodada ele exigirá 1 ponto de magia seu para continuar ativo. Se você iniciar seu turno sem pontos de magia, o efeito se encerra. Enquanto esta aura durar, nenhuma magia ou item mágico num raio de 10m funcionará (apenas este).</li></ul><p>Preço das propriedades: +2.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 18 (2.000.000 Vo).</p>",
     "actions": [
       {
-        "label": "✦ Vazio — aura de 10m sem magia (1 PM por rodada) (3 PM)",
+        "label": "✦ Vazio — aura de 10m sem magia (1 PM por rodada para manter) (3 PM)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "agilidade",
@@ -30,8 +30,8 @@
         "vsDifficulty": false,
         "fixedDifficulty": "8",
         "difficultyAttr": "nenhum",
-        "targetMode": "self",
-        "includeSelf": true,
+        "targetMode": "aura",
+        "includeSelf": false,
         "areaFilter": "all",
         "defenseAttr": "esquiva",
         "defenseAttr2": "",
@@ -70,12 +70,12 @@
         "isWeapon": false,
         "isMelee": false,
         "range": "",
-        "area": "",
+        "area": "10",
         "macroUuid": "",
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "Y41V5aTwQzex8Tg5",
+          "id": "nBQUTh39vGGODTVV",
           "label": "Anel do Vazio (Maior)",
           "menu": "ontoken",
           "macro": {
@@ -98,7 +98,7 @@
           "metaData": {
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
-            "chave": "static.magicsign.abjuration.02.blue",
+            "chave": "static.spell.antilifeshell.01.blue",
             "nome": "Anulação"
           },
           "isEnabled": true,
@@ -108,9 +108,9 @@
           "primary": {
             "video": {
               "dbSection": "static",
-              "menuType": "magicsign",
-              "animation": "abjuration",
-              "variant": "02",
+              "menuType": "spell",
+              "animation": "antilifeshell",
+              "variant": "01",
               "color": "blue",
               "enableCustom": false,
               "customPath": ""
@@ -146,7 +146,7 @@
               "isRadius": false,
               "persistent": false,
               "playOn": "source",
-              "size": 1,
+              "size": 2.5,
               "unbindAlpha": false,
               "unbindVisibility": false
             }
@@ -171,8 +171,8 @@
         "costMp": "3",
         "costHp": "0",
         "costHeroic": "0",
-        "persistArea": false,
-        "persistRounds": "1",
+        "persistArea": true,
+        "persistRounds": "0",
         "persistAffectsSelf": false,
         "persistRerollAttack": false,
         "persistTrigger": "both",
@@ -197,7 +197,8 @@
         "transformRounds": "0",
         "transformKeepHp": false,
         "persistDurationMode": "rounds",
-        "transformDurationMode": "rounds"
+        "transformDurationMode": "rounds",
+        "isAntiMagic": true
       }
     ],
     "enchantments": [],

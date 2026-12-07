@@ -172,10 +172,19 @@ _ACAO_PADRAO = {"applyAllEffects": True, "transformRounds": "0", "transformKeepH
 _REMOCAO_PADRAO = {"polarity": "any", "nature": "any", "ask": False}
 
 
+def exige_cd_e_defesa(a):
+    """O ATAQUE que também precisa da CD (sistema de 07/12): a ação que causa
+    dano e é contra CD — o objeto da Criar, criado E arremessado, tem de
+    existir (10 + Dureza) e de acertar (a Esquiva). O sistema exige as duas,
+    e aqui é o que o livro quer."""
+    return bool(str(a.get("damage", "") or "").strip())
+
+
 def rolagem_unica(a):
     """CD fixa OU a defesa do alvo, nunca as duas: com a CD, a ação rola sem
-    pedir a defesa (o sistema rola quando há CD, mesmo sem canRoll)."""
-    if a.get("vsDifficulty") and a.get("canRoll"):
+    pedir a defesa (o sistema rola quando há CD, mesmo sem canRoll) — salvo o
+    ataque que também precisa da CD (exige_cd_e_defesa)."""
+    if a.get("vsDifficulty") and a.get("canRoll") and not exige_cd_e_defesa(a):
         a["canRoll"] = False
 
 

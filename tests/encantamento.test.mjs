@@ -4,7 +4,7 @@
 // mana), o que cada propriedade grava no item e — passando TODAS as propriedades por um item
 // compatível — que o resultado passa no validador do schema do sistema (scripts/validate.py).
 // Também os itens conjuradores: a magia guardada, a descrição do que ela faz, o pergaminho, a
-// magia vinculada que vem e vai com o item e as 70 magias do compêndio no validador.
+// magia vinculada que vem e vai com o item e as 71 magias do compêndio no validador.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -561,7 +561,7 @@ await gancho('createItem')?.(bruno._pôr({ ...construirItemConjurador(eq('Varinh
 await new Promise((res) => setTimeout(res, 0));
 ok(vinc(bruno, 'var3').length === 0, 'só o cliente de quem fez a mudança mexe na ficha');
 
-console.log('11) As 70 magias do compêndio em itens conjuradores passam no validador');
+console.log('11) As 71 magias do compêndio em itens conjuradores passam no validador');
 const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'conjurador-'));
 fs.mkdirSync(`${tmp2}/packs-source/conjuradores`, { recursive: true });
 let n2 = 0;

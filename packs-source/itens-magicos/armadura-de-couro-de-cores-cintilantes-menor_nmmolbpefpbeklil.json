@@ -497,7 +497,9 @@
             "fxLightColor": "",
             "fxLightAlpha": "0.4",
             "fxLightSpeed": "4",
-            "fxLightIntensity": "5"
+            "fxLightIntensity": "5",
+            "fxLightDark": false,
+            "fxLightPriority": "1"
           }
         ],
         "lineWidth": "1.5",

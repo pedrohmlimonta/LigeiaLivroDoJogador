@@ -155,12 +155,26 @@
         "nature": "magical"
       },
       {
+        "type": "damage",
+        "target": "item:Criar",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Escola Arcana [kreo] (A): +1 de dano bruto em Criar",
+        "enabled": true,
+        "enchant": false,
+        "level": "A",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "magical"
+      },
+      {
         "type": "info",
         "target": "all",
         "value": "0",
         "rerollAll": false,
         "vulnPercent": false,
-        "label": "Escola Arcana [kreo] (A): toda magia de dano com kreo causa +1 de dano bruto (some à mão nas magias de dano)",
+        "label": "Escola Arcana [kreo] (A): toda magia de dano com kreo causa +1 de dano bruto (as do compêndio já somam; nas criadas, some à mão)",
         "enabled": true,
         "enchant": false,
         "level": "A",
