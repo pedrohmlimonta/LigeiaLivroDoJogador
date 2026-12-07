@@ -336,7 +336,7 @@ MAGIAS_1 = [
        # cancelar. Num inimigo, ele resiste com a Conjuração; num aliado, não.
        # A área no mapa sai pela anti-magia (a terceira ação); o item mágico
        # fica com a mesa (o sistema anula só efeitos postos em fichas).
-       actions=[action("Cancelar Magia (Conjuração vs Conjuração — anule os efeitos mágicos do alvo; área no mapa ou item mágico, com o Mestre)",
+       actions=[action("Cancelar Magia (Conjuração vs Conjuração — anule os efeitos mágicos do alvo; item mágico, com o Mestre; área no mapa, a terceira ação)",
                        roll_attr="conjuracao", defense_attr="conjuracao", rng=10, cost_mp=1,
                        removes_effects=[remover("all", nature="magical", ask=True)]),
                 action("Cancelar Magia num aliado (sem rolagem contra ele — anule os efeitos mágicos que o afetam)",
@@ -347,7 +347,7 @@ MAGIAS_1 = [
                 # elas). Passageira: só desfaz, não fica impedindo magia ali.
                 # Quem conjurou a área pode mantê-la (Conjuração contra
                 # Conjuração): role antes de marcar o centro.
-                action("Cancelar Magia numa área de magia no mapa (marque o centro dela: a área se desfaz — quem a conjurou pode mantê-la com Conjuração contra Conjuração; role antes)",
+                action("Cancelar Magia numa área de magia no mapa (marque o centro dela: a área se desfaz, e a luz e a escuridão conjuradas ali se apagam — quem a conjurou pode mantê-la com Conjuração contra Conjuração; role antes)",
                        can_roll=False, target_mode="area", area="1.5", rng=10, include_self=False, cost_mp=1,
                        is_anti_magic=True)]),
     _m("Queimar Magia", "inanis", "Ação", "Uma criatura", "", "Toque", "",

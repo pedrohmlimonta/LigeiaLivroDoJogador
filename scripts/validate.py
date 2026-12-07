@@ -45,6 +45,8 @@ COR = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Sistema de 07/12: a ESCURIDÃO usa as animações do registro de escuridão.
 DARK_ANIMS = {"none", "magicalGloom", "roiling", "hole"}
 DEFENSE_VS = {"any", "magic", "mundane"}
+# Sistema de 07/12 (12:40): o GATILHO POR ROLAGEM da ação.
+TRIGGER_OPS = {"lte", "lt", "gte", "gt", "eq"}
 ITEM_SUMMON_WHERE = {"self", "target", "ground"}
 SUMMON_DURATION_MODES = {"rounds", "scene", "hour", "day", "week", "month", "year", "permanent"}
 # Sistema build 38: os tipos de criatura (os efeitos "contra" um tipo miram
@@ -631,6 +633,9 @@ def validar_acao(v, onde, a):
         v.err(onde, f"defenseVs {dvs!r} (any/magic/mundane)")
     elif dvs != "any" and not (a.get("isDefense") or a.get("isReaction")):
         v.err(onde, f"defenseVs {dvs!r} numa ação que não é reação ao ser atacado")
+    # GATILHO POR ROLAGEM: a ação dispara sozinha quando uma rolagem sai de um
+    # lado do número (o Efeito Colateral: Conjuração ≤ 12 com a palavra).
+    validar_gatilho(v, onde, a.get("rollTrigger"))
     # CONJURAR EQUIPAMENTOS.
     conj = a.get("itemSummons", [])
     if not isinstance(conj, list):
@@ -680,6 +685,25 @@ def validar_acao(v, onde, a):
                 and not (a.get("canRoll") or a.get("vsDifficulty"))):
             v.err(onde, f"aplica {ap.get('label', '')[:30]!r} com resistência contra a rolagem, "
                         "mas a ação não rola: a CD seria 0")
+
+
+def validar_gatilho(v, onde, g):
+    if g is None:
+        return
+    if not isinstance(g, dict):
+        v.err(onde, "rollTrigger deveria ser {enabled, attr, op, value, word, magicOnly, anyItem}")
+        return
+    for b in ("enabled", "magicOnly", "anyItem"):
+        if b in g and not isinstance(g[b], bool):
+            v.err(onde, f"rollTrigger.{b} deveria ser bool")
+    v.choice(onde, "rollTrigger.attr", g.get("attr", ""), ATTACK_ATTRS | {""})
+    v.choice(onde, "rollTrigger.op", g.get("op", "lte"), TRIGGER_OPS)
+    v.formula(onde, "rollTrigger.value", g.get("value", "12"))
+    w = g.get("word", "")
+    if not isinstance(w, str) or (w and not re.fullmatch(r"[a-z]+", w)):
+        v.err(onde, f"rollTrigger.word {w!r}: o id da palavra arcana (minúsculas, sem acento), ou vazio")
+    elif w and g.get("enabled") and not g.get("magicOnly"):
+        v.err(onde, "rollTrigger com palavra arcana sem 'só vindo de magia' (só magia tem palavra)")
 
 
 def validar_custo_escolhido(v, onde, a):
@@ -866,6 +890,14 @@ def validar_sistema(v, onde, tipo, s):
         validar_custo(v, f"{onde} › custo", c)
     for i, a in enumerate(s.get("actions", [])):
         validar_acao(v, f"{onde} › ação[{i}] {a.get('label', '')[:34]}", a)
+    # Um gatilho que só olha o PRÓPRIO item, num item que não rola nada,
+    # nunca dispara (o Efeito Colateral mora na complicação e olha a magia).
+    rola = any(a.get("canRoll") or a.get("vsDifficulty") for a in s.get("actions", []))
+    for i, a in enumerate(s.get("actions", [])):
+        g = a.get("rollTrigger") or {}
+        if isinstance(g, dict) and g.get("enabled") and not g.get("anyItem") and not rola:
+            v.err(f"{onde} › ação[{i}] {a.get('label', '')[:34]}",
+                  "gatilho por rolagem que só olha este item, num item que não rola: nunca dispara (marque 'qualquer item da ficha')")
     validar_classes(v, onde, tipo, s)
     if tipo == "equipamento":
         if not isinstance(s.get("qty"), int):

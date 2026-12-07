@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Cancelar Magia (Conjuração vs Conjuração — anule os efeitos mágicos do alvo; área no mapa ou item mágico, com o Mestre)",
+        "label": "Cancelar Magia (Conjuração vs Conjuração — anule os efeitos mágicos do alvo; item mágico, com o Mestre; área no mapa, a terceira ação)",
         "level": "all",
         "canRoll": true,
         "rollAttr": "conjuracao",
@@ -83,7 +83,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "b3SQ3SvpbNZWmwHs",
+          "id": "wl61s4C9jKwdx8Bt",
           "label": "Cancelar Magia",
           "menu": "ontoken",
           "macro": {
@@ -397,7 +397,7 @@
         "actionCost": "standard"
       },
       {
-        "label": "Cancelar Magia numa área de magia no mapa (marque o centro dela: a área se desfaz — quem a conjurou pode mantê-la com Conjuração contra Conjuração; role antes)",
+        "label": "Cancelar Magia numa área de magia no mapa (marque o centro dela: a área se desfaz, e a luz e a escuridão conjuradas ali se apagam — quem a conjurou pode mantê-la com Conjuração contra Conjuração; role antes)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "forca",
@@ -451,7 +451,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "ndOM3yQPI064yF1H",
+          "id": "8a2uTzqFnK64Itgs",
           "label": "Cancelar Magia",
           "menu": "ontoken",
           "macro": {

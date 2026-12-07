@@ -19,7 +19,7 @@
     "descSpecial": "",
     "actions": [
       {
-        "label": "Efeito Colateral: Destruição e Estilhaços — Um objeto não mágico dentre os seus pertences é destruído e você sofre 1 ponto de dano final de perfuração. Concede 10 de XP de criação de personagem (pontos de antecedentes): entra no bolso dos 60 da criação, não no XP de progresso (Narrador)",
+        "label": "Efeito Colateral: Destruição e Estilhaços — Um objeto não mágico dentre os seus pertences é destruído e você sofre 1 ponto de dano final de perfuração (qual objeto, o Narrador escolhe)",
         "level": "B",
         "canRoll": false,
         "rollAttr": "forca",
@@ -28,13 +28,13 @@
         "vsDifficulty": false,
         "fixedDifficulty": "8",
         "difficultyAttr": "nenhum",
-        "targetMode": "none",
-        "includeSelf": false,
+        "targetMode": "self",
+        "includeSelf": true,
         "areaFilter": "all",
         "defenseAttr": "esquiva",
         "defenseAttr2": "",
-        "damage": "",
-        "damageType": "",
+        "damage": "1",
+        "damageType": "final",
         "damageResource": "hp",
         "scalingDamage": false,
         "heal": "",
@@ -109,7 +109,16 @@
         "transformKeepHp": false,
         "transformDurationMode": "rounds",
         "persistDurationMode": "rounds",
-        "actionCost": "none"
+        "actionCost": "none",
+        "rollTrigger": {
+          "enabled": true,
+          "attr": "conjuracao",
+          "op": "lte",
+          "value": "12",
+          "word": "exitium",
+          "magicOnly": true,
+          "anyItem": true
+        }
       }
     ],
     "enchantments": [],

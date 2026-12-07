@@ -19,7 +19,7 @@
     "descSpecial": "",
     "actions": [
       {
-        "label": "Efeito Colateral: Poltergeist — Um objeto da cena voa e atinge você ou um aliado aleatoriamente, causando 1 ponto de dano final de concussão. Concede 10 de XP de criação de personagem (pontos de antecedentes): entra no bolso dos 60 da criação, não no XP de progresso (Narrador)",
+        "label": "Efeito Colateral: Poltergeist — Um objeto da cena voa e atinge você ou um aliado aleatoriamente, causando 1 ponto de dano final de concussão (Narrador)",
         "level": "B",
         "canRoll": false,
         "rollAttr": "forca",
@@ -109,7 +109,16 @@
         "transformKeepHp": false,
         "transformDurationMode": "rounds",
         "persistDurationMode": "rounds",
-        "actionCost": "none"
+        "actionCost": "none",
+        "rollTrigger": {
+          "enabled": true,
+          "attr": "conjuracao",
+          "op": "lte",
+          "value": "12",
+          "word": "menso",
+          "magicOnly": true,
+          "anyItem": true
+        }
       }
     ],
     "enchantments": [],

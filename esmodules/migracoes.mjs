@@ -42,6 +42,13 @@
  *           e o texto sai. As heranças do módulo recebem o custo em XP de
  *           criação que o compêndio dá (20 ou 30), uma vez só por item.
  *
+ *  0.21.0 — O EFEITO COLATERAL À ESPREITA (sistema de 07/12, 12:40). As
+ *           complicações "Efeito Colateral [palavra]" das fichas recebem as
+ *           ações do compêndio, com o gatilho por rolagem: o efeito dispara
+ *           sozinho quando a Conjuração de uma magia com a palavra sai 12 ou
+ *           menos. Uma vez só por item — quem desligar o gatilho depois não o
+ *           vê voltar.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -51,11 +58,12 @@ const MODULE_ID = "ligeia-livro-do-jogador";
 const ORIGEM = `Compendium.${MODULE_ID}.`;
 export const VERSAO_LISTAS = "0.10.0";
 export const VERSAO_SUBGRUPOS = "0.12.0";
+export const VERSAO_COLATERAL = "0.21.0";
 /** As definições cujas listas o compêndio refaz na 0.10.0. */
 const DEFINICOES = ["vocacao", "raca", "heranca"];
 /** As que recebem as opções de subgrupo na 0.12.0 (e de onde o compêndio é lido). */
 const DEFINICOES_SUBGRUPOS = ["vocacao", "carreira"];
-const LIDAS_DO_COMPENDIO = [...new Set([...DEFINICOES, ...DEFINICOES_SUBGRUPOS])];
+const LIDAS_DO_COMPENDIO = [...new Set([...DEFINICOES, ...DEFINICOES_SUBGRUPOS, "complicacao"])];
 /** As famílias que viraram uma habilidade por opção na 0.12.0. */
 const FAMILIA_NOVA = /^((primeiro|segundo|terceiro) aspecto|escola arcana|presa de caca) \[/;
 /** A frase das vocações antigas e a que a substitui. */
@@ -88,6 +96,25 @@ export function corrigirRolagemDupla(dados) {
   const dupla = (a) => a?.vsDifficulty && a?.canRoll && !String(a?.damage ?? "").trim();
   if (!Array.isArray(acoes) || !acoes.some(dupla)) return null;
   return { "system.actions": acoes.map((a) => (dupla(a) ? { ...a, canRoll: false } : a)) };
+}
+
+/** A complicação Efeito Colateral [palavra]? */
+export const ehColateral = (dados) => dados?.type === "complicacao" && /^Efeito Colateral \[/.test(String(dados?.name ?? ""));
+
+/**
+ * 0.21.0: a complicação Efeito Colateral recebe as ações do compêndio, com o
+ * gatilho por rolagem (ou null, se não há o que mudar).
+ * @param {object} dados  item.toObject()
+ * @param {object} comp   o system da mesma complicação no compêndio
+ */
+export function armarColateral(dados, comp) {
+  if (!ehColateral(dados) || dados.flags?.[MODULE_ID]?.colateral) return null;
+  const marca = { [`flags.${MODULE_ID}.colateral`]: VERSAO_COLATERAL };
+  // Já à espreita (posta à mão ou arrastada de novo): só a marca.
+  if ((dados.system?.actions ?? []).some((a) => a?.rollTrigger?.enabled)) return marca;
+  const acoes = comp?.actions;
+  if (!Array.isArray(acoes) || !acoes.some((a) => a?.rollTrigger?.enabled)) return null;
+  return { "system.actions": JSON.parse(JSON.stringify(acoes)), ...marca };
 }
 
 const nomesDe = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === "string" && n) : []);
@@ -252,12 +279,14 @@ export async function migrarMundo(g = globalThis.game) {
   const marca = (it) => it.flags?.[MODULE_ID] ?? {};
   const precisaDefs = doMod.some((it) => (DEFINICOES.includes(it.type)
     && (!marca(it).listas || (it.type === "heranca" && !marca(it).custoHeranca)))
-    || (DEFINICOES_SUBGRUPOS.includes(it.type) && !marca(it).subgrupos));
+    || (DEFINICOES_SUBGRUPOS.includes(it.type) && !marca(it).subgrupos)
+    || (ehColateral(it) && !marca(it).colateral));
   const defs = precisaDefs ? await definicoesDoCompendio(comDefinicoes) : new Map();
   let nCd = 0;
   let nListas = 0;
   let nSub = 0;
   let nPreco = 0;
+  let nColateral = 0;
   for (const it of doMod) {
     const dados = typeof it.toObject === "function" ? it.toObject() : it;
     const comp = defs.get(`${dados.type}|${dados.name}`);
@@ -269,9 +298,11 @@ export async function migrarMundo(g = globalThis.game) {
       progressionList: listas["system.progressionList"] ?? dados.system?.progressionList } } : dados;
     const subgrupos = acrescentarSubgrupos(comListas, comp);
     const preco = precificarEquipamento(dados) ?? custoDaHeranca(dados, comp);
-    if (!cd && !listas && !preco && !subgrupos) continue;
+    const colateral = armarColateral(dados, comp);
+    if (!cd && !listas && !preco && !subgrupos && !colateral) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}) });
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}) });
+      if (colateral?.["system.actions"]) nColateral++;
       if (cd) nCd++;
       if (listas) nListas++;
       if (subgrupos) nSub++;
@@ -292,7 +323,10 @@ export async function migrarMundo(g = globalThis.game) {
   if (nPreco) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nPreco} equipamento(s) e herança(s) do mundo receberam o custo do sistema build 37 — em moedas (PL, PO, PP, PC) e, nas heranças, em XP de criação.`);
   }
-  return nCd + nListas + nSub + nPreco;
+  if (nColateral) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nColateral} Efeito(s) Colateral(is) das fichas passaram a disparar sozinhos — quando a Conjuração de uma magia com a palavra sai 12 ou menos.`);
+  }
+  return nCd + nListas + nSub + nPreco + nColateral;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

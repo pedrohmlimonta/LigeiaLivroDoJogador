@@ -280,7 +280,7 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
            transform_keep_hp=False, persist_duration_mode="rounds",
            transform_duration_mode="rounds", is_defense=False, is_reaction=False,
            defense_roll_attr="", defense_roll_triggers=False, defense_vs="any",
-           is_anti_magic=False, item_summons=None, item_summon_count="1"):
+           is_anti_magic=False, item_summons=None, item_summon_count="1", roll_trigger=None):
     """Uma ação de item (schema do sistema, build 30).
 
     Sistema 0.2.0 (reações ao ser atacado): is_defense=True faz da ação uma
@@ -405,7 +405,19 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
         **({"defenseVs": defense_vs} if (is_defense or is_reaction) else {}),
         **({"isAntiMagic": True} if is_anti_magic else {}),
         **({"itemSummons": list(item_summons), "itemSummonCount": _s(item_summon_count, "1")} if item_summons else {}),
+        **({"rollTrigger": dict(roll_trigger)} if roll_trigger else {}),
     }
+
+
+def gatilho_rolagem(word="", attr="conjuracao", op="lte", value="12", magic_only=True, any_item=True):
+    """GATILHO POR ROLAGEM (sistema de 07/12): a ação dispara sozinha quando
+    uma rolagem sai de um lado do número — "quando a Conjuração de uma magia
+    com a palavra X sair 12 ou menos". attr: que rolagem ("" = qualquer);
+    op: lte, lt, gte, gt, eq; word: só a magia com essa palavra ("" =
+    qualquer); magic_only: só rolagem de magia; any_item: vale a rolagem de
+    OUTRO item da ficha (a da magia, para o gatilho que mora na complicação)."""
+    return {"enabled": True, "attr": attr, "op": op, "value": _s(value, "12"), "word": word,
+            "magicOnly": bool(magic_only), "anyItem": bool(any_item)}
 
 
 def item_summon(nome, uuid="", where="ground", duration_mode="scene", rounds=0, count=1, global_count=True,

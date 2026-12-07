@@ -265,9 +265,10 @@ const imp = doc('habilidades', 'Impulso de Combate').system.actions[0];
 ok(imp.applyAllEffects === false && imp.appliesEffects.length === 5
    && imp.appliesEffects.every((e) => e.fxType === 'action' && e.fxTarget === 'acao:standard' && e.fxValue === '1' && e.durationMode === 'rounds' && e.durationRounds === '1'),
    'Impulso de Combate: marque quantos ataques extras — cada um, +1 ação padrão nesta rodada');
-const deja = doc('complicacoes', 'Efeito Colateral [pluribus]').system.actions[0];
-ok(deja.targetMode === 'target' && deja.appliesEffects[0].fxTarget === 'acao:turno' && deja.appliesEffects[0].durationMode === 'rounds',
-   'Efeito Colateral [pluribus] (Déjà vu): o inimigo sorteado ganha um turno inteiro a mais');
+const [dejaAviso, deja] = doc('complicacoes', 'Efeito Colateral [pluribus]').system.actions;
+ok(deja.targetMode === 'target' && deja.appliesEffects[0].fxTarget === 'acao:turno' && deja.appliesEffects[0].durationMode === 'rounds'
+   && dejaAviso.rollTrigger?.word === 'pluribus' && !deja.rollTrigger,
+   'Efeito Colateral [pluribus] (Déjà vu): o aviso dispara sozinho; o inimigo sorteado ganha um turno inteiro a mais pela segunda ação');
 ok(aplica(doc('magias', 'Velocidade')).some((e) => e.fxTarget === 'acao:movement') && aplica(doc('magias', 'Lentidão')).some((e) => e.fxType === 'action' && e.fxPolarity === 'negative'),
    'Velocidade dá ação; Lentidão tira (e é negativa: Restaurar a encerra)');
 
@@ -388,6 +389,23 @@ ok(migrados === 3 && [doCompendio, criadaNaOficina, pelaNome].every((x) => x.upd
    && !caseira.updates.length && mig.corrigirRolagemDupla(doc('magias', 'Curar')) === null,
    'ao abrir o mundo, o Mestre acerta as cópias do módulo (do compêndio, da oficina, pelo nome) — a ação caseira com outro nome não é tocada');
 ok(await mig.migrarMundo({ ...mundo, user: { isGM: false, id: 'p1' } }) === 0, '…e só o Mestre ativo faz isso');
+{
+  // 0.21.0: o Efeito Colateral que já estava nas fichas recebe a ação à espreita do compêndio.
+  const colComp = doc('complicacoes', 'Efeito Colateral [ignis]');
+  const velha = JSON.parse(JSON.stringify(colComp));
+  velha.system.actions = velha.system.actions.map(({ rollTrigger, ...a }) => ({ ...a, rollTrigger: { enabled: false, attr: '', op: 'lte', value: '12', word: '', magicOnly: false, anyItem: false } }));
+  const naFicha = { ...velha, flags: {}, updates: [], toObject() { return JSON.parse(JSON.stringify(velha)); }, async update(u) { this.updates.push(u); } };
+  const jaArmada = { ...JSON.parse(JSON.stringify(colComp)), flags: {}, updates: [], toObject() { return JSON.parse(JSON.stringify(colComp)); }, async update(u) { this.updates.push(u); } };
+  const desligada = { ...velha, flags: { [MOD]: { colateral: '0.21.0' } }, updates: [], toObject() { return { ...JSON.parse(JSON.stringify(velha)), flags: { [MOD]: { colateral: '0.21.0' } } }; }, async update(u) { this.updates.push(u); } };
+  const packComp = { metadata: { packageName: MOD }, documentName: 'Item', collection: `${MOD}.complicacoes`,
+    getIndex: async () => PACKS.complicacoes.map((x) => ({ name: x.name, type: x.type })), getDocuments: async () => PACKS.complicacoes };
+  const mundoC = { user: { isGM: true, id: 'gm' }, users: { activeGM: { id: 'gm' } }, items: [], actors: [{ items: [naFicha, jaArmada, desligada] }], packs: [packComp] };
+  const nC = await mig.migrarMundo(mundoC);
+  const u = naFicha.updates[0] ?? {};
+  ok(nC === 1 && u['system.actions']?.[0]?.rollTrigger?.word === 'ignis' && u['system.actions'][0].rollTrigger.enabled && u[`flags.${MOD}.colateral`] === '0.21.0'
+     && jaArmada.updates[0] && !jaArmada.updates[0]['system.actions'] && !desligada.updates.length,
+     'ao abrir o mundo, o Efeito Colateral das fichas passa a disparar sozinho (uma vez só: o gatilho desligado depois não volta)');
+}
 {
   // O ataque que também precisa da CD (a Criar e arremessar) não é "acertado": as duas valem.
   const joga = doc('magias', 'Criar').system.actions[2];
@@ -643,6 +661,15 @@ console.log('12) Sistema 0.2.0: adjacência, luz e visão no compêndio e nos it
   ruim.system.effects[1].targetAction = 'Golpe';
   Object.assign(ruim.system.actions[1], { isDefense: true, actionCost: 'standard', defenseRollAttr: 'carisma' });
   fs.writeFileSync(`${tmpV}/packs-source/habilidades/ruim.json`, JSON.stringify(ruim));
+  // O gatilho por rolagem (07/12, 12:40): numa complicação que não rola, só
+  // olhando o próprio item, nunca dispara; a palavra é o id; com palavra, só magia.
+  const colat = JSON.parse(JSON.stringify(doc('complicacoes', 'Efeito Colateral [ignis]')));
+  Object.assign(colat.system.actions[0].rollTrigger, { anyItem: false, op: 'menor', word: 'Ígnis', magicOnly: false });
+  fs.mkdirSync(`${tmpV}/packs-source/complicacoes`, { recursive: true });
+  fs.writeFileSync(`${tmpV}/packs-source/complicacoes/colat.json`, JSON.stringify(colat));
+  const colat2 = JSON.parse(JSON.stringify(doc('complicacoes', 'Efeito Colateral [noxia]')));
+  Object.assign(colat2.system.actions[0].rollTrigger, { magicOnly: false });
+  fs.writeFileSync(`${tmpV}/packs-source/complicacoes/colat2.json`, JSON.stringify(colat2));
   let saidaV = '';
   try { execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(path.join(raiz, 'scripts'))}); import validate; sys.exit(validate.main(${JSON.stringify(tmpV)}))`], { encoding: 'utf8' }); }
   catch (e) { saidaV = `${e.stdout}${e.stderr}`; }
@@ -652,6 +679,9 @@ console.log('12) Sistema 0.2.0: adjacência, luz e visão no compêndio e nos it
      && /anti-magia numa ação sem área/.test(saidaV) && /equipamento na ficha do alvo numa ação sem alvo/.test(saidaV)
      && /targetAction 'Golpe' num efeito sem alvo de item/.test(saidaV),
      'validador: adjacência fora das rolagens, modo de visão inexistente, luz na área sem área, reação com custo errado, escuridão com animação de luz, "serve contra" fora de reação, anti-magia sem área, equipamento no alvo sem alvo e a ação de um alvo que não é item são recusados');
+  ok(/gatilho por rolagem que só olha este item, num item que não rola/.test(saidaV) && /rollTrigger.op='menor' fora das opções/.test(saidaV)
+     && /rollTrigger.word 'Ígnis'/.test(saidaV) && /rollTrigger com palavra arcana sem 'só vindo de magia'/.test(saidaV),
+     'validador: o gatilho da complicação que só olha ela mesma (nunca dispara), o lado inválido, a palavra fora do id e a palavra sem "só magia" são recusados');
   fs.rmSync(tmpV, { recursive: true, force: true });
 }
 
@@ -690,6 +720,48 @@ console.log('13) Sistema de 07/12 no compêndio: escuridão, anti-magia, Moldar 
   ok(objInv.itemSummons?.[0]?.where === 'self' && !objInv.itemSummons[0].itemUuid && objInv.appliesEffects?.[0]?.fxTarget === 'item:Objeto encantado'
      && objInv.appliesEffects[0].fxValue === '1' && objInv.appliesEffects[0].fxSustain === 'movement',
      'Invocar (krucigon): o objeto encantado vem para a sua ficha, com +1 nas rolagens com ele (sustentado pelo movimento)');
+}
+
+console.log('14) Sistema de 07/12 (12:40): o Efeito Colateral dispara sozinho (Conjuração 12 ou menos com a palavra)');
+{
+  const colaterais = PACKS.complicacoes.filter((x) => x.name.startsWith('Efeito Colateral'));
+  const gatilhos = colaterais.map((x) => [x, x.system.actions.filter((a) => a.rollTrigger?.enabled)]);
+  const palavra = (x) => x.name.match(/\[(.+)\]/)[1];
+  ok(colaterais.length === 28 && gatilhos.every(([x, l]) => l.length === 1 && l[0].rollTrigger.word === palavra(x)
+     && l[0].rollTrigger.attr === 'conjuracao' && l[0].rollTrigger.op === 'lte' && l[0].rollTrigger.value === '12'
+     && l[0].rollTrigger.magicOnly === true && l[0].rollTrigger.anyItem === true),
+     'as 28 complicações: UMA ação à espreita — Conjuração 12 ou menos, numa magia com a palavra dela (a rolagem vem da magia, não da complicação)');
+  ok(gatilhos.every(([, l]) => ['self', 'none'].includes(l[0].targetMode) && l[0].actionCost === 'none' && !l[0].canRoll),
+     'a que dispara não depende de mira nem de área (em você ou um aviso), não gasta ação e não rola (não acorda o gatilho de novo)');
+  const em = (p) => colaterais.find((x) => palavra(x) === p).system.actions;
+  const [enVoce, enAdj] = em('energio');
+  ok(enVoce.targetMode === 'self' && enVoce.damage === '1' && enVoce.damageType === 'final'
+     && enAdj.targetMode === 'aura' && !enAdj.includeSelf && !enAdj.rollTrigger && enAdj.damage === '1',
+     'Explosão de Mana: o dano em você dispara sozinho; nas criaturas adjacentes, a aura fica para usar na hora (sem você de novo)');
+  const [soVoce, soAdj] = em('sonigu');
+  ok(soVoce.appliesEffects[0].fxTarget === 'surdo' && soAdj.targetMode === 'aura' && soAdj.appliesEffects[0].fxTarget === 'surdo', 'Explosão Sônica: o mesmo, com a surdez');
+  const ex = em('exitium')[0];
+  ok(ex.targetMode === 'self' && ex.damage === '1' && ex.damageType === 'final' && /o Narrador escolhe/.test(ex.label),
+     'Destruição e Estilhaços: o dano final de perfuração em você sai sozinho; qual objeto, o Narrador escolhe');
+  ok(colaterais.every((x) => x.system.actions.every((a) => !/Concede \d+ de XP/.test(a.label))),
+     'o nome da ação é o efeito (sem a nota do XP de criação, que aparecia no chat)');
+  // Como o sistema confere (helpers/roll-trigger.mjs — gatilhoCasa — e
+  // effects.mjs — arcaneWordsOf: as palavras do círculo da magia).
+  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const POR_CIRCULO = { Menor: 1, 'Intermediária': 2, Maior: 3 };
+  const palavrasDa = (m) => [m.system.wordId, m.system.wordId2, m.system.wordId3].slice(0, POR_CIRCULO[m.system.tier] ?? 1).filter(Boolean);
+  const LADO = { lte: (a, b) => a <= b, lt: (a, b) => a < b, gte: (a, b) => a >= b, gt: (a, b) => a > b, eq: (a, b) => a === b };
+  const casa = (g, c) => g.enabled && (g.anyItem || c.mesmoItem) && (!g.magicOnly || c.magia) && (!g.attr || norm(g.attr) === norm(c.attr))
+    && (!g.word || c.palavras.some((w) => norm(w) === norm(g.word))) && LADO[g.op](c.total, Number(g.value));
+  const gIgnis = em('ignis')[0].rollTrigger, gKreo = em('kreo')[0].rollTrigger;
+  const esfera = doc('magias', 'Esfera Ígnea');
+  const ctx = (total, magia = esfera) => ({ total, attr: magia.system.actions[0].rollAttr, magia: true, palavras: palavrasDa(magia), mesmoItem: false });
+  ok(esfera.system.wordId === 'ignis' && casa(gIgnis, ctx(12)) && casa(gIgnis, ctx(7)) && !casa(gIgnis, ctx(13)) && !casa(gKreo, ctx(9))
+     && !casa(gIgnis, { ...ctx(9), magia: false, palavras: [] }),
+     'como o sistema confere: a Esfera Ígnea (ignis) com Conjuração 12 ou 7 acorda o Efeito Colateral [ignis]; com 13, não; o de kreo, nunca; rolagem que não é de magia, nunca');
+  const criada = { system: { tier: 'Intermediária', wordId: 'ignis', wordId2: 'kreo', wordId3: 'sangon', actions: [{ rollAttr: 'conjuracao' }] } };
+  ok(casa(gIgnis, ctx(11, criada)) && casa(gKreo, ctx(11, criada)) && !casa(em('sangon')[0].rollTrigger, ctx(11, criada)),
+     'uma magia criada de Círculo Intermediário (ignis + kreo): as duas palavras acordam o colateral; a terceira palavra gravada não conta no Intermediário');
 }
 
 console.log('11) Tudo isso passa no validador do schema do sistema');

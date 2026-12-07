@@ -43,7 +43,7 @@ O que esta passada faz:
 import re
 import unicodedata
 
-from builders import action, applies, effect, summon, remover, circunstancia, luz
+from builders import action, applies, effect, summon, remover, circunstancia, luz, gatilho_rolagem
 
 CUSTOS_VALIDOS = ("none", "standard", "movement", "simple", "reaction", "free")
 ROTULO_CUSTO = {"none": "nenhuma", "standard": "ação padrão", "movement": "ação de movimento",
@@ -728,6 +728,13 @@ _EQUIP = {
 # Efeito Colateral [palavra]: o que acontece com você (ou em volta) quando a
 # Conjuração sai 12 ou menos. Dano final em você, condição até o fim da cena
 # (com a anulação do livro) ou aviso ao Narrador.
+# Sistema de 07/12 — GATILHO POR ROLAGEM: a ação dispara SOZINHA quando a
+# Conjuração de uma magia com a palavra sai 12 ou menos ("o resultado da
+# Conjuração é 12 ou menor"), funcionando a magia ou não. O disparo não tem
+# como pôr a área no mapa nem saber quem sortear: o que pega "você e as
+# criaturas adjacentes" dispara em você e deixa a ação das adjacentes para
+# usar na mão; o Déjà vu dispara o aviso e deixa a ação do turno a mais para
+# mirar no inimigo sorteado.
 _COLATERAL = {
     "acida": ("dano", "acido", 1), "ignis": ("dano", "fogo", 1), "sankta": ("dano", "radiante", 1),
     "carmo": ("pv", 1), "vitae": ("pv", 1), "inanis": ("pm", 1),
@@ -738,6 +745,9 @@ _COLATERAL = {
     "saeculorum": ("cond", "lento", None), "tenebrae": ("cond", "cego", "percepcao"),
     "traumato": ("cond", "atordoado", "mente"), "sonigu": ("cond_aura", "surdo", "percepcao"),
     "sorcdiron": ("menos2", "mente"),
+    # Destruição e Estilhaços: o dano final em você; o objeto destruído, o
+    # Narrador escolhe.
+    "exitium": ("dano", "perfuracao", 1, " (qual objeto, o Narrador escolhe)"),
     # Déjà vu: "um inimigo aleatório da cena recebe um turno adicional" — o
     # turno inteiro a mais do sistema (acao:turno), nesta rodada.
     "pluribus": ("turno",),
@@ -750,25 +760,33 @@ def _x_colateral(nome, s):
     m = re.search(r"[\[(](.+?)[\])]", nome)
     palavra = _norm(m.group(1)) if m else ""
     txt = re.sub(r"<[^>]+>", " ", s.get("descBasic") or "")
-    t = re.search(r"Efeito Colateral — ([^:]+):\s*(.*?)(?:\s*Regra:|$)", txt, re.S)
+    # O texto do efeito, sem a nota do XP de criação que vem depois dele.
+    t = re.search(r"Efeito Colateral — ([^:]+):\s*(.*?)(?:\s*Regra:|\s*Concede \d+ de XP|$)", txt, re.S)
     titulo = t.group(1).strip() if t else "Efeito Colateral"
     o_que = re.sub(r"\s+", " ", t.group(2)).strip().rstrip(".") if t else ""
     rot = f"{titulo} — {o_que}"
     spec = _COLATERAL.get(palavra)
+    gat = gatilho_rolagem(palavra) if palavra else None
     base = dict(level="B", action_cost="none", can_roll=False)
+    sozinho = dict(base, roll_trigger=gat)
     if not spec:
-        return [_info(f"Efeito Colateral: {rot} (Narrador)", "B")]
+        return [_info(f"Efeito Colateral: {rot} (Narrador)", "B", roll_trigger=gat)]
     k = spec[0]
     if k == "dano":
-        return [action(f"Efeito Colateral: {rot}", target_mode="self", include_self=True,
-                       damage=str(spec[2]), damage_type="final", **base)]
+        nota = spec[3] if len(spec) > 3 else ""
+        rot_d = re.sub(r"\s*\(à escolha do narrador\)$", "", rot)
+        return [action(f"Efeito Colateral: {rot_d}{nota}", target_mode="self", include_self=True,
+                       damage=str(spec[2]), damage_type="final", **sozinho)]
     if k == "pv":
-        return [action(f"Efeito Colateral: {rot}", target_mode="none", cost_hp=spec[1], **base)]
+        return [action(f"Efeito Colateral: {rot}", target_mode="none", cost_hp=spec[1], **sozinho)]
     if k == "pm":
-        return [action(f"Efeito Colateral: {rot}", target_mode="none", cost_mp=spec[1], **base)]
+        return [action(f"Efeito Colateral: {rot}", target_mode="none", cost_mp=spec[1], **sozinho)]
     if k == "aura":
-        return [action(f"Efeito Colateral: {rot}", target_mode="aura", area=1, include_self=True,
-                       damage=str(spec[2]), damage_type="final", **base)]
+        # Em você, sozinho; nas adjacentes, a aura na mão (sem você: já foi).
+        return [action(f"Efeito Colateral: {rot} — em você", target_mode="self", include_self=True,
+                       damage=str(spec[2]), damage_type="final", **sozinho),
+                action(f"Efeito Colateral: {titulo} — nas criaturas adjacentes (use na hora)", target_mode="aura",
+                       area=1, include_self=False, damage=str(spec[2]), damage_type="final", **base)]
     if k in ("cond", "cond_aura"):
         cond, attr = spec[1], spec[2]
         anula = f"{_ATTR_ROTULO[attr]} anula" if attr else "não anula"
@@ -776,22 +794,26 @@ def _x_colateral(nome, s):
                      fx_target=cond, duration_mode="scene", resist=bool(attr),
                      resist_attr=attr or "vigor", resist_vs_cast=False, resist_dc=10)
         if k == "cond_aura":
-            return [action(f"Efeito Colateral: {rot}", target_mode="aura", area=1, include_self=True,
-                           applies_effects=[ap], **base)]
+            return [action(f"Efeito Colateral: {rot} — em você", target_mode="self", include_self=True,
+                           applies_effects=[ap], **sozinho),
+                    action(f"Efeito Colateral: {titulo} — nas criaturas adjacentes (use na hora)", target_mode="aura",
+                           area=1, include_self=False, applies_effects=[dict(ap)], **base)]
         return [action(f"Efeito Colateral: {rot}", target_mode="self", include_self=True,
-                       applies_effects=[ap], **base)]
+                       applies_effects=[ap], **sozinho)]
     if k == "turno":
         ap = applies("Déjà vu: um turno adicional (nesta rodada)", fx_type="action", fx_target="acao:turno",
                      fx_value=1, duration_mode="rounds", duration_rounds=1)
-        return [action(f"Efeito Colateral: {rot} (mire o inimigo sorteado)", target_mode="target",
+        return [_info(f"Efeito Colateral: {rot} (o Narrador sorteia o inimigo: use a ação abaixo mirando-o)", "B",
+                      roll_trigger=gat),
+                action(f"Efeito Colateral: {titulo} — o turno a mais (mire o inimigo sorteado)", target_mode="target",
                        applies_effects=[ap], **base)]
     if k == "menos2":
         ap = applies("Reversão: -2 em todas as rolagens até o fim da cena (Mente anula)", fx_type="bonus",
                      fx_target="all", fx_value=-2, duration_mode="scene", resist=True,
                      resist_attr="mente", resist_vs_cast=False, resist_dc=10)
         return [action(f"Efeito Colateral: {rot}", target_mode="self", include_self=True,
-                       applies_effects=[ap], **base)]
-    return [_info(f"Efeito Colateral: {rot}", "B")]
+                       applies_effects=[ap], **sozinho)]
+    return [_info(f"Efeito Colateral: {rot}", "B", roll_trigger=gat)]
 
 
 def _x_teste_mente(rotulo, dificuldade=None, bonus=0):

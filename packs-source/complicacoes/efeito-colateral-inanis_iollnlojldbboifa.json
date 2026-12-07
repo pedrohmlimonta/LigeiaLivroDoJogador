@@ -19,7 +19,7 @@
     "descSpecial": "",
     "actions": [
       {
-        "label": "Efeito Colateral: Queimar por Dentro — Você perde 1 ponto adicional de magia. Concede 10 de XP de criação de personagem (pontos de antecedentes): entra no bolso dos 60 da criação, não no XP de progresso",
+        "label": "Efeito Colateral: Queimar por Dentro — Você perde 1 ponto adicional de magia",
         "level": "B",
         "canRoll": false,
         "rollAttr": "forca",
@@ -109,7 +109,16 @@
         "transformKeepHp": false,
         "transformDurationMode": "rounds",
         "persistDurationMode": "rounds",
-        "actionCost": "none"
+        "actionCost": "none",
+        "rollTrigger": {
+          "enabled": true,
+          "attr": "conjuracao",
+          "op": "lte",
+          "value": "12",
+          "word": "inanis",
+          "magicOnly": true,
+          "anyItem": true
+        }
       }
     ],
     "enchantments": [],
