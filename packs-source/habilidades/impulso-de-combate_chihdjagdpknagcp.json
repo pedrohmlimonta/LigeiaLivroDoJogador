@@ -245,7 +245,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.outpulse.02.whiteblue",
-            "nome": "Impulso de combate"
+            "nome": "Impulso de combate",
+            "som": {
+              "id": "dadiva"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -262,11 +265,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.conditions.boon",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

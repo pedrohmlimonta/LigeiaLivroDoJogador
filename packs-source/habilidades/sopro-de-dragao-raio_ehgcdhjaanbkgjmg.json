@@ -99,7 +99,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.witchbolt.01.blue",
-            "nome": "Sopro de Dragão"
+            "nome": "Sopro de Dragão",
+            "som": {
+              "id": "relampago"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -116,11 +119,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.secondary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -283,7 +286,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.lightning.staticelectricity.02.blue",
-                "nome": "Eletricidade"
+                "nome": "Eletricidade",
+                "som": {
+                  "id": "impactoRaio",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -300,11 +307,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.impacts.magicaleffects.lightning",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -388,7 +395,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.witchbolt.01.blue",
-            "nome": "Sopro de Dragão"
+            "nome": "Sopro de Dragão",
+            "som": {
+              "id": "relampago"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -405,11 +415,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.secondary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

@@ -23,6 +23,9 @@
  *      Narrador ou o dono) a marca como conjurável — ela passa a aparecer no
  *      cardápio da Criação de Magias de qualquer conjurador, junto das fichas
  *      que o jogador já possui.
+ *   4. APARIÇÃO (14/12): a criatura que a Invocar (krucigon) traz chega
+ *      envolta na névoa do Passo Nebuloso (Misty Step, JB2A), tocada no token
+ *      assim que ele aparece — em cada tela que mostra a cena dele.
  *
  * EQUIPAMENTOS (sistema de 07/12): a ação também conjura equipamentos — na
  * ficha de quem conjurou, na do alvo ou no chão. O compêndio não sabe QUAL
@@ -38,6 +41,9 @@
  * criatura ganha ficha própria na pasta "Conjurados" e, se a magia é
  * sustentável, todas entram num vínculo só.
  */
+
+import { aparicaoDaInvocacao, caminhosDaAparicao, existeNoSequencer } from "./animacoes.mjs";
+import { SONS, sonsLigados, psfxPresente } from "./sons.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -249,6 +255,97 @@ export function botaoConjuravel(app, html) {
   btn.classList.toggle("ativo", ligado);
 }
 
+/* ------------------------------------------------------------------ */
+/*  Aparição: a névoa na criatura invocada (14/12)                     */
+/* ------------------------------------------------------------------ */
+
+/** A configuração "Névoa ao aparecer a criatura invocada" está ligada? */
+function aparicaoLigada() {
+  try { return globalThis.game.settings.get(MODULE_ID, "aparicaoDaInvocacao") !== false; }
+  catch (e) { return true; } // configuração ainda não registrada
+}
+
+/**
+ * O item e a ação que invocaram o token, pela marca que o sistema põe nele
+ * (`flags.ligeia-rpg.summon`: quem conjurou, o nome do item, o da ação).
+ */
+export async function origemDaInvocacao(marca, buscar = globalThis.fromUuid) {
+  if (!marca?.summonerUuid || typeof buscar !== "function") return null;
+  let quem = null;
+  try { quem = await buscar(marca.summonerUuid); } catch (e) { return null; }
+  const ator = quem?.actor ?? quem;
+  for (const item of ator?.items ?? []) {
+    if (item?.name !== marca.itemName) continue;
+    const acao = (item.system?.actions ?? []).find((a) => a?.label === marca.actionLabel);
+    if (acao) return { ator, item, acao };
+  }
+  return null;
+}
+
+/**
+ * Ao criar um token invocado: a névoa da aparição, em cada tela que mostra a
+ * cena dele — cada cliente toca a sua (localmente), então quem olha outra
+ * cena não fica com um efeito perdido, e o token escondido só o Mestre vê.
+ * Sem Sequencer, sem o arquivo no JB2A, com a configuração ou a animação da
+ * ação desligada: nada.
+ * @returns {Promise<boolean>} tocou?
+ */
+export async function aparicaoAoCriarToken(doc) {
+  const g = globalThis;
+  // (lida direto das flags: o gancho roda em toda criação de token, e o
+  // getFlag recusaria um escopo de sistema que não estivesse ativo)
+  const marca = doc?.flags?.["ligeia-rpg"]?.summon;
+  if (!marca || !aparicaoLigada()) return false;
+  const cena = g.canvas?.scene;
+  if (!cena || (doc.parent?.id && cena.id !== doc.parent.id)) return false;
+  if (doc.hidden && !g.game?.user?.isGM) return false;
+  const db = g.Sequencer?.Database;
+  if (!db || typeof g.Sequence !== "function") return false;
+  const origem = await origemDaInvocacao(marca);
+  const ap = origem && aparicaoDaInvocacao(origem.item, origem.acao);
+  if (!ap) return false;
+  const arquivo = caminhosDaAparicao(ap).find((c) => { try { return existeNoSequencer(c, db); } catch (e) { return false; } });
+  if (!arquivo) return false;
+  const gs = Number(g.canvas?.grid?.size) || Number(doc.parent?.grid?.size) || 100;
+  const w = (Number(doc.width) || 1) * gs;
+  const h = (Number(doc.height) || 1) * gs;
+  try {
+    const seq = new g.Sequence();
+    seq.effect()
+      .file(arquivo)
+      .atLocation({ x: (Number(doc.x) || 0) + w / 2, y: (Number(doc.y) || 0) + h / 2 })
+      .size(Math.max(w, h) * (ap.escala ?? 1.75))
+      .locally();
+    // O som da névoa chegando (PSFX), no volume da ação de invocar e no geral
+    // da ficha de quem invocou — como o sistema faz com as animações.
+    const som = ap.som && SONS[ap.som];
+    if (som && sonsLigados(g) && psfxPresente(g) && existeNoSequencer(som.caminho, db) && typeof seq.sound === "function") {
+      const vol = (v, padrao) => { const n = Number(v); return v === "" || v == null || !Number.isFinite(n) ? padrao : Math.max(0, Math.min(1, n)); };
+      const volume = som.volume * vol(origem.acao.animVolume, 0.8) * vol(origem.ator?.system?.animVolume, 1);
+      if (volume > 0) seq.sound().file(som.caminho).volume(volume).locally();
+    }
+    seq.play()?.catch?.((e) => console.warn("Ligeia — Livro do Jogador | a aparição da criatura invocada falhou:", e));
+    return true;
+  } catch (e) {
+    console.warn("Ligeia — Livro do Jogador | não foi possível tocar a aparição da criatura invocada:", e);
+    return false;
+  }
+}
+
+globalThis.Hooks?.once?.("init", () => {
+  globalThis.game.settings.register(MODULE_ID, "aparicaoDaInvocacao", {
+    name: "Névoa ao aparecer a criatura invocada (krucigon)",
+    hint: "A criatura que a Invocar (krucigon) — ou uma magia criada a partir dela — traz para o mapa chega "
+      + "envolta na névoa do Passo Nebuloso (Misty Step, do JB2A), assim que o token aparece. Precisa do "
+      + "Sequencer e do JB2A. Na ficha da magia, desligar (●/○) ou remover a animação da ação de invocar "
+      + "também desliga a névoa dela.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+});
+globalThis.Hooks?.on?.("createToken", (doc) => { aparicaoAoCriarToken(doc); });
 globalThis.Hooks?.on?.("preUpdateItem", (item, mudancas) => aoAtualizarItem(item, mudancas));
 globalThis.Hooks?.on?.("renderActorSheetV2", botaoConjuravel);
 globalThis.Hooks?.on?.("renderActorSheet", botaoConjuravel);
@@ -256,5 +353,5 @@ globalThis.Hooks?.on?.("renderActorSheetV2", ligarNaFicha);
 globalThis.Hooks?.on?.("renderActorSheet", ligarNaFicha);
 globalThis.Hooks?.once?.("ready", () => {
   const mod = globalThis.game?.modules?.get(MODULE_ID);
-  if (mod) mod.api = Object.assign(mod.api ?? {}, { encaixarNosMarcadores, faltaFicha, faltaEquipamento, ehConjuravel, alternarConjuravel });
+  if (mod) mod.api = Object.assign(mod.api ?? {}, { encaixarNosMarcadores, faltaFicha, faltaEquipamento, ehConjuravel, alternarConjuravel, aparicaoAoCriarToken });
 });

@@ -110,7 +110,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.energy.sparkles.01.blue",
-                "nome": "Energia"
+                "nome": "Energia",
+                "som": {
+                  "id": "impactoArcano",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -127,11 +131,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.impacts.magicaleffects.generic.002.001",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -215,7 +219,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.explosion.01.blue",
-            "nome": "Energia"
+            "nome": "Energia",
+            "som": {
+              "id": "impactoArcano"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -232,11 +239,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.generic.002.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

@@ -197,7 +197,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.snowflakes.02.blue",
-                "nome": "Lento"
+                "nome": "Lento",
+                "som": {
+                  "id": "zunidoFrio",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -214,11 +218,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.weapon-swooshes.cold.v1.group01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -302,7 +306,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.shieldfx.earth.01.orange",
-            "nome": "Escamas"
+            "nome": "Escamas",
+            "som": {
+              "id": "conjurarTerra"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -319,11 +326,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.earth.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.61,
               "repeat": 1,
               "repeatDelay": 250
             },

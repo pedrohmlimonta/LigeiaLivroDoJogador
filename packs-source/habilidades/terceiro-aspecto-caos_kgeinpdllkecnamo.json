@@ -772,7 +772,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.particles.inwardstars.01.greenyellow",
-            "nome": "Regeneração"
+            "nome": "Regeneração",
+            "som": {
+              "id": "curar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -789,11 +792,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -962,7 +965,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Imobilizado"
+                "nome": "Imobilizado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -979,11 +986,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1077,7 +1084,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.skull.02.purple",
-                "nome": "Enfraquecido"
+                "nome": "Enfraquecido",
+                "som": {
+                  "id": "agouroLeve",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1094,11 +1105,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.cantrips.thaumaturgy.v1.ominous-whispers.light.001",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1192,7 +1203,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.stun.02.purple",
-                "nome": "Atordoado"
+                "nome": "Atordoado",
+                "som": {
+                  "id": "impactoPsiquico",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1209,11 +1224,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.impacts.magicaleffects.psychic",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1297,7 +1312,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.ui.skull.purple",
-            "nome": "Enfraquecido"
+            "nome": "Enfraquecido",
+            "som": {
+              "id": "agouroLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1314,11 +1332,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.thaumaturgy.v1.ominous-whispers.light.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1599,7 +1617,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.fire.groundcrack.01.orange",
-            "nome": "Fogo"
+            "nome": "Fogo",
+            "som": {
+              "id": "conjurarFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1616,11 +1637,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.fire.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.55,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1778,7 +1799,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.lightning.ball.01.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "impactoRaio"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1795,11 +1819,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.lightning",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1957,7 +1981,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.sleetstorm.01.blue",
-            "nome": "Frio"
+            "nome": "Frio",
+            "som": {
+              "id": "conoGelido"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1974,11 +2001,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.5th-level-spells.cone-of-cold.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.52,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -2136,7 +2163,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.energy.strands.01.green",
-            "nome": "Ácido"
+            "nome": "Ácido",
+            "som": {
+              "id": "respingoAcido"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -2153,11 +2183,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.acid-splash.v1.05ft",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.72,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -2315,7 +2345,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.conditions.poison.03.darkgreen",
-            "nome": "Veneno"
+            "nome": "Veneno",
+            "som": {
+              "id": "nevoaToxica"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -2332,11 +2365,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.poison-spray.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -2494,7 +2527,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.thunderwave.center.blue",
-            "nome": "Sônico"
+            "nome": "Sônico",
+            "som": {
+              "id": "trovao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -2511,11 +2547,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.thunderclap.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.66,
               "repeat": 1,
               "repeatDelay": 250
             },

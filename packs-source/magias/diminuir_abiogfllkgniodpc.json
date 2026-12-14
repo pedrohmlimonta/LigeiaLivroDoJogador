@@ -156,7 +156,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.magicsign.transmutation.02.yellow",
-            "nome": "Tamanho"
+            "nome": "Tamanho",
+            "som": {
+              "id": "circuloConjuracao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -173,8 +176,8 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.magic-signs.circle.v1.conjuration.intro",
               "delay": 0,
               "startTime": 0,
               "volume": 0.75,
@@ -394,7 +397,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.magicsign.transmutation.02.yellow",
-            "nome": "Tamanho"
+            "nome": "Tamanho",
+            "som": {
+              "id": "circuloConjuracao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -411,8 +417,8 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.magic-signs.circle.v1.conjuration.intro",
               "delay": 0,
               "startTime": 0,
               "volume": 0.75,

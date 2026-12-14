@@ -105,7 +105,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.club.01.white",
-            "nome": "Clava"
+            "nome": "Clava",
+            "som": {
+              "id": "pancada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -122,11 +125,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
+              "enable": true,
+              "file": "psfx.impacts.bludgeoning.v1",
+              "delay": 500,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.8,
               "repeat": 1,
               "repeatDelay": 250
             },

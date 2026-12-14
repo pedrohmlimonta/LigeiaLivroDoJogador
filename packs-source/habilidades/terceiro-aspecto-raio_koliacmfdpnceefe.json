@@ -99,7 +99,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.lightning.staticelectricity.01.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "toqueChocante"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -116,11 +119,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.shocking-grasp.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -781,7 +784,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Paralisado"
+                "nome": "Paralisado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -798,11 +805,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -886,7 +893,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.chainlightning.primary.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "relampago"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -903,11 +913,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.secondary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1070,7 +1080,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Paralisado"
+                "nome": "Paralisado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1087,11 +1101,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1175,7 +1189,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.chainlightning.primary.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "relampago"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1192,11 +1209,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.secondary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1359,7 +1376,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Paralisado"
+                "nome": "Paralisado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1376,11 +1397,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1464,7 +1485,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.chainlightning.primary.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "relampago"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1481,11 +1505,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.secondary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1800,7 +1824,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Paralisado"
+                "nome": "Paralisado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1817,11 +1845,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1905,7 +1933,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.chainlightning.primary.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "relampago"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1922,11 +1953,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.secondary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -2078,7 +2109,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.calllightning.01.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "tempestade"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -2095,11 +2129,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.primary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.47,
               "repeat": 1,
               "repeatDelay": 250
             },

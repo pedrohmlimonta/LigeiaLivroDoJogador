@@ -413,7 +413,10 @@
                   "origem": "ligeia-livro-do-jogador",
                   "automatica": true,
                   "chave": "static.energy.shimmer.01.blue",
-                  "nome": "Moldar energia"
+                  "nome": "Moldar energia",
+                  "som": {
+                    "id": "dadiva"
+                  }
                 },
                 "isEnabled": true,
                 "isCustomized": true,
@@ -430,11 +433,11 @@
                     "customPath": ""
                   },
                   "sound": {
-                    "enable": false,
-                    "file": "",
+                    "enable": true,
+                    "file": "psfx.conditions.boon",
                     "delay": 0,
                     "startTime": 0,
-                    "volume": 0.75,
+                    "volume": 1,
                     "repeat": 1,
                     "repeatDelay": 250
                   },

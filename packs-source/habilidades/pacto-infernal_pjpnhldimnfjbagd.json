@@ -441,7 +441,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.fire.groundcrack.01.orange",
-            "nome": "Pacto infernal"
+            "nome": "Pacto infernal",
+            "som": {
+              "id": "conjurarFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -458,11 +461,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.fire.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.55,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -699,7 +702,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.fire.groundcrack.01.orange",
-            "nome": "Pacto infernal"
+            "nome": "Pacto infernal",
+            "som": {
+              "id": "conjurarFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -716,11 +722,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.fire.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.55,
               "repeat": 1,
               "repeatDelay": 250
             },

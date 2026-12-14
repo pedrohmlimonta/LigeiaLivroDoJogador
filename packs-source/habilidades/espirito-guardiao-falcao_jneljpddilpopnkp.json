@@ -129,7 +129,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.nature.feathers.outburst.textured",
-            "nome": "Espírito do Falcão"
+            "nome": "Espírito do Falcão",
+            "som": {
+              "id": "asas"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -146,11 +149,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.creature.movement.flight.wings.small",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -338,7 +341,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.nature.feathers.outburst.textured",
-            "nome": "Espírito do Falcão"
+            "nome": "Espírito do Falcão",
+            "som": {
+              "id": "asas"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -355,11 +361,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.creature.movement.flight.wings.small",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

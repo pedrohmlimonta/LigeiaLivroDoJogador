@@ -105,7 +105,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.spear.01.white",
-            "nome": "Pique"
+            "nome": "Pique",
+            "som": {
+              "id": "golpeDeLanca"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -122,11 +125,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.spear.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.8,
               "repeat": 1,
               "repeatDelay": 250
             },

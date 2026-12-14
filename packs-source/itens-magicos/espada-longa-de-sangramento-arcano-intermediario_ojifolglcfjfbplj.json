@@ -104,7 +104,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa de Sangramento Arcano (Intermediário)"
+            "nome": "Espada Longa de Sangramento Arcano (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -121,11 +124,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -299,7 +302,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa de Sangramento Arcano (Intermediário)"
+            "nome": "Espada Longa de Sangramento Arcano (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -316,11 +322,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -524,7 +530,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa de Sangramento Arcano (Intermediário)"
+            "nome": "Espada Longa de Sangramento Arcano (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -541,11 +550,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -749,7 +758,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa de Sangramento Arcano (Intermediário)"
+            "nome": "Espada Longa de Sangramento Arcano (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -766,11 +778,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1014,7 +1026,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.sword.01.white",
-                      "nome": "Espada Longa"
+                      "nome": "Espada Longa",
+                      "som": {
+                        "id": "golpeDeEspada"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -1031,11 +1046,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-attacks.sword.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.7,
                         "repeat": 1,
                         "repeatDelay": 250
                       },
@@ -1209,7 +1224,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.sword.01.white",
-                      "nome": "Espada Longa"
+                      "nome": "Espada Longa",
+                      "som": {
+                        "id": "golpeDeEspada"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -1226,11 +1244,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-attacks.sword.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.7,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

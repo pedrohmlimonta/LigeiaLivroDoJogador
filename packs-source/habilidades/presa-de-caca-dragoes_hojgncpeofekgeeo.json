@@ -203,7 +203,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.drop.02.red",
-                "nome": "Sangramento"
+                "nome": "Sangramento",
+                "som": {
+                  "id": "talho",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -220,11 +224,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.impacts.slashing.v1",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -308,7 +312,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.huntersmark.eye.green",
-            "nome": "Presa de caça"
+            "nome": "Presa de caça",
+            "som": {
+              "id": "talho"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -325,11 +332,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.slashing.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -498,7 +505,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.snowflakes.02.blue",
-                "nome": "Lento"
+                "nome": "Lento",
+                "som": {
+                  "id": "zunidoFrio",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -515,11 +526,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.weapon-swooshes.cold.v1.group01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -603,7 +614,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.huntersmark.eye.green",
-            "nome": "Presa de caça"
+            "nome": "Presa de caça",
+            "som": {
+              "id": "talho"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -620,11 +634,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.slashing.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -793,7 +807,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Imobilizado"
+                "nome": "Imobilizado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -810,11 +828,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -898,7 +916,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.huntersmark.eye.green",
-            "nome": "Presa de caça"
+            "nome": "Presa de caça",
+            "som": {
+              "id": "talho"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -915,11 +936,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.slashing.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

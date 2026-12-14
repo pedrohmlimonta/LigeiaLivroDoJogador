@@ -129,7 +129,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.liquid.splash.01.blue",
-            "nome": "Espírito da Carpa"
+            "nome": "Espírito da Carpa",
+            "som": {
+              "id": "conjurarAgua"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -146,11 +149,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.water.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.89,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -338,7 +341,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.liquid.splash.01.blue",
-            "nome": "Espírito da Carpa"
+            "nome": "Espírito da Carpa",
+            "som": {
+              "id": "conjurarAgua"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -355,11 +361,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.water.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.89,
               "repeat": 1,
               "repeatDelay": 250
             },

@@ -107,7 +107,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.shortsword.01.white",
-            "nome": "Adaga Explosiva (Maior)"
+            "nome": "Adaga Explosiva (Maior)",
+            "som": {
+              "id": "zunidoLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -124,11 +127,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.light.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -309,7 +312,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.shortsword.01.white",
-            "nome": "Adaga Explosiva (Maior)"
+            "nome": "Adaga Explosiva (Maior)",
+            "som": {
+              "id": "zunidoLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -326,11 +332,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.light.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -575,7 +581,10 @@
                       "automatica": true,
                       "chave": "melee.weapon.dagger.01.white",
                       "nome": "Adaga",
-                      "arremesso": "range.weapon.dagger.01.white"
+                      "arremesso": "range.weapon.dagger.01.white",
+                      "som": {
+                        "id": "zunidoLeve"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -592,11 +601,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-swooshes.light.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.98,
                         "repeat": 1,
                         "repeatDelay": 250
                       },
@@ -637,11 +646,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-swooshes.light.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.98,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

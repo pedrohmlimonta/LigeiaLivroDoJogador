@@ -591,7 +591,10 @@
                   "origem": "ligeia-livro-do-jogador",
                   "automatica": true,
                   "chave": "static.generic.smoke.03.grey",
-                  "nome": "Transformação"
+                  "nome": "Transformação",
+                  "som": {
+                    "id": "nevoaSome"
+                  }
                 },
                 "isEnabled": true,
                 "isCustomized": true,
@@ -608,11 +611,11 @@
                     "customPath": ""
                   },
                   "sound": {
-                    "enable": false,
-                    "file": "",
+                    "enable": true,
+                    "file": "psfx.2nd-level-spells.misty-step.v1.intro.generic",
                     "delay": 0,
                     "startTime": 0,
-                    "volume": 0.75,
+                    "volume": 0.77,
                     "repeat": 1,
                     "repeatDelay": 250
                   },

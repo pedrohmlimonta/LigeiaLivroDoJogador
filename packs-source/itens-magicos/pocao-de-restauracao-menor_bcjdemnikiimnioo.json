@@ -109,7 +109,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.curewounds.01.blue",
-            "nome": "Vida"
+            "nome": "Vida",
+            "som": {
+              "id": "beber"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -126,11 +129,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.consumables.potions-vials.drink-liquid.002",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

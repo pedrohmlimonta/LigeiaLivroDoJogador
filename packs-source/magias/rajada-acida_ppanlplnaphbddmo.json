@@ -108,7 +108,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.energy.strands.02.green",
-                "nome": "Corrosão"
+                "nome": "Corrosão",
+                "som": {
+                  "id": "respingoAcido",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -125,11 +129,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.cantrips.acid-splash.v1.05ft",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.58,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -213,7 +217,11 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.disintegrate.01.green",
-            "nome": "Ácido"
+            "nome": "Ácido",
+            "som": {
+              "id": "respingoAcido",
+              "distancia": "psfx.cantrips.acid-splash.v1"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -230,11 +238,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.acid-splash.v1.30ft",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.72,
               "repeat": 1,
               "repeatDelay": 250
             },

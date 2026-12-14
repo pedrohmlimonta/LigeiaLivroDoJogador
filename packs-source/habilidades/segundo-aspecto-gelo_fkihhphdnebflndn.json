@@ -695,7 +695,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.snowflakes.02.blue",
-                "nome": "Lento"
+                "nome": "Lento",
+                "som": {
+                  "id": "zunidoFrio",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -712,11 +716,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.weapon-swooshes.cold.v1.group01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -800,7 +804,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.ice.snowflake.01.whiteblue",
-            "nome": "Frio"
+            "nome": "Frio",
+            "som": {
+              "id": "impactoFrio"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -817,11 +824,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.cold",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -990,7 +997,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.snowflakes.02.blue",
-                "nome": "Lento"
+                "nome": "Lento",
+                "som": {
+                  "id": "zunidoFrio",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1007,11 +1018,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.weapon-swooshes.cold.v1.group01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1095,7 +1106,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.ice.snowflake.01.whiteblue",
-            "nome": "Frio"
+            "nome": "Frio",
+            "som": {
+              "id": "impactoFrio"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1112,11 +1126,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.cold",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1285,7 +1299,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.snowflakes.02.blue",
-                "nome": "Lento"
+                "nome": "Lento",
+                "som": {
+                  "id": "zunidoFrio",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1302,11 +1320,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.weapon-swooshes.cold.v1.group01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1390,7 +1408,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.ice.snowflake.01.whiteblue",
-            "nome": "Frio"
+            "nome": "Frio",
+            "som": {
+              "id": "impactoFrio"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1407,11 +1428,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.cold",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1761,7 +1782,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Imobilizado"
+                "nome": "Imobilizado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1778,11 +1803,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1866,7 +1891,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.ice.snowflake.01.whiteblue",
-            "nome": "Frio"
+            "nome": "Frio",
+            "som": {
+              "id": "impactoFrio"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1883,11 +1911,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.cold",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -2056,7 +2084,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Imobilizado"
+                "nome": "Imobilizado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -2073,11 +2105,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -2171,7 +2203,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.snowflakes.02.blue",
-                "nome": "Gelo"
+                "nome": "Gelo",
+                "som": {
+                  "id": "zunidoFrio",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -2188,11 +2224,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.weapon-swooshes.cold.v1.group01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -2276,7 +2312,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.sleetstorm.01.blue",
-            "nome": "Frio"
+            "nome": "Frio",
+            "som": {
+              "id": "conoGelido"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -2293,11 +2332,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.5th-level-spells.cone-of-cold.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.52,
               "repeat": 1,
               "repeatDelay": 250
             },

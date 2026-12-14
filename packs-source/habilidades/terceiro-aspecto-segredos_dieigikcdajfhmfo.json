@@ -222,7 +222,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção"
+            "nome": "Bênção",
+            "som": {
+              "id": "bencao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -239,11 +242,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.bless.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.61,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -431,7 +434,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção"
+            "nome": "Bênção",
+            "som": {
+              "id": "bencao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -448,11 +454,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.bless.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.61,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -763,7 +769,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.outpulse.01.whiteblue",
-            "nome": "Presença"
+            "nome": "Presença",
+            "som": {
+              "id": "punicaoFonte"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -780,11 +789,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.class-features.divine-smite.v1.001.caster",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -972,7 +981,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.outpulse.01.whiteblue",
-            "nome": "Presença"
+            "nome": "Presença",
+            "som": {
+              "id": "punicaoFonte"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -989,11 +1001,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.class-features.divine-smite.v1.001.caster",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1181,7 +1193,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.outpulse.01.whiteblue",
-            "nome": "Presença"
+            "nome": "Presença",
+            "som": {
+              "id": "punicaoFonte"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1198,11 +1213,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.class-features.divine-smite.v1.001.caster",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1523,7 +1538,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.generic.smoke.01.grey",
-                "nome": "Cegueira"
+                "nome": "Cegueira",
+                "som": {
+                  "id": "nevoaSome",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1540,11 +1559,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.2nd-level-spells.misty-step.v1.intro.generic",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.62,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1628,7 +1647,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.smoke.02.grey",
-            "nome": "Cegueira"
+            "nome": "Cegueira",
+            "som": {
+              "id": "nevoaSome"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1645,11 +1667,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.2nd-level-spells.misty-step.v1.intro.generic",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.77,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1818,7 +1840,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.generic.smoke.01.grey",
-                "nome": "Cegueira"
+                "nome": "Cegueira",
+                "som": {
+                  "id": "nevoaSome",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1835,11 +1861,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.2nd-level-spells.misty-step.v1.intro.generic",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.62,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1952,7 +1978,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.smoke.02.grey",
-            "nome": "Cegueira"
+            "nome": "Cegueira",
+            "som": {
+              "id": "nevoaSome"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1969,11 +1998,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.2nd-level-spells.misty-step.v1.intro.generic",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.77,
               "repeat": 1,
               "repeatDelay": 250
             },

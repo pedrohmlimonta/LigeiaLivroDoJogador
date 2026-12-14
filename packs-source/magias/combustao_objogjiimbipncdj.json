@@ -108,7 +108,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.shieldfx.fire.01.orange",
-                "nome": "Chamas"
+                "nome": "Chamas",
+                "som": {
+                  "id": "labareda",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -125,11 +129,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.casting.fire-side.001",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.46,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -213,7 +217,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.fireball.explode.orange",
-            "nome": "Fogo"
+            "nome": "Fogo",
+            "som": {
+              "id": "explosao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -230,11 +237,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.fireball.v1.001.explosion",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

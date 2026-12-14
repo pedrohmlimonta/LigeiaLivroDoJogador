@@ -49,16 +49,35 @@
  *           menos. Uma vez só por item — quem desligar o gatilho depois não o
  *           vê voltar.
  *
+ *  0.24.0 — OS SONS DAS ANIMAÇÕES (sistema de 14/12). As animações automáticas
+ *           que os itens das fichas trouxeram de uma versão anterior ganham o
+ *           som do PSFX que combina com elas (sons.mjs) — a animação fica a
+ *           mesma; as que você puxou ou configurou à mão não são tocadas. Uma
+ *           vez só por item.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
 import { custoDoTexto, emCobre } from "./moedas.mjs";
+import { somarSonsAutomaticos } from "./animacoes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const ORIGEM = `Compendium.${MODULE_ID}.`;
 export const VERSAO_LISTAS = "0.10.0";
 export const VERSAO_SUBGRUPOS = "0.12.0";
 export const VERSAO_COLATERAL = "0.21.0";
+export const VERSAO_SONS = "0.24.0";
+
+/**
+ * 0.24.0: o som nas animações automáticas que ainda não têm (uma vez por item).
+ * @returns {object|null} a atualização (as ações e a marca), ou null
+ */
+export function somarSons(dados) {
+  if (dados?.flags?.[MODULE_ID]?.sons || !Array.isArray(dados?.system?.actions)) return null;
+  const copia = JSON.parse(JSON.stringify({ name: dados.name, type: dados.type, flags: dados.flags ?? {}, system: dados.system }));
+  if (!somarSonsAutomaticos(copia)) return null;
+  return { "system.actions": copia.system.actions, [`flags.${MODULE_ID}.sons`]: VERSAO_SONS };
+}
 /** As definições cujas listas o compêndio refaz na 0.10.0. */
 const DEFINICOES = ["vocacao", "raca", "heranca"];
 /** As que recebem as opções de subgrupo na 0.12.0 (e de onde o compêndio é lido). */
@@ -287,6 +306,7 @@ export async function migrarMundo(g = globalThis.game) {
   let nSub = 0;
   let nPreco = 0;
   let nColateral = 0;
+  let nSons = 0;
   for (const it of doMod) {
     const dados = typeof it.toObject === "function" ? it.toObject() : it;
     const comp = defs.get(`${dados.type}|${dados.name}`);
@@ -299,9 +319,13 @@ export async function migrarMundo(g = globalThis.game) {
     const subgrupos = acrescentarSubgrupos(comListas, comp);
     const preco = precificarEquipamento(dados) ?? custoDaHeranca(dados, comp);
     const colateral = armarColateral(dados, comp);
-    if (!cd && !listas && !preco && !subgrupos && !colateral) continue;
+    // Os sons vão por cima das ações que a 0.21.0 acabou de pôr.
+    const sons = somarSons(colateral?.["system.actions"]
+      ? { ...dados, system: { ...dados.system, actions: colateral["system.actions"] } } : dados);
+    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}) });
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}) });
+      if (sons) nSons++;
       if (colateral?.["system.actions"]) nColateral++;
       if (cd) nCd++;
       if (listas) nListas++;
@@ -326,7 +350,10 @@ export async function migrarMundo(g = globalThis.game) {
   if (nColateral) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nColateral} Efeito(s) Colateral(is) das fichas passaram a disparar sozinhos — quando a Conjuração de uma magia com a palavra sai 12 ou menos.`);
   }
-  return nCd + nListas + nSub + nPreco + nColateral;
+  if (nSons) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nSons} item(ns) das fichas ganharam os sons do PSFX nas animações automáticas (a animação ficou a mesma).`);
+  }
+  return nCd + nListas + nSub + nPreco + nColateral + nSons;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

@@ -127,7 +127,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.thunderwave.mid.blue",
-            "nome": "Sônico"
+            "nome": "Sônico",
+            "som": {
+              "id": "trovao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -144,11 +147,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.thunderclap.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.66,
               "repeat": 1,
               "repeatDelay": 250
             },

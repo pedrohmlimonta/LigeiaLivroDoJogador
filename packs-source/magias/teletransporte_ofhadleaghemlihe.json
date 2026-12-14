@@ -97,7 +97,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.mistystep.01.blue",
-            "nome": "Teleporte"
+            "nome": "Teleporte",
+            "som": {
+              "id": "passoNebuloso"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -114,11 +117,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.2nd-level-spells.misty-step.v1.complete.generic",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.73,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -276,7 +279,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.mistystep.01.blue",
-            "nome": "Teleporte"
+            "nome": "Teleporte",
+            "som": {
+              "id": "passoNebuloso"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -293,11 +299,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.2nd-level-spells.misty-step.v1.complete.generic",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.73,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -455,7 +461,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.mistystep.01.blue",
-            "nome": "Teleporte"
+            "nome": "Teleporte",
+            "som": {
+              "id": "passoNebuloso"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -472,11 +481,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.2nd-level-spells.misty-step.v1.complete.generic",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.73,
               "repeat": 1,
               "repeatDelay": 250
             },

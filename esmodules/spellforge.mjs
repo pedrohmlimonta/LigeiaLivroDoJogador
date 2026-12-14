@@ -5200,8 +5200,10 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     // keepId: as ações em cadeia já apontam para o id que a magia vai ter.
     const [item] = await this.actor.createEmbeddedDocuments("Item", [data], { keepId: true });
     const nAnim = contarAnimacoesAutomaticas(data);
+    // O som de cada animação (PSFX) vem junto e sai junto com ela.
+    const comSom = nAnim && data.system.actions.some((a) => a.aaConfig?.metaData?.som);
     ui.notifications.info(`Magia criada: ${item.name} (${s.tier}, ${TIERS[s.tier].pm} PM)${
-      nAnim ? ` — com ${nAnim} animaç${nAnim > 1 ? "ões" : "ão"} automática${nAnim > 1 ? "s" : ""} (remova pelo ✕ na ficha do item, se quiser)` : ""}.`);
+      nAnim ? ` — com ${nAnim} animaç${nAnim > 1 ? "ões" : "ão"} automática${nAnim > 1 ? "s" : ""}${comSom ? " e o som de cada uma" : ""} (remova pelo ✕ na ficha do item, se quiser)` : ""}.`);
     this.close();
     item.sheet?.render(true);
   }

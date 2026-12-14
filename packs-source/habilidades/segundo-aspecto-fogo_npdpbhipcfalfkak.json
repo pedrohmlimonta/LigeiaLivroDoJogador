@@ -345,7 +345,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.shieldspell.complete.01.blue",
-            "nome": "Proteção"
+            "nome": "Proteção",
+            "som": {
+              "id": "escudo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -362,11 +365,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.shield-spell.intro.v1.003",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -554,7 +557,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.shieldspell.complete.01.blue",
-            "nome": "Proteção"
+            "nome": "Proteção",
+            "som": {
+              "id": "escudo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -571,11 +577,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.shield-spell.intro.v1.003",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -763,7 +769,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.shieldspell.complete.01.blue",
-            "nome": "Proteção"
+            "nome": "Proteção",
+            "som": {
+              "id": "escudo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -780,11 +789,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.shield-spell.intro.v1.003",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -942,7 +951,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.fire.eruption.01.orange",
-            "nome": "Fogo"
+            "nome": "Fogo",
+            "som": {
+              "id": "impactoFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -959,11 +971,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.fire",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1121,7 +1133,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.fire.eruption.01.orange",
-            "nome": "Fogo"
+            "nome": "Fogo",
+            "som": {
+              "id": "impactoFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1138,11 +1153,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.fire",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1300,7 +1315,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.fire.eruption.01.orange",
-            "nome": "Fogo"
+            "nome": "Fogo",
+            "som": {
+              "id": "impactoFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1317,11 +1335,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.impacts.magicaleffects.fire",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1671,7 +1689,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.shieldfx.fire.01.orange",
-                "nome": "Chamas"
+                "nome": "Chamas",
+                "som": {
+                  "id": "labareda",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1688,11 +1710,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.casting.fire-side.001",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.46,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1776,7 +1798,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.fire.groundcrack.01.orange",
-            "nome": "Fogo"
+            "nome": "Fogo",
+            "som": {
+              "id": "conjurarFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1793,11 +1818,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.fire.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.55,
               "repeat": 1,
               "repeatDelay": 250
             },

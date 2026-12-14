@@ -104,7 +104,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa Corrosiva (Intermediário)"
+            "nome": "Espada Longa Corrosiva (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -121,11 +124,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -299,7 +302,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa Corrosiva (Intermediário)"
+            "nome": "Espada Longa Corrosiva (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -316,11 +322,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -505,7 +511,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.energy.strands.02.green",
-                "nome": "Corrosão"
+                "nome": "Corrosão",
+                "som": {
+                  "id": "respingoAcido",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -522,11 +532,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.cantrips.acid-splash.v1.05ft",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.58,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -610,7 +620,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa Corrosiva (Intermediário)"
+            "nome": "Espada Longa Corrosiva (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -627,11 +640,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -816,7 +829,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.energy.strands.02.green",
-                "nome": "Corrosão"
+                "nome": "Corrosão",
+                "som": {
+                  "id": "respingoAcido",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -833,11 +850,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.cantrips.acid-splash.v1.05ft",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.58,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -921,7 +938,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Longa Corrosiva (Intermediário)"
+            "nome": "Espada Longa Corrosiva (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -938,11 +958,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1186,7 +1206,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.sword.01.white",
-                      "nome": "Espada Longa"
+                      "nome": "Espada Longa",
+                      "som": {
+                        "id": "golpeDeEspada"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -1203,11 +1226,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-attacks.sword.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.7,
                         "repeat": 1,
                         "repeatDelay": 250
                       },
@@ -1381,7 +1404,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.sword.01.white",
-                      "nome": "Espada Longa"
+                      "nome": "Espada Longa",
+                      "som": {
+                        "id": "golpeDeEspada"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -1398,11 +1424,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-attacks.sword.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.7,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

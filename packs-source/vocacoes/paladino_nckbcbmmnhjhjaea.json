@@ -267,7 +267,10 @@
                   "origem": "ligeia-livro-do-jogador",
                   "automatica": true,
                   "chave": "static.spell.spiritguardians.01.yellowblue",
-                  "nome": "Aura do juramento"
+                  "nome": "Aura do juramento",
+                  "som": {
+                    "id": "punicaoFonte"
+                  }
                 },
                 "isEnabled": true,
                 "isCustomized": true,
@@ -284,11 +287,11 @@
                     "customPath": ""
                   },
                   "sound": {
-                    "enable": false,
-                    "file": "",
+                    "enable": true,
+                    "file": "psfx.class-features.divine-smite.v1.001.caster",
                     "delay": 0,
                     "startTime": 0,
-                    "volume": 0.75,
+                    "volume": 1,
                     "repeat": 1,
                     "repeatDelay": 250
                   },
@@ -505,7 +508,10 @@
                   "origem": "ligeia-livro-do-jogador",
                   "automatica": true,
                   "chave": "static.spell.spiritguardians.01.yellowblue",
-                  "nome": "Aura do juramento"
+                  "nome": "Aura do juramento",
+                  "som": {
+                    "id": "punicaoFonte"
+                  }
                 },
                 "isEnabled": true,
                 "isCustomized": true,
@@ -522,11 +528,11 @@
                     "customPath": ""
                   },
                   "sound": {
-                    "enable": false,
-                    "file": "",
+                    "enable": true,
+                    "file": "psfx.class-features.divine-smite.v1.001.caster",
                     "delay": 0,
                     "startTime": 0,
-                    "volume": 0.75,
+                    "volume": 1,
                     "repeat": 1,
                     "repeatDelay": 250
                   },

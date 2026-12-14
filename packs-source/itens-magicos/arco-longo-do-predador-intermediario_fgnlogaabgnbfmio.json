@@ -105,7 +105,11 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.weapon.arrow.regular.regular",
-            "nome": "Arco Longo do Predador (Intermediário)"
+            "nome": "Arco Longo do Predador (Intermediário)",
+            "som": {
+              "id": "flecha",
+              "distancia": "psfx.ranged-weapons.longbow.v1"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -122,11 +126,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.ranged-weapons.longbow.v1.30ft",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -401,7 +405,11 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.weapon.arrow.regular.regular",
-            "nome": "Arco Longo do Predador (Intermediário)"
+            "nome": "Arco Longo do Predador (Intermediário)",
+            "som": {
+              "id": "flecha",
+              "distancia": "psfx.ranged-weapons.longbow.v1"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -418,11 +426,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.ranged-weapons.longbow.v1.30ft",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -644,7 +652,11 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "range.weapon.arrow.regular.regular",
-                      "nome": "Arco Longo"
+                      "nome": "Arco Longo",
+                      "som": {
+                        "id": "flecha",
+                        "distancia": "psfx.ranged-weapons.longbow.v1"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -661,11 +673,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.ranged-weapons.longbow.v1.30ft",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 1,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

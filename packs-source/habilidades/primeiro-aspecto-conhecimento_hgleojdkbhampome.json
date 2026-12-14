@@ -1219,7 +1219,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.outpulse.01.whiteblue",
-            "nome": "Presença"
+            "nome": "Presença",
+            "som": {
+              "id": "punicaoFonte"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1236,11 +1239,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.class-features.divine-smite.v1.001.caster",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1457,7 +1460,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.outpulse.01.whiteblue",
-            "nome": "Presença"
+            "nome": "Presença",
+            "som": {
+              "id": "punicaoFonte"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1474,11 +1480,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.class-features.divine-smite.v1.001.caster",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1857,7 +1863,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.stun.02.purple",
-                "nome": "Atordoado"
+                "nome": "Atordoado",
+                "som": {
+                  "id": "impactoPsiquico",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1874,11 +1884,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.impacts.magicaleffects.psychic",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1972,7 +1982,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.horror.02.purple",
-                "nome": "Tormento"
+                "nome": "Tormento",
+                "som": {
+                  "id": "agouroLeve",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1989,11 +2003,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.cantrips.thaumaturgy.v1.ominous-whispers.light.001",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -2077,7 +2091,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.conditions.horror.01.purple",
-            "nome": "Psíquico"
+            "nome": "Psíquico",
+            "som": {
+              "id": "agouroLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -2094,11 +2111,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.thaumaturgy.v1.ominous-whispers.light.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

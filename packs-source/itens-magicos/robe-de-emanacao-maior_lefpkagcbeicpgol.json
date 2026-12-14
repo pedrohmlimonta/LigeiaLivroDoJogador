@@ -99,7 +99,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.generic.outpulse.01.whiteblue",
-            "nome": "Energia"
+            "nome": "Energia",
+            "som": {
+              "id": "pulso"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -116,11 +119,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.generic-v2.001.01",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

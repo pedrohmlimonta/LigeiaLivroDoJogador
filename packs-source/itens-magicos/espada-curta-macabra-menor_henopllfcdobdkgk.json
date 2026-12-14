@@ -105,7 +105,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.shortsword.01.white",
-            "nome": "Espada Curta Macabra (Menor)"
+            "nome": "Espada Curta Macabra (Menor)",
+            "som": {
+              "id": "zunidoLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -122,11 +125,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.light.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -318,7 +321,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.generic.smoke.01.grey",
-                "nome": "Cegueira"
+                "nome": "Cegueira",
+                "som": {
+                  "id": "nevoaSome",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -335,11 +342,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.2nd-level-spells.misty-step.v1.intro.generic",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.62,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -423,7 +430,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.darkness.01.black",
-            "nome": "Trevas"
+            "nome": "Trevas",
+            "som": {
+              "id": "agouro"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -440,11 +450,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.thaumaturgy.v1.ominous-whispers.deep.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -639,7 +649,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção"
+            "nome": "Bênção",
+            "som": {
+              "id": "dadiva"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -656,11 +669,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.conditions.boon",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -888,7 +901,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.shortsword.01.white",
-                      "nome": "Espada Curta"
+                      "nome": "Espada Curta",
+                      "som": {
+                        "id": "zunidoLeve"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -905,11 +921,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-swooshes.light.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.98,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

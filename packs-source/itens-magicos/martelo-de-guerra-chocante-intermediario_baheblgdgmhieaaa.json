@@ -104,7 +104,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.warhammer.01.white",
-            "nome": "Martelo de Guerra Chocante (Intermediário)"
+            "nome": "Martelo de Guerra Chocante (Intermediário)",
+            "som": {
+              "id": "pancada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -121,11 +124,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
+              "enable": true,
+              "file": "psfx.impacts.bludgeoning.v1",
+              "delay": 500,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.8,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -299,7 +302,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.warhammer.01.white",
-            "nome": "Martelo de Guerra Chocante (Intermediário)"
+            "nome": "Martelo de Guerra Chocante (Intermediário)",
+            "som": {
+              "id": "pancada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -316,11 +322,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
+              "enable": true,
+              "file": "psfx.impacts.bludgeoning.v1",
+              "delay": 500,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.8,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -505,7 +511,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Imobilizado"
+                "nome": "Imobilizado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -522,11 +532,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -610,7 +620,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.warhammer.01.white",
-            "nome": "Martelo de Guerra Chocante (Intermediário)"
+            "nome": "Martelo de Guerra Chocante (Intermediário)",
+            "som": {
+              "id": "pancada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -627,11 +640,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
+              "enable": true,
+              "file": "psfx.impacts.bludgeoning.v1",
+              "delay": 500,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.8,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -816,7 +829,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Imobilizado"
+                "nome": "Imobilizado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -833,11 +850,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -921,7 +938,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.warhammer.01.white",
-            "nome": "Martelo de Guerra Chocante (Intermediário)"
+            "nome": "Martelo de Guerra Chocante (Intermediário)",
+            "som": {
+              "id": "pancada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -938,11 +958,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
+              "enable": true,
+              "file": "psfx.impacts.bludgeoning.v1",
+              "delay": 500,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.8,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1186,7 +1206,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.warhammer.01.white",
-                      "nome": "Martelo de Guerra"
+                      "nome": "Martelo de Guerra",
+                      "som": {
+                        "id": "pancada"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -1203,11 +1226,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
-                        "delay": 0,
+                        "enable": true,
+                        "file": "psfx.impacts.bludgeoning.v1",
+                        "delay": 500,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.8,
                         "repeat": 1,
                         "repeatDelay": 250
                       },
@@ -1381,7 +1404,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.warhammer.01.white",
-                      "nome": "Martelo de Guerra"
+                      "nome": "Martelo de Guerra",
+                      "som": {
+                        "id": "pancada"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -1398,11 +1424,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
-                        "delay": 0,
+                        "enable": true,
+                        "file": "psfx.impacts.bludgeoning.v1",
+                        "delay": 500,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.8,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

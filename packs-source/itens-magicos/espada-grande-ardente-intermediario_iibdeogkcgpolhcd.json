@@ -104,7 +104,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Grande Ardente (Intermediário)"
+            "nome": "Espada Grande Ardente (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -121,11 +124,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -310,7 +313,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.shieldfx.fire.01.orange",
-                "nome": "Chamas"
+                "nome": "Chamas",
+                "som": {
+                  "id": "labareda",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -327,11 +334,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.casting.fire-side.001",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.46,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -415,7 +422,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.sword.01.white",
-            "nome": "Espada Grande Ardente (Intermediário)"
+            "nome": "Espada Grande Ardente (Intermediário)",
+            "som": {
+              "id": "golpeDeEspada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -432,11 +442,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-attacks.sword.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.7,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -680,7 +690,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.greatsword.01.white",
-                      "nome": "Espada Grande"
+                      "nome": "Espada Grande",
+                      "som": {
+                        "id": "zunidoPesado"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -697,11 +710,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-swooshes.heavy.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 1,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

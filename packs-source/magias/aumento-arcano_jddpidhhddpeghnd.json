@@ -301,7 +301,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção"
+            "nome": "Bênção",
+            "som": {
+              "id": "dadiva"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -318,11 +321,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.conditions.boon",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -480,7 +483,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.marker.bubble.01.blue",
-            "nome": "Sobrevida"
+            "nome": "Sobrevida",
+            "som": {
+              "id": "escudo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -497,11 +503,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.shield-spell.intro.v1.003",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

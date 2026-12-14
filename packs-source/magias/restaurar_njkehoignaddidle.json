@@ -107,7 +107,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.curewounds.01.blue",
-            "nome": "Vida"
+            "nome": "Vida",
+            "som": {
+              "id": "curar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -124,11 +127,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

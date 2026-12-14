@@ -107,7 +107,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.weapon.bullet.1.orange",
-            "nome": "Rifle"
+            "nome": "Rifle",
+            "som": {
+              "id": "tiro"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -124,11 +127,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.ranged-weapons.guns.single-fire.revolver",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

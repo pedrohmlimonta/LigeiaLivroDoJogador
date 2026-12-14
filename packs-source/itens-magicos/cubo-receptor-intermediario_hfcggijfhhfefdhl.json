@@ -99,7 +99,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.calllightning.01.blue",
-            "nome": "Raio"
+            "nome": "Raio",
+            "som": {
+              "id": "tempestade"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -116,11 +119,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.3rd-level-spells.call-lightning.v1.primary",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.47,
               "repeat": 1,
               "repeatDelay": 250
             },

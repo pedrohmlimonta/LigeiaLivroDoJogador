@@ -104,7 +104,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.handaxe.01.white",
-            "nome": "Machado Grande de Dano Flamejante (Menor)"
+            "nome": "Machado Grande de Dano Flamejante (Menor)",
+            "som": {
+              "id": "zunidoLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -121,11 +124,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.light.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -306,7 +309,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.handaxe.01.white",
-            "nome": "Machado Grande de Dano Flamejante (Menor)"
+            "nome": "Machado Grande de Dano Flamejante (Menor)",
+            "som": {
+              "id": "zunidoFogo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -323,11 +329,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.fire.v1.group01",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.45,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -571,7 +577,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.greataxe.01.white",
-                      "nome": "Machado Grande"
+                      "nome": "Machado Grande",
+                      "som": {
+                        "id": "zunidoPesado"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -588,11 +597,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-swooshes.heavy.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 1,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

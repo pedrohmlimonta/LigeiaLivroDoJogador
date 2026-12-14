@@ -105,7 +105,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.shortsword.01.white",
-            "nome": "Espada Curta de Lâminas Espelho (Maior)"
+            "nome": "Espada Curta de Lâminas Espelho (Maior)",
+            "som": {
+              "id": "zunidoLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -122,11 +125,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.light.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -300,7 +303,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.magicsign.conjuration.02.yellow",
-            "nome": "Multiplicação"
+            "nome": "Multiplicação",
+            "som": {
+              "id": "circuloConjuracao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -317,8 +323,8 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.magic-signs.circle.v1.conjuration.intro",
               "delay": 0,
               "startTime": 0,
               "volume": 0.75,
@@ -549,7 +555,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.shortsword.01.white",
-                      "nome": "Espada Curta"
+                      "nome": "Espada Curta",
+                      "som": {
+                        "id": "zunidoLeve"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -566,11 +575,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-swooshes.light.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.98,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

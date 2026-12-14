@@ -32,6 +32,8 @@
  * mesmas regras para animar as magias do livro.
  */
 
+import { somDaAnimacao, somAA, marcaDoSom } from "./sons.mjs";
+
 export const MODULE_ID = "ligeia-livro-do-jogador";
 /** Versão do formato de animação do Automated Animations (v8). */
 export const AA_SCHEMA_VERSION = 5;
@@ -305,6 +307,46 @@ const INVOCACAO = { nome: "Invocação", chaves: ["static.magicsign.conjuration.
 /** Condições que contam como ataque (a animação vai só em quem é atingido). */
 const NEGATIVAS = new Set([...Object.keys(CONDICOES), "caido", "exausto", "surdo", "surpreso", "dano_continuo"]);
 
+/**
+ * O som de uma magia do livro quando o da animação não diz o que ela faz
+ * (sons.mjs): a Telepatia é uma mensagem, não um redemoinho; o Silêncio cala,
+ * não troveja; o Reparar junta as partes (o Mending do PSFX); o Causar Medo
+ * agoura, o Controlar Criatura sussurra. Vale também para a magia criada na
+ * forja a partir dela (a base da receita) — menos quando a forma a lança
+ * como projétil: aí soa o voo, no compasso da distância. Uma entrada por
+ * rótulo vale sempre (ela diz o que aquela ação faz). As ações que uma
+ * metamagia ou outra palavra acrescenta soam as delas.
+ */
+const SOM_POR_MAGIA = {
+  "telepatia": "sussurros",
+  "imitar sons": "sussurros",
+  "controlar criatura": "sussurros",
+  "causar medo": "agouro",
+  "visao aterradora": "agouro",
+  "esvaziar a mente": "sussurrosDissonantes",
+  "tempestade mental": "sussurrosDissonantes",
+  "visao futura": "runaAdivinhacao",
+  "silencio": "nevoaSome",
+  "invisibilidade": "nevoaSome",
+  "imagem ilusoria": "luzesDancantes",
+  "reparar": "reparo",
+  "moldar objeto": "reparo",
+  "controlar a terra": "conjurarTerra",
+  "invocar os mortos": "dobreDosMortos",
+  "invocar plantas": "vinhas",
+  "criar": [{ rotulo: /arremess/i, som: "zunidoPesado" }],
+};
+
+/** O som próprio da magia (pela base) para uma ação dela: { som, sempre } ou null. */
+function somDaMagia(base, a) {
+  if (a?._palavra) return null;
+  const r = SOM_POR_MAGIA[semAcento(base)];
+  if (!r) return null;
+  if (typeof r === "string") return { som: r, sempre: false };
+  const x = r.find((y) => !y.rotulo || y.rotulo.test(a?.label ?? ""));
+  return x ? { som: x.som, sempre: true } : null;
+}
+
 /** Ajustes por magia do livro, quando a regra geral não é a melhor. */
 const POR_MAGIA = {
   // Chama Sagrada: a chama desce sobre o alvo (não é um projétil).
@@ -381,7 +423,7 @@ export const SEGURAS = new Set([
   "static.spell.entangle.01.green", "static.spell.fireball.explode.orange",
   "static.spell.generichealing.01.green", "static.spell.generichealing.01.yellow",
   "static.spell.generichealing.02.greenorange", "static.spell.huntersmark.eye.green",
-  "static.spell.mistystep.01.blue", "static.spell.sacredflame.target.yellow",
+  "static.spell.mistystep.01.blue", "static.spell.mistystep.02.blue", "static.spell.sacredflame.target.yellow",
   "static.spell.shatter.01.blue", "static.spell.sleep.symbol.pink",
   "static.spell.sleetstorm.01.blue", "static.spell.sneakattack.01.darkgreen",
   "static.spell.spiritguardians.01.yellowblue", "static.spell.thunderwave.center.blue",
@@ -403,20 +445,27 @@ export function chaveSegura(chave) {
  * Foundry — usa a lista de chaves seguras.
  * @returns {(chave: string) => boolean}
  */
+/**
+ * O caminho existe na base do Sequencer? Um prefixo parcial não conta
+ * ("…impact.01.blu" não é "…impact.01.blue").
+ */
+export function existeNoSequencer(caminho, db = globalThis.Sequencer?.Database) {
+  if (!db?.getEntry) return false;
+  const r = db.getEntry(caminho, { softFail: true });
+  if (Array.isArray(r)) {
+    return r.some((e) => {
+      const p = e?.dbPath;
+      return !p || p === caminho || String(p).startsWith(`${caminho}.`);
+    });
+  }
+  return !!r;
+}
+
 export function criarVerificador() {
   const db = globalThis.Sequencer?.Database;
   let base = null; // null = ainda não sei; false = sem base do AA
   const cache = new Map();
-  const consulta = (caminho) => {
-    const r = db.getEntry(caminho, { softFail: true });
-    if (Array.isArray(r)) {
-      return r.some((e) => {
-        const p = e?.dbPath;
-        return !p || p === caminho || String(p).startsWith(`${caminho}.`);
-      });
-    }
-    return !!r;
-  };
+  const consulta = (caminho) => existeNoSequencer(caminho, db);
   return (chave) => {
     if (cache.has(chave)) return cache.get(chave);
     let ok;
@@ -478,11 +527,11 @@ function opcoesGolpe() {
  * explícito — o padrão do Automated Animations ("on") procuraria um
  * arremesso que pode não existir no JB2A gratuito.
  */
-function trocaPorDistancia(chave) {
+function trocaPorDistancia(chave, som = null) {
   const [, menuType, animation, variant, color] = (chave || "range.weapon.arrow.regular.regular").split(".");
   return {
     video: { dbSection: "range", menuType, animation, variant, color, enableCustom: false, customPath: "" },
-    sound: SOM(),
+    sound: som ? somAA(som) : SOM(),
     options: { detect: "automatic", range: 2, isReturning: false, switchType: chave ? "custom" : "off" },
   };
 }
@@ -509,9 +558,11 @@ function idDe(texto) {
  * Uma entrada do Automated Animations ("menu" melee, range ou ontoken), no
  * mesmo formato que o menu dele grava num item (versão 5).
  * @param {string|null} [arremesso] projétil do golpe quando o alvo está longe
+ * @param {object|null} [som] o som do PSFX (sons.mjs → somDaAnimacao)
+ * @param {object|null} [somArremesso] o som do projétil do arremesso
  */
 export function entradaAA({ chave, playOn = "default", size = 1, persistent = false, label = "", nome = "",
-                            semente = "", arremesso = null }) {
+                            semente = "", arremesso = null, som = null, somArremesso = null }) {
   const [dbSection, menuType, animation, variant, color] = chave.split(".");
   const menu = dbSection === "range" ? "range" : dbSection === "melee" ? "melee" : "ontoken";
   const opcoes = menu === "range" ? opcoesProjetil()
@@ -523,21 +574,22 @@ export function entradaAA({ chave, playOn = "default", size = 1, persistent = fa
     menu,
     macro: { enable: false, name: "", args: "", playWhen: "0" },
     soundOnly: { sound: SOM() },
-    metaData: { origem: MODULE_ID, automatica: true, chave, nome, ...(arremesso ? { arremesso } : {}) },
+    metaData: { origem: MODULE_ID, automatica: true, chave, nome, ...(arremesso ? { arremesso } : {}),
+                ...(som ? { som: marcaDoSom(som) } : {}) },
     isEnabled: true,
     isCustomized: true,
     fromAmmo: false,
     version: AA_SCHEMA_VERSION,
     primary: {
       video: { dbSection, menuType, animation, variant, color, enableCustom: false, customPath: "" },
-      sound: SOM(),
+      sound: som ? somAA(som) : SOM(),
       options: opcoes,
     },
     source: { enable: false },
     secondary: { enable: false },
     target: { enable: false },
   };
-  if (menu === "melee") entrada.meleeSwitch = trocaPorDistancia(arremesso);
+  if (menu === "melee") entrada.meleeSwitch = trocaPorDistancia(arremesso, arremesso ? somArremesso : null);
   return entrada;
 }
 
@@ -674,16 +726,23 @@ export function visualDaAcao(a, { palavra = "", base = "" } = {}) {
   const noConjurador = forma === "emSi" || forma === "aura" || forma === "teleporte";
   const size = forma === "aura" ? 2.5 : (forma === "area" || forma === "linha") ? 1.25 : 1;
 
+  // O som segue o mesmo caminho da escolha (sons.mjs): a animação, e o que a
+  // ação faz quando a mesma animação serve a mais de uma coisa.
+  const proprio = somDaMagia(base, a);
+  const ctx = {
+    origem: "magia", forma, tema: palavra || null, divino: palavra === "sankta",
+    som: proprio?.sempre ? proprio.som : null, somDaMagia: proprio && !proprio.sempre ? proprio.som : null,
+  };
   if (nat.tipo === "teleporte") {
-    return { lista: TELEPORTE.chaves, nome: TELEPORTE.nome, playOn: "source", size: 1 };
+    return { lista: TELEPORTE.chaves, nome: TELEPORTE.nome, playOn: "source", size: 1, ctx };
   }
   // Só invoca (sem dano nem efeito nos alvos): o círculo de conjuração.
   if (nat.tipo === "neutra" && invoca(a)) {
-    return { lista: INVOCACAO.chaves, nome: INVOCACAO.nome, playOn: "source", size: 1.5 };
+    return { lista: INVOCACAO.chaves, nome: INVOCACAO.nome, playOn: "source", size: 1.5, ctx };
   }
   if (nat.tipo === "beneficio") {
     const B = BENEFICIOS[nat.beneficio] ?? BENEFICIOS.bencao;
-    return { lista: B.chaves, nome: B.nome, playOn: noConjurador ? "source" : "default", size };
+    return { lista: B.chaves, nome: B.nome, playOn: noConjurador ? "source" : "default", size, ctx };
   }
 
   // Ataque ou efeito: o elemento do dano, ou o tema da palavra.
@@ -696,13 +755,17 @@ export function visualDaAcao(a, { palavra = "", base = "" } = {}) {
 
   // Sem dano (nem contínuo), a palavra diz mais que o tipo de um dano 0.
   if (tema && (!elem || (!dano && !temTick(a)))) {
-    return { lista: deTema(tema, forma, dano), nome: tema.nome, playOn, size };
+    return { lista: deTema(tema, forma, dano), nome: tema.nome, playOn, size, ctx };
   }
   if (elem) {
     const ajuste = POR_MAGIA[semAcento(base)]?.[elem]?.[forma];
-    return { lista: ajuste ?? deElemento(ELEMENTOS[elem], forma, dano), nome: ELEMENTOS[elem].nome, playOn, size };
+    // Um elemento que não é o da palavra decidiu a animação (o Silêncio que virou ácido, numa
+    // metamagia): soa o elemento, não a magia-base. O da própria palavra mantém o som dela.
+    const proprioVale = elem === (PALAVRA_ELEMENTO[palavra] ?? null);
+    return { lista: ajuste ?? deElemento(ELEMENTOS[elem], forma, dano), nome: ELEMENTOS[elem].nome, playOn, size,
+             ctx: { ...ctx, elem, somDaMagia: proprioVale ? ctx.somDaMagia : null } };
   }
-  return { lista: deTema(GENERICO, forma, dano), nome: GENERICO.nome, playOn, size };
+  return { lista: deTema(GENERICO, forma, dano), nome: GENERICO.nome, playOn, size, ctx };
 }
 
 /** O visual de um efeito aplicado enquanto ele durar (só condições). */
@@ -710,10 +773,11 @@ export function visualDoEfeito(e) {
   if (!e || e.fxType !== "condition" || e.fxEnchant) return null;
   if (e.fxTarget === "dano_continuo") {
     const E = ELEMENTOS[e.tickType];
-    return E ? { lista: E.continuo, nome: E.continuoNome } : { lista: CONTINUO_GENERICO.chaves, nome: CONTINUO_GENERICO.nome };
+    const ctx = { continuo: E ? e.tickType : "generico", persistente: true };
+    return E ? { lista: E.continuo, nome: E.continuoNome, ctx } : { lista: CONTINUO_GENERICO.chaves, nome: CONTINUO_GENERICO.nome, ctx };
   }
   const C = CONDICOES[e.fxTarget];
-  return C ? { lista: C.chaves, nome: C.nome } : null;
+  return C ? { lista: C.chaves, nome: C.nome, ctx: { condicao: e.fxTarget, persistente: true } } : null;
 }
 
 const escolher = (lista, existe) => (lista ?? []).find((k) => existe(k)) ?? null;
@@ -850,7 +914,10 @@ const SOPRO = {
   veneno: ["range.generic.poison.01.greenyellow", "range.spell.disintegrate.01.green"],
 };
 
-const FURIA = [{ nome: "Fúria", chaves: ["static.energy.strands.01.red", "static.energy.circle.complete.orange"] }];
+/** O som do Sopro de Dragão, pelo elemento (o rugido do jato). */
+const SOPRO_SOM = { fogo: "soproDeFogo", frio: "soproDeGelo", raio: "relampago", acido: "respingoAcido", veneno: "nevoaToxica" };
+
+const FURIA = [{ nome: "Fúria", chaves: ["static.energy.strands.01.red", "static.energy.circle.complete.orange"], som: "rugido" }];
 const FERA = ["static.spell.huntersmark.paw.green", "static.spell.spiritguardians.01.lightgreen", "static.plants.ring.complete.greenyellow"];
 const DIVINO = ["static.spell.divinesmite.target.yellowblue"];
 const ESCUDO = ["static.marker.towershield.complete.blue", "static.marker.roundshield.complete.orange"];
@@ -860,6 +927,7 @@ const ESCUDO = ["static.marker.towershield.complete.blue", "static.marker.rounds
  * nome exato e, depois, o começo do nome — "pacto" cobre todos os pactos).
  * Cada regra vale para as ações cujo rótulo bate com `rotulo` (ou todas):
  *   chaves     a animação (a primeira que existir)
+ *   som / porElementoSom  o som do PSFX, quando não é o da animação (sons.mjs)
  *   pular      a ação fica sem animação
  *   triviais   anima também ações que só rolam/registram (rituais, reações)
  *   porElemento  lista por tipo de dano da ação
@@ -874,30 +942,33 @@ const POR_ITEM = {
   "cancao do viajante": [{ nome: "Canção", chaves: ["static.marker.music.01.greenorange"] }],
   "cauda": [{ nome: "Cauda", chaves: ["melee.weapon.greatclub.01.white"] }],
   "combater sem armadura": [{ nome: "Defesa sem armadura", chaves: ["static.energy.shimmer.01.blue"] }],
-  "defletir projeteis": [{ rotulo: /arremessar/i, nome: "Projétil devolvido", chaves: ["range.weapon.arrow.regular.regular"], triviais: true },
+  "defletir projeteis": [{ rotulo: /arremessar/i, nome: "Projétil devolvido", chaves: ["range.weapon.arrow.regular.regular"], triviais: true,
+                           som: "zunidoLeve" },
                          { pular: true }],
   "desaparecer": [{ nome: "Desaparecer", chaves: ["static.generic.smoke.02.grey"] }],
   "espirito guardiao": [{ nome: "Espírito Guardião", size: 1.5,
     chaves: ["static.spell.spiritguardians.01.lightgreen", "static.plants.ring.complete.greenyellow"] }],
   "espirito guardiao [carpa]": [{ nome: "Espírito da Carpa", chaves: ["static.liquid.splash.01.blue"] }],
   "espirito guardiao [falcao]": [{ nome: "Espírito do Falcão", chaves: ["static.nature.feathers.outburst.textured"] }],
-  "espirito guardiao [leao]": [{ nome: "Espírito do Leão", chaves: FERA, size: 1.5 }],
-  "espirito guardiao [lobo]": [{ nome: "Espírito do Lobo", chaves: FERA, size: 1.5 }],
-  "espirito guardiao [urso]": [{ nome: "Espírito do Urso", chaves: FERA, size: 1.5 }],
+  "espirito guardiao [leao]": [{ nome: "Espírito do Leão", chaves: FERA, size: 1.5, som: "rugido" }],
+  "espirito guardiao [lobo]": [{ nome: "Espírito do Lobo", chaves: FERA, size: 1.5, som: "rugido" }],
+  "espirito guardiao [urso]": [{ nome: "Espírito do Urso", chaves: FERA, size: 1.5, som: "rugido" }],
   "espirito guardiao [tartaruga]": [{ nome: "Espírito da Tartaruga", chaves: ["static.shieldfx.earth.01.orange"] }],
   "fluxo arcano": [{ nome: "Fluxo Arcano", chaves: ["static.energy.sparkles.01.blue"] }],
-  "forca repentina": [{ nome: "Força Repentina", chaves: ["static.particles.inwarddots.01.red", "static.generic.outpulse.02.whiteblue"] }],
+  "forca repentina": [{ nome: "Força Repentina", chaves: ["static.particles.inwarddots.01.red", "static.generic.outpulse.02.whiteblue"],
+                         som: "conjurarTerra" }],
   "forma animal": [{ rotulo: /^forma animal/i, nome: "Transformação", chaves: ["static.generic.smoke.03.grey"] }, { pular: true }],
   "furia": FURIA,
   "garras": [{ rotulo: /^ataque/i, nome: "Garras", chaves: ["melee.creature.claw.01.red"] },
              { nome: "Garras", chaves: ["static.creature.claw.01.red"] }],
-  "golpe critico brutal": [{ nome: "Golpe brutal", chaves: ["static.generic.boulderimpact.01.white", "static.generic.impact.01.orange"] }],
+  "golpe critico brutal": [{ nome: "Golpe brutal", chaves: ["static.generic.boulderimpact.01.white", "static.generic.impact.01.orange"],
+                             som: "pancada" }],
   "golpe letal": [{ nome: "Golpe letal", chaves: ["static.spell.sneakattack.01.darkgreen"] }],
   "golpear com escudo": [{ nome: "Golpe de escudo", chaves: IMPACTO.chaves }],
-  "grito de guerra": [{ nome: "Grito de guerra", chaves: ["static.generic.outpulse.02.whiteblue"] }],
+  "grito de guerra": [{ nome: "Grito de guerra", chaves: ["static.generic.outpulse.02.whiteblue"], som: "rugido" }],
   "guerra santa": [{ nome: "Guerra santa", chaves: DIVINO }],
   "guia divino": [{ nome: "Guia divino", chaves: ["static.spell.bless.intro.yellow"] }],
-  "impulso de combate": [{ nome: "Impulso de combate", triviais: true,
+  "impulso de combate": [{ nome: "Impulso de combate", triviais: true, som: "dadiva",
     chaves: ["static.particles.inwarddots.01.orange", "static.generic.outpulse.02.whiteblue"] }],
   "inspirar": [{ nome: "Inspiração", chaves: ["static.spell.bardicinspiration.inspire.greenorange"] }],
   "juramento": [{ nome: "Aura do juramento", chaves: ["static.spell.spiritguardians.01.yellowblue"] }],
@@ -907,27 +978,38 @@ const POR_ITEM = {
   "pacto": [{ nome: "Ritual do pacto", chaves: ["static.marker.smokering.loop.purpleblue"], triviais: true }],
   "pacto [abissal]": [{ nome: "Pacto abissal", chaves: ["static.spell.armsofhadar.01.darkpurple"], triviais: true }],
   "pacto [celestial]": [{ nome: "Pacto celestial", chaves: ["static.spell.divinesmite.source.yellowblue"], triviais: true }],
-  "pacto [elemental]": [{ nome: "Pacto elemental", chaves: ["static.energy.circle.complete.orange"], triviais: true }],
+  "pacto [elemental]": [{ nome: "Pacto elemental", chaves: ["static.energy.circle.complete.orange"], triviais: true, som: "conjurarFogo" }],
   "pacto [faerian]": [{ nome: "Pacto faérian", chaves: ["static.leaves.outburst.01.pink"], triviais: true }],
   "pacto [infernal]": [{ nome: "Pacto infernal", chaves: ["static.generic.fire.ring.red", "static.fire.groundcrack.01.orange"], triviais: true }],
   "pacto [sombrio]": [{ nome: "Pacto sombrio", chaves: ["static.marker.smokering.loop.purpleblue"], triviais: true }],
   "pele de escamas": [{ nome: "Escamas", chaves: ["static.shieldfx.earth.01.orange"] }],
   "prece de repouso": [{ nome: "Prece", chaves: ["static.spell.generichealing.01.yellow"] }],
-  "presa de caca": [{ nome: "Presa de caça", chaves: ["static.spell.huntersmark.eye.green"] }],
+  "presa de caca": [{ nome: "Presa de caça", chaves: ["static.spell.huntersmark.eye.green"], som: "talho" }],
   "presas": [{ rotulo: /^ataque/i, nome: "Presas", chaves: ["melee.creature.bite.01.red"] },
              { nome: "Presas", chaves: ["static.creature.bite.01.red"] }],
-  "presenca aterradora": [{ nome: "Presença aterradora", chaves: ["static.generic.outpulse.01.purplepink", "static.spell.armsofhadar.01.darkpurple"] }],
+  "presenca aterradora": [{ nome: "Presença aterradora", chaves: ["static.generic.outpulse.01.purplepink", "static.spell.armsofhadar.01.darkpurple"],
+                             som: "rugido" }],
   "protecao dos espiritos": [{ nome: "Proteção dos espíritos", chaves: ["static.marker.circleofstars.01.greenorange", "static.marker.circleofstars.01.blue"] }],
   "proteger": [{ nome: "Proteger", chaves: ESCUDO }],
-  "provocar": [{ nome: "Provocação", chaves: ["static.generic.outpulse.02.whiteblue"] }],
+  "provocar": [{ nome: "Provocação", chaves: ["static.generic.outpulse.02.whiteblue"], som: "rugido" }],
   "punicao": [{ nome: "Punição", chaves: DIVINO }],
   "reacao furiosa": FURIA,
-  "sopro de dragao": [{ nome: "Sopro de Dragão", porElemento: SOPRO }],
+  "sopro de dragao": [{ nome: "Sopro de Dragão", porElemento: SOPRO, porElementoSom: SOPRO_SOM }],
   // Traços
-  "filhos de auralia": [{ nome: "Teleporte faérian", chaves: ["static.leaves.outburst.01.pink", "static.spell.mistystep.01.blue"] }],
+  "filhos de auralia": [{ nome: "Teleporte faérian", chaves: ["static.leaves.outburst.01.pink", "static.spell.mistystep.01.blue"],
+                          som: "passoNebuloso" }],
   "moldar energia": [{ nome: "Moldar energia", chaves: ["static.energy.shimmer.01.purple", "static.energy.shimmer.01.blue"], triviais: true }],
   "sangue aagn": [{ nome: "Sangue Aagn", chaves: ["static.particles.inwardstars.01.red", "static.spell.generichealing.02.greenorange"] }],
 };
+
+/**
+ * Só o som (a animação fica a da regra geral), pelo nome do item: a tocha
+ * acesa no chão é fogo, não uma bênção.
+ */
+const SOM_DO_ITEM = { "tocha": "labareda", "lanterna": "labareda", "estrepes": "zunidoLeve", "remedio": "beber" };
+
+/** A fonte é divina (Aspectos, Fé, juramentos, preces)? Pede o coro e a luz sagrada. */
+const DIVINO_RE = /divin|aspecto|sagrad|\bsant[oa]|celestial|ben[çc][ãa]o|\bprece|ora[çc][ãa]o|juramento|\bf[ée]\b|paladin|cl[ée]rig/i;
 
 /** Regras de um item: nome exato, ou o começo de nome mais longo. */
 function regrasDoItem(nome) {
@@ -966,7 +1048,11 @@ function visualDeArma(a, data) {
   if (!A) return null;
   const marcial = A.marcial && /artes marciais/i.test(a.label ?? "");
   const lista = marcial ? A.marcial : (A.golpe && (a.isMelee || !A.tiro)) ? A.golpe : A.tiro ?? A.golpe;
-  return { lista, nome: data.name, playOn: "target", size: 1, arremesso: lista === A.golpe ? A.arremesso : null };
+  // A arma com dano de elemento (encantada, flamejante) zune no elemento.
+  const elemArma = [a.damageType, ...(a.extraDamage ?? []).filter((x) => naoZero(x?.formula)).map((x) => x.type)]
+    .find((t) => ELEMENTOS[t] && !FISICOS.has(t)) ?? null;
+  return { lista, nome: data.name, playOn: "target", size: 1, arremesso: lista === A.golpe ? A.arremesso : null,
+           ctx: { origem: "item", arma: true, elemArma } };
 }
 
 /** Ícone da primeira condição negativa que a ação impõe. */
@@ -997,12 +1083,16 @@ export function visualDeItem(a, data) {
   const trivial = acaoTrivial(a);
 
   const regra = regrasDoItem(data?.name ?? "")?.find((r) => !r.rotulo || r.rotulo.test(a.label ?? ""));
+  const divino = DIVINO_RE.test(`${data?.name ?? ""} ${a.label ?? ""}`);
+  const ctx = { origem: "item", forma, divino, som: SOM_DO_ITEM[semAcento(data?.name ?? "")] ?? null };
   if (regra) {
     if (regra.pular || (trivial && !regra.triviais)) return null;
-    const lista = regra.porElemento ? regra.porElemento[elementoDe(a)] : regra.chaves;
+    const elemDaAcao = elementoDe(a);
+    const lista = regra.porElemento ? regra.porElemento[elemDaAcao] : regra.chaves;
     if (lista) {
       return { lista, nome: regra.nome ?? data.name, playOn: regra.playOn ?? playOnPadrao(forma, ofensiva || trivial),
-               size: regra.size ?? tamanhoPadrao(forma) };
+               size: regra.size ?? tamanhoPadrao(forma),
+               ctx: { ...ctx, elem: elemDaAcao, som: regra.som ?? regra.porElementoSom?.[elemDaAcao] ?? ctx.som } };
     }
   }
   if (trivial) return null;
@@ -1012,13 +1102,16 @@ export function visualDeItem(a, data) {
   }
 
   const size = tamanhoPadrao(forma);
-  if (nat.tipo === "teleporte") return { lista: TELEPORTE.chaves, nome: TELEPORTE.nome, playOn: "source", size: 1 };
+  if (nat.tipo === "teleporte") return { lista: TELEPORTE.chaves, nome: TELEPORTE.nome, playOn: "source", size: 1, ctx };
   if (nat.tipo === "beneficio") {
     // Em você, só a cura (e a sobrevida, os PM) pede animação; os ajustes de
     // número que você liga em si mesmo ficam quietos.
     if (forma === "emSi" && !["cura", "sobrevida", "pm"].includes(nat.beneficio)) return null;
     const B = nat.beneficio === "cura" ? CURA_FISICA : (BENEFICIOS[nat.beneficio] ?? BENEFICIOS.bencao);
-    return { lista: B.chaves, nome: B.nome, playOn: playOnPadrao(forma, false), size };
+    // A cura sem magia (Medicina, Recuperar o Fôlego) soa suave, não como o
+    // Cure Wounds — a não ser que venha da fé (a Aura Divina de um Aspecto).
+    return { lista: B.chaves, nome: B.nome, playOn: playOnPadrao(forma, false), size,
+             ctx: B === CURA_FISICA && !divino && !ctx.som ? { ...ctx, som: "dadiva" } : ctx };
   }
   if (forma === "emSi") return null;
 
@@ -1028,18 +1121,37 @@ export function visualDeItem(a, data) {
   const depoisDoAcerto = !a.canRoll && !a.vsDifficulty;
   if (elem && !FISICOS.has(elem)) {
     const dano = (causaDano(a) || drenaPM(a)) && !depoisDoAcerto;
-    return { lista: deElemento(ELEMENTOS[elem], forma, dano), nome: ELEMENTOS[elem].nome, playOn, size };
+    return { lista: deElemento(ELEMENTOS[elem], forma, dano), nome: ELEMENTOS[elem].nome, playOn, size, ctx: { ...ctx, elem } };
   }
-  if (forma === "aura") return { lista: GENERICO.aura, nome: "Presença", playOn, size };
+  if (forma === "aura") return { lista: GENERICO.aura, nome: "Presença", playOn, size, ctx };
   const icone = iconeDaCondicao(a);
-  if (icone) return { lista: icone.lista, nome: icone.nome, playOn, size };
-  if (elem && !depoisDoAcerto) return { lista: ELEMENTOS[elem].toque, nome: ELEMENTOS[elem].nome, playOn, size };
-  return { lista: IMPACTO.chaves, nome: IMPACTO.nome, playOn, size };
+  if (icone) return { lista: icone.lista, nome: icone.nome, playOn, size, ctx };
+  if (elem && !depoisDoAcerto) return { lista: ELEMENTOS[elem].toque, nome: ELEMENTOS[elem].nome, playOn, size, ctx: { ...ctx, elem } };
+  return { lista: IMPACTO.chaves, nome: IMPACTO.nome, playOn, size, ctx };
 }
 
 /* ------------------------------------------------------------------ */
 /*  API                                                                */
 /* ------------------------------------------------------------------ */
+
+/**
+ * O som de usar um consumível: beber a poção, destampar o óleo para aplicar —
+ * no lugar do som do efeito (que a animação mostra).
+ */
+export function somDoConsumivel(a) {
+  const r = String(a?.label ?? "").replace(/^[\s✦↳]+/, "");
+  if (/^beber\b/i.test(r)) return "beber";
+  if (/^aplicar\b/i.test(r)) return "rolha";
+  return null;
+}
+
+/** O contexto do som de uma ação: o da escolha da animação, e o do consumível. */
+function contextoDoSom(a, v) {
+  const ctx = { ...(v?.ctx ?? {}) };
+  const uso = somDoConsumivel(a);
+  if (uso) ctx.som = uso;
+  return ctx;
+}
 
 /**
  * Grava as animações escolhidas nas ações e nos efeitos aplicáveis de um
@@ -1057,9 +1169,13 @@ function animarAcoes(data, visualDe, { existe, base }) {
       const v = visualDe(a);
       const chave = v && escolher(v.lista, existe);
       if (chave) {
+        // O som vem pelo mesmo caminho da animação (sons.mjs).
+        const arremesso = v.arremesso ? escolher(v.arremesso, existe) : null;
+        const ctx = contextoDoSom(a, v);
         a.aaConfig = entradaAA({ chave, playOn: v.playOn, size: v.size, label: data.name ?? "",
-                                 nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`,
-                                 arremesso: v.arremesso ? escolher(v.arremesso, existe) : null });
+                                 nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`, arremesso,
+                                 som: somDaAnimacao(chave, ctx),
+                                 somArremesso: arremesso ? somDaAnimacao(arremesso, { ...ctx, elemArma: null }) : null });
         a.aaName = `${data.name ?? "Item"} (automática)`;
         a.aaEnabled = true;
         out.acoes++;
@@ -1074,7 +1190,8 @@ function animarAcoes(data, visualDe, { existe, base }) {
       const chave = v && escolher(v.lista, existe);
       if (chave) {
         e.fxAaConfig = entradaAA({ chave, playOn: "default", size: 1, persistent: true,
-                                   label: data.name ?? "", nome: v.nome, semente: `${base}|${i}|${j}|${e.label ?? ""}` });
+                                   label: data.name ?? "", nome: v.nome, semente: `${base}|${i}|${j}|${e.label ?? ""}`,
+                                   som: somDaAnimacao(chave, { ...(v.ctx ?? {}), persistente: true }) });
         e.fxAaName = `${v.nome} (automática)`;
         e.fxAaPersist = true;
         out.efeitos++;
@@ -1130,6 +1247,52 @@ export function animarItemEncantado(data, { existe = chaveSegura } = {}) {
 }
 
 /**
+ * Põe o som nas animações automáticas que vieram de uma versão sem som: a
+ * animação fica a mesma — só o som entra, escolhido pelo mesmo caminho (a
+ * animação gravada e o que a ação faz). As puxadas à mão não mudam, e a que
+ * já tem som também não. Mutação in-place nos dados do item.
+ * @returns {number} quantas animações ganharam som
+ */
+export function somarSonsAutomaticos(data) {
+  const sys = data?.system;
+  if (!sys || !Array.isArray(sys.actions)) return 0;
+  const base = data?.flags?.[MODULE_ID]?.receita?.base ?? data?.name ?? "";
+  const visualDe = data?.type === "magia"
+    ? (a) => visualDaAcao(a, { palavra: String(a._palavra || sys.wordId || "").toLowerCase(), base })
+    : (a) => visualDeItem(a, data);
+  const semSom = (cfg) => animacaoAutomatica(cfg) && !cfg.metaData?.som && !!cfg.metaData?.chave;
+  let n = 0;
+  for (const a of sys.actions) {
+    if (!a || typeof a !== "object") continue;
+    const cfg = a.aaConfig;
+    if (semSom(cfg)) {
+      let v = null;
+      try { v = visualDe(a); } catch (e) { v = null; }
+      const som = somDaAnimacao(cfg.metaData.chave, contextoDoSom(a, v));
+      if (som) {
+        cfg.primary = { ...(cfg.primary ?? {}), sound: somAA(som) };
+        cfg.metaData = { ...cfg.metaData, som: marcaDoSom(som) };
+        if (cfg.meleeSwitch && cfg.metaData.arremesso) {
+          cfg.meleeSwitch = { ...cfg.meleeSwitch, sound: somAA(somDaAnimacao(cfg.metaData.arremesso, { origem: "item" })) };
+        }
+        n++;
+      }
+    }
+    for (const e of a.appliesEffects ?? []) {
+      const fx = e?.fxAaConfig;
+      if (!semSom(fx)) continue;
+      const v = visualDoEfeito(e);
+      const som = somDaAnimacao(fx.metaData.chave, { ...(v?.ctx ?? {}), persistente: true });
+      if (!som) continue;
+      fx.primary = { ...(fx.primary ?? {}), sound: somAA(som) };
+      fx.metaData = { ...fx.metaData, som: marcaDoSom(som) };
+      n++;
+    }
+  }
+  return n;
+}
+
+/**
  * Tira as animações automáticas (deste módulo) de um item — mutação
  * in-place nos dados do item. As que você puxou ficam.
  * @returns {number} quantas foram removidas
@@ -1155,6 +1318,19 @@ export function contarAnimacoesAutomaticas(data) {
   return n;
 }
 
+/** Os sons que as regras deste arquivo pedem pelo nome (para os testes). */
+export function sonsDasRegras() {
+  const ids = new Set(["dadiva", "beber", "rolha", ...Object.values(SOM_DO_ITEM), ...Object.values(SOPRO_SOM)]);
+  for (const regras of Object.values(POR_ITEM)) for (const r of regras) {
+    if (r.som) ids.add(r.som);
+    for (const v of Object.values(r.porElementoSom ?? {})) ids.add(v);
+  }
+  for (const v of Object.values(SOM_POR_MAGIA)) {
+    if (typeof v === "string") ids.add(v); else for (const x of v) ids.add(x.som);
+  }
+  return ids;
+}
+
 /**
  * Todas as listas de chaves das tabelas (para os testes). Sem `comOpcionais`,
  * deixa de fora as de arremesso: sem uma delas, o golpe simplesmente vai até
@@ -1168,6 +1344,7 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
   for (const B of Object.values(BENEFICIOS)) listas.push(B.chaves);
   for (const C of Object.values(CONDICOES)) listas.push(C.chaves);
   listas.push(CONTINUO_GENERICO.chaves, TELEPORTE.chaves, INVOCACAO.chaves);
+  for (const A of Object.values(APARICAO_POR_PALAVRA)) listas.push(A.chaves);
   for (const porElem of Object.values(POR_MAGIA)) {
     for (const porForma of Object.values(porElem)) listas.push(...Object.values(porForma));
   }
@@ -1184,4 +1361,53 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
   listas.push(...Object.values(ICONES_CONDICAO), ICONE_SANGRAMENTO, ["static.generic.ui.poison.darkgreen"],
               IMPACTO.chaves, CURA_FISICA.chaves);
   return listas.filter(Array.isArray);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Aparição: o visual na criatura invocada, assim que ela entra       */
+/* ------------------------------------------------------------------ */
+/*
+ * A criatura que a Invocar (krucigon) traz chega como num Passo Nebuloso: a
+ * névoa do Misty Step (JB2A) cobre o token assim que ele aparece no mapa. A
+ * chave é a da CHEGADA (02 — a 01 é a da partida, a do Teletransporte), com a
+ * 01 de reserva; as duas estão no JB2A gratuito. Vale pela palavra principal
+ * da magia: a Invocar do compêndio, a do mundo e as magias criadas dela.
+ *
+ * Não fica guardada no item: quem toca é o gancho de criação do token
+ * (invocacao.mjs), e só com a animação da AÇÃO ligada — ●/○, ✕ e "limpar
+ * animações", na ficha do item, desligam a aparição junto.
+ */
+export const APARICAO_POR_PALAVRA = {
+  krucigon: {
+    nome: "Passo Nebuloso",
+    chaves: ["static.spell.mistystep.02.blue", "static.spell.mistystep.01.blue"],
+    // Os mesmos arquivos pelo caminho do próprio JB2A (sem o Automated Animations).
+    jb2a: ["jb2a.misty_step.02.blue", "jb2a.misty_step.01.blue"],
+    // Do tamanho do token: a névoa passa um pouco das bordas.
+    escala: 1.75,
+    // O som da névoa chegando (sons.mjs).
+    som: "nevoaChega",
+  },
+};
+
+/** A ação tem animação ligada — a puxada (ou automática) ou a do Sequencer? */
+export function acaoAnimada(a) {
+  if (!a || typeof a !== "object") return false;
+  return (a.aaEnabled !== false && temConfig(a.aaConfig)) || (a.animEnabled !== false && preenchido(a.animFile));
+}
+
+/**
+ * O visual que cobre a criatura invocada quando ela aparece — ou null. Só
+ * numa ação que invoca criaturas, com a animação dela ligada, pela palavra
+ * principal da magia.
+ */
+export function aparicaoDaInvocacao(item, acao) {
+  if (!acao || !(acao.summons ?? []).some((x) => x && x.enabled !== false)) return null;
+  if (!acaoAnimada(acao)) return null;
+  return APARICAO_POR_PALAVRA[String(item?.system?.wordId ?? "").trim().toLowerCase()] ?? null;
+}
+
+/** Os caminhos do Sequencer a tentar, em ordem: os do Automated Animations, depois os do JB2A. */
+export function caminhosDaAparicao(ap) {
+  return [...(ap?.chaves ?? []).map((c) => `autoanimations.${c}`), ...(ap?.jb2a ?? [])];
 }

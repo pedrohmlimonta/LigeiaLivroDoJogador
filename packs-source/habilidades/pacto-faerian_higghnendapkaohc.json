@@ -431,7 +431,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.leaves.outburst.01.pink",
-            "nome": "Pacto faérian"
+            "nome": "Pacto faérian",
+            "som": {
+              "id": "luzesDancantes"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -448,11 +451,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.dancing-lights.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.9,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -689,7 +692,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.leaves.outburst.01.pink",
-            "nome": "Pacto faérian"
+            "nome": "Pacto faérian",
+            "som": {
+              "id": "luzesDancantes"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -706,11 +712,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.dancing-lights.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.9,
               "repeat": 1,
               "repeatDelay": 250
             },

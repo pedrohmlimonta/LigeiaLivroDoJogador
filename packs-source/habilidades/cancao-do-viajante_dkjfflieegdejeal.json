@@ -99,7 +99,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.marker.music.01.greenorange",
-            "nome": "Canção"
+            "nome": "Canção",
+            "som": {
+              "id": "alaude"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -116,11 +119,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.musical-instruments.lute.01.strummed.keyOfC",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -308,7 +311,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.marker.music.01.greenorange",
-            "nome": "Canção"
+            "nome": "Canção",
+            "som": {
+              "id": "alaude"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -325,11 +331,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.musical-instruments.lute.01.strummed.keyOfC",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

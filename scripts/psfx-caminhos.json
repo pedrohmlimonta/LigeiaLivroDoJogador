@@ -1,0 +1,2539 @@
+{
+ "versao": "0.20.0",
+ "fonte": "https://github.com/JimHPerry/psfx — scripts/psfx_sequencer.js (lido como dado), versões 0.10.0 a 0.20.0",
+ "nota": "caminho → versão do PSFX que trouxe o som; duracao = a do arquivo mais longo do caminho (s)",
+ "caminhos": {
+  "psfx.1st-level-spells": {
+   "desde": "0.10.0",
+   "duracao": 12.0
+  },
+  "psfx.1st-level-spells.arms-of-hadar": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.arms-of-hadar.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.arms-of-hadar.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.bless": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.1st-level-spells.bless.v1": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.1st-level-spells.bless.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.1st-level-spells.bless.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.1st-level-spells.bless.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.1st-level-spells.bless.v1.004": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.1st-level-spells.bless.v1.005": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.1st-level-spells.burning-hands": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.1st-level-spells.burning-hands.v1": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.1st-level-spells.burning-hands.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.1st-level-spells.cure-wounds": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.1st-level-spells.cure-wounds.v1": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.1st-level-spells.cure-wounds.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.1st-level-spells.detect-magic": {
+   "desde": "0.12.0",
+   "duracao": 6.0
+  },
+  "psfx.1st-level-spells.detect-magic.v1": {
+   "desde": "0.12.0",
+   "duracao": 6.0
+  },
+  "psfx.1st-level-spells.detect-magic.v1.001": {
+   "desde": "0.12.0",
+   "duracao": 6.0
+  },
+  "psfx.1st-level-spells.dissonant-whispers": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.dissonant-whispers.v1": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.dissonant-whispers.v1.001": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.dissonant-whispers.v1.002": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.dissonant-whispers.v1.003": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.dissonant-whispers.v1.004": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.1st-level-spells.entangle": {
+   "desde": "0.10.0",
+   "duracao": 5.2
+  },
+  "psfx.1st-level-spells.entangle.vines": {
+   "desde": "0.10.0",
+   "duracao": 5.2
+  },
+  "psfx.1st-level-spells.entangle.vines.v1": {
+   "desde": "0.10.0",
+   "duracao": 5.2
+  },
+  "psfx.1st-level-spells.entangle.vines.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 5.2
+  },
+  "psfx.1st-level-spells.entangle.vines.v1.001.intro": {
+   "desde": "0.10.0",
+   "duracao": 5.2
+  },
+  "psfx.1st-level-spells.entangle.vines.v1.001.outro": {
+   "desde": "0.10.0",
+   "duracao": 1.8
+  },
+  "psfx.1st-level-spells.hideous-laughter": {
+   "desde": "0.18.0",
+   "duracao": 6.6
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem": {
+   "desde": "0.18.0",
+   "duracao": 5.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem-group": {
+   "desde": "0.18.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem-group.01": {
+   "desde": "0.18.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem-group.01.reverb": {
+   "desde": "0.18.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem-group.01.reverb.005": {
+   "desde": "0.18.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem.01": {
+   "desde": "0.18.0",
+   "duracao": 5.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem.01.pitch-down": {
+   "desde": "0.18.0",
+   "duracao": 5.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.fem.01.pitch-down.001": {
+   "desde": "0.18.0",
+   "duracao": 5.5
+  },
+  "psfx.1st-level-spells.hideous-laughter.masc": {
+   "desde": "0.18.0",
+   "duracao": 6.6
+  },
+  "psfx.1st-level-spells.hideous-laughter.masc.01": {
+   "desde": "0.18.0",
+   "duracao": 6.6
+  },
+  "psfx.1st-level-spells.hideous-laughter.masc.01.pitch-up": {
+   "desde": "0.18.0",
+   "duracao": 6.6
+  },
+  "psfx.1st-level-spells.hideous-laughter.masc.01.pitch-up.005": {
+   "desde": "0.18.0",
+   "duracao": 6.6
+  },
+  "psfx.1st-level-spells.magic-missile": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.1st-level-spells.magic-missile.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.1st-level-spells.magic-missile.v1.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.1st-level-spells.magic-missile.v1.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.1st-level-spells.magic-missile.v1.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.1st-level-spells.magic-missile.v1.60ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.1st-level-spells.magic-missile.v1.90ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.1st-level-spells.shield-spell": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.shield-spell.intro": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.shield-spell.intro.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.shield-spell.intro.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.shield-spell.outro": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.shield-spell.outro.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.shield-spell.outro.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.1st-level-spells.sleep": {
+   "desde": "0.12.0",
+   "duracao": 12.0
+  },
+  "psfx.1st-level-spells.sleep.v1": {
+   "desde": "0.12.0",
+   "duracao": 12.0
+  },
+  "psfx.1st-level-spells.sleep.v1.001": {
+   "desde": "0.12.0",
+   "duracao": 12.0
+  },
+  "psfx.2nd-level-spells": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.misty-step": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.2nd-level-spells.misty-step.v1": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.2nd-level-spells.misty-step.v1.complete": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.2nd-level-spells.misty-step.v1.complete.generic": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.2nd-level-spells.misty-step.v1.intro": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.2nd-level-spells.misty-step.v1.intro.generic": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.2nd-level-spells.misty-step.v1.outro": {
+   "desde": "0.10.0",
+   "duracao": 5.5
+  },
+  "psfx.2nd-level-spells.misty-step.v1.outro.generic": {
+   "desde": "0.10.0",
+   "duracao": 5.5
+  },
+  "psfx.2nd-level-spells.moonbeam": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro.v1": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro.v1.004": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro.v1.005": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro_no_pulse": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro_no_pulse.v1": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro_no_pulse.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro_no_pulse.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro_no_pulse.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro_no_pulse.v1.004": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.intro_no_pulse.v1.005": {
+   "desde": "0.10.0",
+   "duracao": 16.0
+  },
+  "psfx.2nd-level-spells.moonbeam.outro": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.2nd-level-spells.moonbeam.outro.v1": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.2nd-level-spells.moonbeam.outro.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.2nd-level-spells.moonbeam.outro.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.2nd-level-spells.moonbeam.outro.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.2nd-level-spells.moonbeam.outro.v1.004": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.2nd-level-spells.moonbeam.outro.v1.005": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.2nd-level-spells.scorching-ray": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.2nd-level-spells.scorching-ray.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.2nd-level-spells.scorching-ray.v1.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.2nd-level-spells.scorching-ray.v1.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.2nd-level-spells.scorching-ray.v1.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.2nd-level-spells.scorching-ray.v1.60ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.2nd-level-spells.scorching-ray.v1.90ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.3rd-level-spells": {
+   "desde": "0.10.0",
+   "duracao": 10.0
+  },
+  "psfx.3rd-level-spells.call-lightning": {
+   "desde": "0.10.0",
+   "duracao": 10.0
+  },
+  "psfx.3rd-level-spells.call-lightning.v1": {
+   "desde": "0.10.0",
+   "duracao": 10.0
+  },
+  "psfx.3rd-level-spells.call-lightning.v1.cast": {
+   "desde": "0.10.0",
+   "duracao": 10.0
+  },
+  "psfx.3rd-level-spells.call-lightning.v1.primary": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.3rd-level-spells.call-lightning.v1.secondary": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.3rd-level-spells.fireball": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.3rd-level-spells.fireball.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.3rd-level-spells.fireball.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.3rd-level-spells.fireball.v1.001.beam": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.3rd-level-spells.fireball.v1.001.explosion": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.5th-level-spells": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.5th-level-spells.cone-of-cold": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.5th-level-spells.cone-of-cold.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.5th-level-spells.cone-of-cold.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ambient": {
+   "desde": "0.10.0",
+   "duracao": 60.0
+  },
+  "psfx.ambient.firesources": {
+   "desde": "0.10.0",
+   "duracao": 60.0
+  },
+  "psfx.ambient.firesources.fireplace": {
+   "desde": "0.10.0",
+   "duracao": 60.0
+  },
+  "psfx.ambient.firesources.fireplace.001": {
+   "desde": "0.10.0",
+   "duracao": 60.0
+  },
+  "psfx.ambient.firesources.fireplace.002": {
+   "desde": "0.10.0",
+   "duracao": 60.0
+  },
+  "psfx.cantrips": {
+   "desde": "0.10.0",
+   "duracao": 20.0
+  },
+  "psfx.cantrips.acid-splash": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.acid-splash.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.acid-splash.v1.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.acid-splash.v1.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.acid-splash.v1.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.acid-splash.v1.60ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.acid-splash.v1.90ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.chill-touch": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.chill-touch.v1": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.chill-touch.v1.001": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.chill-touch.v1.001.01": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.chill-touch.v1.001.02": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.chill-touch.v1.001.03": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.chill-touch.v1.001.04": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.chill-touch.v1.001.05": {
+   "desde": "0.20.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.create-bonfire": {
+   "desde": "0.10.0",
+   "duracao": 20.0
+  },
+  "psfx.cantrips.create-bonfire.v1": {
+   "desde": "0.10.0",
+   "duracao": 20.0
+  },
+  "psfx.cantrips.create-bonfire.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 20.0
+  },
+  "psfx.cantrips.create-bonfire.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 20.0
+  },
+  "psfx.cantrips.dancing-lights": {
+   "desde": "0.10.0",
+   "duracao": 3.2
+  },
+  "psfx.cantrips.dancing-lights.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.2
+  },
+  "psfx.cantrips.dancing-lights.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 3.2
+  },
+  "psfx.cantrips.dancing-lights.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 3.2
+  },
+  "psfx.cantrips.dancing-lights.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 3.2
+  },
+  "psfx.cantrips.dancing-lights.v1.004": {
+   "desde": "0.10.0",
+   "duracao": 3.2
+  },
+  "psfx.cantrips.dancing-lights.v1.005": {
+   "desde": "0.10.0",
+   "duracao": 3.2
+  },
+  "psfx.cantrips.eldritch-blast": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.cantrips.eldritch-blast.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.cantrips.fire-bolt": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v1.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v1.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v1.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v1.60ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v1.90ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v2": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v2.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v2.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v2.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v2.60ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.fire-bolt.v2.90ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.gust": {
+   "desde": "0.10.0",
+   "duracao": 6.4
+  },
+  "psfx.cantrips.gust.v1": {
+   "desde": "0.10.0",
+   "duracao": 6.4
+  },
+  "psfx.cantrips.light": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.cantrips.light.v1": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.cantrips.light.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.cantrips.light.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.cantrips.light.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.cantrips.light.v1.004": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.cantrips.light.v1.005": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.cantrips.mending": {
+   "desde": "0.14.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.mending.v1": {
+   "desde": "0.14.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.mending.v1.001": {
+   "desde": "0.14.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.mending.v1.001.with-cast": {
+   "desde": "0.14.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.mind-sliver": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.cantrips.mind-sliver.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.cantrips.poison-spray": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.poison-spray.v1": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.001": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.001.03": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.002": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.002.03": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.003": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.003.03": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.004": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.base-layers.004.03": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.flavour-layers": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.flavour-layers.001": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.prestidigitation.v1.flavour-layers.001.03": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.produce-flame": {
+   "desde": "0.18.0",
+   "duracao": 12.0
+  },
+  "psfx.cantrips.produce-flame.v1": {
+   "desde": "0.18.0",
+   "duracao": 12.0
+  },
+  "psfx.cantrips.produce-flame.v1.001": {
+   "desde": "0.18.0",
+   "duracao": 12.0
+  },
+  "psfx.cantrips.produce-flame.v1.001.complete": {
+   "desde": "0.18.0",
+   "duracao": 12.0
+  },
+  "psfx.cantrips.produce-flame.v1.001.complete.fade-complete": {
+   "desde": "0.18.0",
+   "duracao": 12.0
+  },
+  "psfx.cantrips.produce-flame.v1.001.complete.persist-complete": {
+   "desde": "0.18.0",
+   "duracao": 12.0
+  },
+  "psfx.cantrips.produce-flame.v1.001.intro": {
+   "desde": "0.18.0",
+   "duracao": 3.0
+  },
+  "psfx.cantrips.produce-flame.v1.001.loop": {
+   "desde": "0.18.0",
+   "duracao": 5.0
+  },
+  "psfx.cantrips.produce-flame.v1.001.outro": {
+   "desde": "0.18.0",
+   "duracao": 4.0
+  },
+  "psfx.cantrips.ray-of-frost": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.ray-of-frost.v1": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.ray-of-frost.v2": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.sacred-flame": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.sacred-flame.v1": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.sacred-flame.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.sacred-flame.v1.001.caster": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.cantrips.sacred-flame.v1.001.target": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.cantrips.shocking-grasp": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.shocking-grasp.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.shocking-grasp.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.shocking-grasp.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.shocking-grasp.v1.003": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.shocking-grasp.v1.004": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.shocking-grasp.v1.005": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.cantrips.thaumaturgy": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.001": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.001.03": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.002": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.002.03": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.003": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.003.03": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.004": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.base-layers.004.03": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.flavour-layers": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.flavour-layers.001": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.flavour-layers.001.03": {
+   "desde": "0.19.0",
+   "duracao": 10.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.ominous-whispers": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.ominous-whispers.deep": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.ominous-whispers.deep.001": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.ominous-whispers.light": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.thaumaturgy.v1.ominous-whispers.light.001": {
+   "desde": "0.19.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.thunderclap": {
+   "desde": "0.10.0",
+   "duracao": 5.5
+  },
+  "psfx.cantrips.thunderclap.v1": {
+   "desde": "0.10.0",
+   "duracao": 5.5
+  },
+  "psfx.cantrips.toll-the-dead": {
+   "desde": "0.10.0",
+   "duracao": 8.1
+  },
+  "psfx.cantrips.toll-the-dead.ominous-bell": {
+   "desde": "0.10.0",
+   "duracao": 8.1
+  },
+  "psfx.cantrips.toll-the-dead.ominous-bell.001": {
+   "desde": "0.10.0",
+   "duracao": 8.1
+  },
+  "psfx.cantrips.toll-the-dead.rasping-whispers": {
+   "desde": "0.10.0",
+   "duracao": 6.3
+  },
+  "psfx.cantrips.toll-the-dead.rasping-whispers.001": {
+   "desde": "0.10.0",
+   "duracao": 6.3
+  },
+  "psfx.cantrips.toll-the-dead.v1": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.toll-the-dead.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.cantrips.toll-the-dead.v1.002": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.casting": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.casting.earth": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.casting.earth.001": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.casting.fire": {
+   "desde": "0.10.0",
+   "duracao": 2.5
+  },
+  "psfx.casting.fire-side": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.casting.fire-side.001": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.casting.fire.001": {
+   "desde": "0.10.0",
+   "duracao": 2.5
+  },
+  "psfx.casting.generic": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.casting.generic-v2": {
+   "desde": "0.12.0",
+   "duracao": 4.0
+  },
+  "psfx.casting.generic-v2.001": {
+   "desde": "0.12.0",
+   "duracao": 4.0
+  },
+  "psfx.casting.generic-v2.001.01": {
+   "desde": "0.12.0",
+   "duracao": 4.0
+  },
+  "psfx.casting.generic.001": {
+   "desde": "0.10.0",
+   "duracao": 1.5
+  },
+  "psfx.casting.generic.002": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.casting.generic.002.001": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.casting.on-token": {
+   "desde": "0.18.0",
+   "duracao": 6.0
+  },
+  "psfx.casting.on-token.001": {
+   "desde": "0.18.0",
+   "duracao": 6.0
+  },
+  "psfx.casting.sound": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.casting.sound.001": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.casting.water": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.casting.water.001": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.class-features": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.class-features.bardic-inspiration": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.class-features.bardic-inspiration.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.class-features.bardic-inspiration.v1.keyOfC": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.class-features.bardic-inspiration.v1.keyOfC.001": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.class-features.divine-smite": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.class-features.divine-smite.v1": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.class-features.divine-smite.v1.001": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.class-features.divine-smite.v1.001.caster": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.class-features.divine-smite.v1.001.target": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.conditions": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.001": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.001.01": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.002": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.002.01": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.003": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.003.01": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.004": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.004.01": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.005": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.005.01": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.006": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.boon.006.01": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.generic-layer": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.conditions.generic-layer.002": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.consumables": {
+   "desde": "0.10.0",
+   "duracao": 3.1
+  },
+  "psfx.consumables.food-and-drink": {
+   "desde": "0.15.0",
+   "duracao": 3.1
+  },
+  "psfx.consumables.food-and-drink.consume": {
+   "desde": "0.15.0",
+   "duracao": 3.1
+  },
+  "psfx.consumables.food-and-drink.consume.drink": {
+   "desde": "0.15.0",
+   "duracao": 1.3
+  },
+  "psfx.consumables.food-and-drink.consume.drink.sip": {
+   "desde": "0.15.0",
+   "duracao": 1.3
+  },
+  "psfx.consumables.food-and-drink.consume.drink.sip.polite": {
+   "desde": "0.15.0",
+   "duracao": 1.3
+  },
+  "psfx.consumables.food-and-drink.consume.drink.sip.polite.001": {
+   "desde": "0.15.0",
+   "duracao": 1.3
+  },
+  "psfx.consumables.food-and-drink.consume.food": {
+   "desde": "0.15.0",
+   "duracao": 3.1
+  },
+  "psfx.consumables.food-and-drink.consume.food.bite": {
+   "desde": "0.15.0",
+   "duracao": 2.2
+  },
+  "psfx.consumables.food-and-drink.consume.food.bite.soft": {
+   "desde": "0.15.0",
+   "duracao": 2.2
+  },
+  "psfx.consumables.food-and-drink.consume.food.bite.soft.001": {
+   "desde": "0.15.0",
+   "duracao": 2.2
+  },
+  "psfx.consumables.food-and-drink.consume.food.chew": {
+   "desde": "0.15.0",
+   "duracao": 3.1
+  },
+  "psfx.consumables.food-and-drink.consume.food.chew.soft": {
+   "desde": "0.15.0",
+   "duracao": 3.1
+  },
+  "psfx.consumables.food-and-drink.consume.food.chew.soft.001": {
+   "desde": "0.15.0",
+   "duracao": 3.1
+  },
+  "psfx.consumables.food-and-drink.consume.food.swallow": {
+   "desde": "0.15.0",
+   "duracao": 0.7
+  },
+  "psfx.consumables.food-and-drink.consume.food.swallow.001": {
+   "desde": "0.15.0",
+   "duracao": 0.7
+  },
+  "psfx.consumables.food-and-drink.open": {
+   "desde": "0.15.0",
+   "duracao": 2.4
+  },
+  "psfx.consumables.food-and-drink.open.drink": {
+   "desde": "0.15.0",
+   "duracao": 2.4
+  },
+  "psfx.consumables.food-and-drink.open.drink.glassbottle": {
+   "desde": "0.15.0",
+   "duracao": 2.4
+  },
+  "psfx.consumables.food-and-drink.open.drink.glassbottle.twistcap": {
+   "desde": "0.15.0",
+   "duracao": 2.4
+  },
+  "psfx.consumables.food-and-drink.open.drink.glassbottle.twistcap.001": {
+   "desde": "0.15.0",
+   "duracao": 2.4
+  },
+  "psfx.consumables.food-and-drink.open.food": {
+   "desde": "0.15.0",
+   "duracao": 1.6
+  },
+  "psfx.consumables.food-and-drink.open.food.bag": {
+   "desde": "0.15.0",
+   "duracao": 1.6
+  },
+  "psfx.consumables.food-and-drink.open.food.bag.zip": {
+   "desde": "0.15.0",
+   "duracao": 1.6
+  },
+  "psfx.consumables.food-and-drink.open.food.bag.zip.001": {
+   "desde": "0.15.0",
+   "duracao": 1.6
+  },
+  "psfx.consumables.food-and-drink.reaction": {
+   "desde": "0.15.0",
+   "duracao": 1.5
+  },
+  "psfx.consumables.food-and-drink.reaction.masc": {
+   "desde": "0.15.0",
+   "duracao": 1.5
+  },
+  "psfx.consumables.food-and-drink.reaction.masc.ahh": {
+   "desde": "0.15.0",
+   "duracao": 1.5
+  },
+  "psfx.consumables.food-and-drink.reaction.masc.ahh.001": {
+   "desde": "0.15.0",
+   "duracao": 1.5
+  },
+  "psfx.consumables.potions-vials": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.consumables.potions-vials.cork-bottle": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.consumables.potions-vials.cork-bottle.002": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.consumables.potions-vials.drink-liquid": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.consumables.potions-vials.drink-liquid.002": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.creature": {
+   "desde": "0.10.0",
+   "duracao": 13.0
+  },
+  "psfx.creature.dragons": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks.breath": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks.breath.small": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks.breath.small.cold": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks.breath.small.fire": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks.rend": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks.rend.cold": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.attacks.rend.fire": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.roar": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.dragons.roar.small": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement.burrow": {
+   "desde": "0.10.0",
+   "duracao": 7.5
+  },
+  "psfx.creature.movement.burrow.001": {
+   "desde": "0.10.0",
+   "duracao": 7.5
+  },
+  "psfx.creature.movement.burrow.001.ranged": {
+   "desde": "0.10.0",
+   "duracao": 7.5
+  },
+  "psfx.creature.movement.burrow.001.ranged.05ft": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.creature.movement.burrow.001.ranged.15ft": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.creature.movement.burrow.001.ranged.30ft": {
+   "desde": "0.10.0",
+   "duracao": 5.5
+  },
+  "psfx.creature.movement.burrow.001.ranged.60ft": {
+   "desde": "0.10.0",
+   "duracao": 6.5
+  },
+  "psfx.creature.movement.burrow.001.ranged.90ft": {
+   "desde": "0.10.0",
+   "duracao": 7.5
+  },
+  "psfx.creature.movement.burrow.breach": {
+   "desde": "0.10.0",
+   "duracao": 2.5
+  },
+  "psfx.creature.movement.flight": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement.flight.landing": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement.flight.landing.impact": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement.flight.landing.impact.small": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement.flight.wings": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement.flight.wings.small": {
+   "desde": "0.10.0",
+   "duracao": 8.0
+  },
+  "psfx.creature.movement.footsteps": {
+   "desde": "0.10.0",
+   "duracao": 2.9
+  },
+  "psfx.creature.movement.footsteps.outdoors": {
+   "desde": "0.10.0",
+   "duracao": 2.9
+  },
+  "psfx.creature.movement.footsteps.outdoors.001": {
+   "desde": "0.10.0",
+   "duracao": 2.9
+  },
+  "psfx.creature.movement.footsteps.outdoors.001.sequence": {
+   "desde": "0.10.0",
+   "duracao": 2.9
+  },
+  "psfx.creature.movement.footsteps.outdoors.001.single": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.creature.movement.footsteps.outdoors.002": {
+   "desde": "0.10.0",
+   "duracao": 2.9
+  },
+  "psfx.creature.movement.footsteps.outdoors.002.sequence": {
+   "desde": "0.10.0",
+   "duracao": 2.9
+  },
+  "psfx.creature.movement.footsteps.outdoors.002.single": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.creature.sleeping": {
+   "desde": "0.12.0",
+   "duracao": 13.0
+  },
+  "psfx.creature.sleeping.humanoid": {
+   "desde": "0.12.0",
+   "duracao": 13.0
+  },
+  "psfx.creature.sleeping.humanoid.snoring": {
+   "desde": "0.12.0",
+   "duracao": 13.0
+  },
+  "psfx.creature.sleeping.humanoid.snoring.001": {
+   "desde": "0.12.0",
+   "duracao": 13.0
+  },
+  "psfx.doors": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.close": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.close.wooden": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.close.wooden.01": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.lock": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.lock.unlock": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.lock.unlock.wooden": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.lock.unlock.wooden.01": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.lock.wooden": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.lock.wooden.01": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.open": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.open.wooden": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.open.wooden.01": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.test": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.test.wooden": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.doors.clean.test.wooden.01": {
+   "desde": "0.14.0",
+   "duracao": 3.5
+  },
+  "psfx.impacts": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.impacts.bludgeoning": {
+   "desde": "0.10.0",
+   "duracao": 1.7
+  },
+  "psfx.impacts.bludgeoning.v1": {
+   "desde": "0.10.0",
+   "duracao": 1.7
+  },
+  "psfx.impacts.magicaleffects": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.impacts.magicaleffects.cold": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.impacts.magicaleffects.fire": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.impacts.magicaleffects.generic": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.impacts.magicaleffects.generic.002": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.impacts.magicaleffects.generic.002.001": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.impacts.magicaleffects.lightning": {
+   "desde": "0.10.0",
+   "duracao": 2.5
+  },
+  "psfx.impacts.magicaleffects.necrotic": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.impacts.magicaleffects.psychic": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.impacts.slashing": {
+   "desde": "0.10.0",
+   "duracao": 1.2
+  },
+  "psfx.impacts.slashing.v1": {
+   "desde": "0.10.0",
+   "duracao": 1.2
+  },
+  "psfx.incantations": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.demonic": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.demonic.harm": {
+   "desde": "0.10.0",
+   "duracao": 5.8
+  },
+  "psfx.incantations.feminine.001.demonic.harm.007": {
+   "desde": "0.10.0",
+   "duracao": 5.8
+  },
+  "psfx.incantations.feminine.001.demonic.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.feminine.001.demonic.help.008": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.feminine.001.demonic.summon": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.demonic.summon.009": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.dry": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.dry.harm": {
+   "desde": "0.10.0",
+   "duracao": 5.8
+  },
+  "psfx.incantations.feminine.001.dry.harm.007": {
+   "desde": "0.10.0",
+   "duracao": 5.8
+  },
+  "psfx.incantations.feminine.001.dry.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.feminine.001.dry.help.008": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.feminine.001.dry.summon": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.dry.summon.009": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.reverb": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.reverb.harm": {
+   "desde": "0.10.0",
+   "duracao": 5.8
+  },
+  "psfx.incantations.feminine.001.reverb.harm.007": {
+   "desde": "0.10.0",
+   "duracao": 5.8
+  },
+  "psfx.incantations.feminine.001.reverb.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.feminine.001.reverb.help.008": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.feminine.001.reverb.summon": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.feminine.001.reverb.summon.009": {
+   "desde": "0.10.0",
+   "duracao": 7.0
+  },
+  "psfx.incantations.masculine": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.demonic": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.demonic.harm": {
+   "desde": "0.10.0",
+   "duracao": 5.4
+  },
+  "psfx.incantations.masculine.001.demonic.harm.001": {
+   "desde": "0.10.0",
+   "duracao": 5.4
+  },
+  "psfx.incantations.masculine.001.demonic.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.001.demonic.help.002": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.001.demonic.summon": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.demonic.summon.003": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.dry": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.dry.harm": {
+   "desde": "0.10.0",
+   "duracao": 5.4
+  },
+  "psfx.incantations.masculine.001.dry.harm.001": {
+   "desde": "0.10.0",
+   "duracao": 5.4
+  },
+  "psfx.incantations.masculine.001.dry.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.001.dry.help.002": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.001.dry.summon": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.dry.summon.003": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.reverb": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.reverb.harm": {
+   "desde": "0.10.0",
+   "duracao": 5.4
+  },
+  "psfx.incantations.masculine.001.reverb.harm.001": {
+   "desde": "0.10.0",
+   "duracao": 5.4
+  },
+  "psfx.incantations.masculine.001.reverb.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.001.reverb.help.002": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.001.reverb.summon": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.001.reverb.summon.003": {
+   "desde": "0.10.0",
+   "duracao": 6.6
+  },
+  "psfx.incantations.masculine.002": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.demonic": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.demonic.harm": {
+   "desde": "0.10.0",
+   "duracao": 6.1
+  },
+  "psfx.incantations.masculine.002.demonic.harm.004": {
+   "desde": "0.10.0",
+   "duracao": 6.1
+  },
+  "psfx.incantations.masculine.002.demonic.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.demonic.help.005": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.demonic.summon": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.incantations.masculine.002.demonic.summon.006": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.incantations.masculine.002.dry": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.dry.harm": {
+   "desde": "0.10.0",
+   "duracao": 6.1
+  },
+  "psfx.incantations.masculine.002.dry.harm.004": {
+   "desde": "0.10.0",
+   "duracao": 6.1
+  },
+  "psfx.incantations.masculine.002.dry.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.dry.help.005": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.dry.summon": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.incantations.masculine.002.dry.summon.006": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.incantations.masculine.002.reverb": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.reverb.harm": {
+   "desde": "0.10.0",
+   "duracao": 6.1
+  },
+  "psfx.incantations.masculine.002.reverb.harm.004": {
+   "desde": "0.10.0",
+   "duracao": 6.1
+  },
+  "psfx.incantations.masculine.002.reverb.help": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.reverb.help.005": {
+   "desde": "0.10.0",
+   "duracao": 6.2
+  },
+  "psfx.incantations.masculine.002.reverb.summon": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.incantations.masculine.002.reverb.summon.006": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.incantations.whispers": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.001": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.002": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.003": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.004": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.005": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.006": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.007": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.008": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.009": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.fem.001.forward.standard.010": {
+   "desde": "0.17.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.001": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.002": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.003": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.004": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.005": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.006": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.007": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.008": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.009": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.incantations.whispers.masc.001.forward.standard.010": {
+   "desde": "0.16.0",
+   "duracao": 4.0
+  },
+  "psfx.magic-signs": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1.abjuration": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1.abjuration.complete": {
+   "desde": "0.10.0",
+   "duracao": 12.0
+  },
+  "psfx.magic-signs.circle.v1.abjuration.intro": {
+   "desde": "0.10.0",
+   "duracao": 5.6
+  },
+  "psfx.magic-signs.circle.v1.abjuration.intro-fade": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1.abjuration.loop": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.circle.v1.abjuration.outro": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.circle.v1.conjuration": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1.conjuration.complete": {
+   "desde": "0.10.0",
+   "duracao": 12.0
+  },
+  "psfx.magic-signs.circle.v1.conjuration.intro": {
+   "desde": "0.10.0",
+   "duracao": 5.6
+  },
+  "psfx.magic-signs.circle.v1.conjuration.intro-fade": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1.conjuration.loop": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.circle.v1.conjuration.outro": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.circle.v1.divination": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1.divination.complete": {
+   "desde": "0.10.0",
+   "duracao": 12.0
+  },
+  "psfx.magic-signs.circle.v1.divination.intro": {
+   "desde": "0.10.0",
+   "duracao": 5.6
+  },
+  "psfx.magic-signs.circle.v1.divination.intro-fade": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.circle.v1.divination.loop": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.circle.v1.divination.outro": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.rune": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1.abjuration": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1.abjuration.complete": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.magic-signs.rune.v1.abjuration.intro": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.magic-signs.rune.v1.abjuration.intro-fade": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1.abjuration.loop": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.rune.v1.abjuration.outro": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.magic-signs.rune.v1.conjuration": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1.conjuration.complete": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.magic-signs.rune.v1.conjuration.intro": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.magic-signs.rune.v1.conjuration.intro-fade": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1.conjuration.loop": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.rune.v1.conjuration.outro": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.magic-signs.rune.v1.divination": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1.divination.complete": {
+   "desde": "0.10.0",
+   "duracao": 11.0
+  },
+  "psfx.magic-signs.rune.v1.divination.intro": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.magic-signs.rune.v1.divination.intro-fade": {
+   "desde": "0.10.0",
+   "duracao": 14.0
+  },
+  "psfx.magic-signs.rune.v1.divination.loop": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.magic-signs.rune.v1.divination.outro": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed-tremolo": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed-tremolo.keyOfC": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed-tremolo.keyOfC.Cadd9": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed-tremolo.keyOfC.Cm6": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed.keyOfC": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed.keyOfC.C6": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.musical-instruments.lute.01.strummed.keyOfC.C7": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.ranged-magic": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.ranged-magic.generic": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.ranged-magic.generic.beam": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ranged-magic.generic.beam.001": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ranged-magic.generic.energy-strands": {
+   "desde": "0.16.0",
+   "duracao": 2.0
+  },
+  "psfx.ranged-magic.generic.energy-strands.001": {
+   "desde": "0.16.0",
+   "duracao": 2.0
+  },
+  "psfx.ranged-magic.generic.energy-strands.001.05ft": {
+   "desde": "0.16.0",
+   "duracao": 1.0
+  },
+  "psfx.ranged-magic.generic.energy-strands.001.15ft": {
+   "desde": "0.16.0",
+   "duracao": 1.0
+  },
+  "psfx.ranged-magic.generic.energy-strands.001.30ft": {
+   "desde": "0.16.0",
+   "duracao": 1.0
+  },
+  "psfx.ranged-magic.generic.energy-strands.001.60ft": {
+   "desde": "0.16.0",
+   "duracao": 2.0
+  },
+  "psfx.ranged-magic.generic.energy-strands.001.90ft": {
+   "desde": "0.16.0",
+   "duracao": 2.0
+  },
+  "psfx.ranged-magic.generic.missile": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.ranged-magic.generic.missile.complete": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.ranged-magic.generic.missile.complete.001": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.ranged-magic.generic.missile.complete.001.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.missile.complete.001.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.missile.complete.001.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.missile.complete.001.60ft": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.ranged-magic.generic.missile.complete.001.90ft": {
+   "desde": "0.10.0",
+   "duracao": 6.0
+  },
+  "psfx.ranged-magic.generic.missile.only": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.ranged-magic.generic.missile.only.001": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.ranged-magic.generic.missile.only.001.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.missile.only.001.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.missile.only.001.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.missile.only.001.60ft": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.ranged-magic.generic.missile.only.001.90ft": {
+   "desde": "0.10.0",
+   "duracao": 5.0
+  },
+  "psfx.ranged-magic.generic.projectile": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ranged-magic.generic.projectile.instant": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.projectile.instant.001": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.projectile.ranged": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ranged-magic.generic.projectile.ranged.001": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ranged-magic.generic.projectile.ranged.001.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-magic.generic.projectile.ranged.001.15ft": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ranged-magic.generic.projectile.ranged.001.30ft": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.ranged-magic.generic.projectile.ranged.001.60ft": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.ranged-magic.generic.projectile.ranged.001.90ft": {
+   "desde": "0.10.0",
+   "duracao": 4.0
+  },
+  "psfx.ranged-weapons": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-weapons.guns": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.ranged-weapons.guns.prepare": {
+   "desde": "0.10.0",
+   "duracao": 0.5
+  },
+  "psfx.ranged-weapons.guns.prepare.revolver": {
+   "desde": "0.10.0",
+   "duracao": 0.5
+  },
+  "psfx.ranged-weapons.guns.single-fire": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.ranged-weapons.guns.single-fire.revolver": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.ranged-weapons.longbow": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-weapons.longbow.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-weapons.longbow.v1.05ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-weapons.longbow.v1.15ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-weapons.longbow.v1.30ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-weapons.longbow.v1.60ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.ranged-weapons.longbow.v1.90ft": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-attacks": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-attacks.spear": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-attacks.spear.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-attacks.sword": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-attacks.sword.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-swooshes": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.weapon-swooshes.cold": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.weapon-swooshes.cold.v1": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.weapon-swooshes.cold.v1.group01": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.weapon-swooshes.fire": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.weapon-swooshes.fire.v1": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.weapon-swooshes.fire.v1.group01": {
+   "desde": "0.10.0",
+   "duracao": 2.0
+  },
+  "psfx.weapon-swooshes.heavy": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.heavy.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.heavy.v1.group01": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.heavy.v1.group02": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.heavy.v1.group03": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.heavy.v1.group04": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.heavy.v1.group05": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.heavy.v1.group06": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light.v1.group01": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light.v1.group02": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light.v1.group03": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light.v1.group04": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light.v1.group05": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.light.v1.group06": {
+   "desde": "0.10.0",
+   "duracao": 3.0
+  },
+  "psfx.weapon-swooshes.lightning": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-swooshes.lightning.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-swooshes.lightning.v1.group01": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-swooshes.necrotic": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.weapon-swooshes.necrotic.v1": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.weapon-swooshes.necrotic.v1.group01": {
+   "desde": "0.10.0",
+   "duracao": 4.5
+  },
+  "psfx.weapon-swooshes.psychic": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-swooshes.psychic.v1": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  },
+  "psfx.weapon-swooshes.psychic.v1.group01": {
+   "desde": "0.10.0",
+   "duracao": 3.5
+  }
+ }
+}

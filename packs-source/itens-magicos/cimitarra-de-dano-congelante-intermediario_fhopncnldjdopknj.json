@@ -105,7 +105,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.shortsword.01.white",
-            "nome": "Cimitarra de Dano Congelante (Intermediário)"
+            "nome": "Cimitarra de Dano Congelante (Intermediário)",
+            "som": {
+              "id": "zunidoLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -122,11 +125,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.light.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -307,7 +310,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.shortsword.01.white",
-            "nome": "Cimitarra de Dano Congelante (Intermediário)"
+            "nome": "Cimitarra de Dano Congelante (Intermediário)",
+            "som": {
+              "id": "zunidoFrio"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -324,11 +330,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.cold.v1.group01",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -572,7 +578,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.scimitar.01.white",
-                      "nome": "Cimitarra"
+                      "nome": "Cimitarra",
+                      "som": {
+                        "id": "zunidoLeve"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -589,11 +598,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
+                        "enable": true,
+                        "file": "psfx.weapon-swooshes.light.v1",
                         "delay": 0,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.98,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

@@ -129,7 +129,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção"
+            "nome": "Bênção",
+            "som": {
+              "id": "bencao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -146,11 +149,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.bless.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.61,
               "repeat": 1,
               "repeatDelay": 250
             },

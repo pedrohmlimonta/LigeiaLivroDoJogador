@@ -99,7 +99,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.antilifeshell.01.blue",
-            "nome": "Anulação"
+            "nome": "Anulação",
+            "som": {
+              "id": "circuloAbjuracao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -116,11 +119,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.magic-signs.circle.v1.abjuration.intro",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.73,
               "repeat": 1,
               "repeatDelay": 250
             },

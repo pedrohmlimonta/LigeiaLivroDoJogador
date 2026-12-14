@@ -97,7 +97,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.magicsign.conjuration.02.yellow",
-            "nome": "Invocação"
+            "nome": "Invocação",
+            "som": {
+              "id": "dobreDosMortos"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -114,11 +117,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.toll-the-dead.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

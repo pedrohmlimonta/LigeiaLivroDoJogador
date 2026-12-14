@@ -419,5 +419,82 @@ ok(!linhas.some((l) => /resistir:cego|efeito:veneno/.test(l)), 'resistir:cego e 
 ok(linhas.some((l) => /variableCost\.rollBonus com dados/.test(l)), 'dados no bônus da rolagem: erro (só dano e cura aceitam)');
 fs.rmSync(tmpd, { recursive: true, force: true });
 
+console.log('9) A névoa do Passo Nebuloso na criatura que a Invocar (krucigon) traz');
+{
+  const anim = await import(new URL('../esmodules/animacoes.mjs', import.meta.url).href);
+  const catalogo = JSON.parse(fs.readFileSync(`${raiz}/scripts/aa-chaves.json`, 'utf8'));
+  const FREE = new Set(catalogo.free);
+  const invocar = doc('magias', 'Invocar');
+  const animais = doc('magias', 'Invocar Animais');
+  const daCriatura = invocar.system.actions.find((a) => (a.summons ?? []).length);
+  const doObjeto = invocar.system.actions.find((a) => (a.itemSummons ?? []).length && !(a.summons ?? []).length);
+  const ap = anim.aparicaoDaInvocacao(invocar, daCriatura);
+  ok(ap?.nome === 'Passo Nebuloso' && ap.chaves[0] === 'static.spell.mistystep.02.blue' && ap.chaves.every((k) => FREE.has(k)),
+     'a Invocar (krucigon) chega com o Passo Nebuloso — a chegada do Misty Step (02), com a partida (01) de reserva, as duas no JB2A gratuito');
+  ok(anim.aparicaoDaInvocacao(invocar, doObjeto) === null && anim.aparicaoDaInvocacao(animais, animais.system.actions[0]) === null,
+     'o objeto da Invocar não tem aparição (não entra no mapa), nem a Invocar Animais (devena)');
+  const semAnim = { ...JSON.parse(JSON.stringify(daCriatura)), aaEnabled: false };
+  const removida = { ...JSON.parse(JSON.stringify(daCriatura)), aaConfig: null, aaName: '' };
+  const comArquivo = { ...removida, animFile: 'jb2a.magic_signs.circle.02.conjuration.intro.yellow' };
+  ok(anim.aparicaoDaInvocacao(invocar, semAnim) === null && anim.aparicaoDaInvocacao(invocar, removida) === null
+     && anim.aparicaoDaInvocacao(invocar, comArquivo)?.nome === 'Passo Nebuloso',
+     'com a animação da ação desligada (●/○) ou removida (✕, "limpar animações") a névoa não vem; com outra animação na ação, vem');
+
+  // O gancho de criação do token, como o Foundry o chama em cada cliente.
+  const criada = await sf.construirMagia({ base: magias.find((m) => m.name === 'Invocar'), tier: 'Intermediária', nome: '', palavra1: 'krucigon', palavra2: 'pluribus',
+    meta2: sf.METAMAGIAS.pluribus.find((m) => m.name === 'Magia Múltipla'), escolha2: {}, pecs: [], ajuste: 0 }, { animar: true });
+  const acaoCriada = criada.system.actions.find((a) => (a.summons ?? []).length);
+  const mago = { uuid: 'Actor.mago00000000001', name: 'Mago', items: [invocar, animais, criada] };
+  globalThis.fromUuid = async (u) => (u === mago.uuid ? mago : null);
+  let registro = ['autoanimations.static.spell.mistystep.02.blue', 'autoanimations.static.spell.mistystep.01.blue', 'jb2a.misty_step.02.blue'];
+  globalThis.Sequencer = { Database: { getEntry: (c) => (registro.includes(c) ? { dbPath: c } : false) } };
+  const tocadas = [];
+  globalThis.Sequence = class {
+    effect() { this.e = {}; tocadas.push(this.e); return this; }
+    file(f) { this.e.file = f; return this; }
+    atLocation(l) { this.e.onde = l; return this; }
+    size(n) { this.e.tamanho = n; return this; }
+    locally() { this.e.local = true; return this; }
+    play() { return Promise.resolve(); }
+  };
+  globalThis.canvas = { scene: { id: 'Cena1' }, grid: { size: 100 } };
+  let ligada = true;
+  game.settings = { get: (m, k) => (k === 'aparicaoDaInvocacao' ? ligada : undefined) };
+  const token = (acao, extra = {}, item = 'Invocar') => ({ parent: { id: 'Cena1' }, x: 200, y: 300, width: 2, height: 2, hidden: false, ...extra,
+    flags: { 'ligeia-rpg': { summon: { summonerUuid: mago.uuid, itemName: item, actionLabel: acao.label, rounds: 0 } } } });
+  ok((ganchos.createToken ?? []).length === 1, 'o gancho de criação do token está ligado');
+  let tocou = await inv.aparicaoAoCriarToken(token(daCriatura));
+  ok(tocou && tocadas.length === 1 && tocadas[0].file === 'autoanimations.static.spell.mistystep.02.blue'
+     && tocadas[0].onde.x === 300 && tocadas[0].onde.y === 400 && tocadas[0].tamanho === 350 && tocadas[0].local,
+     'o lobo invocado aparece: a névoa no centro do token, um pouco maior que ele, tocada em cada tela (localmente)');
+  tocadas.length = 0;
+  await ganchos.createToken[0](token(acaoCriada, {}, criada.name));
+  await new Promise((r) => setTimeout(r, 0));
+  ok(tocadas.length === 1, `a magia criada da Invocar (${criada.name}) também: pelo gancho, como o Foundry chama`);
+  tocadas.length = 0;
+  registro = ['jb2a.misty_step.02.blue'];
+  tocou = await inv.aparicaoAoCriarToken(token(daCriatura));
+  ok(tocou && tocadas[0]?.file === 'jb2a.misty_step.02.blue', 'sem o Automated Animations, pelo caminho do próprio JB2A');
+  tocadas.length = 0;
+  registro = [];
+  ok(!(await inv.aparicaoAoCriarToken(token(daCriatura))) && !tocadas.length, 'sem o arquivo instalado: nada (sem erro)');
+  registro = ['autoanimations.static.spell.mistystep.02.blue'];
+  const naoTocam = [
+    [token(daCriatura, { parent: { id: 'OutraCena' } }), 'token numa cena que esta tela não mostra'],
+    [token(daCriatura, { hidden: true }), 'token escondido, na tela de um jogador'],
+    [token(animais.system.actions[0], {}, 'Invocar Animais'), 'criatura da Invocar Animais (devena)'],
+    [{ parent: { id: 'Cena1' }, x: 0, y: 0, width: 1, height: 1, flags: {} }, 'token que não foi invocado'],
+  ];
+  for (const [t, quem] of naoTocam) ok(!(await inv.aparicaoAoCriarToken(t)) && !tocadas.length, `não toca: ${quem}`);
+  game.user.isGM = true;
+  ok(await inv.aparicaoAoCriarToken(token(daCriatura, { hidden: true })), 'o token escondido, na tela do Mestre: toca');
+  game.user.isGM = false;
+  tocadas.length = 0;
+  ligada = false;
+  ok(!(await inv.aparicaoAoCriarToken(token(daCriatura))) && !tocadas.length, 'com a configuração desligada: nada');
+  ligada = true;
+  delete globalThis.Sequencer; delete globalThis.Sequence; delete globalThis.canvas; delete globalThis.fromUuid; delete game.settings;
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

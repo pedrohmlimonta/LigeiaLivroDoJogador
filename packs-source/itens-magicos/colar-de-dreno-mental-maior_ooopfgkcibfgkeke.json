@@ -110,7 +110,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.dizzystars.01.blueorange",
-                "nome": "Pasmo"
+                "nome": "Pasmo",
+                "som": {
+                  "id": "impactoPsiquico",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -127,11 +131,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.impacts.magicaleffects.psychic",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -215,7 +219,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.magicsign.enchantment.02.pink",
-            "nome": "Encantamento"
+            "nome": "Encantamento",
+            "som": {
+              "id": "circuloAdivinhacao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -232,11 +239,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.magic-signs.circle.v1.divination.intro",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.58,
               "repeat": 1,
               "repeatDelay": 250
             },

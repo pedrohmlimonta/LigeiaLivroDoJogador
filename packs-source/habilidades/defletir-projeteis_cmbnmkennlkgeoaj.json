@@ -192,7 +192,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.weapon.arrow.regular.regular",
-            "nome": "Projétil devolvido"
+            "nome": "Projétil devolvido",
+            "som": {
+              "id": "zunidoLeve"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -209,11 +212,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.weapon-swooshes.light.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.98,
               "repeat": 1,
               "repeatDelay": 250
             },

@@ -136,7 +136,10 @@
                   "origem": "ligeia-livro-do-jogador",
                   "automatica": true,
                   "chave": "static.marker.smokering.loop.purpleblue",
-                  "nome": "Ritual do pacto"
+                  "nome": "Ritual do pacto",
+                  "som": {
+                    "id": "agouro"
+                  }
                 },
                 "isEnabled": true,
                 "isCustomized": true,
@@ -153,11 +156,11 @@
                     "customPath": ""
                   },
                   "sound": {
-                    "enable": false,
-                    "file": "",
+                    "enable": true,
+                    "file": "psfx.cantrips.thaumaturgy.v1.ominous-whispers.deep.001",
                     "delay": 0,
                     "startTime": 0,
-                    "volume": 0.75,
+                    "volume": 1,
                     "repeat": 1,
                     "repeatDelay": 250
                   },

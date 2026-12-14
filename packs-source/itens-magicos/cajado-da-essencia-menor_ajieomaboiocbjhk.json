@@ -99,7 +99,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "melee.weapon.mace.01.white",
-            "nome": "Cajado da Essência (Menor)"
+            "nome": "Cajado da Essência (Menor)",
+            "som": {
+              "id": "pancada"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -116,11 +119,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
-              "delay": 0,
+              "enable": true,
+              "file": "psfx.impacts.bludgeoning.v1",
+              "delay": 500,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.8,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -324,7 +327,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção"
+            "nome": "Bênção",
+            "som": {
+              "id": "dadiva"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -341,11 +347,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.conditions.boon",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -573,7 +579,10 @@
                       "origem": "ligeia-livro-do-jogador",
                       "automatica": true,
                       "chave": "melee.weapon.club.01.white",
-                      "nome": "Cajado"
+                      "nome": "Cajado",
+                      "som": {
+                        "id": "pancada"
+                      }
                     },
                     "isEnabled": true,
                     "isCustomized": true,
@@ -590,11 +599,11 @@
                         "customPath": ""
                       },
                       "sound": {
-                        "enable": false,
-                        "file": "",
-                        "delay": 0,
+                        "enable": true,
+                        "file": "psfx.impacts.bludgeoning.v1",
+                        "delay": 500,
                         "startTime": 0,
-                        "volume": 0.75,
+                        "volume": 0.8,
                         "repeat": 1,
                         "repeatDelay": 250
                       },

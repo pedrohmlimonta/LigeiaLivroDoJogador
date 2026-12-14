@@ -129,7 +129,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção"
+            "nome": "Bênção",
+            "som": {
+              "id": "bencao"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -146,11 +149,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.bless.v1",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.61,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -461,7 +464,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.generichealing.01.green",
-            "nome": "Cura"
+            "nome": "Cura",
+            "som": {
+              "id": "curar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -478,11 +484,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -670,7 +676,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.generichealing.01.green",
-            "nome": "Cura"
+            "nome": "Cura",
+            "som": {
+              "id": "curar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -687,11 +696,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -879,7 +888,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.generichealing.01.green",
-            "nome": "Cura"
+            "nome": "Cura",
+            "som": {
+              "id": "curar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -896,11 +908,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1250,7 +1262,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.chains.standard.loop.red",
-                "nome": "Agarrado"
+                "nome": "Agarrado",
+                "som": {
+                  "id": "tranca",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -1267,11 +1283,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.doors.clean.lock.wooden.01",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -1384,7 +1400,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.energy.strands.01.green",
-            "nome": "Ácido"
+            "nome": "Ácido",
+            "som": {
+              "id": "respingoAcido"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1401,11 +1420,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.acid-splash.v1.05ft",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.72,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1563,7 +1582,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.energy.strands.01.green",
-            "nome": "Ácido"
+            "nome": "Ácido",
+            "som": {
+              "id": "respingoAcido"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1580,11 +1602,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.cantrips.acid-splash.v1.05ft",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.72,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -1742,7 +1764,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.generichealing.01.green",
-            "nome": "Cura"
+            "nome": "Cura",
+            "som": {
+              "id": "curar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -1759,11 +1784,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

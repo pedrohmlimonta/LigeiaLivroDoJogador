@@ -203,7 +203,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.dizzystars.01.blueorange",
-                "nome": "Pasmo"
+                "nome": "Pasmo",
+                "som": {
+                  "id": "impactoPsiquico",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -220,11 +224,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.impacts.magicaleffects.psychic",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -318,7 +322,11 @@
                 "origem": "ligeia-livro-do-jogador",
                 "automatica": true,
                 "chave": "static.conditions.crackedshield.02.purple",
-                "nome": "Indefeso"
+                "nome": "Indefeso",
+                "som": {
+                  "id": "escudoPartido",
+                  "umaVez": true
+                }
               },
               "isEnabled": true,
               "isCustomized": true,
@@ -335,11 +343,11 @@
                   "customPath": ""
                 },
                 "sound": {
-                  "enable": false,
-                  "file": "",
-                  "delay": 0,
+                  "enable": true,
+                  "file": "psfx.1st-level-spells.shield-spell.outro.v1.003",
+                  "delay": 350,
                   "startTime": 0,
-                  "volume": 0.75,
+                  "volume": 0.8,
                   "repeat": 1,
                   "repeatDelay": 250
                 },
@@ -423,7 +431,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.divinesmite.target.yellowblue",
-            "nome": "Guerra santa"
+            "nome": "Guerra santa",
+            "som": {
+              "id": "punicaoAlvo"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -440,11 +451,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.class-features.divine-smite.v1.001.target",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.76,
               "repeat": 1,
               "repeatDelay": 250
             },

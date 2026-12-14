@@ -441,7 +441,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.armsofhadar.01.darkpurple",
-            "nome": "Pacto abissal"
+            "nome": "Pacto abissal",
+            "som": {
+              "id": "bracosDeHadar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -458,11 +461,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.arms-of-hadar.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.85,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -699,7 +702,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.spell.armsofhadar.01.darkpurple",
-            "nome": "Pacto abissal"
+            "nome": "Pacto abissal",
+            "som": {
+              "id": "bracosDeHadar"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -716,11 +722,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.arms-of-hadar.v1.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.85,
               "repeat": 1,
               "repeatDelay": 250
             },

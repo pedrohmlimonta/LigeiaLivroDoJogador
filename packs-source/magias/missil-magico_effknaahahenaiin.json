@@ -97,7 +97,11 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "range.spell.magicmissile.01.purple",
-            "nome": "Destruição"
+            "nome": "Destruição",
+            "som": {
+              "id": "misseisMagicos",
+              "distancia": "psfx.1st-level-spells.magic-missile.v1"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -114,11 +118,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.1st-level-spells.magic-missile.v1.30ft",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.78,
               "repeat": 1,
               "repeatDelay": 250
             },

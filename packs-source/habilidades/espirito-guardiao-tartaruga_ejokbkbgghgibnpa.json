@@ -187,7 +187,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.shieldfx.earth.01.orange",
-            "nome": "Espírito da Tartaruga"
+            "nome": "Espírito da Tartaruga",
+            "som": {
+              "id": "conjurarTerra"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -204,11 +207,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.earth.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.61,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -454,7 +457,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.shieldfx.earth.01.orange",
-            "nome": "Espírito da Tartaruga"
+            "nome": "Espírito da Tartaruga",
+            "som": {
+              "id": "conjurarTerra"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -471,11 +477,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.casting.earth.001",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 0.61,
               "repeat": 1,
               "repeatDelay": 250
             },

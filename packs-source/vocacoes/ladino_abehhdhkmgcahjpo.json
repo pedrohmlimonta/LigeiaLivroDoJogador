@@ -136,7 +136,10 @@
                   "origem": "ligeia-livro-do-jogador",
                   "automatica": true,
                   "chave": "static.spell.sneakattack.01.darkgreen",
-                  "nome": "Letalidade"
+                  "nome": "Letalidade",
+                  "som": {
+                    "id": "talho"
+                  }
                 },
                 "isEnabled": true,
                 "isCustomized": true,
@@ -153,11 +156,11 @@
                     "customPath": ""
                   },
                   "sound": {
-                    "enable": false,
-                    "file": "",
+                    "enable": true,
+                    "file": "psfx.impacts.slashing.v1",
                     "delay": 0,
                     "startTime": 0,
-                    "volume": 0.75,
+                    "volume": 1,
                     "repeat": 1,
                     "repeatDelay": 250
                   },
@@ -315,7 +318,10 @@
                   "origem": "ligeia-livro-do-jogador",
                   "automatica": true,
                   "chave": "static.spell.sneakattack.01.darkgreen",
-                  "nome": "Letalidade"
+                  "nome": "Letalidade",
+                  "som": {
+                    "id": "talho"
+                  }
                 },
                 "isEnabled": true,
                 "isCustomized": true,
@@ -332,11 +338,11 @@
                     "customPath": ""
                   },
                   "sound": {
-                    "enable": false,
-                    "file": "",
+                    "enable": true,
+                    "file": "psfx.impacts.slashing.v1",
                     "delay": 0,
                     "startTime": 0,
-                    "volume": 0.75,
+                    "volume": 1,
                     "repeat": 1,
                     "repeatDelay": 250
                   },

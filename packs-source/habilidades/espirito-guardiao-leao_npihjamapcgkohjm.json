@@ -129,7 +129,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.plants.ring.complete.greenyellow",
-            "nome": "Espírito do Leão"
+            "nome": "Espírito do Leão",
+            "som": {
+              "id": "rugido"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -146,11 +149,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.creature.dragons.roar.small",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
@@ -338,7 +341,10 @@
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
             "chave": "static.plants.ring.complete.greenyellow",
-            "nome": "Espírito do Leão"
+            "nome": "Espírito do Leão",
+            "som": {
+              "id": "rugido"
+            }
           },
           "isEnabled": true,
           "isCustomized": true,
@@ -355,11 +361,11 @@
               "customPath": ""
             },
             "sound": {
-              "enable": false,
-              "file": "",
+              "enable": true,
+              "file": "psfx.creature.dragons.roar.small",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },
