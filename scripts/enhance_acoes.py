@@ -1096,6 +1096,40 @@ def _nome_colchetes(nome):
 TIPOS_DE_JOGO = ("habilidade", "magia", "equipamento", "traco", "complicacao")
 
 
+def conjuracao_contra_10(s):
+    """Toda magia se conjura com uma ROLAGEM DE CONJURAÇÃO (Sessão 11: "contra
+    um alvo 10 ou oposta a uma rolagem específica dos alvos, descrita na
+    magia"). A ação que conjura e não tem rolagem nenhuma — nem contra a
+    defesa de quem ela atinge, nem a CD que o texto descreve (10 + Dureza na
+    Criar) — rola Conjuração contra a CD 10: sem passar, a magia não sai (o
+    sistema não aplica os efeitos, não move, não acende). Vale para quem
+    conjura: as que gastam a mana da magia ou a ação de conjurar. O que vem
+    junto da conjuração ("↳ ...", sem custo) não rola de novo — é a mesma
+    magia. As que acertam sozinhas (o Míssil Mágico) continuam sem a defesa do
+    alvo: o que rola é a conjuração."""
+    acoes = s.get("actions") or []
+    # As que outra ação dispara (antes ou em cadeia) fazem parte da mesma conjuração.
+    disparadas = set()
+    for a in acoes:
+        for elo in (a.get("preActivations") or []) + (a.get("chainActions") or []):
+            partes = str((elo or {}).get("ref", "")).split("|")
+            if len(partes) >= 3 and partes[0] == "action" and partes[2].isdigit():
+                disparadas.add(int(partes[2]))
+    for i, a in enumerate(acoes):
+        if i in disparadas or a.get("canRoll") or a.get("vsDifficulty"):
+            continue
+        rotulo = str(a.get("label", ""))
+        if rotulo.startswith("↳") or rotulo.startswith("Remoldar "):
+            continue
+        conjura = str(a.get("costMp", "0")).strip() not in ("", "0") or a.get("actionCost") not in (None, "none", "free")
+        if not conjura:
+            continue
+        a["vsDifficulty"] = True
+        a["fixedDifficulty"] = "10"
+        a["difficultyAttr"] = "nenhum"
+        a["rollAttr"] = "conjuracao"
+
+
 def aplicar(doc_tipo, nome, s, doc_id="", doc=None):
     if doc_tipo not in TIPOS_DE_JOGO:
         return
@@ -1113,6 +1147,7 @@ def aplicar(doc_tipo, nome, s, doc_id="", doc=None):
         if custo:
             internas = _internas(s.get("actions") or [])
             sustentar([a for i, a in enumerate(s.get("actions") or []) if i not in internas], custo)
+        conjuracao_contra_10(s)
     # Nenhum item do compêndio cobra ação para ser LIGADO: os ativáveis daqui
     # são situações (sem armadura, no terreno escolhido...) — quem gasta é a
     # ação que o item tem.

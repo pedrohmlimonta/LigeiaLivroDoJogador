@@ -104,6 +104,47 @@ export const exigeCdEDefesa = (a) => !!String(a?.damage ?? "").trim();
 export const rola = (a) => !!(a?.canRoll || a?.vsDifficulty);
 
 /**
+ * A rolagem de quem conjura sem rolar contra os alvos (Sessão 11: "Para
+ * conjurar uma magia você deve rolar Conjuração contra um alvo 10 ou oposta a
+ * uma rolagem específica dos alvos (descrita na magia)"). Sem passar, a magia
+ * não sai: o sistema não aplica os efeitos, não move, não acende.
+ */
+export const CONJURACAO_CONTRA_10 = Object.freeze({
+  vsDifficulty: true, fixedDifficulty: "10", difficultyAttr: "nenhum", rollAttr: "conjuracao",
+});
+
+/**
+ * A ação CONJURA a magia? As que gastam a mana dela ou a ação de conjurar. O
+ * que vem junto da conjuração ("↳ ...", sem custo) é a mesma magia e não rola
+ * de novo; o que só mexe no que ela deixou de pé ("Remoldar ...", com o
+ * movimento e sem PM) não é uma conjuração.
+ */
+export function conjura(a) {
+  const rotulo = String(a?.label ?? "");
+  if (!a || /^↳/.test(rotulo) || /^Remoldar /.test(rotulo)) return false;
+  const pm = String(a.costMp ?? "0").trim();
+  return (pm !== "" && pm !== "0") || !["none", "free", "", undefined, null].includes(a.actionCost);
+}
+
+/**
+ * Toda magia se conjura com uma rolagem: a ação que conjura e não rola nada
+ * — nem contra a defesa de quem ela atinge, nem a CD que o texto descreve —
+ * passa a rolar a Conjuração contra 10 (mutação in-place). `internas`: os
+ * índices das ações que outra ação dispara (fazem parte da mesma conjuração).
+ * O mesmo critério do gerador (scripts/enhance_acoes.py).
+ * @returns {number} quantas ações passaram a rolar
+ */
+export function conjuracaoContra10(acoes, internas = new Set()) {
+  let n = 0;
+  (acoes ?? []).forEach((a, i) => {
+    if (!a || internas.has(i) || rola(a) || !conjura(a)) return;
+    Object.assign(a, CONJURACAO_CONTRA_10);
+    n++;
+  });
+  return n;
+}
+
+/**
  * Classifica os efeitos das ações (e os efeitos do item) e completa os campos
  * novos das ações e das regras de anular (mutação in-place). Acerta também a
  * rolagem única (CD fixa ou defesa).

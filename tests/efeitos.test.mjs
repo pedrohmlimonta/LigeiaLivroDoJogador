@@ -349,11 +349,22 @@ for (const docs of Object.values(PACKS)) {
   }
 }
 // Só o ATAQUE que também precisa da CD (com dano: a Criar e arremessar — o
-// objeto tem de existir e de acertar) rola as duas.
-const ataqueComCD = comCD.filter(([, a]) => String(a.damage ?? '').trim());
-ok(comCD.length >= 13 && comCD.every(([, a]) => !a.canRoll || String(a.damage ?? '').trim())
-   && ataqueComCD.length === 1 && ataqueComCD[0][0] === 'Criar' && ataqueComCD[0][1].canRoll && ataqueComCD[0][1].defenseAttr === 'esquiva',
-   `${comCD.length} ações contra CD fixa (Curar, Reparar, Criar, Transmutar Matéria, a sobrevida do Aumento Arcano, Medicina, Kit, Insanidades, Moldar Energia): nenhuma rola também a defesa — só o arremesso da Criar (o objeto tem de existir E acertar a Esquiva)`);
+// objeto tem de existir e de acertar) rola as duas. O dano que acerta
+// sozinho (o Míssil Mágico, a Aura Arcana) rola só a CD de conjurar.
+const ataqueComCD = comCD.filter(([, a]) => a.canRoll);
+ok(comCD.length >= 50 && comCD.every(([, a]) => !a.canRoll || String(a.damage ?? '').trim())
+   && ataqueComCD.length === 1 && ataqueComCD[0][0] === 'Criar' && ataqueComCD[0][1].defenseAttr === 'esquiva',
+   `${comCD.length} ações contra CD fixa (a CD 10 de conjurar das magias que não rolam contra os alvos, Curar, Reparar, Criar, Transmutar Matéria, a sobrevida do Aumento Arcano, Medicina, Kit, Insanidades, Moldar Energia): nenhuma rola também a defesa — só o arremesso da Criar (o objeto tem de existir E acertar a Esquiva)`);
+// Sessão 11: "Para conjurar uma magia você deve rolar Conjuração contra um alvo
+// 10 ou oposta a uma rolagem específica dos alvos (descrita na magia)".
+const semRolagem = PACKS.magias.flatMap((m) => m.system.actions
+  .filter((a) => !a.canRoll && !a.vsDifficulty && !/^↳/.test(a.label)).map((a) => `${m.name}: ${a.label}`));
+ok(!semRolagem.length, `toda magia do compêndio se conjura com rolagem — contra a defesa dos alvos, contra a CD do texto ou contra 10 (só o que vem junto, "↳", não rola de novo)${semRolagem.length ? `: ${semRolagem.join('; ')}` : ''}`);
+const missil = doc('magias', 'Míssil Mágico').system.actions[0];
+const armadura = doc('magias', 'Armadura Arcana').system.actions[0];
+ok(missil.vsDifficulty && missil.fixedDifficulty === '10' && !missil.canRoll && missil.rollAttr === 'conjuracao'
+   && armadura.vsDifficulty && armadura.fixedDifficulty === '10' && armadura.difficultyAttr === 'nenhum',
+   'o Míssil Mágico acerta sozinho (sem a defesa do alvo) e a Armadura Arcana vai em você — o que rola é a conjuração, contra 10');
 const curar = doc('magias', 'Curar').system.actions[0];
 ok(curar.vsDifficulty && curar.fixedDifficulty === '10' && !curar.canRoll && curar.rollAttr === 'conjuracao' && curar.scalingHeal,
    'Curar: Conjuração contra 10 (a cura escala +1 a cada 2 acima da CD), sem a Esquiva do alvo');
@@ -365,8 +376,8 @@ d = await criar('Curar', 'Menor', [/gestuais/]);
 ok(!d.system.actions[0].canRoll && d.system.actions[0].vsDifficulty && d.system.actions[0].rollBonus === '1',
    'Criação de Magias: o bônus das peculiaridades entra na rolagem contra a CD (Curar com componentes gestuais: +1)');
 d = await criar('Aumento Arcano', 'Menor', [/gestuais/]);
-ok(d.system.actions[0].rollBonus === '0' && d.system.actions[1].rollBonus === '1' && !d.system.actions[1].canRoll,
-   '…na ação que rola (a sobrevida do Aumento Arcano), não na que não rola');
+ok(d.system.actions[0].rollBonus === '1' && d.system.actions[1].rollBonus === '1' && d.system.actions.every((a) => a.vsDifficulty && !a.canRoll),
+   '…nas duas ações do Aumento Arcano, que rolam a conjuração contra 10 (o benefício) e a sobrevida');
 
 // As fichas do mundo: o Mestre ativo acerta, ao abrir o mundo, os itens do
 // módulo que ficaram com as duas (e não toca nos demais).
@@ -416,10 +427,10 @@ ok(await mig.migrarMundo({ ...mundo, user: { isGM: false, id: 'p1' } }) === 0, '
 
 console.log('9) Alvo involuntário: Vigor contra a Conjuração (Vigor anula)');
 const tp = doc('magias', 'Teletransporte').system.actions;
-ok(tp.length === 3 && tp[0].targetMode === 'self' && !tp[0].canRoll && tp[0].movement.who === 'self',
-   'Teletransporte em você: sem rolagem');
-ok(tp[1].targetMode === 'target' && tp[1].isMelee && !tp[1].canRoll && !tp[1].vsDifficulty && tp[1].movement.who === 'targets' && tp[1].movement.kind === 'teleport',
-   'num alvo voluntário (toque): sem rolagem, leva a criatura ou o objeto');
+ok(tp.length === 3 && tp[0].targetMode === 'self' && !tp[0].canRoll && tp[0].vsDifficulty && tp[0].fixedDifficulty === '10' && tp[0].movement.who === 'self',
+   'Teletransporte em você: só a conjuração, contra 10 (sem passar, você não vai)');
+ok(tp[1].targetMode === 'target' && tp[1].isMelee && !tp[1].canRoll && tp[1].vsDifficulty && tp[1].movement.who === 'targets' && tp[1].movement.kind === 'teleport',
+   'num alvo voluntário (toque): sem a defesa dele — a conjuração contra 10 leva a criatura ou o objeto');
 ok(tp[2].canRoll && tp[2].rollAttr === 'conjuracao' && tp[2].defenseAttr === 'vigor' && !tp[2].defenseAttr2 && !tp[2].vsDifficulty
    && tp[2].movement.who === 'targets' && tp.every((a) => a.costMp === '1' && a.actionCost === 'movement'),
    'num alvo involuntário: Conjuração contra o Vigor dele, sem CD fixa — só quem falha é teleportado (1 PM, movimento)');

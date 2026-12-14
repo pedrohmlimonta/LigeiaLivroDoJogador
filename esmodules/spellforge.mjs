@@ -29,7 +29,7 @@
 import { animarMagia, animarItem, limparAnimacoesAutomaticas, criarVerificador,
          contarAnimacoesAutomaticas } from "./animacoes.mjs";
 import { refAcao, lerRef, novoIdDocumento, normalizarAutoRefs } from "./referencias.mjs";
-import { classificarItem, regraDeAnular, rola, polaridadeAplicavel } from "./classes.mjs";
+import { classificarItem, regraDeAnular, rola, polaridadeAplicavel, conjura, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const PACK_MAGIAS = `${MODULE_ID}.magias`;
@@ -934,8 +934,8 @@ function subAcao(label, extra = {}) {
 }
 
 /** `sub` dispara DEPOIS de cada ação de `de` (ação em cadeia; a ref é feita em construirMagia). */
-function encadear(de, sub, when, targets) {
-  for (const a of de) (a._cadeia ??= []).push({ alvo: sub, when, targets });
+function encadear(de, sub, when, targets, extra = {}) {
+  for (const a of de) (a._cadeia ??= []).push({ alvo: sub, when, targets, ...extra });
 }
 
 /** `sub` roda ANTES da rolagem de cada ação de `de` (ativação prévia). */
@@ -1153,8 +1153,9 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
   // mana do círculo e dispara o que a metamagia acrescentar.
   const garantirInicial = () => {
     if (iniciais.length) return;
-    const conj = novaAcao(`Conjurar ${data.name} (rolagem de Conjuração)`, {
-      canRoll: true, rollAttr: "conjuracao", targetMode: "none", includeSelf: false, costMp: String(circ),
+    // Sem rolagem contra ninguém, conjurar é a Conjuração contra 10 (Sessão 11).
+    const conj = novaAcao(`Conjurar ${data.name} (Conjuração vs 10)`, {
+      canRoll: false, ...CONJURACAO_CONTRA_10, targetMode: "none", includeSelf: false, costMp: String(circ),
     });
     sys.actions.push(conj);
     sys.costs = []; // a mana sai da ação; ligar a magia na ficha não cobra de novo
@@ -1166,10 +1167,14 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
   // o ataque é a própria conjuração e cobra a mana.
   const ancora = () => {
     // A ação que só acende luz no chão (a Luz num ponto do cenário) não
-    // atinge ninguém; e a que não rola deixaria a resistência sem CD (o
-    // efeito cairia no primeiro teste): a âncora é a primeira que ROLA.
+    // atinge ninguém; e a âncora é a primeira que rola CONTRA O ALVO (a
+    // defesa dele). Toda magia rola a Conjuração (contra 10, sem uma rolagem
+    // dos alvos — Sessão 11), mas a que só passa da CD não dá defesa a quem
+    // ela atinge: o dano, a condição e o dreno de uma metamagia nela ganham
+    // o ataque deles (Conjuração contra a Esquiva), em cadeia — como antes,
+    // quando a magia não rolava nada.
     const atinge = ofensivas.filter((a) => !(a.appliesEffects ?? []).some((e) => e.fxLightArea));
-    const ancorada = atinge.find(rola);
+    const ancorada = atinge.find((a) => a.canRoll);
     if (ancorada) return ancorada;
     const rotulo = `Efeito de ${meta.name} (Conjuração vs Esquiva)`;
     const def = { canRoll: true, rollAttr: "conjuracao", targetMode: "target", includeSelf: false, defenseAttr: "esquiva" };
@@ -1652,9 +1657,11 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       for (const a of danosas()) {
         // Dano final não escala nem se defende (Explodir).
         if (a.damageType === "final") continue;
-        if (!a.canRoll && !a.vsDifficulty) {
-          // Indefensável antes (o Míssil Mágico): agora rola contra a defesa.
+        if (!a.canRoll) {
+          // Indefensável antes (o Míssil Mágico, que só rolava a CD 10 de
+          // conjurar): agora rola contra a defesa — oposta, no lugar da CD.
           a.canRoll = true;
+          a.vsDifficulty = false;
           a.rollAttr = "conjuracao";
           a.label = String(a.label).replace(/\s*\(acerta automaticamente\)/, " (Conjuração vs Esquiva ou Bloqueio)");
         }
@@ -1781,7 +1788,9 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           damage: base, damageType: "final", damageResource: "hp", scalingDamage: false,
         });
         sys.actions.push(sub);
-        encadear([a], sub, "always", "own");
+        // "Ao conjurá-la": vem de toda conjuração, acerte ou não (e passe ou
+        // não da CD de conjurar).
+        encadear([a], sub, "always", "own", { sempre: true });
       }
       break;
     }
@@ -2011,8 +2020,10 @@ export function marcarReacao(data, acoes, modo, contra = "any") {
     a.defenseVs = REACAO_CONTRA[contra] ? contra : "any";
     if (modo === "defesa") {
       Object.assign(a, { isDefense: true, isReaction: false, defenseRollAttr: "conjuracao", defenseRollTriggers: true });
-      // Em você, a rolagem é só a Conjuração (que chega congelada da defesa).
-      if (a.targetMode === "self" && !a.canRoll) Object.assign(a, { canRoll: true, rollAttr: "conjuracao" });
+      // Em você, a rolagem é só a Conjuração (que chega congelada da defesa) —
+      // oposta ao ataque, no lugar da CD 10 de conjurar (Sessão 11: "contra um
+      // alvo 10 ou oposta a uma rolagem específica").
+      if (a.targetMode === "self" && !a.canRoll) Object.assign(a, { canRoll: true, vsDifficulty: false, rollAttr: "conjuracao" });
       a.label = `${a.label} — reação de defesa (Conjuração contra o ataque)`;
     } else {
       Object.assign(a, { isDefense: false, isReaction: true, defenseRollAttr: "", defenseRollTriggers: false });
@@ -3974,6 +3985,14 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   for (let k = 1; k < W.length; k++) {
     if (M[k]) data.system.metamagics.push({ name: M[k].name, wordId: W[k], description: M[k].desc });
   }
+  // 0) Toda magia se conjura com uma rolagem (Sessão 11): a base que conjura
+  //    sem rolar nada (uma magia de mundo de antes da 0.26.0) rola a
+  //    Conjuração contra 10 desde já — as cópias das metamagias (Múltipla,
+  //    Replicante) saem dela com a mesma rolagem. O compêndio já vem assim.
+  {
+    const disparadas = acoesDisparadas(data.system.actions);
+    conjuracaoContra10(data.system.actions, new Set(data.system.actions.flatMap((a, i) => (disparadas.has(a) ? [i] : []))));
+  }
 
   // 1) Alcance/área acompanham o círculo ("5m x Círculo x Nível").
   escalarCirculo(data, circ);
@@ -4018,16 +4037,18 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // "Rola": contra a defesa do alvo ou contra a CD fixa (Curar contra 10) —
   // o bônus da Conjuração vale nas duas.
   let temRolagem = false;
+  const comBonus = new Set();
+  const somarBonus = (a) => {
+    const atual = Number(a.rollBonus || 0);
+    a.rollBonus = Number.isFinite(atual) ? String(atual + somaRolagem) : `${a.rollBonus}+${somaRolagem}`;
+    comBonus.add(a);
+  };
   for (const a of data.system.actions) {
-    if (rola(a)) {
-      temRolagem = true;
-      const atual = Number(a.rollBonus || 0);
-      a.rollBonus = Number.isFinite(atual) ? String(atual + somaRolagem)
-                                           : `${a.rollBonus}+${somaRolagem}`;
-    }
+    if (rola(a)) { temRolagem = true; somarBonus(a); }
   }
   if (somaRolagem !== 0 && !temRolagem && data.system.actions[0]) {
     data.system.actions[0].rollBonus = String(somaRolagem);
+    comBonus.add(data.system.actions[0]);
   }
 
   // Custo de PM do círculo
@@ -4158,6 +4179,30 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     ? (MODOS_DE_REACAO[state.reacaoModo] ? state.reacaoModo : reacaoSugerida(usaveis)) : "";
   const reacaoContra = REACAO_CONTRA[state.reacaoContra] ? state.reacaoContra : contraSugerido(state.palavra1);
   const reacoes = reacaoModo ? marcarReacao(data, usaveis, reacaoModo, reacaoContra) : [];
+  // A CONJURAÇÃO ROLA (Sessão 11: "contra um alvo 10 ou oposta a uma rolagem
+  // específica dos alvos"): a ação que conjura e não rola nada — nem contra a
+  // defesa de quem atinge, nem a CD do texto — rola a Conjuração contra 10.
+  // O compêndio já vem assim; isto cobre o que a criação acrescenta e as
+  // magias de mundo. O que vem junto (↳, as internas) e as ações de custo
+  // próprio (remoldar com o movimento) não são uma conjuração.
+  for (const a of data.system.actions) {
+    if (internas.has(a) || a._custoFixo || rola(a) || !conjura(a)) continue;
+    Object.assign(a, CONJURACAO_CONTRA_10);
+    if (somaRolagem && !comBonus.has(a)) somarBonus(a);
+  }
+  // Sem passar da CD de conjurar, a magia não sai — nem o que a criação pôs
+  // em cadeia nela "sempre" (o efeito de uma metamagia, o objeto da
+  // Material): passa a sair "se acertar", que numa ação só contra a CD é ela
+  // ter passado. Só nas ações em você ou num alvo: o sistema conta o desfecho
+  // pelas criaturas atingidas, e uma área vazia (ou a ação sem alvo) não
+  // teria nenhuma. As cópias (Múltipla, Replicante, mísseis a mais) rolam a
+  // CD delas, como as do Curar; o dano da Potencializada vem de toda conjuração.
+  for (const a of data.system.actions) {
+    if (!a.vsDifficulty || a.canRoll || !["self", "target"].includes(a.targetMode)) continue;
+    for (const elo of a._cadeia ?? []) {
+      if (elo.when === "always" && !elo.sempre && !elo.alvo?._copiaDe) elo.when = "hit";
+    }
+  }
 
   // SUSTENTAÇÃO: a da base ("Sustentável — Ação Rápida") ou a de uma
   // peculiaridade escolhida ("Sustentável — Movimento (apenas Círculo

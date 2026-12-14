@@ -337,12 +337,14 @@ ok(JSON.stringify(sub.removesEffects) === JSON.stringify([{ mode: 'condition', v
    'Magia Restauradora: tira um efeito da condição escolhida na criação (Enfraquecido)');
 d = await com(descritiva('imagem-ilusoria'), 'iluzio', 'vitae', MM('vitae', 'Magia Curativa'), { quem: 'voce' });
 a = d.system.actions[0];
-ok(/^Conjurar /.test(a.label) && a.costMp === '2' && a.canRoll && d.system.costs.length === 0 && d.system.actions[1].heal === '2'
-   && d.system.actions[1].targetMode === 'self', 'magia só descritiva ganha "Conjurar" (cobra os 2 PM) e dispara a cura em você');
+ok(/^Conjurar .*\(Conjuração vs 10\)$/.test(a.label) && a.costMp === '2' && !a.canRoll && a.vsDifficulty && a.fixedDifficulty === '10'
+   && a.rollAttr === 'conjuracao' && d.system.costs.length === 0 && d.system.actions[1].heal === '2'
+   && d.system.actions[1].targetMode === 'self', 'magia só descritiva ganha "Conjurar" (Conjuração contra 10, cobra os 2 PM) e dispara a cura em você');
 d = await com('escudo-arcano', 'forjuri', 'ignis', ard);
 const ataque = d.system.actions.find((x) => x.label.includes('Efeito de Magia Ardente'));
-ok(ataque?.costMp === '0' && ataque.label.startsWith('↳') && d.system.actions[0].chainActions.some((c) => c.when === 'always' && d.system.actions[lerRef(c.ref).indice] === ataque),
-   'Escudo Arcano (em você) + Magia Ardente: o ataque da metamagia dispara junto ao conjurar, sem cobrar de novo');
+ok(ataque?.costMp === '0' && ataque.label.startsWith('↳') && d.system.actions[0].vsDifficulty && !d.system.actions[0].canRoll
+   && d.system.actions[0].chainActions.some((c) => c.when === 'hit' && d.system.actions[lerRef(c.ref).indice] === ataque),
+   'Escudo Arcano (em você) + Magia Ardente: o ataque da metamagia dispara junto ao conjurar, sem cobrar de novo — se a Conjuração passar da CD 10');
 d = await com(descritiva('imagem-ilusoria'), 'iluzio', 'ignis', flam);
 ok(d.system.actions.length === 1 && d.system.actions[0].costMp === '2' && d.system.actions[0].damageType === 'fogo',
    'magia sem ações + Flamejante: o ataque criado é a própria conjuração e cobra a mana');

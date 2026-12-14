@@ -833,6 +833,31 @@ def validar_auto_refs(v, onde, doc):
                 v.err(lugar, f"a ação disparada {alvo.get('label', '')[:30]!r} cobra {alvo.get('costMp')} PM: a mana sai só na ação que se usa")
 
 
+def validar_conjuracao(v, onde, s):
+    """Sessão 11: "Para conjurar uma magia você deve rolar Conjuração contra um
+    alvo 10 ou oposta a uma rolagem específica dos alvos (descrita na magia)".
+    A ação que CONJURA (gasta a mana da magia ou a ação de conjurar) rola: contra
+    a defesa dos alvos, contra a CD que o texto descreve ou contra 10. Ficam de
+    fora o que vem junto ("↳", e o que outra ação dispara) e o que só mexe no
+    que a magia deixou de pé ("Remoldar ...", com o movimento e sem PM)."""
+    acoes = s.get("actions", [])
+    disparadas = set()
+    for a in acoes:
+        for elo in (a.get("preActivations") or []) + (a.get("chainActions") or []):
+            r = ler_ref((elo or {}).get("ref"))
+            if r and r["tipo"] == "action":
+                disparadas.add(r["indice"])
+    for i, a in enumerate(acoes):
+        if i in disparadas or a.get("canRoll") or a.get("vsDifficulty"):
+            continue
+        rotulo = str(a.get("label", ""))
+        if rotulo.startswith("↳") or rotulo.startswith("Remoldar "):
+            continue
+        if str(a.get("costMp", "0")).strip() not in ("", "0") or a.get("actionCost") not in (None, "none", "free"):
+            v.err(f"{onde} › ação[{i}] {rotulo[:34]}",
+                  "magia que se conjura sem rolagem: a Conjuração rola contra 10 ou oposta a uma rolagem dos alvos (Sessão 11)")
+
+
 def validar_classes(v, onde, tipo, s):
     """Todo efeito do compêndio sai CLASSIFICADO (sistema de 29/11): sem
     classe, ele escapa de Cancelar Magia, de Restaurar e do Rompimento. O que
@@ -876,6 +901,7 @@ def validar_sistema(v, onde, tipo, s):
                 v.err(onde, f"{velho}: a complicação tem um XP só (system.xp) desde o build 36")
     if tipo == "magia":
         v.choice(onde, "tier", s.get("tier"), {"Menor", "Intermediária", "Maior"})
+        validar_conjuracao(v, onde, s)
     if "mode" in s:
         v.choice(onde, "mode", s.get("mode"), {"passive", "active"})
         if not isinstance(s.get("active"), bool):

@@ -74,6 +74,8 @@
 
 import { custoDoTexto, emCobre } from "./moedas.mjs";
 import { somarSonsAutomaticos } from "./animacoes.mjs";
+import { conjuracaoContra10 } from "./classes.mjs";
+import { acoesDisparadas } from "./referencias.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const ORIGEM = `Compendium.${MODULE_ID}.`;
@@ -82,6 +84,7 @@ export const VERSAO_SUBGRUPOS = "0.12.0";
 export const VERSAO_COLATERAL = "0.21.0";
 export const VERSAO_SONS = "0.24.0";
 export const VERSAO_TURNOS = "0.25.0";
+export const VERSAO_CONJURACAO = "0.26.0";
 
 /* ------------------------------------------------------------------ */
 /*  0.25.0: ações extras e turnos                                      */
@@ -191,6 +194,25 @@ export function acertarTurnos(dados) {
   if (!Object.keys(upd).length) return null;
   upd[`flags.${MODULE_ID}.turnos`] = VERSAO_TURNOS;
   return upd;
+}
+
+/**
+ * 0.26.0: toda magia se conjura com uma rolagem (Sessão 11: "rolar
+ * Conjuração contra um alvo 10 ou oposta a uma rolagem específica dos
+ * alvos"). A ação que conjura e não rola nada — nem contra a defesa dos
+ * alvos, nem a CD do texto — passa a rolar a Conjuração contra 10, uma vez
+ * por magia (a do compêndio, a criada na oficina, a vinculada a um item). O
+ * que a magia dispara sozinha (↳, em cadeia, antes) não rola de novo.
+ * @returns {object|null} a atualização (as ações e a marca), ou null
+ */
+export function acertarConjuracao(dados) {
+  if (dados?.type !== "magia" || dados?.flags?.[MODULE_ID]?.conjuracao) return null;
+  const acoes = dados?.system?.actions;
+  if (!Array.isArray(acoes) || !acoes.length) return null;
+  const copia = JSON.parse(JSON.stringify(acoes));
+  const internas = acoesDisparadas({ system: { actions: copia } }, { id: dados._id, nome: dados.name });
+  if (!conjuracaoContra10(copia, internas)) return null;
+  return { "system.actions": copia, [`flags.${MODULE_ID}.conjuracao`]: VERSAO_CONJURACAO };
 }
 
 /**
@@ -433,6 +455,7 @@ export async function migrarMundo(g = globalThis.game) {
   let nColateral = 0;
   let nSons = 0;
   let nTurnos = 0;
+  let nConjuracao = 0;
   for (const it of doMod) {
     const dados = typeof it.toObject === "function" ? it.toObject() : it;
     const comp = defs.get(`${dados.type}|${dados.name}`);
@@ -451,9 +474,13 @@ export async function migrarMundo(g = globalThis.game) {
     // Os turnos vão por cima das ações que as de antes acabaram de pôr.
     const acoesAgora = sons?.["system.actions"] ?? colateral?.["system.actions"];
     const turnos = acertarTurnos(acoesAgora ? { ...dados, system: { ...dados.system, actions: acoesAgora } } : dados);
-    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos) continue;
+    // A Conjuração contra 10 vai por cima de tudo o que acabou de mudar nas ações.
+    const acoesDepois = turnos?.["system.actions"] ?? acoesAgora ?? cd?.["system.actions"];
+    const conjuracao = acertarConjuracao(acoesDepois ? { ...dados, system: { ...dados.system, actions: acoesDepois } } : dados);
+    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}) });
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}) });
+      if (conjuracao) nConjuracao++;
       if (turnos) nTurnos++;
       if (sons) nSons++;
       if (colateral?.["system.actions"]) nColateral++;
@@ -486,7 +513,10 @@ export async function migrarMundo(g = globalThis.game) {
   if (nTurnos) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nTurnos} item(ns) das fichas passaram a usar a duração em turnos (o que vale "neste turno": Mirar, Atirador, Manobras...) e as ações extras do sistema de 14/12.`);
   }
-  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos;
+  if (nConjuracao) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nConjuracao} magia(s) das fichas passaram a rolar a Conjuração contra 10 para conjurar (as que não rolam contra os alvos — Míssil Mágico, Armadura Arcana, Luz...).`);
+  }
+  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

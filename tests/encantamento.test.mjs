@@ -463,11 +463,12 @@ const ilusao = magia('Imagem Ilusória');
 ilusao.system.actions = []; // magia só descritiva (as de um mundo podem não ter ação)
 d = construirItemConjurador(eq('Varinha'), { magia: ilusao });
 comp = dadosDaMagiaDoItem({ id: 'v2', name: d.name }, receita(d));
-ok(comp.system.actions.length === 1 && comp.system.actions[0].label === 'Conjurar Imagem Ilusória (rolagem de Conjuração)'
-   && comp.system.actions[0].canRoll && comp.system.actions[0].rollAttr === 'conjuracao' && comp.system.actions[0].costMp === '1'
-   && comp.system.costs.length === 0 && d.system.actions.find((a) => String(a.label).startsWith('✦')).label === '✦ Conjurar Imagem Ilusória (rolagem de Conjuração) — 1 PM'
+ok(comp.system.actions.length === 1 && comp.system.actions[0].label === 'Conjurar Imagem Ilusória (Conjuração vs 10)'
+   && !comp.system.actions[0].canRoll && comp.system.actions[0].vsDifficulty && comp.system.actions[0].fixedDifficulty === '10'
+   && comp.system.actions[0].rollAttr === 'conjuracao' && comp.system.actions[0].costMp === '1'
+   && comp.system.costs.length === 0 && d.system.actions.find((a) => String(a.label).startsWith('✦')).label === '✦ Conjurar Imagem Ilusória (Conjuração vs 10) — 1 PM'
    && comp.system.actions[0].actionCost === 'standard',
-   'magia só descritiva: ganha "Conjurar" (rolagem de Conjuração, 1 PM) e o item a dispara');
+   'magia só descritiva: ganha "Conjurar" (Conjuração contra 10, 1 PM) e o item a dispara');
 // propriedades + magia no mesmo item; lendário depois; desfazer
 let duplo = encantar(eq('Cajado'), 'Menor', ['forjuri-abjuracao']);
 duplo = construirItemConjurador(duplo, { magia: esfera });
@@ -724,7 +725,7 @@ const comp028 = dadosDaMagiaDoItem(varI, receita(varI));
 comp028.system.actions = [];
 hugo._pôr(comp028);
 await sincronizarMagiasDoItem(varI);
-ok(resolver(hugo, gatilho(varI).preActivations[0].ref)?.acao?.label === 'Conjurar Imagem Ilusória (rolagem de Conjuração)',
+ok(resolver(hugo, gatilho(varI).preActivations[0].ref)?.acao?.label === 'Conjurar Imagem Ilusória (Conjuração vs 10)',
    'magia só descritiva da 0.2.8: a magia vinculada volta com a ação "Conjurar", que a ação ✦ dispara');
 const limbo = new AtorFalso('limbo');
 const doMundo = limbo._pôr({ ...como028(construirItemConjurador(eq('Varinha'), { magia: esfera })), id: 'w1' });

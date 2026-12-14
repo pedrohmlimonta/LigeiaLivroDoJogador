@@ -56,7 +56,7 @@ import { animarItemEncantado, criarVerificador, contarAnimacoesAutomaticas } fro
 import { novaAcao, novoApplies, novaInvocacao, custoEscolhido, DTYPES, ATTRS, TRACOS_COM_PALAVRA,
          custoDaConjuracao } from "./spellforge.mjs";
 import { acoesDisparadas, normalizarAutoRefs, novoIdDocumento, lerRef, refAcao } from "./referencias.mjs";
-import { classificarItem, regraDeAnular } from "./classes.mjs";
+import { classificarItem, regraDeAnular, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -1543,16 +1543,20 @@ function magiaAjustada(retrato, { lendario = false, pergaminho = false } = {}) {
   const s = m.system ?? (m.system = {});
   s.actions = Array.isArray(s.actions) ? s.actions : [];
   if (!s.actions.length) {
-    // Magia só descritiva: ganha uma ação de conjurar (rolagem de Conjuração,
+    // Magia só descritiva: ganha uma ação de conjurar (Conjuração contra 10,
     // com os PM do círculo), para o item ter o que disparar. A mana passa a
     // sair dessa ação — ligar a magia na ficha deixa de cobrar de novo.
     const pm = { "Menor": 1, "Intermediária": 2, "Maior": 3 }[s.tier] ?? 1;
-    s.actions.push(novaAcao(`Conjurar ${m.name} (rolagem de Conjuração)`, {
-      canRoll: true, rollAttr: "conjuracao", targetMode: "none", includeSelf: false, costMp: String(pm),
+    s.actions.push(novaAcao(`Conjurar ${m.name} (Conjuração vs 10)`, {
+      canRoll: false, ...CONJURACAO_CONTRA_10, targetMode: "none", includeSelf: false, costMp: String(pm),
       actionCost: custoDaConjuracao(s.casting),
     }));
     s.costs = [];
   }
+  // Toda magia se conjura com uma rolagem (Sessão 11): a guardada antes da
+  // 0.26.0 que conjura sem rolar nada rola a Conjuração contra 10 — antes de
+  // o lendário zerar a mana, que é como se sabe que a ação conjura.
+  conjuracaoContra10(s.actions, internasDaMagia(m));
   if (lendario) {
     for (const a of s.actions) a.costMp = "0";
     s.costs = [];
@@ -1569,6 +1573,10 @@ function magiaAjustada(retrato, { lendario = false, pergaminho = false } = {}) {
       // A rodada completa: a ação padrão (o sistema cobra um tipo por ação).
       a.actionCost = "standard";
     });
+    // Do pergaminho, toda ação que se usa é uma conjuração (queima o
+    // pergaminho e gasta a rodada): a que não rolava nada (mover o alvo da
+    // Telecinética, nas rodadas seguintes) também rola contra 10.
+    conjuracaoContra10(s.actions, internas);
   }
   return m;
 }
