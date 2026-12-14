@@ -98,9 +98,12 @@ LEVEL_UPGRADES = {
     "Inspirar": lambda d: d["system"]["actions"].append(action(
         "Inspirar (A — 2D aos aliados, próximo turno)", level="A",
         can_roll=False, target_mode="aura", area_filter="allies", area=20,
+        # 2 rodadas: a rodada desce no COMEÇO do turno de quem carrega o
+        # efeito — com 1, a inspiração acabaria justo quando o turno do
+        # aliado começa. Com 2, ela atravessa o próximo turno dele inteiro.
         applies_effects=[applies("Inspirado: +2 dados (use em uma ou mais rolagens)",
                                  fx_type="rollDice", fx_target="all", fx_value=2,
-                                 duration_mode="rounds", duration_rounds=1)])),
+                                 duration_mode="rounds", duration_rounds=2)])),
     "Mestre do Conhecimento": lambda d: d["system"]["actions"].append(
         _acao_rolagem("Mestre do Conhecimento", "mente", 2, "A")),
     "Senso Lógico": lambda d: d["system"]["actions"].append(
@@ -190,15 +193,18 @@ def _zona_de_ameaca(d):
 def _impulso_de_combate(d):
     """"Uma quantidade de ataques adicionais igual a metade dos PH gastos desde
     o último descanso": cada ataque é uma ação padrão, então cada ataque a
-    mais é +1 ação padrão nesta rodada. A caixa (aplicar só os escolhidos,
-    sistema de 29/11) pergunta quantos — deixe marcados os que você tem."""
+    mais é +1 ação padrão NESTE TURNO — os ataques saem agora, na sua vez
+    (sistema de 14/12: a duração em turnos acaba quando a vez passa, e a
+    ação que sobrar não fica para o turno dos outros). A caixa (aplicar só os
+    escolhidos, sistema de 29/11) pergunta quantos — deixe marcados os que
+    você tem."""
     d["system"]["actions"].append(action(
-        "Impulso de Combate (1 PH) — ataques extras nesta rodada: marque quantos (metade dos PH gastos desde o descanso, para cima)",
+        "Impulso de Combate (1 PH) — ataques extras neste turno: marque quantos (metade dos PH gastos desde o descanso, para cima)",
         level="B", can_roll=False, target_mode="self", include_self=True, cost_heroic=1,
         action_cost="none", apply_all=False,
-        applies_effects=[applies(f"Impulso de Combate: +1 ação padrão — {n}º ataque extra (nesta rodada)",
+        applies_effects=[applies(f"Impulso de Combate: +1 ação padrão — {n}º ataque extra (neste turno)",
                                  fx_type="action", fx_target="acao:standard", fx_value=1,
-                                 duration_mode="rounds", duration_rounds=1)
+                                 duration_mode="turns", duration_rounds=1)
                          for n in range(1, 6)]))
 
 

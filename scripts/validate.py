@@ -48,7 +48,8 @@ DEFENSE_VS = {"any", "magic", "mundane"}
 # Sistema de 07/12 (12:40): o GATILHO POR ROLAGEM da ação.
 TRIGGER_OPS = {"lte", "lt", "gte", "gt", "eq"}
 ITEM_SUMMON_WHERE = {"self", "target", "ground"}
-SUMMON_DURATION_MODES = {"rounds", "scene", "hour", "day", "week", "month", "year", "permanent"}
+# "turns" (sistema de 14/12): a vez de uma criatura — desce sempre que a iniciativa anda.
+SUMMON_DURATION_MODES = {"rounds", "turns", "scene", "hour", "day", "week", "month", "year", "permanent"}
 # Sistema build 38: os tipos de criatura (os efeitos "contra" um tipo miram
 # "criatura:<tipo>:", com a raça ou herança opcional depois dos dois-pontos)
 # e os itens que um efeito aplicado pode conceder.
@@ -126,7 +127,10 @@ COND_POSITIVAS = {"cobertura_parcial", "cobertura_completa", "intangivel", "invi
                   "oculto", "vendo_invisivel", "vendo_oculto"}
 # Build 35: as durações — rodadas, cena e o relógio do mundo (hora, dia,
 # semana, mês, ano) ou permanente; a quantidade vai ao lado.
-DURACOES = {"rounds", "scene", "hour", "day", "week", "month", "year", "permanent"}
+DURACOES = {"rounds", "turns", "scene", "hour", "day", "week", "month", "year", "permanent"}
+# O que a Recuperação de recurso devolve: os recursos e (sistema de 14/12) as
+# ações já gastas no turno — padrão, movimento, simples e reação.
+RESTORE_TARGETS = {"hp", "mp", "heroic", "standard", "movement", "simple", "reaction"}
 
 
 def ler_ref(ref):
@@ -432,6 +436,8 @@ def validar_aplicavel(v, onde, ap):
     for campo in ("tickAmount", "tickHealAmount"):
         if str(ap.get(campo, "0")).strip() not in ("0", "1", ""):
             v.err(onde, f"applies.{campo}={ap.get(campo)!r}: contínuo é sempre 1 por turno (ou 0)")
+    if tp == "restore" and t not in RESTORE_TARGETS:
+        v.err(onde, f"applies restore com alvo {t!r} (PV, PM, PH ou uma ação a devolver)")
     if tp == "restore" and (str(ap.get("tickHealAmount", "0")) not in ("0", "")):
         v.err(onde, "applies restore é instantâneo e não gera efeito duradouro: a regeneração (tickHeal) nunca roda")
     if tp in ("bonus", "dice", "rollDice", "attr", "reroll1", "reroll6", "crit", "fumble", "autocrit") and not _alvo_rolagem(t):
@@ -819,7 +825,11 @@ def validar_auto_refs(v, onde, doc):
             if r["indice"] == i:
                 v.err(lugar, "a ação dispara a si mesma")
             alvo = acoes[r["indice"]]
-            if str(alvo.get("costMp", "0")) not in ("0", ""):
+            # Exceção: o gatilho do GOLPE CRÍTICO de um item (Senhor dos
+            # Ventos, Senhor dos Mares) — o livro cobra 1 PM a cada vez que a
+            # magia sai do crítico, e o ataque em si não cobrou mana nenhuma.
+            critico = campo == "chainActions" and elo.get("when") == "crit"
+            if str(alvo.get("costMp", "0")) not in ("0", "") and not critico:
                 v.err(lugar, f"a ação disparada {alvo.get('label', '')[:30]!r} cobra {alvo.get('costMp')} PM: a mana sai só na ação que se usa")
 
 

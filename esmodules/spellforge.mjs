@@ -99,6 +99,11 @@ export const METAMAGIAS = {
       desc: "Cria um efeito de Força da Natureza (pelo terreno) na área; dura uma cena e não afeta você." },
     { name: "Magia Verdejante", lvl: "Básica", kind: "other",
       desc: "Área de plantas (raio = Nível): inimigos sofrem 1 de veneno; aliados recuperam 1 PV. Sustentável (movimento)." },
+    // Pedido de 14/12 (páginas do livro mandadas na conversa).
+    { name: "Magia Eólica", lvl: "Básica", kind: "eolica",
+      desc: "Uma corrente de ar em torno do alvo: a magia empurra ou puxa os alvos (escolha na criação) uma quantidade de metros igual a Nível × Círculo — para longe de você ou para perto. Alvo ou Área." },
+    { name: "Magia Geossísmica", lvl: "Básica", kind: "geossismica",
+      desc: "Um tremor de terra: a magia derruba os alvos (Caído) e causa 1 ponto de dano final de Concussão a cada um. Alvo ou Área." },
   ],
   energio: [
     { name: "Magia Energética", lvl: "Básica", kind: "damage", dtype: "energia",
@@ -374,8 +379,12 @@ export function textoDeSustentar(duracao, custo) {
 // acima de um dia, um mês; acima de um mês, um ano; acima de um ano,
 // permanente. A semana (de alguma base) fica entre o dia e o mês: sobe para
 // o mês.
-export const ESCADA_DURACAO = ["rounds", "scene", "hour", "day", "month", "year", "permanent"];
-export const TEXTO_DURACAO = { rounds: "Uma rodada", scene: "Uma cena", hour: "Uma hora", day: "Um dia",
+// O TURNO (sistema de 14/12) fica abaixo da rodada: a vez de uma criatura,
+// que passa sempre que a iniciativa anda — a Duradoura sobe um turno para uma
+// rodada. (O livro não tem magia de um turno; a escada fica certa para quando
+// houver.)
+export const ESCADA_DURACAO = ["turns", "rounds", "scene", "hour", "day", "month", "year", "permanent"];
+export const TEXTO_DURACAO = { turns: "Um turno", rounds: "Uma rodada", scene: "Uma cena", hour: "Uma hora", day: "Um dia",
   week: "Uma semana", month: "Um mês", year: "Um ano", permanent: "Permanente" };
 
 /** `passos` degraus acima de `modo` na escada (o permanente fica). */
@@ -390,14 +399,17 @@ export function degrau(modo, passos = 1) {
 
 /**
  * O modo da duração escrita na magia: "" (instantânea), "sustentavel",
- * "rounds", "scene", "hour", "day", "week", "month", "year" ou "permanent".
+ * "turns", "rounds", "scene", "hour", "day", "week", "month", "year" ou
+ * "permanent".
  */
 export function modoDaDuracao(texto) {
   const t = normal(texto);
   if (!t) return "";
   if (/^sustent/.test(t)) return "sustentavel";
   if (/permanente/.test(t)) return "permanent";
-  if (/\b(turno|rodada)/.test(t)) return "rounds";
+  // Turno é a vez de uma criatura; rodada, a volta inteira da iniciativa.
+  if (/\bturnos?\b/.test(t)) return "turns";
+  if (/\brodada/.test(t)) return "rounds";
   if (/\bcena\b/.test(t)) return "scene";
   if (/\bhora/.test(t)) return "hour";
   if (/\bsemana/.test(t)) return "week";
@@ -1667,6 +1679,49 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       }), { _interna: true }));
       break;
     }
+    case "eolica": {
+      // MAGIA EÓLICA (devena; pedido de 14/12): a corrente de ar empurra ou
+      // puxa (escolha.sentido) os alvos Nível × Círculo metros — para longe de
+      // quem conjura ou para perto, como o sistema move. Vale nas ações que
+      // atingem alvos (alvo, área, emanação, linha, cone) — a forma que só
+      // fica no mapa não atinge ninguém. A ação que já move o alvo de outro
+      // jeito (o teleporte, a telecinese) ganha a corrente em cadeia, em quem
+      // foi atingido; a que empurra (a Controlar o Ar) passa a ir na distância
+      // e no sentido da Eólica.
+      const kind = escolha?.sentido === "puxar" ? "pull" : "push";
+      const dist = `@nivel*${circ}`;
+      const mover = () => ({ enabled: true, kind, who: "targets", distance: dist, lateralSide: "right", ignoreWalls: false, snap: true });
+      const atinge = sys.actions.filter((a) => !deMetamagia(a)
+        && ["target", "area", "aura", "line", "cone", "lineCustom"].includes(a.targetMode)
+        && (rola(a) || causaDanoDeVida(a) || curaDeVida(a) || (a.appliesEffects ?? []).length));
+      if (!atinge.length) return `${meta.name}: a magia não atinge alvos nem uma área — não se aplica (fica registrada).`;
+      const verbo = kind === "pull" ? "puxa" : "empurra";
+      for (const a of atinge) {
+        const mv = a.movement;
+        if (!mv?.enabled || ["push", "pull", "lateral"].includes(mv.kind)) { a.movement = mover(); continue; }
+        const sub = subAcao(`${meta.name}: ${verbo} quem foi atingido ${metrosLegiveis(dist)}`, {
+          targetMode: "target", movement: mover(),
+        });
+        sys.actions.push(sub);
+        encadear([a], sub, "hit", "hitOnly");
+      }
+      break;
+    }
+    case "geossismica": {
+      // MAGIA GEOSSÍSMICA (devena; pedido de 14/12): o tremor derruba os
+      // alvos — Caído, a condição do sistema (sai quando a criatura se
+      // levanta) — e causa 1 de dano FINAL de Concussão (ignora a Proteção) a
+      // cada um. Vai na ação que ataca; sem nenhuma, a metamagia ganha a dela
+      // (Conjuração contra a Esquiva), como as de condição.
+      const alvo1 = ancora();
+      alvo1.appliesEffects ??= [];
+      alvo1.appliesEffects.push(novoApplies(`${meta.name}: Caído`, {
+        fxType: "condition", fxTarget: "caido", durationMode: "scene",
+      }));
+      alvo1.extraDamage ??= [];
+      alvo1.extraDamage.push({ formula: "1", type: "final", resource: "hp", scaling: false });
+      break;
+    }
     case "telecinetica": {
       const alvo1 = ancora();
       alvo1.appliesEffects ??= [];
@@ -1823,6 +1878,9 @@ export function temAcaoPessoal(base, outra = null) {
   return (base?.system?.actions ?? []).some((a) => a.targetMode === "self" || a.targetMode === "aura")
     || outra?.kind === "aura";
 }
+
+/** Magia Eólica: para onde a corrente de ar leva os alvos. */
+export const SENTIDO_EOLICA = { empurrar: "Empurra (para longe de você)", puxar: "Puxa (para perto de você)" };
 
 /** Opções da Magia Focada. */
 export const FORMAS_FOCADA = {
@@ -1981,6 +2039,23 @@ export const DIMENSIONAL = {
  * do gasto apareceria (e cobraria) de novo — e sem invocar: as criaturas são
  * da conjuração (a Replicante dobra a quantidade delas na própria ação).
  */
+/**
+ * "Você pode moldá-la em uma nova forma usando seu movimento" (Controlar a
+ * Água, Controlar o Ar): a ação de trocar de forma, com a sua ação de
+ * movimento e sem mana — a forma anterior se desfaz e você posiciona a nova
+ * (use a ação dela: o custo da mana fica de fora, a mesa não cobra de novo).
+ */
+function remoldar(data, oQue) {
+  const formas = acoesIniciais(data).filter((a) => a.persistArea);
+  if (!formas.length) return null;
+  const a = novaAcao(`Remoldar ${oQue} em outra forma (seu movimento, sem PM): desfaça a forma anterior e posicione a nova`, {
+    canRoll: false, targetMode: "none", includeSelf: false, costMp: "0",
+  });
+  a._custoFixo = "movement";
+  data.system.actions.push(a);
+  return `ganha a ação de remoldar ${oQue} com o seu movimento (sem PM)`;
+}
+
 function copiarAcao(a) {
   const { _antes, _cadeia, _copias, _copiaDe, _copiaMultipla, _copiaReplicante, ...resto } = a;
   const c = JSON.parse(JSON.stringify(resto));
@@ -2091,6 +2166,7 @@ function descreverEquipamentos(acoes) {
         : `${String(x.itemName ?? "").replace(/\s+—\s+arraste o equipamento.*$/i, "")} (arraste o equipamento para a ação, no item)`;
       const prazo = x.durationMode === "permanent" ? ", para sempre"
         : x.durationMode === "rounds" ? `, por ${x.rounds} rodada(s)`
+          : x.durationMode === "turns" ? `, por ${x.rounds} turno(s)`
           : x.durationMode === "scene" ? ", até o fim da cena"
             : `, por ${String(TEXTO_DURACAO[x.durationMode] ?? x.durationMode).toLowerCase()}`;
       partes.push(`${quantas}${nome}, ${ONDE_EQUIPAMENTO[x.where] ?? x.where}${prazo}`);
@@ -2714,6 +2790,9 @@ function duracaoDoEfeito(e, modo) {
   e.durationRounds = "1";
 }
 
+/** Dura um instante (rodadas ou turnos): a Duradoura deixa como está. */
+const duraUmInstante = (modo) => modo === "rounds" || modo === "turns";
+
 /**
  * MAGIA DURADOURA (saeculorum), aplicada `n` vezes. Cada aplicação sobe um
  * degrau (rodada → cena → hora → dia → mês → ano → permanente), cumulativo:
@@ -2750,10 +2829,10 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
   };
   for (const a of sys.actions) {
     if (a.persistArea) {
-      const atual = a.persistDurationMode && a.persistDurationMode !== "rounds" ? a.persistDurationMode
-        : (Number(a.persistRounds) > 0 ? "rounds" : "scene");
+      const atual = a.persistDurationMode && !duraUmInstante(a.persistDurationMode) ? a.persistDurationMode
+        : (Number(a.persistRounds) > 0 ? (a.persistDurationMode || "rounds") : "scene");
       const sust = (a.persistSustain ?? "none") !== "none";
-      if (atual !== "rounds" || sust || eraSustentavel) {
+      if (!duraUmInstante(atual) || sust || eraSustentavel) {
         const m = sust || eraSustentavel ? degrau("scene", n - 1) : alvoDe(atual);
         a.persistSustain = "none";
         a.persistDurationMode = m;
@@ -2764,8 +2843,9 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
     }
     for (const x of a.summons ?? []) {
       const sust = (x.sustain ?? "none") !== "none";
-      const atual = x.durationMode && x.durationMode !== "rounds" ? x.durationMode : (Number(x.rounds) > 0 ? "rounds" : "permanent");
-      if (!sust && !eraSustentavel && (atual === "rounds" || atual === "permanent")) continue;
+      const atual = x.durationMode && !duraUmInstante(x.durationMode) ? x.durationMode
+        : (Number(x.rounds) > 0 ? (x.durationMode || "rounds") : "permanent");
+      if (!sust && !eraSustentavel && (duraUmInstante(atual) || atual === "permanent")) continue;
       const m = sust || eraSustentavel ? degrau("scene", n - 1) : alvoDe(atual);
       x.sustain = "none";
       x.durationMode = m;
@@ -2777,16 +2857,16 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
     for (const x of a.itemSummons ?? []) {
       if (!x || x.enabled === false) continue;
       const atual = x.durationMode || "scene";
-      if (["rounds", "permanent"].includes(atual)) continue;
+      if (duraUmInstante(atual) || atual === "permanent") continue;
       const m = alvoDe(atual);
       x.durationMode = m;
       x.rounds = m === "scene" ? "0" : "1";
       passou(atual, m, a);
     }
     if (acoesQueTransformam([a]).length) {
-      const atual = a.transformDurationMode && a.transformDurationMode !== "rounds" ? a.transformDurationMode
-        : (Number(a.transformRounds) > 0 ? "rounds" : "permanent");
-      if (!["rounds", "permanent"].includes(atual)) {
+      const atual = a.transformDurationMode && !duraUmInstante(a.transformDurationMode) ? a.transformDurationMode
+        : (Number(a.transformRounds) > 0 ? (a.transformDurationMode || "rounds") : "permanent");
+      if (!duraUmInstante(atual) && atual !== "permanent") {
         const m = alvoDe(atual);
         a.transformDurationMode = m;
         a.transformRounds = m === "scene" ? "0" : "1";
@@ -2797,16 +2877,18 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
       // O que pesa em você (o custo de uma metamagia, o efeito colateral da
       // magia) não é a magia durando mais.
       if (a.targetMode === "self" && (e.fxPolarity || polaridadeAplicavel(e, a)) === "negative") continue;
+      // A Recuperação é instantânea (a ação que volta, o PM que volta): não dura nada.
+      if (e.fxType === "restore") continue;
       const sust = (e.fxSustain ?? "none") !== "none";
       if (sust || eraSustentavel) {
-        if (e.durationMode === "rounds" && !sust) continue;
+        if (duraUmInstante(e.durationMode) && !sust) continue;
         e.fxSustain = "none";
         const de = e.durationMode || "scene";
         duracaoDoEfeito(e, degrau("scene", n - 1));
         passou(de, e.durationMode, a, e);
         continue;
       }
-      if (["rounds", "permanent"].includes(e.durationMode)) continue;
+      if (duraUmInstante(e.durationMode) || e.durationMode === "permanent") continue;
       const de = e.durationMode || "scene";
       duracaoDoEfeito(e, degrau(de, n));
       passou(de, e.durationMode, a, e);
@@ -3092,6 +3174,29 @@ export const REGRAS_PECULIARIDADES = [
       data.system.actions.push(c);
       return "ganha a ação de mover a terra criada (gasta a sua ação padrão, sem PM)";
     } },
+  // Controlar a Água e Controlar o Ar (pedido de 14/12).
+  { magia: "controlar a agua", re: /^voce pode molda-la em uma nova forma usando seu movimento/, fase: "depois",
+    aplicar: (data) => remoldar(data, "a água") },
+  { magia: "controlar o ar", re: /^voce pode moldar o ar em uma nova forma usando seu movimento/, fase: "depois",
+    aplicar: (data) => remoldar(data, "o ar") },
+  { magia: "controlar a agua", re: /^quando voce a move para espacos ocupados, voce pode escolher empurrar/, fase: "depois",
+    aplicar: (data) => {
+      // A alternativa ao "envolvido pela água": quem estava no espaço moldado
+      // rola Força — e quem falha sai do espaço (para longe de você).
+      const a = data.system.actions.find((x) => /quem estava no espaço moldado/.test(x.label ?? ""));
+      if (!a) return null;
+      const c = copiarAcao(a);
+      c.label = "↳ Controlar a Água — empurrar para fora quem estava no espaço moldado: Conjuração vs Força (no lugar de envolvê-lo)";
+      c.defenseAttr = "forca";
+      c.appliesEffects = [];
+      c.movement = { enabled: true, kind: "push", who: "targets", distance: "1.5", lateralSide: "right", ignoreWalls: false, snap: true };
+      data.system.actions.splice(data.system.actions.indexOf(a) + 1, 0, c);
+      return "ganha a escolha de empurrar para fora quem estava no espaço moldado (Conjuração vs Força), no lugar de envolvê-lo";
+    } },
+  { magia: "controlar a agua", re: /^a magia so assume uma forma/,
+    nota: "a magia só assume uma forma: escolha qual ao conjurá-la pela primeira vez e use só a ação dela (o Mestre confere)" },
+  { magia: "controlar o ar", re: /^a magia so assume uma forma/,
+    nota: "a magia só assume uma forma: escolha qual ao conjurá-la pela primeira vez e use só a ação dela (o Mestre confere)" },
   { magia: "forca da natureza", re: /^adiciona (um segundo efeito|dois efeitos)/, grupo: "terrenos",
     nota: "acrescente o dano e a condição do outro terreno à mão (a ação traz o dano de 1)" },
   { magia: "forca da natureza", re: /^o terreno afeta voce/,
@@ -3200,16 +3305,18 @@ export const REGRAS_PECULIARIDADES = [
   { magia: "replicar", re: /^a criatura recebe \+(\d) para rolagens da acao repetida/, grupo: "replicar",
     aplicar: (data, { m }) => {
       const lista = acoesDaMagia(data).filter((a) => a.targetMode === "target");
+      // A ação se repete agora: o bônus dura 1 TURNO (sistema de 14/12) — com
+      // 1 rodada, valia em tudo o que a criatura rolasse até a vez dela voltar.
       for (const a of lista) (a.appliesEffects ??= []).push(novoApplies(`+${m[1]} na ação repetida (Replicar)`, {
-        fxType: "bonus", fxTarget: "all", fxValue: m[1], durationMode: "rounds", durationRounds: "1" }));
-      return lista.length ? `a criatura ganha +${m[1]} nas rolagens da ação repetida (1 rodada)` : null;
+        fxType: "bonus", fxTarget: "all", fxValue: m[1], durationMode: "turns", durationRounds: "1" }));
+      return lista.length ? `a criatura ganha +${m[1]} nas rolagens da ação repetida (neste turno)` : null;
     } },
   { magia: "simular", re: /^voce recebe \+(\d) para a rolagem da acao copiada/, grupo: "simular",
     aplicar: (data, { m }) => {
       const lista = acoesDaMagia(data).filter((a) => a.targetMode === "self");
       for (const a of lista) (a.appliesEffects ??= []).push(novoApplies(`+${m[1]} na ação copiada (Simular)`, {
-        fxType: "bonus", fxTarget: "all", fxValue: m[1], durationMode: "rounds", durationRounds: "1" }));
-      return lista.length ? `você ganha +${m[1]} na rolagem da ação copiada (1 rodada)` : null;
+        fxType: "bonus", fxTarget: "all", fxValue: m[1], durationMode: "turns", durationRounds: "1" }));
+      return lista.length ? `você ganha +${m[1]} na rolagem da ação copiada (neste turno)` : null;
     } },
   { magia: "simular", re: /falha critica, voce fica atordoado/,
     nota: "numa falha crítica nessa reação, você fica Atordoado até o fim da cena (Mente anula): marque à mão" },
@@ -3573,7 +3680,9 @@ function acoesInternas(data) {
       if (partes[0] === "action" && acoes[Number(partes[2])]) disparadas.add(acoes[Number(partes[2])]);
     }
   }
-  return new Set(acoes.filter((a) => a._interna || a._copiaDe || disparadas.has(a)));
+  // "↳" no rótulo é a convenção do compêndio para o que vem junto de outra
+  // ação, sem gastar a rodada (Controlar a Água: quem estava no espaço moldado).
+  return new Set(acoes.filter((a) => a._interna || a._copiaDe || disparadas.has(a) || /^↳/.test(a.label ?? "")));
 }
 
 /**
@@ -3647,7 +3756,9 @@ function efeitosLegiveis(a) {
   const out = [];
   if (causaDanoDeVida(a)) out.push(`dano ${danoLegivel(a)}`);
   for (const x of a?.extraDamage ?? []) {
-    if (String(x?.formula ?? "").trim()) out.push(`mais ${x.formula} de ${DTYPES[x.type] ?? x.type ?? "dano"}`);
+    if (String(x?.formula ?? "").trim()) {
+      out.push(x.type === "final" ? `mais ${x.formula} de dano final (ignora a Proteção)` : `mais ${x.formula} de ${DTYPES[x.type] ?? x.type ?? "dano"}`);
+    }
   }
   const cura = curaLegivel(a);
   if (cura) out.push(`cura ${cura}`);
@@ -4411,6 +4522,10 @@ function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false } = {
     out.forma = escolha.forma === "linha" ? "linha" : "cone";
     partes.push(out.forma === "linha" ? "em linha (1,5m de largura)" : "em cone (45°)");
   }
+  if (meta.kind === "eolica") {
+    out.sentido = escolha.sentido === "puxar" ? "puxar" : "empurrar";
+    partes.push(out.sentido === "puxar" ? "puxa os alvos para perto de você" : "empurra os alvos para longe de você");
+  }
   if (meta.kind === "area2x" && pessoal) {
     out.ampliada = escolha.ampliada === "toque" ? "toque" : "area";
     partes.push(out.ampliada === "toque"
@@ -4500,6 +4615,8 @@ const EXPLICACAO = {
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): você vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação; apagar o "Transformado em…" desfaz).`
     : `Em cadeia (${QUANDO[c.quando].toLowerCase()}), em quem a magia atingiu: Conjuração contra o Vigor dele — quem falhar vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação).`),
   telecinetica: () => "Imobiliza (Força anula) e a magia ganha a ação de mover um alvo até 5m, para usar com a sua ação enquanto durar.",
+  eolica: (m, c, e = {}) => `Os alvos atingidos são ${e.sentido === "puxar" ? "puxados para perto de você" : "empurrados para longe de você"} Nível × Círculo metros (o sistema move os tokens). Nas ações que já movem o alvo de outro jeito (teleporte, telecinese), a corrente vem em cadeia, em quem foi atingido.`,
+  geossismica: () => "Os alvos atingidos ficam Caídos (até se levantarem) e sofrem 1 de dano final de Concussão, que ignora a Proteção. Numa magia que não ataca, ela ganha o ataque (Conjuração contra a Esquiva).",
   invisivel: () => "Antes da rolagem, os alvos ficam Indefesos (−3 na Esquiva, sem Bloqueio), sem rolagem nem CD; depois do ataque, o efeito sai sozinho.",
   vampirica: () => "A ação ganha dreno: você recupera PV igual ao dano escalonado que de fato passar.",
   potencializada: () => "Dobra o dano base; em cadeia, ao conjurar, você sofre o dano base como dano final.",
@@ -4509,10 +4626,10 @@ const EXPLICACAO = {
 };
 
 /** Metamagias que dão à magia um ataque contra alvos, quando ela não tem. */
-const CRIAM_ATAQUE = ["damage", "condition", "mpdrain", "telecinetica"];
+const CRIAM_ATAQUE = ["damage", "condition", "mpdrain", "telecinetica", "geossismica"];
 
 /** Aviso da janela: a metamagia escolhida não tem efeito nesta magia? */
-function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}, ...contexto } = {}) {
+export function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}, ...contexto } = {}) {
   if (!base) return "";
   const acoes = base.system?.actions ?? [];
   const danoDepois = acoes.some((a) => causaDanoDeVida(a)) || outra?.kind === "damage";
@@ -4549,13 +4666,17 @@ function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}, ...co
   if (meta.kind === "multipla" && (viraArea || !acoes.some((a) => a.targetMode === "target"))) {
     return "a Magia Múltipla vale para magias de alvo: esta não tem uma ação contra um alvo.";
   }
+  if (meta.kind === "eolica" && !viraArea && !CRIAM_ATAQUE.includes(outra?.kind)
+    && !acoes.some((a) => !["self", "none"].includes(a.targetMode) && (a.canRoll || (a.appliesEffects ?? []).length || causaDanoDeVida(a)))) {
+    return "a Magia Eólica vale para magias de alvo ou de área: esta não atinge ninguém (fica registrada).";
+  }
   if (meta.kind === "acelerada" && escolha.acelerada === "sustentacao") {
     if (!contexto.sustentavel) return "esta magia não é sustentável: reduzir a ação de sustentar não muda nada (escolha reduzir a conjuração).";
     if (contexto.duradoura) return "com a Magia Duradoura a magia deixa de ser sustentável: reduzir a ação de sustentar não muda nada.";
   }
   if (meta.kind === "duradoura") {
     const algo = String(base.system?.duration ?? "").trim() || acoes.some((a) => causaDanoDeVida(a) || curaDeVida(a) || a.persistArea || (a.summons ?? []).length
-      || (a.appliesEffects ?? []).some((e) => !["rounds"].includes(e.durationMode)) || acoesQueTransformam([a]).length)
+      || (a.appliesEffects ?? []).some((e) => e.fxType !== "restore" && !duraUmInstante(e.durationMode)) || acoesQueTransformam([a]).length)
       || CRIAM_ATAQUE.includes(outra?.kind);
     if (!algo) return "esta magia não tem duração, dano nem cura: a Magia Duradoura não muda nada (fica registrada).";
   }
@@ -4657,6 +4778,10 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       const modo = escolha.dimensional === "alvo" ? "alvo" : "voce";
       extra.push(`<label class="meta-dimensional">Nas ações em você / emanação${pessoais.length ? ` (${esc(pessoais.map((a) => a.label).join("; "))})` : ""}:
         <select name="escolha${n}-dimensional">${this.#opcoes(Object.entries(DIMENSIONAL), modo, "—").replace('<option value="">—</option>', "")}</select></label>`);
+    }
+    if (sel?.kind === "eolica") {
+      extra.push(`<label>A corrente de ar: <select name="escolha${n}-sentido">${
+        this.#opcoes(Object.entries(SENTIDO_EOLICA), escolha.sentido === "puxar" ? "puxar" : "empurrar", "—").replace('<option value="">—</option>', "")}</select></label>`);
     }
     if (sel?.kind === "focada") {
       extra.push(`<label>Forma: <select name="escolha${n}-forma">${
@@ -5077,6 +5202,10 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       // A forma da Magia Focada (cone ou linha).
       on(`select[name=escolha${n}-forma]`, "change", (e) => {
         s[`escolha${n}`].forma = e.target.value;
+        this.render();
+      });
+      on(`select[name=escolha${n}-sentido]`, "change", (e) => {
+        s[`escolha${n}`].sentido = e.target.value;
         this.render();
       });
       // A da Acelerada (conjuração ou sustentação) muda o resumo: redesenha.

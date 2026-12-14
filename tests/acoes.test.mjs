@@ -213,11 +213,16 @@ ok(enc.custoDaAtivacao('Ação Rápida') === 'simple' && enc.custoDaAtivacao('Re
 d = encantar(sint('Anel de Prata', 'Joia'), 'Menor', ['saeculorum-movimento-rapido']);
 let mov = d.system.actions[0];
 ok(mov.actionCost === 'free' && mov.appliesEffects[0].fxType === 'action' && mov.appliesEffects[0].fxTarget === 'acao:movement'
-   && mov.appliesEffects[0].durationMode === 'rounds' && eco.acoesNaHora === undefined,
-   'Movimento Rápido: ação livre, +1 movimento nesta rodada (o sistema build 32 já dá a ação na hora: o módulo não devolve nada)');
+   && mov.appliesEffects[0].durationMode === 'turns' && mov.appliesEffects[0].durationRounds === '1' && eco.acoesNaHora === undefined,
+   'Movimento Rápido: ação livre, +1 movimento NESTE TURNO (sistema de 14/12: acaba quando a vez passa; o build 32 já dá a ação na hora)');
 d = encantar(sint('Anel de Prata', 'Joia'), 'Intermediário', ['saeculorum-aceleracao']);
-ok(d.system.actions[0].appliesEffects.length === 1 && d.system.actions[0].appliesEffects[0].fxTarget === 'acao:turno'
-   && d.system.actions[0].appliesEffects[0].fxValue === '1', 'Aceleração: um turno adicional (acao:turno — +1 de cada ação, a reação também)');
+const acel = d.system.actions[0].appliesEffects;
+ok(acel.length === 4 && ['standard', 'movement', 'simple'].every((t) => acel.some((e) => e.fxTarget === `acao:${t}` && e.durationMode === 'turns' && e.fxValue === '1'))
+   && acel.some((e) => e.fxTarget === 'acao:reaction' && e.durationMode === 'rounds' && e.durationRounds === '1'),
+   'Aceleração: um turno adicional — +1 padrão, +1 movimento e +1 rápida neste turno, e +1 reação nesta rodada (a reação acontece no turno dos outros)');
+const reflexos = encantar(sint('Cinto', 'Cinto'), 'Intermediário', ['saeculorum-reflexos-rapidos']).system.actions[0].appliesEffects[0];
+ok(reflexos.fxTarget === 'acao:reaction' && reflexos.durationMode === 'rounds' && /nesta rodada/.test(reflexos.label),
+   'Reflexos Rápidos: a reação a mais vale a rodada (é no turno dos outros que ela se usa)');
 d = encantar(sint('Bomba Alquímica', 'Suprimento'), 'Menor', ['saeculorum-letargia-temporal']);
 ok(d.system.actions.some((x) => (x.appliesEffects ?? []).some((e) => e.fxType === 'action' && e.fxTarget === 'acao:reaction' && e.fxValue === '-1' && e.resist && e.resistAttr === 'forca')),
    'Letargia Temporal: "incapazes de fazer reações" é −1 reação por rodada (Força anula), não só um lembrete');

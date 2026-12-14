@@ -250,6 +250,9 @@ export const SOM_POR_ANIMACAO = {
     "poison.darkgreen": "nevoaToxica" } },
   "static.generic.vortex": "pulso",
   "static.generic.whirl": "rajadaDeVento",
+  // A água e o vento da Controlar a Água e da Controlar o Ar (devena).
+  "static.generic.water": "conjurarAgua",
+  "static.spell.whirlwind": "rajadaDeVento",
   "static.ice.icespikes": "conoGelido",
   "static.ice.snowflake": "impactoFrio",
   "static.impact.frost": { som: "impactoFrio", porCor: { "01.blue": "conoGelido" } },

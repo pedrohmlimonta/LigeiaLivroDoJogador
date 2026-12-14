@@ -319,9 +319,10 @@ HABILIDADES_2 = [
         activation="Ação",
         actions=[action("Inspirar: 1D aos aliados (próximo turno)",
                         can_roll=False, target_mode="aura", area=20,
+                        # 2 rodadas: com 1, acabaria no começo do turno do aliado.
                         applies_effects=[applies("Inspirado: 1D em uma rolagem", fx_type="dice",
                                                  fx_target="all", fx_value=1,
-                                                 duration_mode="rounds", duration_rounds=1)])],
+                                                 duration_mode="rounds", duration_rounds=2)])],
         img=IMG["social"],
     ),
 ]

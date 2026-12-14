@@ -108,6 +108,10 @@ const TIPOS_PELO_NOME = [
   [/saco de dormir/, "saco_de_dormir"], [/estrepe/, "estrepes"], [/bainha/, "bainha"], [/algema/, "algemas"],
   [/\bcapa\b|\bcapas\b|\bmanto/, "capa"], [/\brobe|tunica/, "robe"],
   [/armadura|cota de malha|couraca|gibao/, "armadura"],
+  // A Pedra (devena) é só da armadura de placas e do yoroi.
+  [/armadura de placas/, "armadura_de_placas"], [/\byoroi\b/, "yoroi"],
+  // As lanças pelo nome (o item do mundo sem a categoria "Arma (Lanças)").
+  [/\blancas?\b|tridente|\bpique\b|alabarda|azagaia/, "lanca"],
   [/municao|municoes|flecha|virote|balas? de funda/, "municao"], [/\badaga/, "adaga"], [/\bdardo/, "dardo"],
 ];
 // Grupo da arma (categoria "Arma (X)" ou tipagem) → tipo das propriedades.
@@ -115,6 +119,7 @@ const GRUPOS_DE_ARMA = {
   "laminas pequenas": "laminas_pequenas", laminas_pequenas: "laminas_pequenas",
   "laminas grandes": "laminas_grandes", laminas_grandes: "laminas_grandes",
   arcos: "arco", bestas: "besta", macas: "maca", martelos: "martelo", dardos: "dardo", arremesso: "arremesso",
+  lancas: "lanca",
 };
 const DANO_FISICO = { corte: "arma_corte", perfuracao: "arma_perfuracao", concussao: "arma_concussao" };
 
@@ -302,17 +307,31 @@ const escuroAp = (label, raio, prioridade, extra = {}) => luzAp(label, raio, "ma
 /** O nível do item mágico daquela variante (a prioridade da luz e da escuridão dele). */
 const nivelDaVariante = (c) => Number(c.v?.nivel) || c.G || 1;
 /**
- * Ações a mais na rodada (efeito "Ações por rodada"). A ficha guarda o que já
- * foi gasto (sistema build 32), então a ação concedida no meio do turno já
- * vale na hora; na cena, vale a cada turno. "turno" é um turno inteiro a
- * mais: +1 de cada ação (padrão, movimento, simples e reação).
+ * Ações a mais (efeito "Ações por rodada", que sobe o teto). A ficha guarda o
+ * que já foi gasto (sistema build 32), então a ação concedida no meio do
+ * turno vale na hora. A DURAÇÃO diz quando ela some (sistema de 14/12, a
+ * duração em turnos):
+ *   - a ação padrão, a de movimento e a rápida se usam no próprio turno:
+ *     duram 1 TURNO — acabam quando a vez passa, e a que sobrar não fica
+ *     para o turno dos outros;
+ *   - a reação acontece no turno dos outros: dura 1 RODADA (até o começo do
+ *     seu próximo turno, quando as ações voltam de qualquer jeito);
+ *   - "turno" é um turno inteiro a mais: +1 padrão, +1 movimento e +1 rápida
+ *     neste turno, e +1 reação nesta rodada;
+ *   - na cena (a Rapidez), +1 por turno até o fim da cena.
+ * @returns {object[]} os efeitos a aplicar
  */
-const ROTULO_TIPO = { standard: "ação padrão", movement: "ação de movimento", simple: "ação rápida", reaction: "reação",
-  turno: "turno (+1 de cada ação)" };
-const acaoAMais = (tipo, rotulo, { cena = false } = {}) => ap(`${rotulo}: +1 ${ROTULO_TIPO[tipo]}${cena ? " por turno" : " nesta rodada"}`, {
-  fxType: "action", fxTarget: `acao:${tipo}`, fxValue: "1",
-  durationMode: cena ? "scene" : "rounds", durationRounds: "1",
-});
+const ROTULO_TIPO = { standard: "ação padrão", movement: "ação de movimento", simple: "ação rápida", reaction: "reação" };
+const acaoAMais = (tipo, rotulo, { cena = false } = {}) => {
+  const uma = (t, quando, modo) => ap(`${rotulo}: +1 ${ROTULO_TIPO[t]} ${quando}`, {
+    fxType: "action", fxTarget: `acao:${t}`, fxValue: "1", durationMode: modo, durationRounds: "1",
+  });
+  if (cena) return [uma(tipo, "por turno", "scene")];
+  if (tipo === "turno") {
+    return [...["standard", "movement", "simple"].map((t) => uma(t, "neste turno", "turns")), uma("reaction", "nesta rodada", "rounds")];
+  }
+  return [tipo === "reaction" ? uma(tipo, "nesta rodada", "rounds") : uma(tipo, "neste turno", "turns")];
+};
 
 /**
  * A ação da rodada que a ATIVAÇÃO de uma propriedade gasta: "Ação" → padrão,
@@ -385,6 +404,26 @@ const REGRAS = {
   "devena-invocacao-animal": (c) => ({ acao: { rotulo: `vira uma fera de Desafio até ${c.V} (1 hora)`, targetMode: "none",
     includeSelf: false, invoca: [{ nome: `Fera, Desafio até ${c.V} — arraste a ficha abaixo` }] },
     obs: "Arraste a ficha da fera (a forma da estatueta) para a ação, no item; ao usar, escolha no mapa onde ela aparece. Some se perder todos os PV ou quando a palavra de comando for dita de novo." }),
+  // Pedido de 14/12.
+  "devena-oceanos": () => acaoInfo("tocar: acalma águas furiosas e manda de volta ao seu plano as criaturas do Plano Elemental da Água (o Mestre diz quais)"),
+  // No golpe crítico com a arma, a magia menor de devena sai sozinha (em
+  // cadeia, em quem foi atingido), com a Conjuração de quem ataca, o bônus do
+  // item e 1 PM — o que o livro diz da Controlar o Ar e da Controlar a Água
+  // para quem está no espaço moldado.
+  "devena-senhor-dos-ventos": (c) => ({ noCritico: {
+    rotulo: `golpe crítico com o arco: Controlar o Ar no espaço da criatura atingida (Conjuração +${c.V} vs Agilidade — empurrada e 1 de dano de concussão)`,
+    canRoll: true, rollAttr: "conjuracao", rollBonus: String(c.V), defenseAttr: "agilidade", targetMode: "target", includeSelf: false,
+    damage: "1", damageType: "concussao", movement: { kind: "push", distance: "1.5" }, custo: 1 } }),
+  "devena-senhor-dos-mares": (c) => ({ noCritico: {
+    rotulo: `golpe crítico com a lança: Controlar a Água no espaço da criatura atingida (Conjuração +${c.V} vs Agilidade — envolvida pela água)`,
+    canRoll: true, rollAttr: "conjuracao", rollBonus: String(c.V), defenseAttr: "agilidade", targetMode: "target", includeSelf: false,
+    aplica: [cond("imobilizado", "forca", null, { label: "Imobilizado — envolvido pela água (Força anula)", durationMode: "scene" })], custo: 1 } }),
+  // Sentido sísmico do alcance do item (a visão do sistema) e a ação de
+  // submergir na terra pelas rodadas dele (respirando).
+  "devena-pedra": (c) => ({ efeitos: [ef("vision", "tremorsense", c.V)],
+    acao: { rotulo: `submergir na terra (até ${c.G} rodada${c.G > 1 ? "s" : ""}, respirando) ou atravessar paredes de pedra natural`,
+      aplica: [marcador(`Submerso na terra (Pedra) — até ${c.G} rodada${c.G > 1 ? "s" : ""}, respirando`,
+        { durationMode: "rounds", durationRounds: String(c.G) })] } }),
   "devena-pele-de-arvore": (c) => ({ acao: { rotulo: `Proteção ${c.V}; vulnerável ${c.V} a Fogo`,
     aplica: [...["corte", "perfuracao", "concussao", "veneno"].map((t) => ap(`Pele de Árvore: Proteção ${c.V} (${DTYPES[t]})`, {
       fxType: "rd", fxTarget: t, fxValue: String(c.V) })),
@@ -551,7 +590,7 @@ const REGRAS = {
   "pluribus-seta-fantasma": () => acaoInfo("segundo ataque contra outro alvo a até 3m"),
   // saeculorum
   "saeculorum-aceleracao": () => ({ acao: { rotulo: "turno adicional (uma vez por rodada)",
-    aplica: [acaoAMais("turno", "Aceleração")] } }),
+    aplica: acaoAMais("turno", "Aceleração") } }),
   "saeculorum-corrida": (c) => ({ info: `a montaria recebe +${c.V}m de Deslocamento` }),
   "saeculorum-desaceleracao": () => ({ acao: { rotulo: "o alvo atingido fica Lento (Força 10 anula)",
     targetMode: "target", aplica: [cond("lento", "forca", 10)] },
@@ -559,15 +598,15 @@ const REGRAS = {
   "saeculorum-letargia-temporal": () => bomba(cond("lento", "forca", null),
     ap("Letargia Temporal: sem reações", { fxType: "action", fxTarget: "acao:reaction", fxValue: "-1", ...resiste("forca", null) })),
   "saeculorum-movimento-rapido": () => ({ acao: { rotulo: "movimento adicional (uma vez por rodada)",
-    aplica: [acaoAMais("movement", "Movimento Rápido")] } }),
+    aplica: acaoAMais("movement", "Movimento Rápido") } }),
   "saeculorum-preservacao": () => ({ info: "o corpo envolto conta 10 dias como 1 para Reviver" }),
   "saeculorum-rapidez": (c) => ({ acao: { rotulo: `+1 ${c.v.rotulo || "ação"} por turno (cena)`,
-    aplica: [acaoAMais({ "acao rapida": "simple", "movimento": "movement", "acao": "standard" }[semAcento(c.v.rotulo)] ?? "standard",
-      "Rapidez", { cena: true })] } }),
+    aplica: acaoAMais({ "acao rapida": "simple", "movimento": "movement", "acao": "standard" }[semAcento(c.v.rotulo)] ?? "standard",
+      "Rapidez", { cena: true }) } }),
   "saeculorum-reflexos-rapidos": () => ({ acao: { rotulo: "reação adicional (uma vez por rodada)",
-    aplica: [acaoAMais("reaction", "Reflexos Rápidos")] } }),
+    aplica: acaoAMais("reaction", "Reflexos Rápidos") } }),
   "saeculorum-veloz": () => ({ acao: { rotulo: "ataque adicional com a arma (uma vez por rodada)",
-    aplica: [acaoAMais("standard", "Veloz")] } }),
+    aplica: acaoAMais("standard", "Veloz") } }),
   // sangon
   "sangon-alado": () => ({ info: "usa a habilidade Asas (Avançado)" }),
   "sangon-anfibia": () => ({ info: "usa Movimento de Natação (Avançado); sem penalidade de armadura na água" }),
@@ -747,6 +786,7 @@ export function regraDe(prop, ctx) {
 export function automatizada(regra) {
   if (!regra) return false;
   if (regra.efeitos?.length) return true;
+  if (regra.noCritico) return true;
   const a = regra.arma;
   if (a && (a.extra?.length || a.aplica?.length || a.final || a.base || a.dreno || a.remove?.length)) return true;
   const x = regra.acao;
@@ -882,6 +922,7 @@ function aplicarNaArma(a, arma) {
 function acaoDaRegra(label, s, custo) {
   const extra = {
     canRoll: !!s.canRoll, rollAttr: s.rollAttr ?? "agilidade", defenseAttr: s.defenseAttr ?? "esquiva",
+    rollBonus: String(s.rollBonus ?? "0"),
     targetMode: s.targetMode ?? "self", includeSelf: s.includeSelf ?? true, areaFilter: s.areaFilter ?? "all",
     range: s.range ?? "", area: s.area ?? "", costMp: String(custo),
     heal: s.heal ?? "", healResource: s.healResource ?? "hp",
@@ -994,8 +1035,11 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
   const constantes = [];
   const deArma = [];
   const ativadas = [];
+  const noCritico = [];
   for (const r of lista) {
     const { regra } = r;
+    if (regra.noCritico && ataques.length) noCritico.push(r);
+    else if (regra.noCritico) regra.info = regra.info ?? "vale nos ataques feitos com o item (ele não tem ação de ataque)";
     if (regra.arma && ataques.length) deArma.push(r);
     else if (regra.arma) {
       // Propriedade de arma num item sem ataque: fica como lembrete.
@@ -1102,6 +1146,18 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
       novas.push(sub);
     }
   }
+  // 4) No golpe crítico (Senhor dos Ventos, Senhor dos Mares): a ação que a
+  //    propriedade dispara sozinha quando um ataque com a arma é crítico —
+  //    em cadeia, em quem foi atingido, sem gastar a rodada; o PM é o do
+  //    livro (1), e o bônus da Conjuração, o do item.
+  for (const r of noCritico) {
+    const s = r.regra.noCritico;
+    const sub = acaoDaRegra(`✦ ${r.prop.nome} — ${s.rotulo} (${s.custo ?? 1} PM)`, s, s.custo ?? 1);
+    sub.actionCost = "none";
+    sub._palavra = r.prop.palavra;
+    sub._noCritico = true;
+    novas.push(sub);
+  }
   sys.actions.push(...novas);
   // Todo item tem ação (a economia de ações pede o que cada uma gasta): o
   // lendário só com propriedades constantes ganha a que as anuncia.
@@ -1131,6 +1187,15 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
       { ref: refAcao(data._id ?? "", sys.actions.indexOf(a._emVoce), data.name), when: "always", targets: "own", enabled: true }];
     delete a._emVoce;
   }
+  // Os ataques da arma (e as versões ✦ deles) disparam, no crítico, a ação
+  // de cada propriedade de golpe crítico.
+  const criticas = sys.actions.filter((a) => a._noCritico);
+  for (const a of sys.actions) {
+    if (a._noCritico || a.isWeapon !== true) continue;
+    a.chainActions = [...(Array.isArray(a.chainActions) ? a.chainActions : []),
+      ...criticas.map((c) => ({ ref: refAcao(data._id ?? "", sys.actions.indexOf(c), data.name), when: "crit", targets: "hitOnly", enabled: true }))];
+  }
+  for (const c of criticas) delete c._noCritico;
 
   data.flags ??= {};
   data.flags[MODULE_ID] ??= {};
@@ -1386,7 +1451,9 @@ export function resumoDaAcao(a) {
     p.push(`recupera ${formulaLegivel(a.heal)} ${ROTULO_RECURSO[a.healResource ?? "hp"] ?? "PV"}${a.scalingHeal ? " (+1 a cada 2 acima)" : ""}`);
   }
   const efeitos = (a.appliesEffects ?? []).map((e) => {
-    const dur = e.durationMode === "rounds" ? `${formulaLegivel(e.durationRounds)} rodada(s)` : "até o fim da cena";
+    const dur = e.fxType === "restore" ? "na hora"
+      : e.durationMode === "rounds" ? `${formulaLegivel(e.durationRounds)} rodada(s)`
+        : e.durationMode === "turns" ? `${formulaLegivel(e.durationRounds)} turno(s)` : "até o fim da cena";
     const res = e.resist && !/anula/i.test(e.label ?? "")
       ? ` (${ROTULO_ATTR[e.resistAttr] ?? e.resistAttr} anula${e.resistVsCast ? "" : `, CD ${formulaLegivel(e.resistDc)}`})` : "";
     return `${e.label} — ${dur}${res}`;

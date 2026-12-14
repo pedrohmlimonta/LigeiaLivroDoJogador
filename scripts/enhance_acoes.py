@@ -454,15 +454,18 @@ _ATTR_ROTULO = {"forca": "Força", "agilidade": "Agilidade", "vigor": "Vigor", "
 
 
 def _mirar(label, bonus, level, custo):
+    """Mirar vale para o ataque que vem NESTE TURNO (sistema de 14/12: a
+    duração em turnos). Com 1 rodada, o bônus passava para as reações e os
+    ataques de oportunidade no turno dos outros, até a sua vez voltar."""
     return _em_si(label, f"Mirando (+{bonus} no próximo ataque à distância)", "bonus",
-                  "attackRanged", bonus, level=level, custo=custo, rodadas=1)
+                  "attackRanged", bonus, level=level, custo=custo, duracao=("turns", 1))
 
 
 # --- Habilidades ------------------------------------------------------------
 def _x_asas(nome, s):
     return [_info("Asas — voar em vez de andar, com o seu movimento (termine em solo firme)", "B"),
             _em_si("Asas (A) — voando, o dobro do Deslocamento: correr sem gastar a ação padrão",
-                   "Voando (correr sem a ação padrão)", "action", "corrida", 1, level="A", rodadas=1)]
+                   "Voando (correr sem a ação padrão)", "action", "corrida", 1, level="A", duracao=("turns", 1))]
 
 
 def _x_atirador_mov(nome, s):
@@ -596,7 +599,7 @@ def _x_illain(nome, s):
 def _x_cacada(nome, s):
     s["effects"] += [_sit("rollDice", "attack", 1, "Caçada de Sangue: 1D nos ataques contra criaturas feridas (ligue)")]
     return [_em_si("Caçada de Sangue — atacar uma criatura ferida: 1D no ataque",
-                   "Caçada de Sangue (1D no ataque)", "rollDice", "attack", 1, rodadas=1)]
+                   "Caçada de Sangue (1D no ataque)", "rollDice", "attack", 1, duracao=("turns", 1))]
 
 
 def _x_furia_draconiana(nome, s):
@@ -997,6 +1000,11 @@ def sustentar(acoes, custo):
         por turno)."""
     for a in acoes:
         if a.get("actionCost") == "none" and a.get("_interna"):
+            continue
+        # "↳" é o que vem junto de outra ação da mesma conjuração (Controlar a
+        # Água: quem estava no espaço moldado) — não sustenta nada por si; um
+        # segundo vínculo cobraria outra ação a cada turno pela mesma magia.
+        if str(a.get("label", "")).startswith("↳"):
             continue
         if a.get("persistArea"):
             a["persistSustain"] = custo

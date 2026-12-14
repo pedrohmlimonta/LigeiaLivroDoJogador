@@ -108,8 +108,9 @@ const GRUPO_DO_TIPO = {
   pocao: "pocoes", bomba: "bombas", oleo: "oleos", pedra: "oleos",
   arma: "armas", arma_corte: "armas", arma_perfuracao: "armas", arma_concussao: "armas",
   laminas_pequenas: "armas", adaga: "armas", dardo: "armas", arco: "armas", besta: "armas",
-  arremesso: "armas", maca: "armas", martelo: "armas", municao: "municoes",
-  armadura: "armaduras", robe: "armaduras", escudo: "escudos", capa: "capas",
+  arremesso: "armas", maca: "armas", martelo: "armas", lanca: "armas", municao: "municoes",
+  armadura: "armaduras", armadura_de_placas: "armaduras", yoroi: "armaduras", robe: "armaduras",
+  escudo: "escudos", capa: "capas",
   elmo: "cabeca", mascara: "cabeca", tiara: "cabeca", bandana: "cabeca", coroa: "cabeca", lente: "cabeca",
   colar: "pescoco", periapto: "pescoco", amuleto: "pescoco",
   bracadeira: "bracadeiras", luva: "luvas", manopla: "luvas", anel: "aneis",
@@ -130,7 +131,8 @@ const DO_COMPENDIO = {
     "Maça Estrela", "Cimitarra", "Espada Grande", "Machado Grande", "Florete", "Mangual"],
   arma_corte: ["Espada Longa"], arma_perfuracao: ["Florete"], arma_concussao: ["Martelo de Guerra"],
   laminas_pequenas: ["Espada Curta"], adaga: ["Adaga"], dardo: ["Dardo"], arco: ["Arco Longo"], besta: ["Besta Leve"],
-  arremesso: ["Machado de Mão"], maca: ["Maça"], martelo: ["Martelo de Guerra"],
+  arremesso: ["Machado de Mão"], maca: ["Maça"], martelo: ["Martelo de Guerra"], lanca: ["Lança Curta"],
+  armadura_de_placas: ["Armadura de Placas"],
   municao: ["Flechas", "Virotes", "Balas de Funda"],
   armadura: ["Cota de Malha", "Armadura de Couro", "Armadura de Escamas", "Armadura de Peles", "Armadura de Placas"],
   escudo: ["Escudo de Metal"],
@@ -169,7 +171,14 @@ const SINTETICOS = {
 /** "Qualquer item": a base escolhida para a propriedade. */
 const QUALQUER = { "kreo-indestrutivel": "escudo", "lumo-brilhante": "arma_corte" };
 /** Tipo preferido quando o livro dá vários (o que automatiza mais). */
-const PREFERIDO = { "exitium-explosivo": "adaga" };
+const PREFERIDO = { "exitium-explosivo": "adaga", "devena-pedra": "armadura_de_placas" };
+/**
+ * Propriedades acrescentadas depois (devena, 14/12): a base delas não conta
+ * no rodízio dos tipos — sem isso, as propriedades que vêm depois no
+ * catálogo poderiam mudar de base, e os itens mágicos que já existiam, de
+ * nome.
+ */
+const FORA_DO_RODIZIO = new Set(["devena-oceanos", "devena-senhor-dos-ventos", "devena-senhor-dos-mares", "devena-pedra"]);
 
 /* ------------------------------------------------------------------ */
 /*  Nomes                                                              */
@@ -221,6 +230,8 @@ const COMPLEMENTO = {
   "majesto-dimensoes": "das Dimensões", "mortis-macula": "da Mácula", "mortis-perversao": "da Perversão",
   "mortis-pragas": "das Pragas", "noxia-apotecarios": "dos Apotecários", "pluribus-mimico": "do Mímico",
   "saeculorum-eras": "das Eras", "sankta-esplendor": "do Esplendor", "sorcdiron-arcanista": "do Arcanista",
+  "devena-oceanos": "dos Oceanos", "devena-senhor-dos-ventos": "do Senhor dos Ventos",
+  "devena-senhor-dos-mares": "do Senhor dos Mares",
   "sorcdiron-atirador": "do Atirador", "sorcdiron-corredor": "do Corredor",
   "sorcdiron-forca-do-gigante": "da Força do Gigante", "sorcdiron-vigor-da-rocha": "do Vigor da Rocha",
   "tenebrae-crepusculo": "do Crepúsculo", "tenebrae-sombras": "das Sombras", "traumato-pesadelos": "dos Pesadelos",
@@ -353,7 +364,7 @@ export function planejar(equipamentos) {
       porTipo.get(tipo).push({ ...v, indice });
     }
     for (const [tipo, variantes] of porTipo) {
-      usoDoTipo[tipo] = (usoDoTipo[tipo] ?? 0) + 1;
+      if (!FORA_DO_RODIZIO.has(prop.id)) usoDoTipo[tipo] = (usoDoTipo[tipo] ?? 0) + 1;
       const b = base(tipo);
       const grupo = VENENOS.has(prop.id) ? "venenos" : GRUPO_DO_TIPO[tipo] ?? "maravilhosos";
       for (const v of variantes) {

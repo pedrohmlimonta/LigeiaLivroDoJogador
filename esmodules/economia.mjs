@@ -6,8 +6,11 @@
  * opcional, ligado pelo Narrador. A ficha guarda o que já foi GASTO, então
  * uma ação a mais concedida no meio do turno (Movimento Rápido, Aceleração,
  * Reflexos Rápidos, Veloz, Velocidade) já vale na hora: o módulo não precisa
- * mais devolver nada. O compêndio diz o que cada ação gasta; este arquivo
- * cuida de um detalhe que acontece na mesa:
+ * mais devolver nada. Desde o sistema de 14/12, a ação a mais do próprio
+ * turno dura 1 TURNO (acaba quando a vez passa) e a reação a mais, 1 rodada;
+ * a Recuperação de recurso devolve uma ação já gasta (a Replicar). O
+ * compêndio diz o que cada ação gasta; este arquivo cuida de um detalhe que
+ * acontece na mesa:
  *
  *   MOVIMENTO FORÇADO não é deslocamento. Quando uma ação move o token
  *   (teleporte, empurrão, telecinese — o sistema marca a atualização com

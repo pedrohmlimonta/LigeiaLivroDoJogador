@@ -396,6 +396,50 @@ export const PROPRIEDADES = [
     ],
     texto: "Enquanto estiver usando esse colar ou empunhando esse cajado, gastando uma cena, você descobre fonte de comida (frutos e animais) e água, num raio de 300m.",
   },
+  // Pedido de 14/12 (páginas do livro mandadas na conversa; sem o número da
+  // página nelas).
+  {
+    id: "devena-oceanos", palavra: "devena", nome: "Oceanos",
+    itens: "Instrumento Musical", tipos: ["instrumento"],
+    ativacao: "Ação", consumivel: false, corrupcao: "", pagina: null,
+    variantes: [
+      {"preco": 400, "nivel": 1, "grau": 1},
+    ],
+    texto: "Quando esse instrumento é tocado, ele acalma águas furiosas e expulsa criaturas do Plano Elemental da Água de volta para o seu plano.",
+  },
+  {
+    id: "devena-senhor-dos-ventos", palavra: "devena", nome: "Senhor dos Ventos",
+    itens: "Arcos", tipos: ["arco"],
+    ativacao: "Constante", consumivel: false, corrupcao: "", pagina: null,
+    variantes: [
+      {"rotulo": "Conjuração +1", "preco": 1000, "nivel": 1, "grau": 1, "valor": 1},
+      {"rotulo": "Conjuração +2", "preco": 21000, "nivel": 2, "grau": 2, "valor": 2},
+      {"rotulo": "Conjuração +3", "preco": 600000, "nivel": 3, "grau": 3, "valor": 3},
+    ],
+    texto: "Quando você obtém um golpe crítico atacando com esse arco, ele conjura (usando sua Conjuração e pelo custo de 1 Ponto de Magia) a magia menor Controlar o Ar tendo o espaço da criatura atingida como espaço alvo. Você recebe um bônus para essa rolagem de Conjuração dependendo do valor do item.",
+  },
+  {
+    id: "devena-senhor-dos-mares", palavra: "devena", nome: "Senhor dos Mares",
+    itens: "Lanças", tipos: ["lanca"],
+    ativacao: "Constante", consumivel: false, corrupcao: "", pagina: null,
+    variantes: [
+      {"rotulo": "Conjuração +1", "preco": 1000, "nivel": 1, "grau": 1, "valor": 1},
+      {"rotulo": "Conjuração +2", "preco": 21000, "nivel": 2, "grau": 2, "valor": 2},
+      {"rotulo": "Conjuração +3", "preco": 600000, "nivel": 3, "grau": 3, "valor": 3},
+    ],
+    texto: "Quando você obtém um golpe crítico atacando com essa lança, ele conjura (usando sua Conjuração e pelo custo de 1 Ponto de Magia) a magia menor Controlar a Água tendo o espaço da criatura atingida como espaço alvo. Você recebe um bônus para essa rolagem de Conjuração dependendo do valor do item.",
+  },
+  {
+    id: "devena-pedra", palavra: "devena", nome: "Pedra",
+    itens: "Armadura de Placas e Yoroi", tipos: ["armadura_de_placas", "yoroi"],
+    ativacao: "Constante", consumivel: false, corrupcao: "", pagina: null,
+    variantes: [
+      {"rotulo": "10m, 1 rodada", "preco": 1000, "nivel": 1, "grau": 1, "valor": 10},
+      {"rotulo": "20m, 2 rodadas", "preco": 21000, "nivel": 2, "grau": 2, "valor": 20},
+      {"rotulo": "30m, 3 rodadas", "preco": 600000, "nivel": 3, "grau": 3, "valor": 30},
+    ],
+    texto: "Enquanto estiver usando essa armadura, você possui sentido sísmico cujo alcance depende do valor do item. Pode atravessar paredes de pedra natural e pode submergir na terra e ficar submerso por uma quantidade de rodadas dependendo do valor do item. Enquanto submerso você ainda pode respirar.",
+  },
   {
     id: "energio-absorcao-de-energia", palavra: "energio", nome: "Absorção de Energia",
     itens: "Periaptos", tipos: ["periapto"],

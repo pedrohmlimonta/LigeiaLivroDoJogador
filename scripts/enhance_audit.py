@@ -108,8 +108,15 @@ def _rolagem(label, attr, dados=0, bonus=0, level="B"):
                   roll_bonus=bonus, target_mode="none")
 
 
-def _fx(label, tipo, alvo, valor, rodadas=0):
-    """Efeito aplicado em si mesmo (rodadas=0 → até o fim da cena)."""
+def _fx(label, tipo, alvo, valor, rodadas=0, turnos=0):
+    """Efeito aplicado em si mesmo (rodadas=0 → até o fim da cena).
+
+    turnos (sistema de 14/12): dura TURNOS — o turno é a vez de uma criatura,
+    e desce sempre que a iniciativa anda. "1 turno" acaba quando a vez passa:
+    o que vale "neste turno", "no próximo ataque", "na nova rolagem"."""
+    if turnos:
+        return applies(label, fx_type=tipo, fx_target=alvo, fx_value=valor,
+                       duration_mode="turns", duration_rounds=turnos)
     if rodadas:
         return applies(label, fx_type=tipo, fx_target=alvo, fx_value=valor,
                        duration_mode="rounds", duration_rounds=rodadas)
@@ -432,9 +439,9 @@ def _ameaca_invisivel(d):
 def _atirador(d):
     _acoes(d,
            _em_si("Atirador — usar o movimento: sem reações de ataque nos seus ataques à distância neste turno", "B",
-                  [_marca("Atirador: sem reações de ataque à distância neste turno", "rounds", 1)]),
+                  [_marca("Atirador: sem reações de ataque à distância neste turno", "turns", 1)]),
            _em_si("Atirador (A) — usar o movimento: +1 dado nos ataques à distância neste turno", "A",
-                  [_fx("Atirador (A): +1 dado à distância", "rollDice", "attackRanged", 1, rodadas=1)]),
+                  [_fx("Atirador (A): +1 dado à distância", "rollDice", "attackRanged", 1, turnos=1)]),
            _gasto("Atirador (A) — sem se mover no turno: acerto à distância vira crítico (1 PH)", "A", ph=1))
 
 
@@ -494,7 +501,7 @@ def _defletir_projeteis(d):
 
 def _desengajar(d):
     _acoes(d, _em_si("Desengajar (A) — usar a ação: mover-se sem sofrer reações de ataque", "A",
-                     [_marca("Desengajando: sem reações de ataque neste movimento", "rounds", 1)]))
+                     [_marca("Desengajando: sem reações de ataque neste movimento", "turns", 1)]))
 
 
 def _enfrentar_a_horda(d):
@@ -522,11 +529,11 @@ def _etiqueta(d):
 def _ferocidade_primitiva(d):
     _acoes(d,
            _em_si("Investida feroz (B) — 4m+ em linha reta até o alvo: -2 no ataque, +Nível de dano", "B", [
-               _fx("Investida feroz: -2 no ataque corpo a corpo", "bonus", "attackMelee", -2, rodadas=1),
-               _fx("Investida feroz: +Nível de dano com a arma", "damage", "arma", "@nivel", rodadas=1)]),
+               _fx("Investida feroz: -2 no ataque corpo a corpo", "bonus", "attackMelee", -2, turnos=1),
+               _fx("Investida feroz: +Nível de dano com a arma", "damage", "arma", "@nivel", turnos=1)]),
            _em_si("Investida feroz (A) — 4m+ em linha reta: -1 no ataque, +Nível de dano", "A", [
-               _fx("Investida feroz (A): -1 no ataque corpo a corpo", "bonus", "attackMelee", -1, rodadas=1),
-               _fx("Investida feroz (A): +Nível de dano com a arma", "damage", "arma", "@nivel", rodadas=1)]))
+               _fx("Investida feroz (A): -1 no ataque corpo a corpo", "bonus", "attackMelee", -1, turnos=1),
+               _fx("Investida feroz (A): +Nível de dano com a arma", "damage", "arma", "@nivel", turnos=1)]))
 
 
 def _forca_repentina(d):
@@ -583,10 +590,10 @@ def _golpe_de_sorte(d):
 def _guia_divino(d):
     _acoes(d,
            _em_si("Guia Divino — re-rolar com 1 PH: +1D na nova rolagem", "B",
-                  [_fx("Guia Divino: +1 dado na re-rolagem", "rollDice", "all", 1, rodadas=1)], ph=1),
+                  [_fx("Guia Divino: +1 dado na re-rolagem", "rollDice", "all", 1, turnos=1)], ph=1),
            _em_si("Guia Divino (A) — re-rolar com 1 PH: +1D e +2 na nova rolagem", "A",
-                  [_fx("Guia Divino: +1 dado na re-rolagem", "rollDice", "all", 1, rodadas=1),
-                   _fx("Guia Divino (A): +2 na re-rolagem", "bonus", "all", 2, rodadas=1)], ph=1))
+                  [_fx("Guia Divino: +1 dado na re-rolagem", "rollDice", "all", 1, turnos=1),
+                   _fx("Guia Divino (A): +2 na re-rolagem", "bonus", "all", 2, turnos=1)], ph=1))
 
 
 def _impeto(d):
@@ -738,16 +745,18 @@ _ROT = {"forca": "metade da Força", "agilidade": "metade da Agilidade",
 
 def _manobra(nome, execucao, tag, dano=None, bonus=None, alvo=None, nota="",
              attr_alvo="forca", dano_rot=""):
-    """Ações de uma manobra: o preparo (1 PH, bônus de 1 rodada na tipagem
-    da arma) e, se houver, o efeito no alvo atingido (sem novo custo)."""
+    """Ações de uma manobra: o preparo (1 PH, bônus de 1 TURNO na tipagem
+    da arma — vale no ataque que vem logo depois, e acaba quando a vez passa;
+    na manobra de reação, no turno de quem provocou) e, se houver, o efeito no
+    alvo atingido (sem novo custo)."""
     def _fn(d):
         efeitos, partes = [], []
         if dano:
             formula = _MEIO.get(dano, dano)
-            efeitos.append(_fx(f"{nome}: +dano com a arma", "damage", f"arma:{tag}", formula, rodadas=1))
+            efeitos.append(_fx(f"{nome}: +dano com a arma", "damage", f"arma:{tag}", formula, turnos=1))
             partes.append(dano_rot or (f"+{_ROT[dano]} de dano" if dano in _ROT else "+dano"))
         if bonus:
-            efeitos.append(_fx(f"{nome}: +{bonus} no ataque", "bonus", f"arma:{tag}", bonus, rodadas=1))
+            efeitos.append(_fx(f"{nome}: +{bonus} no ataque", "bonus", f"arma:{tag}", bonus, turnos=1))
             partes.append(f"+{bonus} no ataque" if not str(bonus).startswith("@") else "+Nível no ataque")
         resumo = ", ".join(partes)
         rotulo = f"Manobra: {nome} ({execucao}; 1 PH)"
@@ -834,7 +843,7 @@ _MANOBRAS = {
 def _tiro_certeiro_mirado(d):
     d["system"]["actions"].append(_em_si(
         "Manobra: Tiro Certeiro mirado (Ação; 1 PH) — mirou antes: +Percepção de dano; depois ataque com a arma", "B",
-        [_fx("Tiro Certeiro (mirado): +dano com a arma", "damage", "arma:artilharia", "@percepcao", rodadas=1)], ph=1))
+        [_fx("Tiro Certeiro (mirado): +dano com a arma", "damage", "arma:artilharia", "@percepcao", turnos=1)], ph=1))
 
 
 def _arauto_do_terror(d):

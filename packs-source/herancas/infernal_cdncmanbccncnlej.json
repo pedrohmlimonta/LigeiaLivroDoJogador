@@ -378,7 +378,7 @@
                   "fxTarget": "attack",
                   "fxValue": "1",
                   "fxAll": false,
-                  "durationMode": "rounds",
+                  "durationMode": "turns",
                   "durationRounds": "1",
                   "resist": false,
                   "resistAttr": "vigor",

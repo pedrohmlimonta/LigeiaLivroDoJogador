@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Replicar (reação — a criatura repete a ação que engatilhou a magia; você paga os custos dela)",
+        "label": "Replicar (reação — a criatura repete a ação: a ação padrão que ela gastou volta; você paga os custos dela)",
         "level": "all",
         "canRoll": false,
         "rollAttr": "forca",
@@ -62,7 +62,37 @@
         "removesEffects": [],
         "chainActions": [],
         "showInSheet": false,
-        "appliesEffects": [],
+        "appliesEffects": [
+          {
+            "label": "Replicar: a ação padrão volta (a criatura repete a ação)",
+            "fxType": "restore",
+            "fxTarget": "standard",
+            "fxValue": "1",
+            "fxAll": false,
+            "durationMode": "turns",
+            "durationRounds": "1",
+            "resist": false,
+            "resistAttr": "vigor",
+            "resistVsCast": true,
+            "resistDc": "0",
+            "resistReroll": false,
+            "tickAmount": "0",
+            "tickType": "",
+            "tickResource": "hp",
+            "tickHealAmount": "0",
+            "tickHealResource": "hp",
+            "fxFile": "",
+            "fxScale": "1",
+            "fxAaConfig": null,
+            "fxAaName": "",
+            "fxAaPersist": true,
+            "fxEnchant": false,
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "positive",
+            "fxNature": "magical"
+          }
+        ],
         "lineWidth": "1.5",
         "coneAngle": "45",
         "isWeapon": false,
@@ -73,7 +103,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "5Ynz7HMx0dYV4JQN",
+          "id": "ggmzOi88nZjwsVLD",
           "label": "Replicar",
           "menu": "ontoken",
           "macro": {
@@ -238,7 +268,7 @@
   },
   "effects": [],
   "folder": null,
-  "sort": 4800,
+  "sort": 5000,
   "ownership": {
     "default": 0
   },

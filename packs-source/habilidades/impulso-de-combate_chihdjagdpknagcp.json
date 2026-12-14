@@ -21,7 +21,7 @@
     "descSpecial": "",
     "actions": [
       {
-        "label": "Impulso de Combate (1 PH) — ataques extras nesta rodada: marque quantos (metade dos PH gastos desde o descanso, para cima)",
+        "label": "Impulso de Combate (1 PH) — ataques extras neste turno: marque quantos (metade dos PH gastos desde o descanso, para cima)",
         "level": "B",
         "canRoll": false,
         "rollAttr": "forca",
@@ -66,12 +66,12 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Impulso de Combate: +1 ação padrão — 1º ataque extra (nesta rodada)",
+            "label": "Impulso de Combate: +1 ação padrão — 1º ataque extra (neste turno)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -95,12 +95,12 @@
             "fxNature": "natural"
           },
           {
-            "label": "Impulso de Combate: +1 ação padrão — 2º ataque extra (nesta rodada)",
+            "label": "Impulso de Combate: +1 ação padrão — 2º ataque extra (neste turno)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -124,12 +124,12 @@
             "fxNature": "natural"
           },
           {
-            "label": "Impulso de Combate: +1 ação padrão — 3º ataque extra (nesta rodada)",
+            "label": "Impulso de Combate: +1 ação padrão — 3º ataque extra (neste turno)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -153,12 +153,12 @@
             "fxNature": "natural"
           },
           {
-            "label": "Impulso de Combate: +1 ação padrão — 4º ataque extra (nesta rodada)",
+            "label": "Impulso de Combate: +1 ação padrão — 4º ataque extra (neste turno)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -182,12 +182,12 @@
             "fxNature": "natural"
           },
           {
-            "label": "Impulso de Combate: +1 ação padrão — 5º ataque extra (nesta rodada)",
+            "label": "Impulso de Combate: +1 ação padrão — 5º ataque extra (neste turno)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -221,7 +221,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "DtUxTIw0ta9IvQ2O",
+          "id": "OCq4LKxalbVQIJld",
           "label": "Impulso de Combate",
           "menu": "ontoken",
           "macro": {

@@ -263,8 +263,9 @@ ok(alma.applyAllEffects === false && alma.appliesEffects.length === 5 && alma.ap
 console.log('6) Ações e turnos a mais');
 const imp = doc('habilidades', 'Impulso de Combate').system.actions[0];
 ok(imp.applyAllEffects === false && imp.appliesEffects.length === 5
-   && imp.appliesEffects.every((e) => e.fxType === 'action' && e.fxTarget === 'acao:standard' && e.fxValue === '1' && e.durationMode === 'rounds' && e.durationRounds === '1'),
-   'Impulso de Combate: marque quantos ataques extras — cada um, +1 ação padrão nesta rodada');
+   && imp.appliesEffects.every((e) => e.fxType === 'action' && e.fxTarget === 'acao:standard' && e.fxValue === '1' && e.durationMode === 'turns' && e.durationRounds === '1'
+     && /neste turno/.test(e.label)),
+   'Impulso de Combate: marque quantos ataques extras — cada um, +1 ação padrão NESTE TURNO (acaba quando a vez passa)');
 const [dejaAviso, deja] = doc('complicacoes', 'Efeito Colateral [pluribus]').system.actions;
 ok(deja.targetMode === 'target' && deja.appliesEffects[0].fxTarget === 'acao:turno' && deja.appliesEffects[0].durationMode === 'rounds'
    && dejaAviso.rollTrigger?.word === 'pluribus' && !deja.rollTrigger,

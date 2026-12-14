@@ -332,6 +332,8 @@ const SOM_POR_MAGIA = {
   "reparar": "reparo",
   "moldar objeto": "reparo",
   "controlar a terra": "conjurarTerra",
+  "controlar a agua": "conjurarAgua",
+  "controlar o ar": "rajadaDeVento",
   "invocar os mortos": "dobreDosMortos",
   "invocar plantas": "vinhas",
   "criar": [{ rotulo: /arremess/i, som: "zunidoPesado" }],
@@ -346,6 +348,27 @@ function somDaMagia(base, a) {
   const x = r.find((y) => !y.rotulo || y.rotulo.test(a?.label ?? ""));
   return x ? { som: x.som, sempre: true } : null;
 }
+
+/**
+ * O VISUAL de uma magia do livro que a palavra não descreve: a Controlar a
+ * Água é água (não as plantas de devena), a Controlar o Ar é vento — as formas
+ * no mapa, quem está nelas, caminhar na água e voar. Vale para as ações da
+ * própria magia (e da magia criada a partir dela) enquanto o elemento for o da
+ * palavra; o que uma metamagia acrescenta, ou um elemento de outra palavra,
+ * segue a regra geral.
+ */
+const AGUA = { nome: "Água", chaves: ["static.generic.water.01.blue", "static.liquid.splash.01.blue"] };
+const VENTO = { nome: "Vento", chaves: ["static.spell.whirlwind.01.bluegrey", "static.generic.whirl.loop.blue"] };
+const VISUAL_POR_MAGIA = {
+  "controlar a agua": AGUA,
+  "controlar o ar": VENTO,
+  // As propriedades de devena (Encantamento) que conjuram essas magias ou
+  // moldam o elemento: a mesma água, o mesmo vento; a Pedra, a terra.
+  "senhor dos ventos": VENTO,
+  "senhor dos mares": AGUA,
+  "oceanos": AGUA,
+  "pedra": { nome: "Terra", chaves: ["static.shieldfx.earth.01.orange", "static.spell.entangle.01.brown"] },
+};
 
 /** Ajustes por magia do livro, quando a regra geral não é a melhor. */
 const POR_MAGIA = {
@@ -405,6 +428,7 @@ export const SEGURAS = new Set([
   "static.leaves.outburst.01.pink", "static.lightning.ball.01.blue",
   "static.lightning.staticelectricity.01.blue", "static.lightning.staticelectricity.02.blue",
   "static.liquid.splash.01.blue", "static.magicsign.abjuration.02.blue",
+  "static.generic.water.01.blue", "static.spell.whirlwind.01.bluegrey",
   "static.magicsign.conjuration.02.yellow", "static.magicsign.divination.02.blue",
   "static.magicsign.enchantment.02.pink", "static.magicsign.illusion.02.purple",
   "static.magicsign.transmutation.02.yellow", "static.marker.bubble.01.blue",
@@ -688,7 +712,10 @@ function naturezaDe(a, forma) {
   }
   const aps = a.appliesEffects ?? [];
   if (aps.some(efeitoNegativo)) return { tipo: "ofensiva" };
-  const bom = aps.find((e) => e && e.fxType !== "condition");
+  // Devolver uma ação gasta (a Replicar: a criatura repete a ação) não é cura
+  // nem restauração: quem descreve é a palavra (o tempo, o espaço).
+  const devolveAcao = (e) => e?.fxType === "restore" && ["standard", "movement", "simple", "reaction"].includes(e.fxTarget);
+  const bom = aps.find((e) => e && e.fxType !== "condition" && !devolveAcao(e));
   if (bom) return { tipo: "beneficio", beneficio: beneficioDoEfeito(bom) };
   if (a.canRoll && !a.vsDifficulty && forma !== "emSi") return { tipo: "ofensiva" };
   return { tipo: "neutra" };
@@ -720,7 +747,7 @@ function deElemento(E, forma, dano) {
  * A animação de UMA ação.
  * @returns {{lista: string[], nome: string, playOn: string, size: number} | null}
  */
-export function visualDaAcao(a, { palavra = "", base = "" } = {}) {
+export function visualDaAcao(a, { palavra = "", base = "", visual = null } = {}) {
   const forma = formaDe(a);
   const nat = naturezaDe(a, forma);
   const noConjurador = forma === "emSi" || forma === "aura" || forma === "teleporte";
@@ -735,6 +762,14 @@ export function visualDaAcao(a, { palavra = "", base = "" } = {}) {
   };
   if (nat.tipo === "teleporte") {
     return { lista: TELEPORTE.chaves, nome: TELEPORTE.nome, playOn: "source", size: 1, ctx };
+  }
+  // A água e o vento das magias de devena que moldam os elementos.
+  const visualProprio = (visual && VISUAL_POR_MAGIA[visual]) || (!a?._palavra && VISUAL_POR_MAGIA[semAcento(base)]);
+  const elemDaAcao = elementoDe(a);
+  if (visualProprio && (!elemDaAcao || elemDaAcao === PALAVRA_ELEMENTO[palavra] || TEMAS[palavra]?.natural?.includes(elemDaAcao))) {
+    const naOrigem = noConjurador || nat.tipo === "beneficio" && ["emSi", "aura"].includes(forma);
+    return { lista: visualProprio.chaves, nome: visualProprio.nome,
+             playOn: naOrigem ? "source" : nat.tipo === "ofensiva" ? "target" : "default", size, ctx };
   }
   // Só invoca (sem dano nem efeito nos alvos): o círculo de conjuração.
   if (nat.tipo === "neutra" && invoca(a)) {
@@ -1241,8 +1276,14 @@ export function animarItem(data, { existe = chaveSegura } = {}) {
  */
 export function animarItemEncantado(data, { existe = chaveSegura } = {}) {
   const base = data?.name ?? "";
+  // A propriedade pelo rótulo da ação ("✦ Senhor dos Ventos — …", "✦ Ativar
+  // Pedra (…)"): a que tem visual próprio (água, vento, terra) usa o dele.
+  const daPropriedade = (a) => {
+    const nome = semAcento(String(a.label ?? "").match(/^✦ (?:Ativar )?([^—(]+?)\s*(?:—|\(|$)/)?.[1] ?? "");
+    return VISUAL_POR_MAGIA[nome] ? nome : null;
+  };
   return animarAcoes(data, (a) => (a._palavra && !a.isWeapon)
-    ? visualDaAcao(a, { palavra: String(a._palavra).toLowerCase(), base })
+    ? visualDaAcao(a, { palavra: String(a._palavra).toLowerCase(), base, visual: daPropriedade(a) })
     : visualDeItem(a, data), { existe, base });
 }
 
@@ -1348,6 +1389,7 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
   for (const porElem of Object.values(POR_MAGIA)) {
     for (const porForma of Object.values(porElem)) listas.push(...Object.values(porForma));
   }
+  for (const V of Object.values(VISUAL_POR_MAGIA)) listas.push(V.chaves);
   for (const A of [...Object.values(ARMAS), ...POR_TIPAGEM.map(([, x]) => x), ...Object.values(POR_DANO)]) {
     listas.push(A.golpe, A.tiro, A.marcial);
     if (comOpcionais) listas.push(A.arremesso);

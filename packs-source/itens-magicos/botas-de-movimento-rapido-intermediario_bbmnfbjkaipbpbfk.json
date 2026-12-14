@@ -66,12 +66,12 @@
         },
         "appliesEffects": [
           {
-            "label": "Movimento Rápido: +1 ação de movimento nesta rodada",
+            "label": "Movimento Rápido: +1 ação de movimento neste turno",
             "fxType": "action",
             "fxTarget": "acao:movement",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -249,7 +249,7 @@
   },
   "effects": [],
   "folder": "kcendgjjioomkopg",
-  "sort": 11400,
+  "sort": 12000,
   "ownership": {
     "default": 0
   },

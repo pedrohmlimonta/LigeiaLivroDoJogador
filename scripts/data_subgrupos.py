@@ -336,7 +336,7 @@ def _destruicao(X):
     return dict(
         sentido=[_sd(X, "o alvo já está ferido: +1D na próxima Conjuração contra ele", target_mode="self",
                      include_self=True, applies_effects=[_fx("Sentido Divino (Destruição): 1D na Conjuração contra um alvo ferido",
-                                                             "rollDice", "conjuracao", 1, dur="rounds")])],
+                                                             "rollDice", "conjuracao", 1, dur="turns")])],
         aura=[_aura(X, n, f"aura de destruição: você e os aliados ignoram {n} de Proteção ao causar dano de corte, perfuração ou concussão",
                     efeitos=[_marca(f"Aura Divina (Destruição): ignora {n} de Proteção no dano de corte, perfuração e concussão")])
               for n in (1, 2, 3)],

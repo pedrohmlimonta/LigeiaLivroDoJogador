@@ -156,6 +156,20 @@
       },
       {
         "type": "damage",
+        "target": "item:Controlar o Ar",
+        "value": "1",
+        "rerollAll": false,
+        "vulnPercent": false,
+        "label": "Escola Arcana [devena] (A): +1 de dano bruto em Controlar o Ar",
+        "enabled": true,
+        "enchant": false,
+        "level": "A",
+        "damageType": "",
+        "polarity": "positive",
+        "nature": "magical"
+      },
+      {
+        "type": "damage",
         "target": "item:Força da Natureza",
         "value": "1",
         "rerollAll": false,

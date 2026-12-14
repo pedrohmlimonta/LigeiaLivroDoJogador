@@ -29,6 +29,11 @@ const mod = await import(new URL('../esmodules/encantamento.mjs', import.meta.ur
 const { normalizarAutoRefs: normRefs, lerRef: lerRefE } = await import(new URL('../esmodules/referencias.mjs', import.meta.url).href);
 // A ação que outra do item dispara em cadeia (a "em você") não cobra mana: a principal já cobrou.
 const disparadaNo = (doc, a) => doc.system.actions.some((x) => (x.chainActions ?? []).some((c) => lerRefE(c.ref).indice === doc.system.actions.indexOf(a)));
+// A ação que só o golpe crítico dispara (Senhor dos Ventos, Senhor dos Mares): o livro cobra 1 PM a cada vez.
+const soNoCritico = (doc, a) => {
+  const elos = doc.system.actions.flatMap((x) => (x.chainActions ?? []).filter((c) => lerRefE(c.ref).indice === doc.system.actions.indexOf(a)));
+  return elos.length > 0 && elos.every((c) => c.when === 'crit');
+};
 const { PROPRIEDADES, PALAVRAS, NIVEIS_ITEM, NOME_DO_NIVEL, construirEncantamento, desfazerEncantamento,
         tiposDoItem, compativel, variantesDoItem, variantePadrao, nivelMinimo, regraDe, contexto,
         automatizada, custoDoTexto, custoDoItem, somarCusto, emCobre, EncantamentoApp, eAtaque } = mod;
@@ -71,7 +76,7 @@ const encantarGraus = (item, lista, extra = {}) => construirEncantamento(item, {
 }, { animar: true });
 
 console.log('1) Catálogo do livro (Sessão 11)');
-ok(PROPRIEDADES.length === 262, `${PROPRIEDADES.length} propriedades`);
+ok(PROPRIEDADES.length === 266, `${PROPRIEDADES.length} propriedades (as 4 de devena do pedido de 14/12: Oceanos, Senhor dos Ventos, Senhor dos Mares, Pedra)`);
 ok(PALAVRAS.length === 28, `${PALAVRAS.length} palavras arcanas com propriedades`);
 ok(new Set(PROPRIEDADES.map((p) => p.id)).size === PROPRIEDADES.length, 'ids únicos');
 ok(PROPRIEDADES.every((p) => p.variantes.length && p.variantes.every((v) => v.preco > 0 && [1, 2, 3].includes(v.nivel))),
@@ -277,6 +282,7 @@ const ITEM_DO_TIPO = {
   arma: 'Espada Longa', arma_corte: 'Espada Longa', arma_perfuracao: 'Adaga', arma_concussao: 'Maça',
   laminas_pequenas: 'Adaga', adaga: 'Adaga', dardo: 'Dardo', arco: 'Arco Longo', besta: 'Besta Leve', maca: 'Maça',
   martelo: 'Martelo de Guerra', arremesso: 'Azagaia', municao: 'Flechas', escudo: 'Escudo de Metal',
+  lanca: 'Lança Curta', armadura_de_placas: 'Armadura de Placas',
   manopla: 'Manoplas de Segurança', cajado: 'Cajado', orbe: 'Orbe', bastao: 'Bastão', varinha: 'Varinha',
   totem: 'Totem', simbolo: 'Símbolo Sagrado / Profano', instrumento: 'Instrumento Musical', espelho: 'Espelho',
   lanterna: 'Lanterna', mochila: 'Mochila (vazia)', saco_de_dormir: 'Saco de Dormir', estrepes: 'Estrepes',
@@ -304,7 +310,8 @@ for (const prop of PROPRIEDADES) {
       const out = construirEncantamento(item, { escolhas: [{ prop, variante, palavra: prop.palavra }], lendario }, { animar: true });
       const extras = novas(item, out);
       // Gasto à escolha (Emanação, Pragas): a mana é a que se escolhe gastar — custo fixo 0.
-      const esperado = (a) => (lendario || a.variableCost?.enabled || prop.consumivel || disparadaNo(out, a)) ? '0' : String(variante.nivel);
+      const esperado = (a) => (soNoCritico(out, a) ? '1'
+        : (lendario || a.variableCost?.enabled || prop.consumivel || disparadaNo(out, a)) ? '0' : String(variante.nivel));
       for (const a of extras) {
         if (a.label.startsWith('✦') && a.costMp !== esperado(a)) manaErrada.push(`${prop.id} ${variante.rotulo ?? ''}${lendario ? ' lendário' : ''}: ${a.label} = ${a.costMp}`);
       }

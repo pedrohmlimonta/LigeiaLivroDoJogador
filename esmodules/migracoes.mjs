@@ -55,6 +55,20 @@
  *           mesma; as que você puxou ou configurou à mão não são tocadas. Uma
  *           vez só por item.
  *
+ *  0.25.0 — AÇÕES EXTRAS E TURNOS (sistema de 14/12, 12:00). O que vale "neste
+ *           turno" passa a durar 1 TURNO (acaba quando a vez passa), não 1
+ *           rodada: o Mirando, o Atirador, o Desengajar, a Investida feroz,
+ *           o Guia Divino, as Manobras com armas, a Caçada de Sangue, o
+ *           Sentido Divino (Destruição), o Voando das Asas e o bônus do
+ *           Replicar e do Simular. As ações a mais do próprio turno (o Impulso
+ *           de Combate, o Veloz, o Movimento Rápido) também — a reação a mais
+ *           continua a rodada; a Aceleração vira +1 padrão, +1 movimento e +1
+ *           rápida neste turno e +1 reação nesta rodada. O Inspirado dura 2
+ *           rodadas (com 1, acabava no começo do turno do aliado). O Replicar
+ *           devolve a ação padrão que a criatura gastou (Recuperação de
+ *           recurso). Só o que veio do módulo e está como a versão anterior
+ *           deixou — o que você mudou à mão (outra duração) fica.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -67,6 +81,117 @@ export const VERSAO_LISTAS = "0.10.0";
 export const VERSAO_SUBGRUPOS = "0.12.0";
 export const VERSAO_COLATERAL = "0.21.0";
 export const VERSAO_SONS = "0.24.0";
+export const VERSAO_TURNOS = "0.25.0";
+
+/* ------------------------------------------------------------------ */
+/*  0.25.0: ações extras e turnos                                      */
+/* ------------------------------------------------------------------ */
+
+/** Os efeitos (pelo rótulo) que valem neste turno: de 1 rodada para 1 turno. */
+const PARA_UM_TURNO = [
+  /^Mirando \(\+\d+ no próximo ataque à distância\)$/,
+  /^Atirador: sem reações de ataque à distância neste turno$/,
+  /^Atirador \(A\): \+1 dado à distância$/,
+  /^Desengajando: sem reações de ataque neste movimento$/,
+  /^Investida feroz( \(A\))?: /,
+  /^Guia Divino( \(A\))?: .*re-rolagem$/,
+  /^Caçada de Sangue \(1D no ataque\)$/,
+  /^Sentido Divino \(Destruição\): /,
+  /^Voando \(correr sem a ação padrão\)$/,
+  /na ação repetida \(Replicar\)$/,
+  /na ação copiada \(Simular\)$/,
+];
+const ROTULO_ACAO_EXTRA = { standard: "ação padrão", movement: "ação de movimento", simple: "ação rápida", reaction: "reação" };
+const umaRodada = (e) => (e?.durationMode ?? "rounds") === "rounds" && String(e?.durationRounds ?? "1").trim() === "1";
+
+/**
+ * As ações de um item, acertadas para a 0.25.0 (cópia). `mudou` diz se algo
+ * mudou. Exportada para os testes.
+ */
+export function turnosNasAcoes(acoes) {
+  let mudou = false;
+  const out = [];
+  for (const a0 of acoes ?? []) {
+    const a = JSON.parse(JSON.stringify(a0));
+    const manobra = /^Manobra: /.test(a.label ?? "");
+    const efeitos = [];
+    for (const e of a.appliesEffects ?? []) {
+      const r = String(e.label ?? "");
+      if (umaRodada(e) && (manobra || PARA_UM_TURNO.some((re) => re.test(r)))) {
+        efeitos.push({ ...e, durationMode: "turns", durationRounds: "1" }); mudou = true; continue;
+      }
+      const impulso = r.match(/^(Impulso de Combate: \+1 ação padrão — \d+º ataque extra) \(nesta rodada\)$/);
+      if (impulso && umaRodada(e)) {
+        efeitos.push({ ...e, label: `${impulso[1]} (neste turno)`, durationMode: "turns", durationRounds: "1" }); mudou = true; continue;
+      }
+      if (/^Inspirado: /.test(r) && umaRodada(e)) {
+        efeitos.push({ ...e, durationRounds: "2" }); mudou = true; continue;
+      }
+      // As do Encantamento: a ação a mais do próprio turno dura o turno.
+      const extra = e.fxType === "action" && r.match(/^(.+): \+1 (ação padrão|ação de movimento|ação rápida) nesta rodada$/);
+      if (extra && umaRodada(e)) {
+        efeitos.push({ ...e, label: `${extra[1]}: +1 ${extra[2]} neste turno`, durationMode: "turns", durationRounds: "1" }); mudou = true; continue;
+      }
+      // A Aceleração (um turno a mais): as três do turno e a reação da rodada.
+      const turno = e.fxType === "action" && e.fxTarget === "acao:turno" && r.match(/^(.+): \+1 turno \(\+1 de cada ação\) nesta rodada$/);
+      if (turno && umaRodada(e)) {
+        for (const t of ["standard", "movement", "simple"]) {
+          efeitos.push({ ...e, label: `${turno[1]}: +1 ${ROTULO_ACAO_EXTRA[t]} neste turno`, fxTarget: `acao:${t}`, durationMode: "turns", durationRounds: "1" });
+        }
+        efeitos.push({ ...e, label: `${turno[1]}: +1 reação nesta rodada`, fxTarget: "acao:reaction", durationMode: "rounds", durationRounds: "1" });
+        mudou = true; continue;
+      }
+      efeitos.push(e);
+    }
+    if (a.appliesEffects) a.appliesEffects = efeitos;
+    if (/^Impulso de Combate \(1 PH\) — ataques extras nesta rodada/.test(a.label ?? "")) {
+      a.label = a.label.replace("ataques extras nesta rodada", "ataques extras neste turno"); mudou = true;
+    }
+    // O Replicar devolve a ação padrão que a criatura gastou.
+    if (/a criatura repete a ação que engatilhou a magia/.test(a.label ?? "") && !(a.appliesEffects ?? []).some((e) => e.fxType === "restore")) {
+      a.label = a.label.replace("a criatura repete a ação que engatilhou a magia", "a criatura repete a ação: a ação padrão que ela gastou volta");
+      a.appliesEffects = [...(a.appliesEffects ?? []), {
+        label: "Replicar: a ação padrão volta (a criatura repete a ação)", fxType: "restore", fxTarget: "standard", fxValue: "1",
+        fxAll: false, durationMode: "turns", durationRounds: "1", resist: false, resistAttr: "vigor", resistVsCast: true,
+        resistDc: "0", resistReroll: false, tickAmount: "0", tickType: "", tickResource: "hp", tickHealAmount: "0",
+        tickHealResource: "hp", fxFile: "", fxScale: "1", fxAaConfig: null, fxAaName: "", fxAaPersist: true, fxEnchant: false,
+        grantTempHp: "0", fxSustain: "none", fxPolarity: "positive", fxNature: "magical",
+      }];
+      mudou = true;
+    }
+    out.push(a);
+  }
+  return { acoes: out, mudou };
+}
+
+/**
+ * 0.25.0: as durações de turno e as ações extras (uma vez por item). Vale
+ * nas ações do item e nas das habilidades-chave de uma vocação.
+ * @returns {object|null} a atualização (as ações e a marca), ou null
+ */
+export function acertarTurnos(dados) {
+  if (dados?.flags?.[MODULE_ID]?.turnos) return null;
+  const sys = dados?.system;
+  if (!sys) return null;
+  const upd = {};
+  if (Array.isArray(sys.actions)) {
+    const r = turnosNasAcoes(sys.actions);
+    if (r.mudou) upd["system.actions"] = r.acoes;
+  }
+  if (Array.isArray(sys.keySkills)) {
+    let algum = false;
+    const chaves = sys.keySkills.map((k) => {
+      const r = turnosNasAcoes(k?.system?.actions);
+      if (!r.mudou) return k;
+      algum = true;
+      return { ...k, system: { ...k.system, actions: r.acoes } };
+    });
+    if (algum) upd["system.keySkills"] = chaves;
+  }
+  if (!Object.keys(upd).length) return null;
+  upd[`flags.${MODULE_ID}.turnos`] = VERSAO_TURNOS;
+  return upd;
+}
 
 /**
  * 0.24.0: o som nas animações automáticas que ainda não têm (uma vez por item).
@@ -307,6 +432,7 @@ export async function migrarMundo(g = globalThis.game) {
   let nPreco = 0;
   let nColateral = 0;
   let nSons = 0;
+  let nTurnos = 0;
   for (const it of doMod) {
     const dados = typeof it.toObject === "function" ? it.toObject() : it;
     const comp = defs.get(`${dados.type}|${dados.name}`);
@@ -322,9 +448,13 @@ export async function migrarMundo(g = globalThis.game) {
     // Os sons vão por cima das ações que a 0.21.0 acabou de pôr.
     const sons = somarSons(colateral?.["system.actions"]
       ? { ...dados, system: { ...dados.system, actions: colateral["system.actions"] } } : dados);
-    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons) continue;
+    // Os turnos vão por cima das ações que as de antes acabaram de pôr.
+    const acoesAgora = sons?.["system.actions"] ?? colateral?.["system.actions"];
+    const turnos = acertarTurnos(acoesAgora ? { ...dados, system: { ...dados.system, actions: acoesAgora } } : dados);
+    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}) });
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}) });
+      if (turnos) nTurnos++;
       if (sons) nSons++;
       if (colateral?.["system.actions"]) nColateral++;
       if (cd) nCd++;
@@ -353,7 +483,10 @@ export async function migrarMundo(g = globalThis.game) {
   if (nSons) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nSons} item(ns) das fichas ganharam os sons do PSFX nas animações automáticas (a animação ficou a mesma).`);
   }
-  return nCd + nListas + nSub + nPreco + nColateral + nSons;
+  if (nTurnos) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nTurnos} item(ns) das fichas passaram a usar a duração em turnos (o que vale "neste turno": Mirar, Atirador, Manobras...) e as ações extras do sistema de 14/12.`);
+  }
+  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

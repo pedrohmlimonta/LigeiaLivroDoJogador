@@ -254,7 +254,7 @@
             "fxTarget": "attackRanged",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -372,12 +372,12 @@
         },
         "appliesEffects": [
           {
-            "label": "Veloz: +1 ação padrão nesta rodada",
+            "label": "Veloz: +1 ação padrão neste turno",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -569,7 +569,7 @@
   },
   "effects": [],
   "folder": "ahdnccaefeeiippb",
-  "sort": 4400,
+  "sort": 4700,
   "ownership": {
     "default": 0
   },
@@ -836,7 +836,7 @@
                       "fxTarget": "attackRanged",
                       "fxValue": "1",
                       "fxAll": false,
-                      "durationMode": "rounds",
+                      "durationMode": "turns",
                       "durationRounds": "1",
                       "resist": false,
                       "resistAttr": "vigor",

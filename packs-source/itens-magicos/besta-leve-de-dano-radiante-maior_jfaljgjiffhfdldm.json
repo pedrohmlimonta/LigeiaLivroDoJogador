@@ -255,7 +255,7 @@
             "fxTarget": "attackRanged",
             "fxValue": "1",
             "fxAll": false,
-            "durationMode": "rounds",
+            "durationMode": "turns",
             "durationRounds": "1",
             "resist": false,
             "resistAttr": "vigor",
@@ -635,7 +635,7 @@
   },
   "effects": [],
   "folder": "fbpenclobmebecdm",
-  "sort": 9700,
+  "sort": 10300,
   "ownership": {
     "default": 0
   },
@@ -902,7 +902,7 @@
                       "fxTarget": "attackRanged",
                       "fxValue": "1",
                       "fxAll": false,
-                      "durationMode": "rounds",
+                      "durationMode": "turns",
                       "durationRounds": "1",
                       "resist": false,
                       "resistAttr": "vigor",

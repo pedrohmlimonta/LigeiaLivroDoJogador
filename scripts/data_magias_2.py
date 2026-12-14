@@ -153,8 +153,16 @@ MAGIAS_2 = [
     _m("Replicar", "pluribus", "Reação", "Uma criatura", "", "3m x Círculo x Nível", "",
        "Quando você nota uma ação que favoreça você e seu grupo, você sussurra rapidamente a palavra pluribus, distorcendo o espaço-tempo e fazendo com que a ação se repita.\n\nEfeitos: Quando uma criatura dentro do alcance faz uma ação, você pode conjurar esta magia sobre ela, fazendo com que ela repita a ação que engatilhou esta magia. Caso a ação tenha algum custo, como pontos de magia, vida ou heróicos, você deve pagar por ela.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "A criatura recebe +1 para rolagens da ação repetida (-2). A criatura recebe +2 para rolagens da ação repetida (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Replicar (reação — a criatura repete a ação que engatilhou a magia; você paga os custos dela)",
-                       can_roll=False, target_mode="target", include_self=True, rng=6, cost_mp=1)]),
+       # A criatura REPETE a ação (sistema de 14/12): a ação padrão que ela
+       # acabou de gastar volta para ela — o efeito "Recuperação de recurso"
+       # devolve o que já saiu no turno, e numa ficha que não é sua o Mestre
+       # devolve. "Uma ação", no livro, é a ação padrão (as outras têm nome:
+       # movimento, ação rápida, reação, ação livre).
+       actions=[action("Replicar (reação — a criatura repete a ação: a ação padrão que ela gastou volta; você paga os custos dela)",
+                       can_roll=False, target_mode="target", include_self=True, rng=6, cost_mp=1,
+                       applies_effects=[applies("Replicar: a ação padrão volta (a criatura repete a ação)",
+                                                fx_type="restore", fx_target="standard", fx_value=1,
+                                                duration_mode="turns", duration_rounds=1)])]),
     _m("Simular", "pluribus", "Reação", "Conjurador", "", "5m x Círculo", "",
        "Você analisa uma ação e, pronunciando a palavra pluribus, você consegue replicá-la de forma perfeita.\n\nEfeitos: Quando uma criatura dentro do alcance executa uma ação, você usa sua reação para repetir tudo o que ela fez. Você pode copiar a magia conjurada por alguém usando o atributo de Conjuração dela, mesmo que não conheça as palavras arcanas; você pode copiar um ataque com arma de alguém usando o bônus de ataque dele, mesmo que não possua uma arma igual, e causará o mesmo dano base. Quando copia qualquer ação que requeira gasto de pontos de vida, pontos de magia ou pontos heróicos, você deve pagar o mesmo para copiar.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "Se sua rolagem nessa reação for uma falha crítica, você fica atordoado até o fim da cena (Mente anula) (+2). Você recebe +1 para a rolagem da ação copiada (-2). Você recebe +2 para a rolagem da ação copiada (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
