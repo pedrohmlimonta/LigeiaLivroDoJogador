@@ -458,7 +458,7 @@ d = await com('teletransporte', 'krucigon', 'iluzio', MM('iluzio', 'Magia Ilusó
 ok(d.system.actions[0].movement.distance === '20*@nivel', 'Teletransporte Intermediário: "10m x Círculo x Nível" escala com o círculo (20m × Nível)');
 d = await com('teletransporte', 'krucigon', 'majesto', dimen);
 a = d.system.actions[0];
-ok(a.targetMode === 'self' && a.movement.who === 'self' && a.movement.distance === '2*(20*@nivel)' && a.label.endsWith('teleporte até 2 × 20m × Nível')
+ok(a.targetMode === 'self' && a.movement.who === 'self' && a.movement.distance === '2*(20*@nivel)' && a.label.endsWith('teleporte até 40m × Nível')
    && /continuam em você \(dobra a distância\)/.test(d.system.description),
    'krucigon + majesto, "continuam em você" (padrão): você se teleporta o dobro da distância');
 d = await com('teletransporte', 'krucigon', 'majesto', dimen, { dimensional: 'alvo' });
@@ -1249,6 +1249,96 @@ console.log('23) Pedido de 07/12 (2): os equipamentos que a magia conjura, o arr
   ok(cod23 === 0 && docs23.every(refsOk), `${docs23.length} magias destes pedidos: ${saida23.trim().split('\n')[0]}`);
   if (cod23) console.log(saida23.split('\n').slice(0, 14).join('\n'));
   fs.rmSync(tmp23, { recursive: true, force: true });
+}
+
+console.log('24) Pedido de 13/12: a descrição explica a magia criada — metamagias, peculiaridades e a soma na rolagem');
+{
+  const cria = (slug, tier, palavras, metas = [], extra = {}, escolhas = []) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0, ...extra };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: escolhas[i] ?? {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const pecsDe = (slug, ...res) => { const b = load(slug); return mod.parsePeculiaridades(b).filter((p) => res.some((r) => r.test(p.texto))); };
+  const docs24 = [];
+  const so = (d) => { docs24.push(d); return d; };
+
+  // ---- O exemplo do pedido: Curar (vitae) + Magia Dimensional ----
+  let x = so(await cria('curar_', 'Intermediária', ['vitae', 'majesto'], [MM('majesto', 'Magia Dimensional')]));
+  let h = x.system.description;
+  ok(h.startsWith(load('curar_').system.description) && /<hr>/.test(h) && !/\n\n/.test(h),
+     'Curar + Dimensional: o texto do livro fica em cima; a explicação vem depois da linha (sem linhas em branco no HTML)');
+  ok(x.system.range === '6m × Nível' && h.includes('<li>Alcance: <b>6m × Nível</b> <em>(era Toque)</em></li>') && x.system.target === 'Uma criatura',
+     '…as características dizem o alcance final (Toque → 6m × Nível) — e o campo "Alcance" da ficha também');
+  ok(/<li><b>Curar<\/b>: uma criatura, a até 6m × Nível; Conjuração contra 10; cura 2 PV \(\+1 a cada 2 acima\)\.<\/li>/.test(h),
+     '…"o que cada ação faz": cura 2 PV numa criatura a até 6m × Nível, Conjuração contra 10');
+  ok(/<strong>Magia Dimensional<\/strong> \(majesto\): Dobra o alcance[^<]*<b>Nesta magia:<\/b> alcance Toque → 6m × Nível\.<\/li>/.test(h),
+     '…a metamagia: o texto do livro e o que ela mudou NESTA magia');
+  ok(h.includes('<strong>Peculiaridades na rolagem de Conjuração:</strong> nenhuma escolhida (<b>+0</b>).')
+     && x.system.peculiarities.startsWith('<p><strong>Nenhuma escolhida nesta magia</strong>'),
+     '…sem peculiaridades: a descrição e o campo das peculiaridades dizem +0');
+
+  // ---- Peculiaridades: a soma na rolagem (os + somam, os − subtraem) ----
+  x = so(await cria('curar_', 'Menor', ['vitae'], [], { pecs: pecsDe('curar_', /^Só funciona em uma determinada raça/, /componentes gestuais/) }));
+  h = x.system.description;
+  ok(h.includes('<strong>Peculiaridades na rolagem de Conjuração:</strong> +2 +1 = <b>+3</b> — bônus de 3') && x.system.actions[0].rollBonus === '3',
+     'Curar Menor com "só funciona numa raça" (+2) e componentes gestuais (+1): +2 +1 = +3 na rolagem (e nas ações)');
+  ok(/<li>✎ Só funciona em uma determinada raça de humanoide \(<b>\+2<\/b>\) — <em>registrada: /.test(h)
+     && /<li>✎ Necessita de componentes gestuais \(apenas Círculo Menor\) \(<b>\+1<\/b>\)/.test(h),
+     '…cada peculiaridade na lista, com o seu ± e o que faz na magia');
+  const repar = mod.parsePeculiaridades({ name: x.name, system: x.system }).map((p) => `${p.texto} ${p.mod}`);
+  ok(x.system.peculiarities.startsWith('<p><strong>Escolhidas nesta magia</strong> — na rolagem de Conjuração: +2 +1 = <b>+3</b></p>')
+     && x.system.peculiarities.includes('<li>+2 — Só funciona em uma determinada raça de humanoide</li>')
+     && repar.join('|') === mod.parsePeculiaridades(load('curar_')).map((p) => `${p.texto} ${p.mod}`).join('|'),
+     '…o campo das peculiaridades: as escolhidas e a soma; a lista da base fica abaixo, para consulta (sem contar duas vezes)');
+  x = so(await cria('teletransporte_', 'Intermediária', ['krucigon', 'majesto'], [MM('majesto', 'Magia Ampliada')],
+    { pecs: pecsDe('teletransporte_', /mesmo plano/, /componentes materiais/), ajuste: -1 }));
+  h = x.system.description;
+  const rolaT = x.system.actions.find((a) => a.canRoll);
+  ok(h.includes('−4 +1 −1 (ajuste manual) = <b>−4</b> — penalidade de 4') && rolaT?.rollBonus === '-4',
+     'Teletransporte com −4 (mesmo plano), +1 (componentes) e o ajuste manual −1: −4 +1 −1 = −4 — a penalidade subtrai');
+  ok(/<li>⚙ Teleporta o alvo para qualquer lugar do mesmo plano[^<]*\(<b>−4<\/b>\) — <em>na magia: /.test(h),
+     '…a que muda a magia diz o que fez nela (⚙)');
+  ok(x.system.target === 'Você / Todos na área' && x.system.area === '2m × Nível de raio' && x.system.range === 'Toque'
+     && /Teletransporte num alvo voluntário: vira área \(2m × Nível de raio\)/.test(h),
+     '…com a Ampliada, os campos dizem o alvo e a área novos (o toque continua toque); "Nesta magia" diz qual ação virou área');
+  x = so(await cria('velocidade_', 'Menor', ['saeculorum'], [], { pecs: pecsDe('velocidade_', /reação adicional/, /1 ponto de dano por rodada/) }));
+  ok(x.system.description.includes('−2 +2 = <b>+0</b> — os bônus e as penalidades se anulam'),
+     'Velocidade com −2 e +2: a soma diz que se anulam (+0)');
+
+  // ---- As metamagias: o que cada uma mudou ----
+  x = so(await cria('esfera-ignea', 'Intermediária', ['ignis', 'majesto'], [MM('majesto', 'Magia Ampliada')]));
+  h = x.system.description;
+  ok(x.system.target === 'Todos na área' && x.system.area === '2m × Nível de raio' && x.system.range === '5m x Círculo x Nível'
+     && h.includes('<li>Alcance: <b>5m x Círculo x Nível</b> <em>(10m × Nível neste círculo)</em></li>')
+     && /<b>Nesta magia:<\/b> vira área \(2m × Nível de raio\)\./.test(h),
+     'Esfera Ígnea + Ampliada: vira área (2m × Nível de raio); o alcance do livro com o valor neste círculo');
+  x = so(await cria('raio-arcano', 'Maior', ['energio', 'pluribus', 'carmo'], [MM('pluribus', 'Magia Múltipla'), MM('carmo', 'Magia Atordoante')]));
+  h = x.system.description;
+  ok(/até 2 alvos por conjuração \(Magia Múltipla\)/.test(x.system.target) && /<b>Nesta magia:<\/b> \+1 alvo por conjuração/.test(h)
+     && /<b>Nesta magia:<\/b> passa a aplicar: Magia Atordoante: Atordoado/.test(h),
+     'Raio Arcano + Múltipla + Atordoante: o alvo diz até 2 por conjuração; cada metamagia diz o que fez');
+  x = so(await cria('escudo-arcano', 'Maior', ['forjuri', 'saeculorum', 'saeculorum'], [MM('saeculorum', 'Magia Acelerada'), MM('saeculorum', 'Magia Acelerada')], { reacao: true }));
+  h = x.system.description;
+  ok(h.includes('<b>Nesta magia:</b> tempo de conjuração Ação → Ação Rápida.')
+     && h.includes('<b>Nesta magia:</b> tempo de conjuração Ação Rápida → Reação (escolhida a reação no lugar da ação rápida).')
+     && h.includes('<li>Conjuração: <b>Reação</b> — reação <em>(era Ação; escolhida a reação no lugar da ação rápida)</em>; custo 3 PM</li>'),
+     'Escudo Arcano + duas Aceleradas: cada uma diz o passo que tirou (a 2ª, a reação no lugar da rápida)');
+  x = so(await cria('aura-arcana', 'Intermediária', ['energio', 'saeculorum'], [MM('saeculorum', 'Magia Acelerada')], {}, [{ acelerada: 'sustentacao' }]));
+  h = x.system.description;
+  ok(/<strong>Magia Acelerada<\/strong>[^\n]*<b>Nesta magia:<\/b> na sustentação: sustentar já custa a ação rápida/.test(h) && !/<p><em>Magia Acelerada/.test(h)
+     && x.system.target === 'Todos à sua volta',
+     'Aura Arcana + Acelerada na sustentação: o aviso vai para a linha dela; o alvo que o livro não diz vem das ações');
+
+  // ---- Tudo isso passa no validador ----
+  const tmp24 = fs.mkdtempSync(path.join(os.tmpdir(), 'pedido-1312-'));
+  fs.mkdirSync(`${tmp24}/packs-source/criadas`, { recursive: true });
+  docs24.forEach((d, i) => fs.writeFileSync(`${tmp24}/packs-source/criadas/${String(i).padStart(3, '0')}.json`, JSON.stringify(d)));
+  let saida24 = '', cod24 = 0;
+  try { saida24 = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(new URL('../scripts', import.meta.url).pathname)}); import validate; sys.exit(validate.main(${JSON.stringify(tmp24)}))`], { encoding: 'utf8' }); }
+  catch (e) { cod24 = e.status; saida24 = `${e.stdout}${e.stderr}`; }
+  ok(cod24 === 0 && docs24.every(refsOk), `${docs24.length} magias deste pedido: ${saida24.trim().split('\n')[0]}`);
+  if (cod24) console.log(saida24.split('\n').slice(0, 14).join('\n'));
+  fs.rmSync(tmp24, { recursive: true, force: true });
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

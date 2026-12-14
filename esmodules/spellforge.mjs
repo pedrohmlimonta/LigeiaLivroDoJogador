@@ -1783,6 +1783,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
         const copia = copiarAcao(a);
         copia.label = `↳ ${meta.name}: ${a.label.replace(/^↳\s*/, "")} — ${qual}`;
         if (multipla) copia._copiaMultipla = true;
+        else copia._copiaReplicante = true;
         sys.actions.push(copia);
         for (const sub of a._antes ?? []) {
           const s2 = copiarAcao(sub);
@@ -1981,7 +1982,7 @@ export const DIMENSIONAL = {
  * da conjuração (a Replicante dobra a quantidade delas na própria ação).
  */
 function copiarAcao(a) {
-  const { _antes, _cadeia, _copias, _copiaDe, _copiaMultipla, ...resto } = a;
+  const { _antes, _cadeia, _copias, _copiaDe, _copiaMultipla, _copiaReplicante, ...resto } = a;
   const c = JSON.parse(JSON.stringify(resto));
   c.costMp = "0";
   c.variableCost = { ...CUSTO_ESCOLHIDO_PADRAO, ...(c.variableCost ?? {}), enabled: false };
@@ -2010,13 +2011,23 @@ function espelharAnimacao(copia, original) {
   });
 }
 
-/** Distância/alcance em texto: "6*@nivel" → "6m × Nível", "2*(@mente)" → "2 × Mente metros", "10" → "10m". */
+/**
+ * Distância/alcance em texto: "6*@nivel" → "6m × Nível", "2*(6*@nivel)" →
+ * "12m × Nível", "1.5" → "1,5m", "2*(@mente)" → "2 × Mente metros".
+ */
 function metrosLegiveis(f) {
   const s = String(f ?? "").trim();
   let m;
-  if (s === "@nivel") return "1m × Nível";
-  if ((m = s.match(/^(\d+)\*@nivel$/))) return `${m[1]}m × Nível`;
-  if ((m = s.match(/^(\d+)$/))) return `${m[1]}m`;
+  // Fórmulas só de números e Nível: a conta feita (linear no Nível).
+  const v0 = avaliarMetros(s, 0);
+  const v1 = avaliarMetros(s, 1);
+  const v2 = avaliarMetros(s, 2);
+  if (v0 != null && v1 != null && v2 != null && Math.abs((v2 - v1) - (v1 - v0)) < 1e-9) {
+    const porNivel = v1 - v0;
+    if (!porNivel) return `${numeroLegivel(v0)}m`;
+    const parte = `${numeroLegivel(porNivel)}m × Nível`;
+    return v0 ? `${numeroLegivel(v0)}m + ${parte}` : parte;
+  }
   if (s === "@mente") return "Mente metros";
   if ((m = s.match(/^(\d+)\*\((.+)\)$/))) return `${m[1]} × ${metrosLegiveis(m[2])}`;
   return `${formulaCurta(s)} m`;
@@ -2139,7 +2150,7 @@ function gatilhosDe(acoes, c) {
 function clonarPacote(sys, c, gatilhos) {
   const iC = sys.actions.indexOf(c);
   const limpa = (a) => {
-    const { _antes, _cadeia, _copias, _copiaDe, _copiaMultipla, ...resto } = a;
+    const { _antes, _cadeia, _copias, _copiaDe, _copiaMultipla, _copiaReplicante, ...resto } = a;
     const b = JSON.parse(JSON.stringify(resto));
     if (_antes) b._antes = [..._antes];
     return b;
@@ -3391,30 +3402,415 @@ export function semAlternativasRepetidas(pecs, magia = "") {
  * Aplica as peculiaridades de uma fase ("antes" ou "depois" das metamagias).
  * @returns {Map<object,string|null>} peculiaridade → o que fez (null: nada a mudar)
  */
-function aplicarPeculiaridades(data, pecs, fase, ctx) {
+function aplicarPeculiaridades(data, pecs, fase, ctx, mudancas = null) {
   const feitas = new Map();
   for (const p of pecs) {
     const r = regraDaPeculiaridade(p.texto, ctx.magiaNome);
     if (!r?.regra.aplicar || (r.regra.fase ?? "antes") !== fase) continue;
     const escolha = p.escolha && typeof p.escolha === "object" ? p.escolha : {};
+    // Um retrato antes e outro depois: o que ela mudou NESTA magia (descrição).
+    const retrato = mudancas ? retratoDaMagia(data) : null;
     feitas.set(p, r.regra.aplicar(data, { ...ctx, m: r.m, escolha }) ?? null);
+    if (mudancas) mudancas.set(p, mudancasDesde(retrato, data));
   }
   return feitas;
 }
 
-/** O que cada peculiaridade escolhida fez — para a descrição e a receita. */
-function efeitoDasPeculiaridades(pecs, feitas, magia) {
+/**
+ * O que cada peculiaridade escolhida fez — para a descrição e a receita.
+ * Sem resumo próprio da regra, o que mudou nas ações (`mudancas`) explica.
+ */
+function efeitoDasPeculiaridades(pecs, feitas, magia, mudancas = null) {
   return pecs.map((p) => {
     const r = regraDaPeculiaridade(p.texto, magia);
     const regra = r?.regra;
     if (regra?.aplicar) {
       const resumo = feitas.get(p);
       if (resumo) return { p, aplicada: true, efeito: resumo };
+      const viu = mudancas?.get(p) ?? [];
+      if (viu.length) return { p, aplicada: true, efeito: viu.join("; ") };
       return { p, aplicada: false, efeito: regra.nota ?? "não muda nada nesta magia (registrada)" };
     }
     if (regra?.resumo) return { p, aplicada: true, efeito: typeof regra.resumo === "function" ? regra.resumo(r.m) : regra.resumo };
     return { p, aplicada: false, efeito: regra?.nota ?? "efeito narrativo — o Mestre arbitra" };
   });
+}
+
+/* ------------------------------------------------------------------ */
+/*  Descrição explicada da magia criada (13/12)                        */
+/* ------------------------------------------------------------------ */
+/*
+ * A descrição da magia criada explica a magia FINAL: as características
+ * (conjuração, alvo, área, alcance, duração) com o que as metamagias e as
+ * peculiaridades mudaram, o que cada ação faz, a soma das peculiaridades na
+ * rolagem e, uma a uma, o que cada metamagia e cada peculiaridade mudou
+ * NESTA magia — um retrato da magia antes e outro depois de cada uma,
+ * comparados.
+ */
+
+/** 1.5 → "1,5"; 2 → "2". */
+function numeroLegivel(n) {
+  return String(Math.round(Number(n) * 100) / 100).replace(".", ",");
+}
+
+/** +2 / −4 — o sinal de menos tipográfico, para ler ao lado do +. */
+export function comSinal(n) {
+  const v = Number(n) || 0;
+  return v < 0 ? `−${numeroLegivel(-v)}` : `+${numeroLegivel(v)}`;
+}
+
+/**
+ * Avalia uma fórmula de metros com o Nível dado: só números, @nivel, + − × ÷
+ * e parênteses (o resto: null) — para dizer "12m × Nível" de "2*(6*@nivel)"
+ * sem executar texto.
+ */
+function avaliarMetros(f, nivel) {
+  const s = String(f ?? "").replace(/\s+/g, "").replace(/@nivel/g, "N").replace(/,/g, ".");
+  if (!s || /[^\d.N+\-*/()]/.test(s)) return null;
+  let i = 0;
+  const numero = () => {
+    const m = s.slice(i).match(/^(?:\d+(?:\.\d+)?|\.\d+)/);
+    if (!m) return null;
+    i += m[0].length;
+    return Number(m[0]);
+  };
+  let soma;
+  const fator = () => {
+    if (s[i] === "-") { i++; const v = fator(); return v == null ? null : -v; }
+    if (s[i] === "+") { i++; return fator(); }
+    if (s[i] === "(") {
+      i++;
+      const v = soma();
+      if (v == null || s[i] !== ")") return null;
+      i++;
+      return v;
+    }
+    if (s[i] === "N") { i++; return nivel; }
+    return numero();
+  };
+  const produto = () => {
+    let v = fator();
+    while (v != null && (s[i] === "*" || s[i] === "/")) {
+      const op = s[i++];
+      const w = fator();
+      if (w == null || (op === "/" && w === 0)) return null;
+      v = op === "*" ? v * w : v / w;
+    }
+    return v;
+  };
+  soma = () => {
+    let v = produto();
+    while (v != null && (s[i] === "+" || s[i] === "-")) {
+      const op = s[i++];
+      const w = produto();
+      if (w == null) return null;
+      v = op === "+" ? v + w : v - w;
+    }
+    return v;
+  };
+  const v = soma();
+  return v != null && i === s.length && Number.isFinite(v) ? v : null;
+}
+
+const maiuscula = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
+/** "Uma criatura" → "uma criatura" (no meio da frase). */
+const noMeio = (s) => (s && /^[A-ZÁ-Ú][a-zà-ú]/.test(s) && !/^(Mente|Nível|Vigor|Força|Agilidade|Percepção)\b/.test(s) ? s[0].toLowerCase() + s.slice(1) : s ?? "");
+
+/** "Teletransporte num alvo involuntário — Conjuração vs Vigor (toque…)" → "Teletransporte num alvo involuntário". */
+function rotuloCurto(label) {
+  let s = String(label ?? "").replace(/^↳\s*/, "");
+  while (/\([^()]*\)/.test(s)) s = s.replace(/\s*\([^()]*\)/g, "");
+  return s.split(" — ")[0].trim() || String(label ?? "").replace(/^↳\s*/, "");
+}
+
+/** Um alcance de toque: vazio, zero ou até 1,5m (o adjacente). */
+function ehToque(r) {
+  const s = String(r ?? "").trim();
+  if (!s || s === "0") return true;
+  const v1 = avaliarMetros(s, 1);
+  const v20 = avaliarMetros(s, 20);
+  return v1 != null && v20 != null && v1 <= 1.5 && v20 <= 1.5;
+}
+
+const QUEM_NA_AREA = { allies: "Os aliados", enemies: "Os inimigos" };
+
+/**
+ * Alcance, área e alvo de uma ação, legíveis — os campos da ficha da magia.
+ * O alvo de uma ação de alvo é o do livro (`alvoDoLivro`); a Múltipla diz
+ * quantos.
+ */
+function formaDaAcao(a, alvoDoLivro = "") {
+  const r = String(a?.range ?? "").trim();
+  const toque = ehToque(r);
+  const quem = QUEM_NA_AREA[a?.areaFilter] ?? "Todos";
+  const sorteio = a?.randomTarget ? " (sorteado)" : "";
+  const largura = metrosLegiveis(String(a?.lineWidth ?? "").trim() || "1.5");
+  switch (a?.targetMode) {
+    case "self": return { alcance: "Pessoal", area: "", alvo: "Você" };
+    case "none": return { alcance: r && r !== "0" ? metrosLegiveis(r) : "", area: "", alvo: "" };
+    case "aura": return { alcance: "Emanação", area: `${metrosLegiveis(a.area)} de raio, à sua volta`, alvo: `${quem} à sua volta${sorteio}` };
+    case "area": return { alcance: toque ? "Toque" : metrosLegiveis(r), area: `${metrosLegiveis(a.area)} de raio`, alvo: `${quem} na área${sorteio}` };
+    case "line": return { alcance: metrosLegiveis(r), area: `Linha de ${largura} de largura, saindo de você`, alvo: `${quem} na linha${sorteio}` };
+    case "cone": return { alcance: metrosLegiveis(r), area: `Cone de ${String(a.coneAngle ?? "").trim() || "45"}°, saindo de você`, alvo: `${quem} no cone${sorteio}` };
+    case "lineCustom": return { alcance: toque ? "Toque" : metrosLegiveis(r), area: `Linha de ${metrosLegiveis(a.area)} × ${largura}`, alvo: `${quem} na linha${sorteio}` };
+    default: {
+      const n = Number(a?._copias ?? 0);
+      return { alcance: toque ? "Toque" : metrosLegiveis(r), area: "",
+               alvo: `${alvoDoLivro || "Um alvo"}${sorteio}${n ? ` — até ${n + 1} alvos por conjuração (Magia Múltipla)` : ""}` };
+    }
+  }
+}
+
+/** As ações que a magia dispara sozinha (antes, em cadeia, cópias) — não são usadas à parte. */
+function acoesInternas(data) {
+  const acoes = data.system.actions;
+  const disparadas = new Set();
+  for (const a of acoes) {
+    for (const sub of a._antes ?? []) disparadas.add(sub);
+    for (const elo of a._cadeia ?? []) disparadas.add(elo.alvo);
+    for (const r of [...(a.chainActions ?? []), ...(a.preActivations ?? [])]) {
+      const partes = String(r?.ref ?? "").split("|");
+      if (partes[0] === "action" && acoes[Number(partes[2])]) disparadas.add(acoes[Number(partes[2])]);
+    }
+  }
+  return new Set(acoes.filter((a) => a._interna || a._copiaDe || disparadas.has(a)));
+}
+
+/**
+ * Alcance, área e alvo da magia pelas ações que se usam (das que já estavam
+ * na magia de base, `daBase`): os valores diferentes, juntos.
+ */
+function slotsDaMagia(data, internas, alvoDoLivro, daBase = null) {
+  const todas = data.system.actions;
+  let uso = todas.filter((a) => !internas.has(a) && (!daBase || daBase.has(a)));
+  if (!uso.length) uso = todas.filter((a) => !internas.has(a)).slice(0, 1);
+  if (!uso.length) uso = todas.slice(0, 1);
+  const formas = uso.map((a) => formaDaAcao(a, alvoDoLivro));
+  const juntar = (k) => [...new Set(formas.map((f) => f[k]).filter(Boolean))].join(" / ");
+  return { alcance: juntar("alcance"), area: juntar("area"), alvo: juntar("alvo") };
+}
+
+const ROTULO_RECURSO = { hp: "PV", mp: "PM", heroic: "pontos heroicos", hpTemp: "de sobrevida" };
+const VERBO_DO_MOVIMENTO = { teleport: "teleporta", push: "empurra", pull: "puxa", lateral: "desloca", place: "move" };
+const rotuloAtributo = (k) => ATTRS[k] ?? BONUS_TARGETS[k] ?? (k ? maiuscula(String(k)) : "");
+
+/** "Fogo +3 (+1 a cada 2 acima da defesa)", "Fogo 2 (fixo)", "Dano Final 2" — `curto`: sem a explicação do escalonado. */
+function danoLegivel(a, { curto = false } = {}) {
+  const valor = String(a?.damage ?? "").trim();
+  if (a?.damageType === "final") return `Dano Final ${valor}${curto ? "" : " (ignora a Proteção)"}`;
+  const tipo = DTYPES[a?.damageType] ?? a?.damageType ?? "";
+  const recurso = a?.damageResource && a.damageResource !== "hp" ? ` nos ${ROTULO_RECURSO[a.damageResource] ?? a.damageResource}` : "";
+  if (a?.scalingDamage) return `${tipo} +${valor}${recurso}${curto ? "" : " (+1 a cada 2 acima da defesa)"}`;
+  return `${tipo} ${valor}${recurso} (fixo)`;
+}
+
+/** "2 PV (+1 a cada 2 acima)". */
+function curaLegivel(a) {
+  const v = String(a?.heal ?? "").trim();
+  if (!v || v === "0") return "";
+  return `${v} ${ROTULO_RECURSO[a.healResource] ?? "PV"}${a.scalingHeal ? " (+1 a cada 2 acima)" : ""}`;
+}
+
+/** "Conjuração contra Esquiva ou Bloqueio", "Conjuração contra 10" — vazio quando não rola. */
+function rolagemLegivel(a) {
+  const contraDefesa = !!a?.canRoll && !["self", "none"].includes(a?.targetMode);
+  const contraCd = !!a?.vsDifficulty;
+  const quem = rotuloAtributo(a?.rollAttr || "conjuracao");
+  if (!contraDefesa && !contraCd) return a?.canRoll ? quem : "";
+  const defesa = [a.defenseAttr, a.defenseAttr2].filter(Boolean).map(rotuloAtributo).join(" ou ") || "a defesa do alvo";
+  const cd = [String(a.fixedDifficulty ?? "").trim() || "8",
+              a.difficultyAttr && a.difficultyAttr !== "nenhum" ? rotuloAtributo(a.difficultyAttr) : ""].filter(Boolean).join(" + ");
+  return `${quem} contra ${[contraDefesa ? defesa : "", contraCd ? cd : ""].filter(Boolean).join(" e contra ")}`;
+}
+
+/** As criaturas e os objetos que a ação faz surgir. */
+function surgeLegivel(a) {
+  const nomes = (lista) => [...new Set((lista ?? []).filter((x) => x && x.enabled !== false)
+    .map((x) => String(x.actorName ?? x.itemName ?? "").split(" — ")[0].trim()).filter(Boolean))].join(", ");
+  const partes = [];
+  const criaturas = nomes(a?.summons);
+  if (criaturas) partes.push(`invoca ${String(a.summonCount ?? "1") !== "1" ? `${a.summonCount} × ` : ""}${criaturas}`);
+  const objetos = nomes(a?.itemSummons);
+  if (objetos) partes.push(`conjura ${String(a.itemSummonCount ?? "1") !== "1" ? `${a.itemSummonCount} × ` : ""}${objetos}`);
+  return partes;
+}
+
+/** Um efeito aplicado, com quem o anula ("Atordoado (Mente anula)"). */
+function efeitoLegivel(e) {
+  const t = String(e?.label ?? "").trim();
+  if (!t) return "";
+  return e.resist && !/anula/i.test(t) ? `${t} (${rotuloAtributo(e.resistAttr || "vigor")} anula)` : t;
+}
+
+/** O que a ação faz em quem atinge: dano, cura, efeitos, movimento, o que surge. */
+function efeitosLegiveis(a) {
+  const out = [];
+  if (causaDanoDeVida(a)) out.push(`dano ${danoLegivel(a)}`);
+  for (const x of a?.extraDamage ?? []) {
+    if (String(x?.formula ?? "").trim()) out.push(`mais ${x.formula} de ${DTYPES[x.type] ?? x.type ?? "dano"}`);
+  }
+  const cura = curaLegivel(a);
+  if (cura) out.push(`cura ${cura}`);
+  if (a?.drain?.enabled) out.push(a.drain.resource === "mp" ? "drena PM" : "você recupera PV igual ao dano que passar");
+  if (a?.movement?.enabled) {
+    const d = String(a.movement.distance ?? "").trim();
+    out.push(`${VERBO_DO_MOVIMENTO[a.movement.kind] ?? "move"} ${a.movement.who === "self" ? "você" : "o alvo"} ${!d || d === "0" ? "sem limite de distância" : `até ${metrosLegiveis(d)}`}`);
+  }
+  for (const e of a?.appliesEffects ?? []) {
+    const t = efeitoLegivel(e);
+    if (t && !out.includes(t)) out.push(t);
+  }
+  out.push(...surgeLegivel(a));
+  if (a?.isAntiMagic) out.push("desfaz a magia na área e impede que aconteça ali");
+  return out;
+}
+
+/** Onde a ação acontece, numa frase: "uma criatura, que você toca", "em você"… */
+function ondeLegivel(a, alvoDoLivro) {
+  const f = formaDaAcao(a, alvoDoLivro);
+  switch (a?.targetMode) {
+    case "self": return "em você";
+    case "none": return f.alcance ? `a até ${f.alcance}` : "";
+    case "aura": return `${noMeio(f.alvo)} (${metrosLegiveis(a.area)} de raio)`;
+    case "area": return `${noMeio(f.alvo)} (${f.area}, ${f.alcance === "Toque" ? "ao alcance da mão" : `a até ${f.alcance}`})`;
+    case "line": case "cone": return `${noMeio(f.alvo)} (${noMeio(f.area)}, ${f.alcance} de comprimento)`;
+    case "lineCustom": return `${noMeio(f.alvo)} (${noMeio(f.area)}, a até ${f.alcance})`;
+    default: return `${noMeio(f.alvo)}${f.alcance === "Toque" ? ", que você toca" : `, a até ${f.alcance}`}`;
+  }
+}
+
+/** Uma linha do "Como funciona": a ação, onde, a rolagem e o que faz. */
+function linhaDaAcao(a, alvoDoLivro, copias = []) {
+  const efeitos = efeitosLegiveis(a);
+  // "Em você" só quando algo acontece em você (a Criar, pessoal, faz o objeto surgir em cadeia).
+  const partes = [a.targetMode === "self" && !efeitos.length ? "" : ondeLegivel(a, alvoDoLivro)];
+  const rolagem = rolagemLegivel(a);
+  const b = Number(a.rollBonus);
+  partes.push(rolagem ? `${rolagem}${Number.isFinite(b) && b ? ` (${comSinal(b)} na rolagem)` : ""}` : "sem rolagem");
+  partes.push(...efeitos);
+  // Sem efeito próprio, o que ela faz vem depois, em cadeia (a Criar: o objeto surge).
+  if (!efeitos.length && ((a.chainActions ?? []).length || (a._cadeia ?? []).length)) partes.push("o efeito vem em cadeia (abaixo)");
+  const outras = copias.filter((c) => !c._copiaMultipla && !c._copiaReplicante);
+  if (outras.length) partes.push(`com ${outras.map((c) => String(c.label).split(" — ").pop()).join(", ")} (disparados junto)`);
+  const replicas = copias.filter((c) => c._copiaReplicante).length;
+  if (replicas) partes.push(`sai ${replicas + 1} vezes por conjuração (Magia Replicante)`);
+  const custo = a._custoFixo ? ` (${ROTULO_ACAO[a._custoFixo] ?? a._custoFixo})` : "";
+  return `<li><b>${esc(rotuloCurto(a.label))}</b>${esc(custo)}: ${esc(partes.filter(Boolean).join("; "))}.</li>`;
+}
+
+/* ---- Retratos: o que cada metamagia e cada peculiaridade mudou ---- */
+
+/** O que importa de uma ação para dizer o que mudou nela. */
+function retratoDaAcao(a) {
+  const forma = { targetMode: a.targetMode, range: a.range, area: a.area, lineWidth: a.lineWidth, coneAngle: a.coneAngle,
+                  areaFilter: a.areaFilter, randomTarget: a.randomTarget, _copias: 0 };
+  const mv = a.movement?.enabled ? String(a.movement.distance ?? "").trim() : null;
+  return {
+    forma, modo: a.targetMode,
+    dano: causaDanoDeVida(a) ? danoLegivel(a, { curto: true }) : "",
+    cura: curaLegivel(a),
+    rolagem: rolagemLegivel(a),
+    dreno: a.drain?.enabled ? `${a.drain.resource}:${a.drain.from}` : "",
+    efeitos: [...new Set((a.appliesEffects ?? []).map(efeitoLegivel).filter(Boolean))],
+    distancia: mv,
+    surge: surgeLegivel(a).join("; "),
+    antiMagia: !!a.isAntiMagic,
+  };
+}
+
+/** Um retrato da magia: cada ação (pela identidade) e o que vale para ela toda. */
+function retratoDaMagia(data) {
+  return { acoes: new Map(data.system.actions.map((a) => [a, retratoDaAcao(a)])) };
+}
+
+const FORMA_CURTA = { target: "alvo", self: "em você", area: "área", aura: "emanação", line: "linha", cone: "cone", lineCustom: "linha", none: "sem alvo" };
+
+/** Uma lista contada: itens de `b` que não estão em `a` (repetidos contam). */
+function aMais(a, b) {
+  const resto = [...a];
+  return b.filter((x) => {
+    const k = resto.indexOf(x);
+    if (k >= 0) { resto.splice(k, 1); return false; }
+    return true;
+  });
+}
+
+/**
+ * O que mudou na magia desde o retrato `antes`, em frases curtas: "alcance
+ * Toque → 6m × Nível", "vira área (2m × Nível de raio)", "dano Fogo +1 →
+ * Fogo +2", "passa a aplicar: …", "dispara: …".
+ */
+function mudancasDesde(antes, data) {
+  const acoes = data.system.actions;
+  const frases = [];
+  const daMagia = [...antes.acoes.keys()].filter((a) => !a._interna && !a._copiaDe);
+  const varias = daMagia.length > 1;
+  for (const a of acoes) {
+    const r0 = antes.acoes.get(a);
+    if (!r0) continue;
+    const r1 = retratoDaAcao(a);
+    const f = [];
+    const f0 = formaDaAcao(r0.forma);
+    const f1 = formaDaAcao(r1.forma);
+    if (r0.modo !== r1.modo) {
+      f.push(`vira ${FORMA_CURTA[r1.modo] ?? r1.modo}${f1.area ? ` (${noMeio(f1.area)})` : ""}`);
+      if (f0.alcance !== f1.alcance && f1.alcance && f1.alcance !== "Pessoal" && f1.alcance !== "Emanação") f.push(`alcance ${f0.alcance || "—"} → ${f1.alcance}`);
+    } else {
+      if (f0.alcance !== f1.alcance) f.push(`alcance ${f0.alcance || "—"} → ${f1.alcance || "—"}`);
+      if (f0.area !== f1.area) f.push(`área ${f0.area || "—"} → ${f1.area || "—"}`);
+    }
+    if (r0.rolagem !== r1.rolagem) f.push(r1.rolagem ? `rolagem: ${r1.rolagem}${r0.rolagem ? ` (era ${r0.rolagem})` : ""}` : "deixa de rolar");
+    if (r0.dano !== r1.dano) f.push(r1.dano ? `dano ${r0.dano ? `${r0.dano} → ` : ""}${r1.dano}` : "deixa de causar dano");
+    if (r0.cura !== r1.cura) f.push(r1.cura ? `cura ${r0.cura ? `${r0.cura} → ` : ""}${r1.cura}` : "deixa de curar");
+    if (r0.dreno !== r1.dreno && r1.dreno) f.push(a.drain?.resource === "mp" ? "drena PM" : "você recupera PV igual ao dano que passar");
+    if (r0.distancia !== r1.distancia && r1.distancia != null) {
+      const leg = (d) => (!d || d === "0" ? "sem limite" : metrosLegiveis(d));
+      f.push(`${VERBO_MOVIMENTO[a.movement?.kind] ?? "distância"} ${r0.distancia != null ? `${leg(r0.distancia)} → ` : "até "}${leg(r1.distancia)}`);
+    }
+    const novos = aMais(r0.efeitos, r1.efeitos);
+    const foram = aMais(r1.efeitos, r0.efeitos);
+    if (novos.length) f.push(`passa a aplicar: ${novos.join("; ")}`);
+    if (foram.length) f.push(`deixa de aplicar: ${foram.join("; ")}`);
+    if (r0.surge !== r1.surge && r1.surge) f.push(r1.surge);
+    if (!r0.antiMagia && r1.antiMagia) f.push("desfaz a magia na área");
+    if (f.length) frases.push(varias && !a._interna ? `${rotuloCurto(a.label)}: ${f.join(", ")}` : f.join(", "));
+  }
+  // Ações novas: as cópias (Múltipla, Replicante) e o que passa a disparar.
+  const novas = acoes.filter((a) => !antes.acoes.has(a));
+  const copias = novas.filter((a) => a._copiaDe);
+  const multiplas = copias.filter((a) => a._copiaMultipla);
+  if (multiplas.length) {
+    const orig = [...new Set(multiplas.map((c) => rotuloCurto(c._copiaDe.label)))];
+    frases.push(`+${multiplas.length} alvo${multiplas.length > 1 ? "s" : ""} por conjuração (${orig.join(", ")} — clique no próximo; pode repetir)`);
+  }
+  const replicas = copias.filter((a) => !a._copiaMultipla);
+  if (replicas.length) {
+    // (a Replicante e as cópias das peculiaridades — 2º míssil, 3º míssil)
+    frases.push(`o efeito sai de novo: ${[...new Set(replicas.map((c) => `${rotuloCurto(c._copiaDe.label)} (${String(c.label).split(" — ").pop()})`))].join(", ")}`);
+  }
+  for (const a of novas) {
+    if (a._copiaDe || copias.some((c) => (c._antes ?? []).includes(a) || (c._cadeia ?? []).some((e) => e.alvo === a))) continue;
+    const rot = String(a.label ?? "").replace(/^↳\s*/, "").trim();
+    if (rot) frases.push(`${a._interna ? "dispara" : "ganha a ação"}: ${rot}`);
+  }
+  for (const a of antes.acoes.keys()) {
+    if (!acoes.includes(a)) frases.push(`tira a ação ${rotuloCurto(a.label)}`);
+  }
+  return frases;
+}
+
+/**
+ * A soma das peculiaridades na rolagem: "+2 +1 −4 = −1" — os bônus somam,
+ * as penalidades subtraem. O ajuste manual (peculiaridades fora da lista)
+ * entra na conta, com o nome.
+ */
+export function somaDasPeculiaridades(pecs, ajuste = 0) {
+  const termos = pecs.map((p) => ({ mod: Number(p.mod) || 0, nome: p.texto }));
+  const aj = Number(ajuste) || 0;
+  if (aj) termos.push({ mod: aj, nome: "ajuste manual" });
+  const total = termos.reduce((t, x) => t + x.mod, 0);
+  const parcelas = termos.map((x) => `${comSinal(x.mod)}${x.nome === "ajuste manual" ? " (ajuste manual)" : ""}`).join(" ");
+  return { termos, total, parcelas };
 }
 
 /* ------------------------------------------------------------------ */
@@ -3485,11 +3881,17 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // 3) Só valem as peculiaridades permitidas no círculo escolhido — e, das
   //    alternativas (Velocidade: reação, ação ou turno a mais), a mais forte.
   const pecsValidas = semAlternativasRepetidas(pecs.filter((p) => !p.circulos || p.circulos.has(efetivo)), base.name);
+  // DESCRIÇÃO EXPLICADA (13/12): a magia como o círculo a deixa — antes das
+  // peculiaridades e das metamagias —, para dizer depois o que mudou.
+  const alvoDoLivro = String(data.system.target ?? "").trim();
+  const acoesDaBase = new Set(data.system.actions);
+  const slotsDoCirculo = slotsDaMagia(data, acoesInternas(data), alvoDoLivro);
+  const mudancasPec = new Map();
   // 4) O que elas mudam na magia: a condição, o tipo de ação que a Velocidade
   //    dá, o alcance... — ANTES das metamagias, que já copiam e ampliam a
   //    magia mudada. Custos e cópias da ação final vêm depois delas.
   const ctxPec = { circ, efetivo, magiaNome: base.name, idBase: idDaBase };
-  const feitasPec = aplicarPeculiaridades(data, pecsValidas, "antes", ctxPec);
+  const feitasPec = aplicarPeculiaridades(data, pecsValidas, "antes", ctxPec, mudancasPec);
 
   // Peculiaridades: soma entra como bônus fixo nas rolagens das ações. As
   // habilidades que a base cita ("Carisma concede +1 em Conjuração para esta
@@ -3536,13 +3938,19 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const UMA_VEZ = ["condition", "selfcond", "buff", "planar", "eterea", "restauradora", "marcador", "metamorfica",
                    "telecinetica", "invisivel", "vampirica", "potencializada", "replicante", "focada"];
   const avisos = [];
+  // O que cada metamagia (pelo índice da palavra) mudou nesta magia, e o
+  // aviso quando ela não muda nada — para a descrição explicar uma a uma.
+  const mudancasMeta = new Map();
+  const avisoDaMeta = new Map();
   // As ações que uma metamagia cria levam a palavra dela (para a animação
   // seguir o tema certo: Magia Furtiva de iluzio numa magia de ignis).
-  const aplicar = (meta, palavra, escolha) => {
+  const aplicar = (meta, palavra, escolha, k) => {
     const antes = new Set(data.system.actions);
+    const retrato = retratoDaMagia(data);
     const aviso = aplicarMetamagia(data, meta, circ, escolha);
-    if (aviso) avisos.push(aviso);
+    if (aviso) avisoDaMeta.set(k, aviso);
     for (const a of data.system.actions) if (!antes.has(a)) a._palavra = palavra;
+    mudancasMeta.set(k, mudancasDesde(retrato, data));
   };
   // Os equipamentos marcados na oficina (sistema de 07/12): a Magia Material
   // lê o primeiro; os marcadores são preenchidos depois das metamagias.
@@ -3555,7 +3963,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     const n = (vezes.get(meta.name) ?? 0) + 1;
     vezes.set(meta.name, n);
     if (n > 1 && UMA_VEZ.includes(meta.kind)) continue;
-    fila.push([meta, W[k], E[k]]);
+    fila.push([meta, W[k], E[k], k]);
   }
   // Ordem de aplicação: primeiro as de dano (entre elas, a da última palavra
   // continua prevalecendo), depois as que dão à magia um ataque contra alvos,
@@ -3573,7 +3981,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
       : ["condition", "mpdrain", "telecinetica", "marcador", "metamorfica"].includes(m.kind) ? 1
         : ["multipla", "replicante"].includes(m.kind) ? 3 : 2);
   fila.sort((x, y) => prioridade(x[0]) - prioridade(y[0]));
-  for (const [m, p, e] of fila) aplicar(m, p, e);
+  for (const [m, p, e, k] of fila) aplicar(m, p, e, k);
   for (const a of data.system.actions) {
     delete a._areaBase; delete a._ampliada; delete a._alcanceBase; delete a._dimensional; delete a._rotuloDim; delete a._emanaDeOutro;
     delete a._rotuloLuz;
@@ -3585,7 +3993,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // Peculiaridades que valem para a magia FINAL: o custo em PV ("perde 1
   // ponto de vida quando a conjura"), o dreno que devolve PM, as cópias da
   // ação (Míssil Mágico com mísseis a mais, Aumento Arcano com mais efeitos).
-  for (const [p, r] of aplicarPeculiaridades(data, pecsValidas, "depois", ctxPec)) feitasPec.set(p, r);
+  for (const [p, r] of aplicarPeculiaridades(data, pecsValidas, "depois", ctxPec, mudancasPec)) feitasPec.set(p, r);
 
   // Criaturas invocadas: tamanho, Desafio e atitude pelas peculiaridades e
   // pela Majestosa; o cardápio com as fichas escolhidas na oficina.
@@ -3626,16 +4034,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const custoAcao = custoDaConjuracao(casting);
   // Internas: as que a magia dispara sozinha — sub-ações e cópias das
   // metamagias e as que a própria base já dispara (em cadeia ou antes).
-  const disparadas = new Set();
-  for (const a of data.system.actions) {
-    for (const sub of a._antes ?? []) disparadas.add(sub);
-    for (const elo of a._cadeia ?? []) disparadas.add(elo.alvo);
-    for (const r of [...(a.chainActions ?? []), ...(a.preActivations ?? [])]) {
-      const partes = String(r?.ref ?? "").split("|");
-      if (partes[0] === "action" && data.system.actions[Number(partes[2])]) disparadas.add(data.system.actions[Number(partes[2])]);
-    }
-  }
-  const internas = new Set(data.system.actions.filter((a) => a._interna || a._copiaDe || disparadas.has(a)));
+  const internas = acoesInternas(data);
   // Uma ação que a peculiaridade deu com custo próprio ("mover a terra criada,
   // usando sua ação") gasta o dela, não o da conjuração.
   for (const a of data.system.actions) a.actionCost = a._custoFixo ?? (internas.has(a) ? "none" : custoAcao);
@@ -3682,6 +4081,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
       ? "Magia Acelerada na sustentação: sustentar já custa a ação rápida — dali, só a reação (marque “sustentar com a reação” na janela); não muda nada."
       : `Magia Acelerada na sustentação: sustentar custa ${ROTULO_ACAO[custoSustentar]} — não há passo a tirar; não muda nada.`);
   }
+  const sustentarAntes = custoSustentar;
   data.system.duration = duracaoDaMagia(data.system.duration, { aceleradasSust, duradouras, sustentarReacao });
   custoSustentar = custoDeSustentar(data.system.duration);
   if (custoSustentar !== "none") {
@@ -3697,6 +4097,22 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   for (const a of internas) {
     a.persistSustain = "none";
     for (const e of a.appliesEffects ?? []) e.fxSustain = "none";
+  }
+
+  // ALCANCE, ÁREA E ALVO (13/12): os campos da ficha passam a dizer o que as
+  // metamagias e as peculiaridades fizeram (a Dimensional no Curar: "Toque"
+  // → "6m × Nível"); o que não mudou fica com o texto do livro.
+  const slotsFinais = slotsDaMagia(data, internas, alvoDoLivro, acoesDaBase);
+  const slotsDoLivro = { alcance: data.system.range ?? "", area: data.system.area ?? "", alvo: data.system.target ?? "" };
+  const slotMudou = {};
+  for (const [k, campo] of [["alcance", "range"], ["area", "area"], ["alvo", "target"]]) {
+    if (slotsFinais[k] === slotsDoCirculo[k]) {
+      // O livro deixou o alvo em branco (a Aura Arcana não o diz): o das ações.
+      if (k === "alvo" && !String(slotsDoLivro[k]).trim() && slotsFinais[k]) data.system[campo] = slotsFinais[k];
+      continue;
+    }
+    slotMudou[k] = true;
+    data.system[campo] = slotsFinais[k];
   }
 
   delete data._dimensional;
@@ -3721,12 +4137,14 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // Uma base que já dispare as próprias ações passa a apontar para a magia nova.
   normalizarAutoRefs(data, { id: data._id, nome: data.name, ids: [idDaBase], nomes: [base.name] });
 
-  // Receita na descrição
+  // DESCRIÇÃO EXPLICADA (13/12): a magia final — as características com o
+  // que mudou, a soma das peculiaridades na rolagem, o que cada ação faz, o
+  // círculo, e o que cada metamagia e cada peculiaridade mudou NESTA magia.
   const metasUsadas = W.map((p, k) => (k >= 1 && M[k] ? { meta: M[k], palavra: p, escolha: E[k], k } : null)).filter(Boolean);
   // Cada peculiaridade com o que fez: ⚙ mudou a magia; ✎ só registrada.
-  const efeitosPec = efeitoDasPeculiaridades(pecsValidas, feitasPec, base.name);
+  const efeitosPec = efeitoDasPeculiaridades(pecsValidas, feitasPec, base.name, mudancasPec);
   const linhasPec = efeitosPec.map(({ p, aplicada, efeito }) =>
-    `<li>${aplicada ? "⚙" : "✎"} ${esc(p.texto)} (${p.mod >= 0 ? "+" : ""}${p.mod}) — <em>${aplicada ? "na magia: " : "registrada: "}${esc(efeito)}</em></li>`).join("");
+    `<li>${aplicada ? "⚙" : "✎"} ${esc(p.texto)} (<b>${comSinal(p.mod)}</b>) — <em>${aplicada ? "na magia: " : "registrada: "}${esc(efeito)}</em></li>`).join("\n");
   const linhaDaEscolha = (e) => {
     const textos = esc(e.textos.join("; "));
     if (e.valor === e.max) {
@@ -3739,16 +4157,6 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     ? ` — <strong>${esc(String(a.valorNoCirculo))}</strong> na lendária de ${circ} palavras (+1 por palavra além da 3ª)` : ""}${a.tipo ? "" : " <em>(aplique manualmente)</em>"}</li>`).join("")
     + escolhasApr.map(linhaDaEscolha).join("")
     + dispensados.map((a) => `<li><s>${esc(a.texto)}</s> <em>— dispensado na criação</em></li>`).join("");
-  const contagem = new Map();
-  const metas = metasUsadas.map(({ meta, palavra }) => {
-    const n = (contagem.get(meta.name) ?? 0) + 1;
-    contagem.set(meta.name, n);
-    const nota = n > 1
-      ? (UMA_VEZ.includes(meta.kind) ? ` <em>— de novo: não se aplica duas vezes</em>`
-        : ` <em>— aplicada pela ${n}ª vez (área/alcance/alvos somam a base: ${n + 1}×)</em>`)
-      : "";
-    return `<li><strong>${esc(meta.name)}</strong> (${esc(palavra)}): ${esc(meta.desc)}${nota}</li>`;
-  }).join("");
   const palavras = W.filter(Boolean);
   // Dano no formato do livro: "+N" é escalonado; sem o "+", fixo.
   const principal = data.system.actions.find((a) => causaDanoDeVida(a));
@@ -3767,42 +4175,135 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const comoFunciona = descreverCadeias(data);
   const pessoal = temAcaoPessoal(base) || metasUsadas.some((x) => x.meta.kind === "aura");
   const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base) }) }));
+  // Cada metamagia: o texto do livro, o que se escolheu e o que ela mudou
+  // NESTA magia (o retrato antes × depois; a Acelerada e a Duradoura, que
+  // mudam a magia no fim, pelo tempo de conjuração e pela duração finais).
+  const contagem = new Map();
+  let passoConj = castingBase;
+  let passoSust = sustentarAntes;
+  let nConj = 0;
+  let nSust = 0;
+  const metas = metasUsadas.map(({ meta, palavra, k }, i) => {
+    const n = (contagem.get(meta.name) ?? 0) + 1;
+    contagem.set(meta.name, n);
+    const repetida = n > 1 && UMA_VEZ.includes(meta.kind);
+    const nota = n > 1
+      ? (repetida ? ` <em>— de novo: não se aplica duas vezes</em>`
+        : ` <em>— aplicada pela ${n}ª vez (área/alcance/alvos somam a base: ${n + 1}×)</em>`)
+      : "";
+    const nesta = repetida ? [] : [...(mudancasMeta.get(k) ?? [])];
+    // A Acelerada, passo a passo: cada uma tira um passo do tempo de
+    // conjuração (ou da ação de sustentar); a última pode virar a reação.
+    if (!repetida && meta.kind === "acelerada") {
+      if (metasUsadas[i].escolha?.acelerada === "sustentacao") {
+        if (custoSustentar !== "none" && eraSustentavel && !duradouras) {
+          const de = passoSust;
+          passoSust = acelerarSustentacao(passoSust);
+          const para = ++nSust === aceleradasSust && custoSustentar === "reaction" ? "reaction" : passoSust;
+          if (de !== para) nesta.push(`sustentar: ${ROTULO_ACAO[de] ?? de} → ${ROTULO_ACAO[para] ?? para}`);
+        }
+      } else {
+        const de = passoConj;
+        passoConj = acelerar(passoConj);
+        const ultima = ++nConj === aceleradasConj;
+        const para = ultima && comoReacao ? "Reação" : passoConj;
+        nesta.push(de !== para
+          ? `tempo de conjuração ${de} → ${para}${ultima && comoReacao ? " (escolhida a reação no lugar da ação rápida)" : ""}`
+          : `o tempo de conjuração já está no mínimo (${de})`);
+      }
+    }
+    if (!repetida && meta.kind === "duradoura") {
+      if (data.system.duration !== duracaoBase) nesta.push(`duração ${duracaoBase || "instantânea"} → ${data.system.duration || "instantânea"}`);
+      if (feitoDuradoura) nesta.push(feitoDuradoura);
+    }
+    // O aviso dela (não muda nada aqui…) — o da Acelerada e o da Duradoura,
+    // que se resolvem no fim, saem da lista geral para a linha delas.
+    let aviso = avisoDaMeta.get(k) ?? "";
+    if (!aviso && !repetida && ["acelerada", "duradoura"].includes(meta.kind)) {
+      const j = avisos.findIndex((x) => x.startsWith(meta.name));
+      if (j >= 0) aviso = avisos.splice(j, 1)[0];
+    }
+    if (aviso) nesta.push(aviso.replace(new RegExp(`^${meta.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:?\\s*`), "").replace(/\.$/, ""));
+    if (!nesta.length && !repetida) nesta.push(meta.kind === "other" ? "fica registrada — o Mestre arbitra (sem automação)" : "nada a mudar nas ações desta magia");
+    const escolhida = escolhas[i]?.texto;
+    return `<li><strong>${esc(meta.name)}</strong> (${esc(palavra)}): ${esc(meta.desc)}${nota}${
+      escolhida ? ` <em>Escolhida: ${esc(escolhida)}.</em>` : ""}${nesta.length ? ` <b>Nesta magia:</b> ${esc(nesta.join("; "))}.` : ""}</li>`;
+  }).join("\n");
   const lendaria = T.lendaria ?? 0;
   const titulo = lendaria
     ? `Magia Lendária — ${lendaria} palavras arcanas (no sistema: Círculo Maior)`
     : `Magia criada — Círculo ${esc(tier)}`;
-  const linhaTempo = casting !== castingBase || comoReacao
-    ? `<p>Tempo de conjuração: ${esc(castingBase)} → <b>${esc(casting)}</b>${comoReacao ? " (escolhida a reação no lugar da ação rápida)" : ""}.</p>`
-    : "";
   const linhaReacao = reacoes.length
     ? `<p><b>Reação ao ser atacado</b> — ${reacaoModo === "defesa"
       ? "de <b>defesa</b>: quando você vira alvo de um ataque, o sistema oferece esta magia no lugar da esquiva ou do bloqueio. Você rola <b>Conjuração</b> contra o ataque (é preciso superá-lo para não ser atingido) e essa mesma rolagem conjura a magia — perdendo, nada dela acontece (a reação é gasta)."
       : "<b>ativável</b>: quando você vira alvo de um ataque, o sistema oferece esta magia antes da defesa. Ela acontece primeiro (a Proteção, o escudo, a cura já valem neste ataque) e a defesa é rolada normalmente."}${reacaoContra === "magic" ? " Só é oferecida quando o ataque vem de uma <b>magia</b>." : reacaoContra === "mundane" ? " Só é oferecida quando o ataque <b>não</b> é de magia." : ""}</p>`
     : (reacaoModo === "comum" ? "<p>Conjurada como reação: gasta a reação, mas não é oferecida sozinha quando você é atacado.</p>" : "");
-  const linhaDuracao = data.system.duration !== duracaoBase
-    ? `<p>Duração: ${esc(duracaoBase || "instantânea")} → <b>${esc(data.system.duration || "instantânea")}</b>${feitoDuradoura ? ` (Magia Duradoura: ${esc(feitoDuradoura)})` : ""}.</p>`
-    : (feitoDuradoura ? `<p>Magia Duradoura: ${esc(feitoDuradoura)}.</p>` : "");
   const linhaSustenta = custoSustentar !== "none"
     ? `<p>Sustentável: ${esc(ROTULO_ACAO[custoSustentar])} por turno (com a economia de ações ligada, o vínculo na sua ficha cobra; sem a ação, a magia cai).</p>`
     : "";
   // EQUIPAMENTOS (sistema de 07/12): o que a magia conjura, onde e por quanto
   // tempo — depois da Duradoura, que muda a duração deles.
   const linhaEquip = descreverEquipamentos(data.system.actions);
+  // As características: o valor final e, quando mudou, o de antes. Um
+  // alcance do livro que cresce com o círculo diz o valor neste círculo.
+  const era = (k) => (slotMudou[k] ? ` <em>(era ${esc(slotsDoLivro[k] || "—")})</em>` : "");
+  const nesteCirculo = (txt) => {
+    const f = /c[ií]rculo/i.test(String(txt ?? "")) ? slotFormula(txt, circ) : null;
+    return f ? ` <em>(${esc(metrosLegiveis(f))} neste círculo)</em>` : "";
+  };
+  const caracteristicas = [
+    `<li>Conjuração: <b>${esc(casting)}</b> — ${esc(ROTULO_ACAO[custoAcao])}${casting !== castingBase
+      ? ` <em>(era ${esc(castingBase)}${comoReacao ? "; escolhida a reação no lugar da ação rápida" : ""})</em>` : ""}; custo ${pm} PM</li>`,
+    `<li>Alvo: <b>${esc(data.system.target || "—")}</b>${era("alvo")}</li>`,
+    data.system.area || slotMudou.area ? `<li>Área: <b>${esc(data.system.area || "—")}</b>${slotMudou.area ? era("area") : nesteCirculo(data.system.area)}</li>` : "",
+    `<li>Alcance: <b>${esc(data.system.range || "—")}</b>${slotMudou.alcance ? era("alcance") : nesteCirculo(data.system.range)}</li>`,
+    `<li>Duração: <b>${esc(data.system.duration || "instantânea")}</b>${data.system.duration !== duracaoBase
+      ? ` <em>(era ${esc(duracaoBase || "instantânea")})</em>` : ""}</li>`,
+  ].filter(Boolean);
+  // A SOMA DAS PECULIARIDADES na rolagem: os + somam, os − subtraem.
+  const soma = somaDasPeculiaridades(pecsValidas, ajuste);
+  const contaDaSoma = `${soma.termos.length > 1 ? `${esc(soma.parcelas)} = ` : ""}<b>${comSinal(soma.total)}</b>`;
+  const linhaRolagem = soma.termos.length
+    ? `<p><strong>Peculiaridades na rolagem de Conjuração:</strong> ${contaDaSoma}${soma.total
+      ? ` — ${soma.total > 0 ? "bônus" : "penalidade"} de ${numeroLegivel(Math.abs(soma.total))}` : " — os bônus e as penalidades se anulam"} (os + somam, os − subtraem${
+      temRolagem ? "; já está nas ações da magia" : "; esta magia não tem rolagem no sistema — o valor fica registrado na ação, para quando o Mestre pedir"}).</p>`
+    : `<p><strong>Peculiaridades na rolagem de Conjuração:</strong> nenhuma escolhida (<b>+0</b>).</p>`;
+  const linhaHab = bonusHab.length
+    ? `<p>Bônus de habilidades da ficha (na Conjuração): ${bonusHab.map((b) => `${esc(b.nome)} +${b.bonus}`).join(", ")} — total na rolagem: <b>${comSinal(somaRolagem)}</b>.</p>`
+    : "";
+  // O que cada ação faz, com os valores finais.
+  const linhasAcoes = data.system.actions.filter((a) => !internas.has(a))
+    .map((a) => linhaDaAcao(a, alvoDoLivro, data.system.actions.filter((c) => c._copiaDe === a))).join("\n");
   data.system.description = (data.system.description || "") + `
-<hr><p><strong>${titulo}</strong> (custo ${pm} PM; ${esc(ROTULO_ACAO[custoAcao])}; bônus de peculiaridades: ${delta >= 0 ? "+" : ""}${delta})</p>
-${bonusHab.length ? `<p>Bônus de habilidades da ficha (na Conjuração): ${bonusHab.map((b) => `${esc(b.nome)} +${b.bonus}`).join(", ")}.</p>` : ""}
-<p>Palavras: ${esc(palavras.join(", "))}. Base: ${esc(base.name)}.${lendaria > 3 ? ` <em>O sistema guarda só as três primeiras palavras (os bônus de palavra ${ordinaisAlem(lendaria)} não entram sozinhos na rolagem).</em>` : ""}</p>
-${linhaTempo}${linhaReacao}${linhaDuracao}${linhaSustenta}
+<hr>
+<p><strong>${titulo}</strong> — palavras: ${esc(palavras.join(", "))}; base: ${esc(base.name)}.${lendaria > 3 ? ` <em>O sistema guarda só as três primeiras palavras (os bônus de palavra ${ordinaisAlem(lendaria)} não entram sozinhos na rolagem).</em>` : ""}</p>
+<p><strong>Como a magia ficou</strong> (com o círculo, as metamagias e as peculiaridades):</p>
+<ul>
+${caracteristicas.join("\n")}
+</ul>
+${linhaRolagem}
+${linhaHab}${linhaReacao}${linhaSustenta}
 ${linhaDano ? `<p>Dano: ${linhaDano}.</p>` : ""}
 ${linhaInvoca ? `<p>Invoca: ${esc(linhaInvoca)}.</p>` : ""}
 ${linhaEquip ? `<p>Conjura: ${esc(linhaEquip)}.</p>` : ""}
 ${linhaForma ? `<p>${esc(linhaForma)}.</p>` : ""}
-${linhasApr ? `<p>Aprimoramentos do círculo (gratuitos):</p><ul>${linhasApr}</ul>` : ""}
-${linhasPec ? `<p>Peculiaridades escolhidas (⚙ mudam a magia; ✎ ficam registradas — o Mestre arbitra):</p><ul>${linhasPec}</ul>` : ""}
-${metas ? `<p>Metamagias:</p><ul>${metas}</ul>` : ""}
-${escolhas.some((e) => e.texto) ? `<p>Como as metamagias foram escolhidas: ${escolhas.filter((e) => e.texto).map((e) => `<strong>${esc(e.metamagia)}</strong> — ${esc(e.texto)}`).join("; ")}.</p>` : ""}
+${linhasAcoes ? `<p><strong>O que cada ação faz:</strong></p>\n<ul>\n${linhasAcoes}\n</ul>` : ""}
 ${comoFunciona}
-${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
+${linhasApr ? `<p><strong>No Círculo ${esc(tier)}</strong> — aprimoramentos gratuitos (já valem nas ações):</p><ul>${linhasApr}</ul>` : ""}
+${metas ? `<p><strong>Com as metamagias:</strong></p>\n<ul>\n${metas}\n</ul>` : ""}
+${linhasPec ? `<p><strong>Com as peculiaridades</strong> (⚙ mudam a magia; ✎ ficam registradas — o Mestre arbitra):</p>\n<ul>\n${linhasPec}\n</ul>` : ""}
+${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`.replace(/\n{2,}/g, "\n");
+
+  // O campo das peculiaridades: as escolhidas e a soma; a lista da magia de
+  // base fica abaixo, para consulta (o ± das escolhidas sem parênteses, para
+  // a lista não as contar duas vezes).
+  const listaDoLivro = String(data.system.peculiarities ?? "");
+  data.system.peculiarities = (soma.termos.length
+    ? `<p><strong>Escolhidas nesta magia</strong> — na rolagem de Conjuração: ${contaDaSoma}</p>\n<ul>\n${
+      pecsValidas.map((p) => `<li>${comSinal(p.mod)} — ${esc(p.texto)}</li>`).join("\n")}${
+      Number(ajuste) ? `${pecsValidas.length ? "\n" : ""}<li>${comSinal(ajuste)} — ajuste manual (peculiaridades fora da lista)</li>` : ""}\n</ul>`
+    : `<p><strong>Nenhuma escolhida nesta magia</strong> (<b>+0</b> na rolagem de Conjuração).</p>`)
+    + (listaDoLivro.trim() ? `\n<hr>\n<p><em>As da magia de base (${esc(base.name)}), para consulta:</em></p>\n${listaDoLivro}` : "");
 
   // Receita estruturada (para consulta ou reconstrução futura)
   const criaturas = (Array.isArray(state.criaturas) ? state.criaturas : state.criatura ? [state.criatura] : [])
@@ -3855,7 +4356,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`;
     }
     delete a._palavra; delete a._antes; delete a._cadeia; delete a._interna; delete a._semVisual; delete a._ancora;
     delete a._custoFixo; delete a._transforma; delete a._elemento;
-    delete a._copias; delete a._copiaDe; delete a._copiaMultipla;
+    delete a._copias; delete a._copiaDe; delete a._copiaMultipla; delete a._copiaReplicante;
     if (a.movement) { delete a.movement._distBase; delete a.movement._dimensional; }
   }
 
@@ -4304,8 +4805,11 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     this.pecsAtuais = pecs;
     const efetivo = tierEfetivo(s.tier);
     const valida = (p) => !p.circulos || p.circulos.has(efetivo);
-    const soma = [...s.pecsMarcadas].reduce((t, i) => t + (pecs[i] && valida(pecs[i]) ? pecs[i].mod : 0), 0)
-      + (Number(s.ajuste) || 0);
+    // A soma das marcadas (e do ajuste) na Conjuração, conta à vista: os +
+    // somam, os − subtraem — a mesma conta que vai para a descrição.
+    const somaPec = somaDasPeculiaridades([...s.pecsMarcadas].sort((a, b) => a - b)
+      .map((i) => pecs[i]).filter((p) => p && valida(p)), s.ajuste);
+    const soma = somaPec.total;
     const aprs = base ? aprimoramentosDoCirculo(base, s.tier, s.aprsDesligados) : [];
     // Os que têm valor (o dano, a cura...) se escolhem num seletor; os outros, numa caixa.
     const escolhasApr = base ? escolhasDosAprimoramentos(base, s.tier, s.aprValores, s.aprsDesligados) : [];
@@ -4468,7 +4972,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         <label>Nome da nova magia
           <input type="text" name="nome" value="${esc(s.nome)}" placeholder="${esc(base ? `${base.name} (${s.tier})` : "")}"></label>
         <div class="resumo">
-          Custo: <b>${pm} PM</b> · Bônus de Conjuração: <b>${soma >= 0 ? "+" : ""}${soma}</b>
+          Custo: <b>${pm} PM</b> · Peculiaridades na Conjuração: ${somaPec.termos.length > 1 ? `${esc(somaPec.parcelas)} = ` : ""}<b>${comSinal(soma)}</b>
           ${PALAVRAS_EXTRA.filter((n) => circ >= n).map((n) => ` · Metamagia ${n}: <b>${esc(metaDe(n)?.name ?? "—")}</b>`).join("")}
           ${metasEscolhidas.length > new Set(metasEscolhidas.map((m) => m.name)).size
             ? `<br><em>A mesma metamagia mais de uma vez: área/alcance/alvos somam a base (duas vezes, o triplo; três, o quádruplo).</em>` : ""}

@@ -264,7 +264,8 @@ await marcar(idx(/um turno adicional/));
 ok(app.forja.pecsMarcadas.has(idx(/um turno adicional/)) && !app.forja.pecsMarcadas.has(idx(/reação adicional/)),
    'marcar o turno adicional desmarca a reação adicional (alternativas)');
 await marcar(idx(/1 ponto de dano/));
-ok(app.forja.pecsMarcadas.size === 2 && app.element.filho.innerHTML.includes('Bônus de Conjuração: <b>-6</b>'), 'o dano por rodada soma com a escolhida (−8 +2 = −6)');
+ok(app.forja.pecsMarcadas.size === 2 && app.element.filho.innerHTML.includes('Peculiaridades na Conjuração: −8 +2 = <b>−6</b>'),
+   'o dano por rodada soma com a escolhida (a conta à vista: −8 +2 = −6)');
 await app.criar();
 let nova = criadas.at(-1);
 ok(nova?.system.actions[0].appliesEffects[0].fxTarget === 'acao:turno' && nova.system.actions[0].appliesEffects[0].tickAmount === '1',
