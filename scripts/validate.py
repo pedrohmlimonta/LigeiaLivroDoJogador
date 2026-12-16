@@ -960,9 +960,18 @@ def validar_sistema(v, onde, tipo, s):
         v.choice(onde, "size", s.get("size"), SIZES)
         v.formula(onde, "moveBonus", s.get("moveBonus"))
         v.formula(onde, "creationXp (XP de raça)", s.get("creationXp"))
-    if tipo == "vocacao":
+    if tipo in ("vocacao", "carreira"):
+        # Sistema de 16/12: a carreira concede PV e PM como a vocação. O bônus
+        # vai nos campos da definição (somam-se e saem junto com ela), não num
+        # traço concedido — esse fica na ficha mesmo sem a definição.
         v.formula(onde, "hpBonus", s.get("hpBonus"))
         v.formula(onde, "mpBonus", s.get("mpBonus"))
+        for snap in s.get("grantedTraits", []):
+            for e in (snap.get("system") or {}).get("effects") or []:
+                if e.get("type") == "stat" and e.get("target") in ("hp", "mp"):
+                    v.err(f"{onde} ⟶ traço {snap.get('name')}",
+                          "PV/PM máximos num traço concedido: vão nos Bônus de PV/PM da vocação ou da carreira")
+    if tipo == "vocacao":
         prog = s.get("progressionList")
         if not isinstance(prog, list) or not all(isinstance(x, str) and x for x in prog):
             v.err(onde, "progressionList deveria ser uma lista de nomes")

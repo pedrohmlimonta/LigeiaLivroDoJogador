@@ -700,6 +700,8 @@ def definicao(name, itype, description, skill_list=None, granted=None,
       habilidades INICIAIS (com a chave) e progression_list a LISTA DE
       PROGRESSÃO (sistema build 36: dá acesso, mas custa o dobro quando paga
       com o XP de criação).
+    - carreira: hpBonus/mpBonus também (sistema de 16/12) — somam-se aos da
+      vocação e saem junto com a carreira.
     """
     if progression_list and itype != "vocacao":
         raise ValueError(f"{name}: só a vocação tem lista de progressão no sistema")
@@ -721,5 +723,8 @@ def definicao(name, itype, description, skill_list=None, granted=None,
         system["mpBonus"] = _s(extra.pop("mpBonus", 0))
         system["keySkills"] = [key_skill_snapshot(h, in_pack=not h.get("_generic"))
                                for h in (key_skills or [])]
+    if itype == "carreira":
+        system["hpBonus"] = _s(extra.pop("hpBonus", 0))
+        system["mpBonus"] = _s(extra.pop("mpBonus", 0))
     system.update(extra)
     return base_doc(name, itype, img, system, sort)

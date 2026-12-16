@@ -69,6 +69,20 @@
  *           recurso). Só o que veio do módulo e está como a versão anterior
  *           deixou — o que você mudou à mão (outra duração) fica.
  *
+ *  0.26.0 — TODA MAGIA ROLA (Sessão 11). A ação que conjura uma magia e não
+ *           rola nada — nem contra a defesa dos alvos, nem a CD do texto —
+ *           passa a rolar a Conjuração contra 10. O que a magia dispara
+ *           sozinha (↳, em cadeia, antes) não rola de novo. Uma vez só por
+ *           magia.
+ *
+ *  0.27.0 — OS PV E PM DAS CARREIRAS (sistema de 16/12). A carreira concede
+ *           PV e PM como a vocação: os Bônus de PV/PM do compêndio vão para
+ *           os campos da carreira, e o traço "Característica do <carreira>",
+ *           que levava o bônus até aqui, sai da lista dos concedidos e — na
+ *           ficha que tem a carreira — da ficha (senão o bônus contaria duas
+ *           vezes). O campo que alguém já preencheu fica, e o traço numa
+ *           ficha sem a carreira também. Uma vez só por carreira.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -85,6 +99,7 @@ export const VERSAO_COLATERAL = "0.21.0";
 export const VERSAO_SONS = "0.24.0";
 export const VERSAO_TURNOS = "0.25.0";
 export const VERSAO_CONJURACAO = "0.26.0";
+export const VERSAO_RECURSOS_CARREIRA = "0.27.0";
 
 /* ------------------------------------------------------------------ */
 /*  0.25.0: ações extras e turnos                                      */
@@ -193,6 +208,38 @@ export function acertarTurnos(dados) {
   }
   if (!Object.keys(upd).length) return null;
   upd[`flags.${MODULE_ID}.turnos`] = VERSAO_TURNOS;
+  return upd;
+}
+
+/** O traço que levava o bônus de PV/PM da carreira até a 0.26.0. */
+export const tracoDaCarreira = (nome) => `Característica do ${nome}`;
+
+/**
+ * 0.27.0: a carreira concede PV e PM como a vocação (sistema de 16/12) — os
+ * Bônus de PV/PM do compêndio vão para os campos dela, e o traço
+ * "Característica do <carreira>", que levava o bônus até a 0.26.0, sai da
+ * lista dos concedidos. O campo que alguém já preencheu fica. Uma vez só
+ * por carreira.
+ * @param {object} dados  item.toObject()
+ * @param {object} [comp] o system da carreira de mesmo nome no compêndio
+ * @returns {object|null} a atualização, ou null
+ */
+export function acertarRecursosDaCarreira(dados, comp) {
+  if (dados?.type !== "carreira" || !comp || dados?.flags?.[MODULE_ID]?.recursos) return null;
+  const s = dados.system ?? {};
+  const vazio = (v) => ["", "0"].includes(String(v ?? "").trim());
+  const upd = {};
+  for (const campo of ["hpBonus", "mpBonus"]) {
+    const doCompendio = String(comp[campo] ?? "0").trim();
+    if (!vazio(doCompendio) && vazio(s[campo])) upd[`system.${campo}`] = doCompendio;
+  }
+  const traco = tracoDaCarreira(dados.name);
+  const concedidos = Array.isArray(s.grantedTraits) ? s.grantedTraits : [];
+  if (concedidos.some((t) => t?.name === traco)) {
+    upd["system.grantedTraits"] = concedidos.filter((t) => t?.name !== traco);
+  }
+  if (!Object.keys(upd).length) return null;
+  upd[`flags.${MODULE_ID}.recursos`] = VERSAO_RECURSOS_CARREIRA;
   return upd;
 }
 
@@ -446,6 +493,7 @@ export async function migrarMundo(g = globalThis.game) {
   const precisaDefs = doMod.some((it) => (DEFINICOES.includes(it.type)
     && (!marca(it).listas || (it.type === "heranca" && !marca(it).custoHeranca)))
     || (DEFINICOES_SUBGRUPOS.includes(it.type) && !marca(it).subgrupos)
+    || (it.type === "carreira" && !marca(it).recursos)
     || (ehColateral(it) && !marca(it).colateral));
   const defs = precisaDefs ? await definicoesDoCompendio(comDefinicoes) : new Map();
   let nCd = 0;
@@ -456,6 +504,10 @@ export async function migrarMundo(g = globalThis.game) {
   let nSons = 0;
   let nTurnos = 0;
   let nConjuracao = 0;
+  let nCarreiras = 0;
+  // Os traços "Característica do <carreira>" das fichas que têm a carreira:
+  // saem depois da passada (o bônus passou para a carreira).
+  const tracosVelhos = new Set();
   for (const it of doMod) {
     const dados = typeof it.toObject === "function" ? it.toObject() : it;
     const comp = defs.get(`${dados.type}|${dados.name}`);
@@ -477,9 +529,15 @@ export async function migrarMundo(g = globalThis.game) {
     // A Conjuração contra 10 vai por cima de tudo o que acabou de mudar nas ações.
     const acoesDepois = turnos?.["system.actions"] ?? acoesAgora ?? cd?.["system.actions"];
     const conjuracao = acertarConjuracao(acoesDepois ? { ...dados, system: { ...dados.system, actions: acoesDepois } } : dados);
-    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao) continue;
+    const carreira = acertarRecursosDaCarreira(dados, comp);
+    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao && !carreira) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}) });
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}), ...(carreira ?? {}) });
+      if (carreira) {
+        nCarreiras++;
+        const traco = tracoDaCarreira(dados.name);
+        for (const t of it.parent?.items ?? []) if (t?.type === "traco" && t?.name === traco) tracosVelhos.add(t);
+      }
       if (conjuracao) nConjuracao++;
       if (turnos) nTurnos++;
       if (sons) nSons++;
@@ -516,7 +574,19 @@ export async function migrarMundo(g = globalThis.game) {
   if (nConjuracao) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nConjuracao} magia(s) das fichas passaram a rolar a Conjuração contra 10 para conjurar (as que não rolam contra os alvos — Míssil Mágico, Armadura Arcana, Luz...).`);
   }
-  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao;
+  let nTracos = 0;
+  for (const t of tracosVelhos) {
+    try {
+      await t.delete();
+      nTracos++;
+    } catch (e) {
+      console.warn(`Ligeia — Livro do Jogador | não consegui tirar ${t?.name} da ficha:`, e);
+    }
+  }
+  if (nCarreiras) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nCarreiras} carreira(s) passaram a conceder os PV e PM pelos campos dela, como a vocação (Arquimago +2 PM, Legionário +3 PV...)${nTracos ? ` — e ${nTracos} traço(s) "Característica do ..." saíram das fichas, para o bônus não contar duas vezes` : ""}.`);
+  }
+  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao + nCarreiras + nTracos;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

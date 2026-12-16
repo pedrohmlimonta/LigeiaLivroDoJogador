@@ -9,20 +9,21 @@ build 36):
   - progressionList: a tabela "Habilidades de Progressão" — dão acesso como
     as iniciais, mas custam o dobro quando pagas com o XP de criação (com XP
     de progresso, o custo normal).
+
+Cada carreira traz a lista de habilidades dela e, desde o sistema de 16/12,
+os Bônus de PV/PM nos campos dela, como a vocação (somam-se aos da vocação e
+saem junto com a carreira).
 """
 import copy
 import re
 
 from builders import action, definicao, habilidade
-from data_tracos import TRACOS
-from data_tracos_2 import TRACOS_2
 from data_habilidades_1 import HABILIDADES_1
 from data_habilidades_2 import HABILIDADES_2
 from data_habilidades_3 import HABILIDADES_3
 from data_habilidades_4 import HABILIDADES_4
 from data_subgrupos import HABILIDADES_SUBGRUPOS
 
-_ALL_TRACOS = {t["name"]: t for t in (TRACOS + TRACOS_2)}
 _ALL_HABS = {h["name"]: h for h in (HABILIDADES_1 + HABILIDADES_2 +
                                     HABILIDADES_3 + HABILIDADES_4 +
                                     HABILIDADES_SUBGRUPOS)}
@@ -263,12 +264,25 @@ VOCACOES = [
 ]
 
 
-def _car(nome, desc, prereq, granted_name, skills):
+# "Características: +2 Pontos de Magia Máximos." / "+1 Ponto de Vida Máximo."
+_CARACTERISTICA = re.compile(r"Características: \+(\d+) Pontos? de (Vida|Magia) Máximos?\.")
+
+
+def _car(nome, desc, prereq, skills, hp=0, mp=0):
+    """A característica da carreira (o "+N Pontos de Vida/Magia Máximos" do
+    livro) vai nos Bônus de PV/PM dela (sistema de 16/12), como a vocação:
+    somam-se aos da vocação e saem junto com a carreira. Até a 0.26.0 ia num
+    traço concedido ("Característica do <carreira>"), que ficava na ficha
+    mesmo sem a carreira. hp/mp são conferidos com o texto do livro."""
+    m = _CARACTERISTICA.search(prereq)
+    livro = ((int(m.group(1)), 0) if m.group(2) == "Vida" else (0, int(m.group(1)))) if m else (0, 0)
+    if livro != (hp, mp):
+        raise ValueError(f"{nome}: o livro dá {livro} (PV, PM) e a carreira, {(hp, mp)}")
     return definicao(
         nome, "carreira",
         desc + "\n\n" + prereq,
         skill_list=skills,
-        granted=[_ALL_TRACOS[granted_name]],
+        hpBonus=hp, mpBonus=mp,
         img=IMG_CAR,
     )
 
@@ -277,25 +291,21 @@ CARREIRAS = [
     _car("Arquimago",
          "Estudiosos avançados das magias, capazes de liberar o fluxo arcano dentro de si e moldar magias no ato da conjuração. Magos e Bruxos se tornam aptos mais rapidamente a assumir esta carreira.",
          "Pré-requisitos — Corrupção: Qualquer. Raça: Qualquer. Tempo Necessário: 60 dias de estudos em uma escola arcana. Habilidades Necessárias: Palavra Arcana (Qualquer) [A], Preparação Arcana [B], Conhecimento (Arcano) [A], Linguista Arcano [A].\n\nCaracterísticas: +2 Pontos de Magia Máximos.",
-         "Característica do Arquimago",
          ["Alta Arcana", "Fluxo Arcano", "Magia Sem Gestos", "Magia Sem Materiais",
-          "Magia Silenciosa", "Mestre Conjurador", "Mestre do Conhecimento"]),
+          "Magia Silenciosa", "Mestre Conjurador", "Mestre do Conhecimento"], mp=2),
     _car("Assassino",
          "Especialistas em eliminar vítimas sem serem vistos, precisos, letais e hábeis com venenos. Ladinos se tornam aptos mais rapidamente a assumir esta carreira.",
          "Pré-requisitos — Corrupção: 6+. Raça: Qualquer. Tempo Necessário: 60 dias e testes em uma guilda de assassinos. Habilidades Necessárias: Ameaça Invisível [A], Golpe Cegante [B], Letalidade [A], Movimento Astuto [A].\n\nCaracterísticas: +1 Ponto de Vida Máximo.",
-         "Característica do Assassino",
          ["Contragolpe", "Desaparecer", "Golpe Letal", "Lidar com Venenos", "Sem Falhas",
-          "Velocidade de Ataque"]),
+          "Velocidade de Ataque"], hp=1),
     _car("Legionário",
          "Combatentes veteranos de trincheira, treinados para enfrentar grandes unidades sozinhos, equilibrando ataque e defesa. Guerreiros, Guardiões e Paladinos se tornam aptos mais rapidamente a assumir esta carreira.",
          "Pré-requisitos — Corrupção: Qualquer. Raça: Qualquer. Tempo Necessário: 60 dias atuando em guerras. Habilidades Necessárias: Conhecimento (Guerra) [A], Sobrevivência [B], Recuperar o Fôlego [A], Ímpeto [A].\n\nCaracterísticas: +3 Pontos de Vida Máximos.",
-         "Característica do Legionário",
          ["Carregador", "Corredor", "Desengajar", "Enfrentar a Horda", "Firmeza Física",
           "Golpe Giratório", "Golpear com Escudo", "Grito de Guerra", "Impulso de Combate",
-          "Proteger", "Usar Escudos", "Velocidade de Ataque"]),
+          "Proteger", "Usar Escudos", "Velocidade de Ataque"], hp=3),
     _car("Sacerdote",
          "Autoridades de alta escala na hierarquia religiosa, os mortais mais próximos de sua divindade, capazes de manifestar parcialmente seu poder em combate. Clérigos se tornam aptos mais rapidamente a assumir esta carreira.",
          "Pré-requisitos — Corrupção: Qualquer. Raça: Qualquer. Tempo Necessário: 60 dias de estudos e trabalhos a serviço da igreja de sua divindade. Habilidades Necessárias: Primeiro Aspecto [A], Segundo Aspecto [A], Guerreiro da Fé [B], Escolhido da Divindade [B].\n\nCaracterísticas: +1 Ponto de Vida Máximo.",
-         "Característica do Sacerdote",
-         ["Autoridade Divina", "Manifestação Divina", "Terceiro Aspecto"]),
+         ["Autoridade Divina", "Manifestação Divina", "Terceiro Aspecto"], hp=1),
 ]
