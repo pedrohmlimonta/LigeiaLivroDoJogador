@@ -155,8 +155,32 @@ export const ROTULO_DO_TIPO = {
 
 /** O rótulo de um valor de qualquer lista de escolha. */
 export function rotuloDe(v) {
-  return ROTULO_DO_DANO[v] ?? ROTULO_DA_CONDICAO[v] ?? ROTULO_DO_ATRIBUTO[v] ?? DESLOCAMENTOS[v] ?? ROTULO_DO_TIPO[v] ?? String(v ?? "");
+  return ROTULO_DO_DANO[v] ?? ROTULO_DA_CONDICAO[v] ?? ROTULO_DO_ATRIBUTO[v] ?? DESLOCAMENTOS[v] ?? ROTULO_DO_TIPO[v]
+    ?? ROTULO_DA_AURA_NO_MAPA[v] ?? String(v ?? "");
 }
+
+/**
+ * O que a AURA DE EFEITO faz sozinha no mapa (sistema de 20/12). O guia deixa
+ * o efeito em aberto; estas são as duas automações que as mecânicas novas do
+ * sistema permitem — a área que empurra para fora e a barreira:
+ *   texto     — só o texto (o Mestre aplica), como sempre;
+ *   repulsao  — uma aura que só os inimigos sentem: o atributo da aura contra
+ *               o mesmo atributo deles, ao erguê-la, ao entrar e no começo do
+ *               turno — quem falha é empurrado para fora (efeito prejudicial);
+ *   barreira  — a repulsão e, em volta da criatura e dos aliados, a barreira:
+ *               quem ataca de fora precisa superar a rolagem da aura antes da
+ *               defesa (benefício para si e os aliados — o nível de 3 pontos).
+ */
+export const AURA_NO_MAPA = ["texto", "repulsao", "barreira"];
+export const ROTULO_DA_AURA_NO_MAPA = {
+  texto: "Só o texto (o Mestre aplica)",
+  repulsao: "Repulsão — empurra os inimigos para fora da aura",
+  barreira: "Barreira repulsora — empurra os inimigos e protege a criatura e os aliados",
+};
+/** O nome curto da aura automática (no nome do traço, quando o efeito fica sem texto). */
+export const NOME_DA_AURA_NO_MAPA = { repulsao: "Repulsão", barreira: "Barreira Repulsora" };
+/** A aura automática vale no nível escolhido? (a barreira é do nível de 3 pontos) */
+export const auraNoMapa = (s, nv) => ((nv?.listas?.noMapa ?? AURA_NO_MAPA).includes(s?.noMapa) && s.noMapa !== "texto" ? s.noMapa : "");
 
 /* ------------------------------------------------------------------ */
 /*  Efeitos no formato do sistema                                      */
@@ -485,12 +509,26 @@ export const TRACOS = [
     id: "aura-efeito", nome: "Aura de Efeito", grupo: "Ataque",
     desc: "A criatura possui uma aura com alcance igual ao dobro do nível que causa um determinado tipo de efeito.",
     niveis: [
-      { custo: 2, texto: "Efeito benéfico individual ou um efeito prejudicial leve a demais criaturas na aura." },
-      { custo: 3, texto: "Efeito benéfico para si e seus aliados ou um efeito prejudicial significativo a criaturas na aura." },
+      { custo: 2, texto: "Efeito benéfico individual ou um efeito prejudicial leve a demais criaturas na aura.",
+        listas: { noMapa: ["texto", "repulsao"] } },
+      { custo: 3, texto: "Efeito benéfico para si e seus aliados ou um efeito prejudicial significativo a criaturas na aura.",
+        listas: { noMapa: AURA_NO_MAPA } },
     ],
-    escolhas: [{ campo: "efeito", tipo: "texto", rotulo: "Efeito" }],
-    rotulo: (s) => s.efeito,
-    extra: (s, ctx) => `Alcance da aura: ${2 * ctx.nivel}m.`,
+    escolhas: [
+      // Com a aura automática, o texto do efeito é opcional (o efeito é o empurrão).
+      { campo: "efeito", tipo: "texto", rotulo: "Efeito", opcionalSe: (s, nv) => !!auraNoMapa(s, nv) },
+      // Sistema de 20/12: a aura no mapa (opcional — sem escolher, só o texto).
+      { campo: "noMapa", tipo: "um", rotulo: "No mapa", lista: AURA_NO_MAPA, opcional: true },
+      { campo: "atributo", tipo: "um", rotulo: "Atributo da aura (no mapa)", lista: ATRIBUTOS_DE_ATAQUE, opcional: true },
+    ],
+    rotulo: (s, nv) => String(s.efeito ?? "").trim() || NOME_DA_AURA_NO_MAPA[auraNoMapa(s, nv)] || "",
+    extra: (s, ctx, nv) => {
+      const modo = auraNoMapa(s, nv);
+      if (!modo) return `Alcance da aura: ${2 * ctx.nivel}m.`;
+      const at = ROTULO_DO_ATRIBUTO[s.atributo] ?? ROTULO_DO_ATRIBUTO.forca;
+      return `Alcance da aura: ${2 * ctx.nivel}m. No mapa: ${at} contra ${at} dos inimigos ao erguer a aura, ao entrarem nela e no começo do turno deles — quem falha é empurrado para fora.`
+        + (modo === "barreira" ? " A criatura e os aliados dentro dela ficam atrás da barreira: quem ataca de fora precisa primeiro superar a rolagem da aura." : "");
+    },
     repetivel: true,
   },
   {

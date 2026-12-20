@@ -83,13 +83,26 @@
  *           vezes). O campo que alguém já preencheu fica, e o traço numa
  *           ficha sem a carreira também. Uma vez só por carreira.
  *
+ *  0.28.0 — BARREIRAS E EMPURRAR PARA FORA (sistema de 20/12). A Barreira
+ *           Arcana das fichas (a do compêndio e as criadas na oficina) vira a
+ *           nova: a área "no seu espaço" vira a aura que acompanha você, os
+ *           inimigos rolam ao entrar e no começo do turno, quem falha é
+ *           empurrado para fora, e ela ergue em cadeia a barreira que protege
+ *           você e os aliados (quem ataca de fora precisa superar a sua
+ *           Conjuração). As metamagias "em você" passam a valer também nos
+ *           aliados dentro da barreira. O Empurrão Cinético troca o empurrão
+ *           de 2m pelo empurrar para fora da emanação (com a Dimensional, até
+ *           o dobro da distância da borda). A animação que você puxou fica.
+ *           Uma vez só por magia.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
 import { custoDoTexto, emCobre } from "./moedas.mjs";
-import { somarSonsAutomaticos } from "./animacoes.mjs";
+import { somarSonsAutomaticos, animarMagia, animacaoAutomatica } from "./animacoes.mjs";
 import { conjuracaoContra10 } from "./classes.mjs";
-import { acoesDisparadas } from "./referencias.mjs";
+import { acoesDisparadas, lerRef, refAcao } from "./referencias.mjs";
+import { espelharCasca, margemDoEmpurrao, MODOS_DE_AREA, ehPrincipal } from "./barreiras.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const ORIGEM = `Compendium.${MODULE_ID}.`;
@@ -100,6 +113,7 @@ export const VERSAO_SONS = "0.24.0";
 export const VERSAO_TURNOS = "0.25.0";
 export const VERSAO_CONJURACAO = "0.26.0";
 export const VERSAO_RECURSOS_CARREIRA = "0.27.0";
+export const VERSAO_AREAS = "0.28.0";
 
 /* ------------------------------------------------------------------ */
 /*  0.25.0: ações extras e turnos                                      */
@@ -260,6 +274,156 @@ export function acertarConjuracao(dados) {
   const internas = acoesDisparadas({ system: { actions: copia } }, { id: dados._id, nome: dados.name });
   if (!conjuracaoContra10(copia, internas)) return null;
   return { "system.actions": copia, [`flags.${MODULE_ID}.conjuracao`]: VERSAO_CONJURACAO };
+}
+
+/* ------------------------------------------------------------------ */
+/*  0.28.0: a Barreira Arcana e o Empurrão Cinético (sistema de 20/12)  */
+/* ------------------------------------------------------------------ */
+
+/** As magias que a 0.28.0 refaz, pelo nome no compêndio. */
+export const MAGIAS_DAS_AREAS = ["Barreira Arcana", "Empurrão Cinético"];
+
+/** A magia de base: a da receita (criada na oficina) ou a própria. */
+export const baseDaMagia = (dados) => String(dados?.flags?.[MODULE_ID]?.receita?.base ?? dados?.name ?? "");
+
+const clonar = (x) => JSON.parse(JSON.stringify(x));
+const limparNome = (n) => String(n ?? "").replace(/\|/g, "/");
+const doItem = (r, quem) => r?.tipo === "action" && (r.id === quem.id || r.nome === limparNome(quem.nome));
+
+/** O parêntese antigo do rótulo da Barreira Arcana (o do compêndio e o da peculiaridade Alcance (Aura)). */
+const ROTULO_ANTIGO_DA_BARREIRA = /\(Conjuração vs Mente — (?:emanação: ponha a área no seu espaço|aura: acompanha você)\)/;
+
+/**
+ * A Barreira Arcana de antes — a área "no seu espaço", a rolagem só no começo
+ * do turno, nada acontecendo a quem falha — vira a de 20/12, a do compêndio:
+ * aura que acompanha você (a área posta longe por uma metamagia fica onde
+ * está), os inimigos rolam ao entrar e no começo do turno, quem falha é
+ * empurrado para fora, e depois dela vem a casca — a barreira que protege
+ * você e os aliados, do mesmo tamanho, que o módulo ergue junto com a área
+ * (barreiras.mjs). As metamagias "em você" passam a ir nos aliados dentro da
+ * barreira (o livro): em cadeia da casca, que roda uma vez. Mutação in-place.
+ * @returns {boolean} mudou?
+ */
+function refazerBarreira(acoes, modelo, quem) {
+  const mPrincipal = modelo.find((a) => a?.persistArea && a.canRoll && !a.isBarrier);
+  const mCasca = modelo.find((a) => a?.isBarrier && a.persistArea && !a.canRoll);
+  const mEfeito = mPrincipal?.appliesEffects?.find((e) => e?.fxType === "pushOut");
+  if (!mPrincipal || !mCasca || !mEfeito || acoes.some((a) => a?.isBarrier)) return false;
+  const p = acoes.findIndex((a) => a?.persistArea && a.canRoll && a.areaFilter === "enemies"
+    && String(a.label ?? "").startsWith("Barreira Arcana") && MODOS_DE_AREA.includes(a.targetMode));
+  if (p < 0) return false;
+  const principal = acoes[p];
+  // A área no seu espaço vira a aura que acompanha você.
+  if (principal.targetMode === "area" && String(principal.range ?? "").trim() === "1") {
+    principal.targetMode = "aura";
+    principal.range = mPrincipal.range ?? "0";
+  }
+  const novo = principal.targetMode === "aura" && String(principal.area ?? "").trim() === String(mPrincipal.area ?? "").trim()
+    ? mPrincipal.label.slice(mPrincipal.label.indexOf("("))
+    : `(${principal.targetMode === "aura" ? "aura em volta de você — " : ""}Conjuração vs Mente dos inimigos: quem falha é empurrado para fora)`;
+  principal.label = String(principal.label).replace(ROTULO_ANTIGO_DA_BARREIRA, novo);
+  // Quem tenta entrar também rola (o livro).
+  if (principal.persistTrigger === "turn") principal.persistTrigger = mPrincipal.persistTrigger ?? "both";
+  if (!(principal.appliesEffects ?? []).some((e) => e?.fxType === "pushOut")) {
+    principal.appliesEffects = [...(principal.appliesEffects ?? []), clonar(mEfeito)];
+  }
+  // A casca, com a área da principal, logo depois dela (é a principal que
+  // vem antes que a ergue, barreiras.mjs): as referências às ações de depois
+  // andam uma casa.
+  const casca = espelharCasca(principal, clonar(mCasca));
+  casca.chainActions = [];
+  casca.preActivations = [];
+  for (const a of acoes) {
+    for (const elo of [...(a?.chainActions ?? []), ...(a?.preActivations ?? [])]) {
+      const r = lerRef(elo?.ref);
+      if (doItem(r, quem) && r.indice > p) elo.ref = refAcao(quem.id, r.indice + 1, quem.nome);
+    }
+  }
+  acoes.splice(p + 1, 0, casca);
+  // "Metamagias que afetarem você também afetam seus aliados dentro da
+  // barreira": o que ia em você sai da principal e vai em quem a casca protege.
+  const ficam = [];
+  for (const elo of principal.chainActions ?? []) {
+    const r = lerRef(elo?.ref);
+    const alvo = doItem(r, quem) ? acoes[r.indice] : null;
+    if (alvo && alvo !== casca && alvo.targetMode === "self" && / \(você\): /.test(alvo.label ?? "")) {
+      alvo.targetMode = "target";
+      alvo.includeSelf = true;
+      alvo.label = alvo.label.replace(" (você): ", " (você e os aliados na barreira): ");
+      casca.chainActions.push({ ref: refAcao(quem.id, r.indice, quem.nome), when: "always", targets: "same", enabled: elo.enabled !== false });
+    } else ficam.push(elo);
+  }
+  principal.chainActions = ficam;
+  return true;
+}
+
+/** "o dobro", "o triplo", "4×". */
+const vezesDaBorda = (n) => (n === 2 ? "o dobro" : n === 3 ? "o triplo" : `${n}×`);
+
+/**
+ * O Empurrão Cinético de antes (empurrava 2m — a Dimensional dobrava) passa a
+ * empurrar para FORA da emanação, como o do compêndio: encostados na borda;
+ * com a Dimensional, até o dobro (o triplo...) da distância da borda. Só a
+ * ação que ainda põe a emanação (a "viram alvo" fica como está). In-place.
+ * @returns {boolean} mudou?
+ */
+function refazerEmpurrao(acoes, modelo) {
+  const mEfeito = modelo.flatMap((a) => a?.appliesEffects ?? []).find((e) => e?.fxType === "pushOut");
+  if (!mEfeito) return false;
+  let mudou = false;
+  for (const a of acoes) {
+    if (!a || !String(a.label ?? "").startsWith("Empurrão Cinético") || !MODOS_DE_AREA.includes(a.targetMode)) continue;
+    const mv = a.movement;
+    if (!mv?.enabled || mv.kind !== "push" || mv.who !== "targets") continue;
+    if ((a.appliesEffects ?? []).some((e) => e?.fxType === "pushOut")) continue;
+    // A distância de antes: 2m, e cada Dimensional somava mais 2 (4m, 6m...).
+    const n = Math.max(0, Math.round((Number(mv.distance) || 2) / 2) - 1);
+    const efeito = clonar(mEfeito);
+    efeito.fxValue = margemDoEmpurrao(a.area, mEfeito.fxValue ?? "0", n);
+    a.appliesEffects = [...(a.appliesEffects ?? []), efeito];
+    a.movement = { ...mv, enabled: false, distance: "0" };
+    a.label = String(a.label).replace("— empurra)", "— empurra para fora da emanação)")
+      .replace(/(— |; )empurra até [^;]+/, (_, sep) => `${sep}empurra para fora até ${vezesDaBorda(n + 1)} da distância da borda`);
+    mudou = true;
+  }
+  return mudou;
+}
+
+/**
+ * 0.28.0: a Barreira Arcana e o Empurrão Cinético das fichas (o do compêndio
+ * e os criados na oficina) com as mecânicas novas do sistema de 20/12 — a
+ * barreira e o empurrar para fora da área. A animação automática da Barreira
+ * acompanha (a que você puxou fica). Uma vez só por magia.
+ * @param {object} dados  item.toObject()
+ * @param {object} [comp] o system da magia de base no compêndio (a nova)
+ * @returns {object|null} a atualização (as ações e a marca), ou null
+ */
+export function acertarAreas(dados, comp) {
+  if (dados?.type !== "magia" || dados?.flags?.[MODULE_ID]?.areas) return null;
+  const base = baseDaMagia(dados);
+  if (!MAGIAS_DAS_AREAS.includes(base) || !Array.isArray(comp?.actions)) return null;
+  const acoes = dados?.system?.actions;
+  if (!Array.isArray(acoes) || !acoes.length) return null;
+  const copia = clonar(acoes);
+  const quem = { id: dados._id ?? "", nome: dados.name ?? "" };
+  // A animação de antes de cada ação (a casca nova não estava lá).
+  const eraAutomatica = new Map(copia.map((a) => [a, animacaoAutomatica(a?.aaConfig)]));
+  const mudou = base === "Barreira Arcana" ? refazerBarreira(copia, comp.actions, quem) : refazerEmpurrao(copia, comp.actions);
+  if (!mudou) return null;
+  // A animação automática da ação que ergue a barreira passa a ser a nova
+  // (o pulso que repele; a cúpula é a de barreiras.mjs). As outras ficam (as
+  // das metamagias vieram da oficina, com a palavra de cada uma).
+  const automaticas = copia.map((a) => base === "Barreira Arcana" && ehPrincipal(a)
+    && String(a?.label ?? "").startsWith("Barreira Arcana") && !!eraAutomatica.get(a));
+  if (automaticas.some(Boolean)) {
+    const animada = clonar({ ...dados, system: { ...dados.system, actions: copia } });
+    animarMagia(animada);
+    copia.forEach((a, i) => {
+      if (!automaticas[i]) return;
+      for (const campo of ["aaConfig", "aaName", "aaEnabled"]) a[campo] = animada.system.actions[i][campo];
+    });
+  }
+  return { "system.actions": copia, [`flags.${MODULE_ID}.areas`]: VERSAO_AREAS };
 }
 
 /**
@@ -441,6 +605,8 @@ export function custoDaHeranca(dados, comp) {
 async function lerCompendio(g) {
   const nomes = new Set();
   const comDefinicoes = [];
+  // As magias que a 0.28.0 refaz: onde estão no compêndio (lidas só se preciso).
+  const magias = new Map();
   for (const pack of g?.packs ?? []) {
     const dono = pack?.metadata?.packageName ?? pack?.metadata?.package;
     if (dono !== MODULE_ID || pack?.documentName !== "Item") continue;
@@ -449,13 +615,29 @@ async function lerCompendio(g) {
       for (const e of await pack.getIndex({ fields: ["type"] })) {
         nomes.add(`${e.type}|${e.name}`);
         if (LIDAS_DO_COMPENDIO.includes(e.type)) temDef = true;
+        if (e.type === "magia" && MAGIAS_DAS_AREAS.includes(e.name) && !magias.has(e.name)) magias.set(e.name, { pack, id: e._id });
       }
       if (temDef) comDefinicoes.push(pack);
     } catch (e) {
       console.warn(`Ligeia — Livro do Jogador | não consegui ler o índice de ${pack?.collection}:`, e);
     }
   }
-  return { nomes, comDefinicoes };
+  return { nomes, comDefinicoes, magias };
+}
+
+/** nome → system, das magias do compêndio que a 0.28.0 refaz. */
+async function magiasDoCompendio(onde) {
+  const mapa = new Map();
+  for (const [nome, { pack, id }] of onde) {
+    try {
+      const d = await pack.getDocument(id);
+      const o = typeof d?.toObject === "function" ? d.toObject() : d;
+      if (o?.system) mapa.set(nome, o.system);
+    } catch (e) {
+      console.warn(`Ligeia — Livro do Jogador | não consegui ler ${nome} no compêndio:`, e);
+    }
+  }
+  return mapa;
 }
 
 /** "tipo|nome" → system, das vocações, carreiras, raças e heranças do compêndio. */
@@ -485,7 +667,7 @@ export async function migrarMundo(g = globalThis.game) {
   const itens = [];
   for (const actor of g.actors ?? []) for (const it of actor.items ?? []) itens.push(it);
   for (const it of g.items ?? []) itens.push(it);
-  const { nomes, comDefinicoes } = await lerCompendio(g);
+  const { nomes, comDefinicoes, magias } = await lerCompendio(g);
   const doMod = itens.filter((it) => doModulo(it, nomes));
   // As vocações, raças e heranças do compêndio só são lidas quando há no
   // mundo uma definição do módulo que ainda não passou pela 0.10.0.
@@ -496,6 +678,10 @@ export async function migrarMundo(g = globalThis.game) {
     || (it.type === "carreira" && !marca(it).recursos)
     || (ehColateral(it) && !marca(it).colateral));
   const defs = precisaDefs ? await definicoesDoCompendio(comDefinicoes) : new Map();
+  // A Barreira Arcana e o Empurrão Cinético novos (0.28.0), só se houver o que refazer.
+  const precisaAreas = doMod.some((it) => it.type === "magia" && !marca(it).areas && MAGIAS_DAS_AREAS.includes(baseDaMagia(it)));
+  const dasAreas = precisaAreas ? await magiasDoCompendio(magias) : new Map();
+  let nAreas = 0;
   let nCd = 0;
   let nListas = 0;
   let nSub = 0;
@@ -530,9 +716,14 @@ export async function migrarMundo(g = globalThis.game) {
     const acoesDepois = turnos?.["system.actions"] ?? acoesAgora ?? cd?.["system.actions"];
     const conjuracao = acertarConjuracao(acoesDepois ? { ...dados, system: { ...dados.system, actions: acoesDepois } } : dados);
     const carreira = acertarRecursosDaCarreira(dados, comp);
-    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao && !carreira) continue;
+    // A barreira e o empurrar para fora (0.28.0), por cima de tudo o que mudou nas ações.
+    const acoesFinais = conjuracao?.["system.actions"] ?? acoesDepois;
+    const areas = acertarAreas(acoesFinais ? { ...dados, system: { ...dados.system, actions: acoesFinais } } : dados,
+      dasAreas.get(baseDaMagia(dados)));
+    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao && !carreira && !areas) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}), ...(carreira ?? {}) });
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}), ...(carreira ?? {}), ...(areas ?? {}) });
+      if (areas) nAreas++;
       if (carreira) {
         nCarreiras++;
         const traco = tracoDaCarreira(dados.name);
@@ -586,7 +777,10 @@ export async function migrarMundo(g = globalThis.game) {
   if (nCarreiras) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nCarreiras} carreira(s) passaram a conceder os PV e PM pelos campos dela, como a vocação (Arquimago +2 PM, Legionário +3 PV...)${nTracos ? ` — e ${nTracos} traço(s) "Característica do ..." saíram das fichas, para o bônus não contar duas vezes` : ""}.`);
   }
-  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao + nCarreiras + nTracos;
+  if (nAreas) {
+    globalThis.ui?.notifications?.info(`Livro do Jogador: ${nAreas} magia(s) das fichas passaram a usar a barreira e o empurrar para fora do sistema de 20/12 — a Barreira Arcana vira aura que empurra os inimigos e protege você e os aliados; o Empurrão Cinético joga para fora da emanação.`);
+  }
+  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao + nCarreiras + nTracos + nAreas;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

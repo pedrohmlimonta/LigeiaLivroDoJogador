@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Empurrão Cinético (Conjuração vs Esquiva/Bloqueio — empurra)",
+        "label": "Empurrão Cinético (Conjuração vs Esquiva/Bloqueio — empurra para fora da emanação)",
         "level": "all",
         "canRoll": true,
         "rollAttr": "conjuracao",
@@ -44,10 +44,10 @@
         "skipRollDialog": true,
         "extraDamage": [],
         "movement": {
-          "enabled": true,
+          "enabled": false,
           "kind": "push",
           "who": "targets",
-          "distance": "2",
+          "distance": "0",
           "lateralSide": "right",
           "ignoreWalls": false,
           "snap": true
@@ -62,7 +62,37 @@
         "removesEffects": [],
         "chainActions": [],
         "showInSheet": false,
-        "appliesEffects": [],
+        "appliesEffects": [
+          {
+            "label": "Empurrado para fora (Empurrão Cinético)",
+            "fxType": "pushOut",
+            "fxTarget": "all",
+            "fxValue": "0",
+            "fxAll": false,
+            "durationMode": "rounds",
+            "durationRounds": "1",
+            "resist": false,
+            "resistAttr": "vigor",
+            "resistVsCast": true,
+            "resistDc": "0",
+            "resistReroll": false,
+            "tickAmount": "0",
+            "tickType": "",
+            "tickResource": "hp",
+            "tickHealAmount": "0",
+            "tickHealResource": "hp",
+            "fxFile": "",
+            "fxScale": "1",
+            "fxAaConfig": null,
+            "fxAaName": "",
+            "fxAaPersist": true,
+            "fxEnchant": false,
+            "grantTempHp": "0",
+            "fxSustain": "none",
+            "fxPolarity": "negative",
+            "fxNature": "magical"
+          }
+        ],
         "lineWidth": "1.5",
         "coneAngle": "45",
         "isWeapon": false,
@@ -73,7 +103,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "7Gp4LT25VCqMZar3",
+          "id": "5FlGVRovk9inRcrH",
           "label": "Empurrão Cinético",
           "menu": "ontoken",
           "macro": {

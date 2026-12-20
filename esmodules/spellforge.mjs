@@ -27,8 +27,12 @@
  */
 
 import { animarMagia, animarItem, limparAnimacoesAutomaticas, criarVerificador,
-         contarAnimacoesAutomaticas } from "./animacoes.mjs";
+         contarAnimacoesAutomaticas, ehCascaDeBarreira } from "./animacoes.mjs";
 import { refAcao, lerRef, novoIdDocumento, normalizarAutoRefs } from "./referencias.mjs";
+import { espelharCasca, margemDoEmpurrao, MODOS_DE_AREA, principalDaCasca, indicesDasCascas } from "./barreiras.mjs";
+
+// A conta do empurrar para fora com a Dimensional (os testes a usam daqui).
+export { margemDoEmpurrao };
 import { classificarItem, regraDeAnular, rola, polaridadeAplicavel, conjura, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
@@ -637,6 +641,7 @@ export function parsePeculiaridades(item) {
     const rot = m[1].replace(/^[\s\-–•]+/, "").trim();
     if (rot.length < 6) continue;
     const r = regraDaPeculiaridade(rot, item?.name ?? "");
+    if (r?.regra.oculta) continue;
     out.push({ texto: rot, mod: Number(m[2]), circulos: circulosDe(rot + ")"),
       // Alternativas (só uma vale), se muda a magia criada e o que se escolhe ao marcar.
       grupo: r?.grupo ?? null, muda: !!(r?.regra.aplicar || r?.regra.resumo), pede: r?.regra.escolha ?? null });
@@ -914,7 +919,9 @@ function causaDanoDeVida(a) {
 const deMetamagia = (a) => !!a._interna && !a._ancora;
 
 function acoesOfensivas(data) {
-  return data.system.actions.filter((a) => !deMetamagia(a) &&
+  // A CASCA de uma barreira (a da Barreira Arcana) protege você e os aliados:
+  // nada que vai nos alvos da magia vai nela (sistema de 20/12).
+  return data.system.actions.filter((a) => !deMetamagia(a) && !ehCascaDeBarreira(a) &&
     ["target", "area", "aura", "line", "cone", "lineCustom"].includes(a.targetMode));
 }
 
@@ -1207,11 +1214,17 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
     garantirInicial();
     const deAlvo = iniciais.filter((a) => !["self", "none"].includes(a.targetMode));
     const emVoce = quem === "voce";
-    const sub = subAcao(`${meta.name}${emVoce ? " (você)" : ""}: ${rotulo}`, {
-      targetMode: emVoce ? "self" : "target", includeSelf: emVoce, ...extra,
+    // A BARREIRA (Barreira Arcana, 20/12): "Metamagias acrescentadas a esta
+    // magia base que afetarem você também afetam seus aliados dentro da
+    // barreira" — o que vai em você vai em quem a casca protege (você e os
+    // aliados lá dentro), ao erguê-la.
+    const casca = emVoce ? sys.actions.find(ehCascaDeBarreira) : null;
+    const sub = subAcao(`${meta.name}${casca ? " (você e os aliados na barreira)" : emVoce ? " (você)" : ""}: ${rotulo}`, {
+      targetMode: emVoce && !casca ? "self" : "target", includeSelf: emVoce, ...extra,
     });
     sys.actions.push(sub);
-    if (emVoce) encadear(iniciais, sub, quando, "own");
+    if (casca) encadear([casca], sub, "always", "same");
+    else if (emVoce) encadear(iniciais, sub, quando, "own");
     else if (deAlvo.length) encadear(deAlvo, sub, quando, "hitOnly");
     else encadear(iniciais, sub, quando, "own");
     return sub;
@@ -1486,10 +1499,23 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           dobrarDistancia(a.movement);
           a._rotuloDim.dist = true;
         }
+        // EMPURRAR PARA FORA (sistema de 20/12): a distância do empurrão é a
+        // da borda da área, contada do centro — dobrar é levar o alvo até o
+        // dobro dela (o Empurrão Cinético de 5m joga até 10m de você). A
+        // conta fica para o fim, com a área que a Ampliada ou a Vórtica
+        // derem a ela.
+        if (distancia && ["area", "aura", "cone", "line", "lineCustom"].includes(a.targetMode)) {
+          for (const e of a.appliesEffects ?? []) {
+            if (e?.fxType !== "pushOut") continue;
+            e._dimEmpurra = (e._dimEmpurra ?? 0) + 1;
+            a._rotuloDim.empurra = e._dimEmpurra + 1;
+          }
+        }
         // O rótulo diz o que a Dimensional fez: o alvo e o alcance, a distância.
         const partes = [];
         if (a._rotuloDim.alvo) partes.push(`${a._rotuloDim.alvo}, alcance ${metrosLegiveis(a.range)}`);
         if (a._rotuloDim.dist) partes.push(`${VERBO_MOVIMENTO[a.movement.kind] ?? "move"} até ${metrosLegiveis(a.movement.distance)}`);
+        if (a._rotuloDim.empurra) partes.push(`empurra para fora até ${a._rotuloDim.empurra === 2 ? "o dobro" : a._rotuloDim.empurra === 3 ? "o triplo" : `${a._rotuloDim.empurra}×`} da distância da borda`);
         a.label = partes.length ? `${a._rotuloDim.base} — ${partes.join("; ")}` : a._rotuloDim.base;
       }
       break;
@@ -2065,6 +2091,29 @@ function remoldar(data, oQue) {
   a._custoFixo = "movement";
   data.system.actions.push(a);
   return `ganha a ação de remoldar ${oQue} com o seu movimento (sem PM)`;
+}
+
+/**
+ * A CASCA DA BARREIRA (sistema de 20/12) — a ação-barreira da Barreira
+ * Arcana, logo depois da principal, que o módulo ergue junto com ela
+ * (barreiras.mjs) — tem a área da principal: a forma, o raio, o alcance e a
+ * duração que as metamagias e as peculiaridades deram a ela (a Ampliada, a
+ * Vórtica, a Dimensional, a Duradoura). No mapa, a casca copia a área que a
+ * principal pôs de verdade (mesmo posta longe). A sustentação é só da
+ * principal (a casca cai junto com ela). Se a principal deixou de pôr uma
+ * área que fica no mapa, a casca sai — não há o que proteger.
+ */
+function espelharCascas(data, ref = {}) {
+  const acoes = data.system.actions;
+  for (const casca of acoes.filter(ehCascaDeBarreira)) {
+    const p = principalDaCasca(data, acoes.indexOf(casca));
+    const principal = p >= 0 ? acoes[p] : null;
+    if (!principal?.persistArea || !MODOS_DE_AREA.includes(principal.targetMode)) {
+      removerAcao(data, casca, ref);
+      continue;
+    }
+    espelharCasca(principal, casca);
+  }
 }
 
 function copiarAcao(a) {
@@ -3122,15 +3171,11 @@ export const REGRAS_PECULIARIDADES = [
   { re: /^alcance \(toque\)/, grupo: "alcance", aplicar: (data) => deToque(data) },
   { re: /^alcance \(emanacao\) e area \((\d+)m\)/, grupo: "alcance", aplicar: (data, { m }) => deEmanacao(data, m[1]) },
   { re: /^alcance \(emanacao\), o conjurador nao e afetado/, grupo: "alcance", aplicar: (data) => deEmanacao(data) },
-  { magia: "barreira arcana", re: /^alcance \(aura\)/, grupo: "alcance",
-    aplicar: (data) => {
-      const lista = acoesDaMagia(data).filter((a) => a.persistArea);
-      for (const a of lista) {
-        a.targetMode = "aura"; a.range = "";
-        a.label = a.label.replace("emanação: ponha a área no seu espaço", "aura: acompanha você");
-      }
-      return lista.length ? "a barreira vira aura: acompanha você quando você se move" : null;
-    } },
+  // A Barreira Arcana já é AURA desde o pedido de 20/12 (acompanha você): a
+  // peculiaridade do livro que a fazia acompanhar não mudaria nada — e não é
+  // oferecida, senão custaria -4 na Conjuração por nada.
+  { magia: "barreira arcana", re: /^alcance \(aura\)/, grupo: "alcance", oculta: true,
+    nota: "a Barreira Arcana já é aura (acompanha você)" },
   { magia: "telepatia", re: /^alcance \(5km x circulo x nivel\)/, grupo: "alcance",
     aplicar: (data, { circ }) => {
       for (const a of acoesOfensivas(data)) a.range = `${5000 * circ}*@nivel`;
@@ -4114,6 +4159,14 @@ export async function construirMagia(state, { animar = true, existe = null } = {
         : ["multipla", "replicante"].includes(m.kind) ? 3 : 2);
   fila.sort((x, y) => prioridade(x[0]) - prioridade(y[0]));
   for (const [m, p, e, k] of fila) aplicar(m, p, e, k);
+  // O empurrar para fora que a Dimensional dobrou, já com a área final.
+  for (const a of data.system.actions) {
+    for (const e of a.appliesEffects ?? []) {
+      if (!e?._dimEmpurra) continue;
+      e.fxValue = margemDoEmpurrao(a.area, e.fxValue, e._dimEmpurra);
+      delete e._dimEmpurra;
+    }
+  }
   for (const a of data.system.actions) {
     delete a._areaBase; delete a._ampliada; delete a._alcanceBase; delete a._dimensional; delete a._rotuloDim; delete a._emanaDeOutro;
     delete a._rotuloLuz;
@@ -4126,6 +4179,9 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // ponto de vida quando a conjura"), o dreno que devolve PM, as cópias da
   // ação (Míssil Mágico com mísseis a mais, Aumento Arcano com mais efeitos).
   for (const [p, r] of aplicarPeculiaridades(data, pecsValidas, "depois", ctxPec, mudancasPec)) feitasPec.set(p, r);
+  // A CASCA DA BARREIRA (sistema de 20/12) com a área da principal — o que as
+  // metamagias e as peculiaridades fizeram com ela vale nas duas.
+  espelharCascas(data, { id: ctxPec.idBase, nome: ctxPec.magiaNome });
 
   // Criaturas invocadas: tamanho, Desafio e atitude pelas peculiaridades e
   // pela Majestosa; o cardápio com as fichas escolhidas na oficina.
@@ -4614,12 +4670,18 @@ export function descreverCadeias(data) {
   const acoes = data?.system?.actions ?? [];
   const id = data?._id ?? "";
   const linhas = [];
-  acoes.forEach((a) => {
+  acoes.forEach((a, i) => {
     const pre = (a.preActivations ?? []).map((p) => lerRef(p.ref)).filter((r) => r.tipo === "action" && r.id === id);
     const cad = (a.chainActions ?? []).filter((c) => lerRef(c.ref).id === id);
-    if (!pre.length && !cad.length) return;
+    // A BARREIRA (sistema de 20/12): a casca logo depois da área, que o módulo ergue junto (barreiras.mjs).
+    const cascas = indicesDasCascas(data, i);
+    if (!pre.length && !cad.length && !cascas.length) return;
     const custo = Number(a.costMp || 0) ? ` (cobra ${a.costMp} PM)` : "";
     const partes = [];
+    if (cascas.length) {
+      partes.push(`ergue junto, quando a área aparece no mapa: ${cascas.map((k) => esc(acoes[k]?.label?.replace(/^↳\s*/, "") ?? "?")).join("; ")}`
+        + " (a barreira — do mesmo tamanho e no mesmo lugar, vale a mesma rolagem de Conjuração e cai junto com a área)");
+    }
     if (pre.length) partes.push(`antes da rolagem: ${pre.map((r) => esc(acoes[r.indice]?.label?.replace(/^↳\s*/, "") ?? "?")).join("; ")}`);
     if (cad.length) {
       partes.push(`depois, em cadeia: ${cad.map((c) => {
@@ -4682,7 +4744,8 @@ export function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}
   if (meta.semDano && danoDepois) return "esta metamagia não funciona em magia que causa dano.";
   if (meta.kind === "range2x" && escolha.dimensional !== "alvo") {
     const pessoais = acoes.filter((a) => a.targetMode === "self" || a.targetMode === "aura");
-    const comAlcance = acoes.some((a) => (a.range && a.range !== "0") || a.isMelee || a.movement?.enabled);
+    const comAlcance = acoes.some((a) => (a.range && a.range !== "0") || a.isMelee || a.movement?.enabled
+      || (a.appliesEffects ?? []).some((e) => e?.fxType === "pushOut"));
     if (pessoais.length && !comAlcance) {
       return "continuando em você, a Dimensional não muda nada nesta magia (ela não tem alcance nem distância para dobrar): escolha \"Viram alvo\" ou outra metamagia.";
     }

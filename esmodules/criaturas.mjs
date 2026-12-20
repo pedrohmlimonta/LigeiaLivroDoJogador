@@ -39,7 +39,7 @@ import {
   ARMAS_NATURAIS, ATRIBUTOS_DA_CRIATURA, CONDICOES_DO_SISTEMA, DANOS_FISICOS, DESAFIO_MAX, DESAFIO_MIN,
   DESAFIO_POR_NIVEL, ELEMENTOS_DO_DRAGAO, GRUPOS_DE_TRACOS, ORIGENS, PALAVRAS_DA_FADA, ROTULO_DO_ATRIBUTO,
   ROTULO_DO_DANO, ROTULO_DO_TIPO, TAMANHO_PADRAO, TAMANHOS, TIPOS, TRACO, TRACOS, efeito, linhaDoDesafio,
-  poderDoValor, rotuloDe,
+  poderDoValor, rotuloDe, ATRIBUTOS_DE_ATAQUE, auraNoMapa,
 } from "./criaturas-dados.mjs";
 import {
   carregarCatalogo, chaveDeEscolha, concedidosPelasDefinicoes, custoDoNivel, dadosParaCriar, definicoesParaCriar,
@@ -150,7 +150,8 @@ export function nivelDoTraco(def, idx) {
 }
 
 /** A lista de uma escolha no nível (o nível pode trocar a lista: as condições leves ou graves...). */
-export const listaDaEscolha = (esc, nv) => (esc?.tipo === "multi" || esc?.tipo === "um" ? (nv?.lista ?? esc.lista ?? []) : []);
+export const listaDaEscolha = (esc, nv) => (esc?.tipo === "multi" || esc?.tipo === "um"
+  ? (nv?.listas?.[esc.campo] ?? nv?.lista ?? esc.lista ?? []) : []);
 
 /** Quantos se escolhem (multi: o n do nível; senão 1). */
 export const limiteDaEscolha = (esc, nv) => (esc?.tipo === "multi" ? (nv?.n ?? listaDaEscolha(esc, nv).length) : 1);
@@ -186,7 +187,7 @@ export function faltasDoTraco(sel) {
   const nv = nivelDoTraco(def, sel.nivel);
   const out = [];
   for (const e of def.escolhas ?? []) {
-    if (e.opcional || e.tipo === "ataque") continue;
+    if (e.opcional || e.tipo === "ataque" || e.opcionalSe?.(sel, nv)) continue;
     const v = sel[e.campo];
     if (e.tipo === "multi") {
       const n = limiteDaEscolha(e, nv);
@@ -466,6 +467,8 @@ export function htmlDoTraco(sel, ctx, { doTipo = "", ataques = [] } = {}) {
   const nv = nivelDoTraco(def, sel.nivel);
   const escolhas = (def.escolhas ?? []).filter((e) => e.tipo !== "ataque").map((e) => {
     const v = sel[e.campo];
+    // Uma escolha que não vale no nível escolhido (a barreira no nível de 2 pontos) não aparece.
+    if (e.tipo === "um" && v && !listaDaEscolha(e, nv).includes(v)) return "";
     const txt = Array.isArray(v) ? v.map(rotuloDe).join(", ") : (e.tipo === "texto" ? v : rotuloDe(v));
     return txt ? `<p><b>${esc(e.rotulo)}:</b> ${esc(txt)}</p>` : "";
   }).join("");
@@ -475,6 +478,43 @@ export function htmlDoTraco(sel, ctx, { doTipo = "", ataques = [] } = {}) {
     <p><b>${esc(pts(nv.custo))}:</b> ${esc(nv.texto)}</p>
     ${escolhas}${atq ? `<p><b>Ataque vinculado:</b> ${esc(atq.nome)}</p>` : ""}${extra ? `<p>${esc(extra)}</p>` : ""}
     <p><em>${doTipo ? `Traço do tipo (${esc(doTipo)}): de graça.` : `Criação de Criatura: ${esc(pts(nv.custo))} de traço.`}</em></p>`;
+}
+
+/**
+ * A AURA DE EFEITO no mapa (sistema de 20/12): as ações da repulsão e, na
+ * barreira repulsora, a casca que protege a criatura e os aliados (a mesma
+ * forma da Barreira Arcana: uma área só tem um filtro, então são duas — a dos
+ * inimigos rola e empurra; a dos aliados, logo depois dela, é a barreira: o
+ * módulo a ergue junto e lhe passa a mesma rolagem, barreiras.mjs). O alcance
+ * é o do guia: o dobro do nível. A aura fica a cena.
+ * @returns {object[]|null} as ações, ou null (só o texto)
+ */
+export function acoesDaAura(sel, { nome, nv }) {
+  const modo = auraNoMapa(sel, nv);
+  if (modo !== "repulsao" && modo !== "barreira") return null;
+  const attr = ATRIBUTOS_DE_ATAQUE.includes(sel.atributo) ? sel.atributo : "forca";
+  const rot = ROTULO_DO_ATRIBUTO[attr] ?? attr;
+  const base = { targetMode: "aura", area: "2*@nivel", includeSelf: false, isMelee: false, range: "0", scalingDamage: false,
+    defenseAttr2: "", persistArea: true, persistRounds: "0", persistDurationMode: "rounds", persistTrigger: "both" };
+  const empurra = {
+    label: `${nome}: empurrado para fora da aura`, fxType: "pushOut", fxTarget: "all", fxValue: "0", fxAll: false,
+    durationMode: "rounds", durationRounds: "1", resist: false, resistAttr: "vigor", resistVsCast: true, resistDc: "0",
+    resistReroll: false, tickAmount: "0", tickType: "", tickResource: "hp", tickHealAmount: "0", tickHealResource: "hp",
+    fxFile: "", fxScale: "1", fxAaConfig: null, fxAaName: "", fxAaPersist: true, fxEnchant: false, grantTempHp: "0",
+    fxSustain: "none", fxPolarity: "", fxNature: "",
+  };
+  const repulsao = {
+    ...acaoDeAtaque({ label: `${nome} — aura de 2 × Nível m: ${rot} contra ${rot} dos inimigos (ao erguê-la, ao entrar e no começo do turno) — quem falha é empurrado para fora`,
+      rollAttr: attr, damage: "", isMelee: false }),
+    // A aura é passiva: erguê-la (no começo da cena) não gasta ação.
+    ...base, areaFilter: "enemies", canRoll: true, defenseAttr: attr, appliesEffects: [empurra], actionCost: "none",
+  };
+  if (modo === "repulsao") return [repulsao];
+  const casca = {
+    ...acaoDeTexto(`↳ ${nome}: a barreira — protege a criatura e os aliados lá dentro (ataques de fora precisam superar a rolagem da aura)`),
+    ...base, areaFilter: "allies", includeSelf: true, canRoll: false, vsDifficulty: false, isBarrier: true, actionCost: "none",
+  };
+  return [repulsao, casca];
 }
 
 /** O item de um traço (escolhido ou do tipo). */
@@ -493,6 +533,9 @@ export function itemDoTraco(sel, ctx, { doTipo = "", ataques = [], tracos = [] }
     if (atq) { system.actions = [acaoDoAtaque(atq, tracos, ctx)]; system.isWeapon = true; }
   }
   const nome = nomeDoTraco(sel, ctx);
+  // A Aura de Efeito no mapa (20/12): a repulsão e, na barreira, a casca.
+  const daAura = def.id === "aura-efeito" ? acoesDaAura(sel, { nome, nv }) : null;
+  if (daAura) system.actions = daAura;
   if (!system.actions.length) system.actions = [acaoDeTexto(rotuloDeTexto(nome, def.extra?.(sel, ctx, nv) || nv.texto))];
   classificarItem(system, "natural");
   return {

@@ -280,7 +280,8 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
            transform_keep_hp=False, persist_duration_mode="rounds",
            transform_duration_mode="rounds", is_defense=False, is_reaction=False,
            defense_roll_attr="", defense_roll_triggers=False, defense_vs="any",
-           is_anti_magic=False, item_summons=None, item_summon_count="1", roll_trigger=None):
+           is_anti_magic=False, item_summons=None, item_summon_count="1", roll_trigger=None,
+           is_barrier=False):
     """Uma ação de item (schema do sistema, build 30).
 
     Sistema 0.2.0 (reações ao ser atacado): is_defense=True faz da ação uma
@@ -290,6 +291,17 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
     efeitos. is_reaction=True é a REAÇÃO ATIVÁVEL: oferecida no mesmo
     momento, acontece antes da defesa sem mexer nela (um escudo, uma
     armadura). As duas custam a reação (o custo é imposto).
+
+    Sistema de 20/12: is_barrier=True faz da ÁREA da ação uma BARREIRA — quem
+    ataca alguém lá dentro (de fora) precisa vencer, com a mesma rolagem,
+    primeiro a rolagem congelada da área e depois a defesa do alvo. Precisa de
+    persist_area; o filtro da área decide quem ela protege. A barreira que
+    não rola (a CASCA, can_roll=False) vem logo DEPOIS da ação que rola com
+    área contínua: o módulo a ergue junto com essa área, do mesmo tamanho, e
+    lhe passa a mesma rolagem (esmodules/barreiras.mjs) — nunca em cadeia,
+    que o sistema repetiria a cada disparo da área. O efeito "pushOut"
+    (applies(fx_type="pushOut", fx_value=folga em metros)) põe o alvo para
+    FORA da área que disparou a ação.
 
     Sistema de 07/12: defense_vs ("any", "magic", "mundane") diz contra o
     que a reação serve; is_anti_magic=True faz da ÁREA da ação uma zona de
@@ -406,6 +418,7 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
         **({"isAntiMagic": True} if is_anti_magic else {}),
         **({"itemSummons": list(item_summons), "itemSummonCount": _s(item_summon_count, "1")} if item_summons else {}),
         **({"rollTrigger": dict(roll_trigger)} if roll_trigger else {}),
+        **({"isBarrier": True} if is_barrier else {}),
     }
 
 

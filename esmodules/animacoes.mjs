@@ -362,6 +362,9 @@ const VENTO = { nome: "Vento", chaves: ["static.spell.whirlwind.01.bluegrey", "s
 const VISUAL_POR_MAGIA = {
   "controlar a agua": AGUA,
   "controlar o ar": VENTO,
+  // A Barreira Arcana (20/12): ao conjurar, a onda que repele os inimigos;
+  // a barreira em si é a cúpula do tamanho da área (barreiras.mjs).
+  "barreira arcana": { nome: "Barreira", chaves: ["static.generic.outpulse.02.whiteblue", "static.generic.outpulse.01.whiteblue"] },
   // As propriedades de devena (Encantamento) que conjuram essas magias ou
   // moldam o elemento: a mesma água, o mesmo vento; a Pedra, a terra.
   "senhor dos ventos": VENTO,
@@ -675,7 +678,8 @@ function elementoDe(a) {
 function efeitoNegativo(e) {
   if (!e) return false;
   if (e.fxType === "condition") return NEGATIVAS.has(e.fxTarget);
-  if (e.fxType === "vuln") return true;
+  // Empurrar para fora da área (sistema de 20/12): é contra quem é empurrado.
+  if (e.fxType === "vuln" || e.fxType === "pushOut") return true;
   // Mudar de tamanho (Diminuir) não é ataque: é o que a magia faz.
   if (e.fxType === "size") return false;
   return negativo(e.fxValue) || naoZero(e.tickAmount);
@@ -1199,6 +1203,13 @@ function animarAcoes(data, visualDe, { existe, base }) {
   if (!sys || !Array.isArray(sys.actions)) return out;
   sys.actions.forEach((a, i) => {
     if (!a || typeof a !== "object") return;
+    // A CASCA de uma barreira (sistema de 20/12) não anima sozinha: o visual
+    // dela é a cúpula do tamanho da área, que fica enquanto ela durar
+    // (barreiras.mjs) — e que segue a animação da ação que a ergue.
+    if (ehCascaDeBarreira(a)) {
+      if (animacaoAutomatica(a.aaConfig)) { a.aaConfig = null; a.aaName = ""; }
+      return;
+    }
     const livreAcao = !preenchido(a.animFile) && (!temConfig(a.aaConfig) || animacaoAutomatica(a.aaConfig));
     if (livreAcao) {
       const v = visualDe(a);
@@ -1431,6 +1442,11 @@ export const APARICAO_POR_PALAVRA = {
     som: "nevoaChega",
   },
 };
+
+/** A casca de uma barreira: a área-barreira que não rola (a rolagem é a de quem a ergue). */
+export function ehCascaDeBarreira(a) {
+  return !!a?.isBarrier && !!a.persistArea && !a.canRoll && !a.vsDifficulty;
+}
 
 /** A ação tem animação ligada — a puxada (ou automática) ou a do Sequencer? */
 export function acaoAnimada(a) {

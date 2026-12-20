@@ -25,7 +25,7 @@ export const NATUREZAS = new Set(["none", "magical", "natural"]);
 // luz depende de quem a recebe e cai na regra do contexto (como no Python).
 const SEMPRE_POSITIVO = new Set(["rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp",
                                  "vision"]);
-const SEMPRE_NEGATIVO = new Set(["vuln", "fumble", "visionBlock"]);
+const SEMPRE_NEGATIVO = new Set(["vuln", "fumble", "visionBlock", "pushOut"]);
 const PELO_SINAL = new Set(["bonus", "dice", "rollDice", "attr", "stat", "action", "damage", "crit", "set", "size",
                             "adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"]);
 

@@ -166,13 +166,20 @@ ok(/marque até três benefícios/.test(d.system.actions[0].label) && d.system.a
    'Aumento Arcano (três efeitos): a caixa de escolha dos benefícios pede até três');
 ok(amais.length === 1 && amais[0].healResource === 'hpTemp' && amais[0].costMp === '0' && amais[0].actionCost === 'none',
    '…e a sobrevida ganha o "efeito a mais" da mesma conjuração, sem PM nem ação');
-d = await criar('Barreira Arcana', 'Maior', [/Alcance \(Aura\)/, /atordoados/, /pasmos/]);
+ok(!sf.parsePeculiaridades(base('Barreira Arcana')).some((p) => /^Alcance \(Aura\)/.test(p.texto)),
+   'Barreira Arcana: a peculiaridade "Alcance (Aura)" não é oferecida — a base já é aura (pedido de 20/12), seria -4 por nada');
+d = await criar('Barreira Arcana', 'Maior', [/atordoados/, /pasmos/]);
 a = d.system.actions[0];
-ok(a.targetMode === 'aura' && a.persistArea && efeitos(d).length === 1 && efeitos(d)[0].fxTarget === 'atordoado' && efeitos(d)[0].resistAttr === 'mente',
-   'Barreira Arcana: Aura (acompanha você) e, dos pasmos/atordoados, o Atordoado (Mente anula)');
+const condCasca = (d.system.actions[1].appliesEffects ?? []).filter((e) => e.fxType === 'condition');
+ok(a.targetMode === 'aura' && a.persistArea && a.areaFilter === 'enemies'
+   && a.appliesEffects.filter((e) => e.fxType === 'condition').map((e) => `${e.fxTarget}/${e.resistAttr}`).join() === 'atordoado/mente'
+   && d.system.actions[1].isBarrier && !condCasca.length,
+   'Barreira Arcana: dos pasmos/atordoados, o Atordoado (Mente anula) — nos inimigos, nunca na casca (que protege os aliados)');
 d = await criar('Barreira Arcana', 'Menor');
-ok(d.system.actions[0].targetMode === 'area' && d.system.actions[0].range === '1' && d.system.actions[0].areaFilter === 'enemies',
-   'Barreira Arcana (base): emanação que fica no lugar (área no seu espaço), só os inimigos rolam');
+ok(d.system.actions[0].targetMode === 'aura' && d.system.actions[0].areaFilter === 'enemies' && d.system.actions[0].canRoll
+   && d.system.actions[0].appliesEffects.some((e) => e.fxType === 'pushOut')
+   && d.system.actions[1].targetMode === 'aura' && d.system.actions[1].areaFilter === 'allies' && d.system.actions[1].isBarrier,
+   'Barreira Arcana (base): aura que só os inimigos rolam (empurra para fora) e a casca dos aliados (a barreira)');
 const arm = sf.parsePeculiaridades(base('Armadura Arcana')).filter((p) => /^Outro tipo|^Um tipo/.test(p.texto));
 arm[0].escolha = { damageType: 'frio' };
 arm[1].escolha = { damageType: 'raio' };

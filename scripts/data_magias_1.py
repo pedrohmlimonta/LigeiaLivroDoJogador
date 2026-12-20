@@ -283,13 +283,31 @@ MAGIAS_1 = [
        "Sustentável — Ação",
        "Pronunciando a palavra forjuri, você cria em torno de si uma barreira que repele seus inimigos e os mantém afastados, protegendo você e seus aliados.\n\nEfeitos: Você conjura uma barreira do tamanho da área, em torno de si. Todos os seus inimigos dentro da barreira devem ser bem sucedidos em uma rolagem de Mente oposta a Conjuração, a cada rodada no começo do seu turno, ou serão empurrados para fora da barreira. Inimigos fora da barreira que tentem entrar deverão ser bem sucedidos em uma rolagem de Mente oposta a Conjuração, ou terão seu movimento finalizado adjacente à barreira. Ataques e magias que tenham você ou seus aliados dentro da barreira como alvos devem superar sua rolagem de Conjuração. Magias que afetem áreas devem superar sua rolagem de Conjuração para que afetem espaços dentro da barreira. Caso contrário, o ataque falha. Caso supere, o alvo do ataque deve se defender normalmente. Metamagias acrescentadas a esta magia base que afetarem você também afetam seus aliados dentro da barreira; as que afetariam alvos da magia afetam os inimigos dentro da barreira.\n\nConhecimento (Religião) concede +1 em Conjuração para esta conjuração. Conhecimento (Guerra) concede +1 em Conjuração para esta conjuração.",
        "Inimigos que falharem na rolagem de Mente oposta a Conjuração ficam pasmos até o fim da cena (Mente anula) (apenas Círculo Intermediário ou Maior) (-4). Inimigos que falharem na rolagem de Mente oposta a Conjuração ficam atordoados até o fim da cena (Mente anula) (apenas Círculo Maior) (-6). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1). Sustentável — Movimento (apenas Círculo Intermediário ou Maior) (-2). Sustentável — Ação Rápida (apenas Círculo Maior) (-4). Alcance (Aura) (apenas Círculo Maior) (-4).",
-       # Emanação: a barreira nasce em volta de você e fica onde foi erguida
-       # (ponha a área no seu espaço — alcance 1m). A peculiaridade "Alcance
-       # (Aura)" a faz acompanhar você. Só os inimigos rolam.
-       actions=[action("Barreira Arcana (Conjuração vs Mente — emanação: ponha a área no seu espaço)",
-                       roll_attr="conjuracao", target_mode="area", area=2, rng=1,
+       # Sistema de 20/12 (pedido de 20/12): uma AURA em volta de você, que
+       # acompanha você. Duas áreas do mesmo tamanho:
+       #  - a principal só afeta os INIMIGOS: Mente oposta à sua Conjuração ao
+       #    conjurar, ao entrar e no começo do turno — quem falha é EMPURRADO
+       #    PARA FORA (encostado na borda, do lado de fora: o movimento acaba
+       #    adjacente à barreira). A rolagem da conjuração fica congelada.
+       #  - a CASCA (↳, logo depois dela) é a BARREIRA do sistema, com o filtro
+       #    dos aliados — quem ela protege: você e seus aliados lá dentro. Quem
+       #    ataca de fora precisa superar a sua Conjuração (a mesma rolagem, que
+       #    o módulo passa da aura para a casca) e só então a defesa do alvo. A
+       #    casca não rola (não pergunta defesa aos aliados). Quem a ergue é o
+       #    módulo (barreiras.mjs), uma vez, quando a aura aparece — não uma
+       #    ação em cadeia, que o sistema repetiria a cada disparo da aura — e
+       #    ela cai junto com a aura. Um filtro só por área: por isso são duas.
+       actions=[action("Barreira Arcana (aura de 1m × Nível em volta de você — Conjuração vs Mente dos inimigos: quem falha é empurrado para fora)",
+                       roll_attr="conjuracao", target_mode="aura", area="@nivel",
                        area_filter="enemies", defense_attr="mente", cost_mp=1,
-                       persist_area=True, persist_rounds=0, persist_trigger="turn")],
+                       persist_area=True, persist_rounds=0, persist_trigger="both",
+                       applies_effects=[applies("Repelido pela Barreira Arcana (empurrado para fora)",
+                                                fx_type="pushOut", fx_target="all", fx_value=0,
+                                                duration_mode="rounds", duration_rounds=1)]),
+                action("↳ Barreira Arcana: a barreira — protege você e seus aliados lá dentro (ataques de fora precisam superar a sua Conjuração)",
+                       can_roll=False, target_mode="aura", area="@nivel", area_filter="allies",
+                       include_self=True, persist_area=True, persist_rounds=0, persist_trigger="both",
+                       action_cost="none", is_barrier=True)],
        img=IMG_BUFF),
     # ------------------------------- FULGUR -----------------------------
     _m("Relâmpago", "fulgur", "Ação", "Uma criatura ou objeto", "", "5m x Círculo x Nível", "",

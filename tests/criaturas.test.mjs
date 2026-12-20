@@ -324,6 +324,10 @@ const base = (extra) => estado({ desafio: 8, origem: 'aagn', atributos: { forca:
 for (const def of D.TRACOS) {
   for (let i = 0; i < def.niveis.length; i++) guardar(K.montarCriatura(base({ tipo: 'dragao', escolhaDoTipo: 'raio', tamanho: 'grande', locomocao: 'quadrupede', tracos: [completo(def, i, 'n1')] }), cat));
 }
+// A Aura de Efeito no mapa (sistema de 20/12): a repulsão e a barreira repulsora.
+for (const [nivel, noMapa, atributo] of [[0, 'repulsao', 'forca'], [1, 'repulsao', 'mente'], [1, 'barreira', 'vigor'], [1, 'barreira', '']]) {
+  guardar(K.montarCriatura(base({ tipo: 'fera', tracos: [{ uid: `v${++seq}`, id: 'aura-efeito', nivel, efeito: '', noMapa, atributo }] }), cat));
+}
 // Cada tipo (com cada escolha) e cada tamanho, nos dois jeitos de andar.
 for (const [tipo, def] of Object.entries(D.TIPOS)) {
   const escolhas = def.escolha === 'elemento' ? Object.keys(D.ELEMENTOS_DO_DRAGAO) : def.escolha === 'palavra' ? D.PALAVRAS_DA_FADA : [''];
@@ -356,6 +360,52 @@ console.log('8) Sistema 0.2.0: os sentidos da criatura viram visão e luz de ver
      'Luz Própria: o token emite luz de raio 2 × Nível');
   const dragao = K.montarCriatura(base({ tipo: 'dragao', escolhaDoTipo: 'fogo' }), cat).itens.find((i) => /^Visão no Escuro/.test(i.name));
   ok(dragao?.system.effects.some((e) => e.type === 'vision' && e.target === 'darkvision'), 'o traço gratuito do tipo (o dragão) já vem com a visão no escuro');
+}
+
+console.log('9) Sistema de 20/12: a Aura de Efeito no mapa — a repulsão e a barreira repulsora');
+{
+  const aura = (nivel, extra) => K.montarCriatura(base({ tipo: 'fera', desafio: 4, tracos: [{ uid: `a${++seq}`, id: 'aura-efeito', nivel, ...extra }] }), cat)
+    .itens.find((i) => i.flags?.[MOD]?.criatura?.traco === 'aura-efeito');
+  const def = D.TRACO['aura-efeito'];
+  const escNoMapa = def.escolhas.find((e) => e.campo === 'noMapa');
+  ok(K.listaDaEscolha(escNoMapa, def.niveis[0]).join() === 'texto,repulsao' && K.listaDaEscolha(escNoMapa, def.niveis[1]).join() === 'texto,repulsao,barreira',
+     'no mapa: o nível de 2 pontos (efeito prejudicial leve) tem a repulsão; o de 3 pontos (benefício para si e os aliados) também a barreira');
+  let t = aura(0, { efeito: 'Fedor' });
+  ok(t && !t._id && t.name === 'Aura de Efeito (Fedor)' && t.system.actions.length === 1 && t.system.actions[0].canRoll === false,
+     'sem escolher no mapa: só o texto, como antes');
+  ok(K.faltasDoTraco({ uid: 'x', id: 'aura-efeito', nivel: 0, noMapa: 'repulsao' }).length === 0
+     && K.faltasDoTraco({ uid: 'x', id: 'aura-efeito', nivel: 0 }).join() === 'efeito'
+     && K.faltasDoTraco({ uid: 'x', id: 'aura-efeito', nivel: 0, noMapa: 'barreira' }).join() === 'efeito',
+     'com a aura no mapa, o texto do efeito fica opcional (a barreira no nível de 2 pontos não conta)');
+  t = aura(0, { noMapa: 'repulsao' });
+  const [r0] = t.system.actions;
+  ok(t.name === 'Aura de Efeito (Repulsão)' && t.system.actions.length === 1
+     && r0.canRoll && r0.targetMode === 'aura' && r0.area === '2*@nivel' && r0.areaFilter === 'enemies' && !r0.includeSelf
+     && r0.persistArea && r0.persistRounds === '0' && r0.persistTrigger === 'both' && r0.rollAttr === 'forca' && r0.defenseAttr === 'forca'
+     && r0.defenseAttr2 === '' && r0.actionCost === 'none' && !r0.isBarrier && !r0.chainActions.length,
+     'Repulsão: aura de 2 × Nível só dos inimigos, a cena toda; Força contra Força ao erguer, ao entrar e no começo do turno; erguê-la não gasta ação');
+  ok(r0.appliesEffects.length === 1 && r0.appliesEffects[0].fxType === 'pushOut' && r0.appliesEffects[0].fxValue === '0'
+     && r0.appliesEffects[0].fxPolarity === 'negative' && r0.appliesEffects[0].fxNature === 'natural',
+     'quem falha é empurrado para fora da aura (efeito prejudicial e natural)');
+  t = aura(0, { noMapa: 'barreira', efeito: 'Vento' });
+  ok(t.system.actions.length === 1 && t.system.actions[0].canRoll === false && !t._id && !/Barreira repulsora/.test(t.system.description),
+     'a barreira repulsora no nível de 2 pontos não vale: fica o texto');
+  t = aura(1, { noMapa: 'barreira', atributo: 'mente' });
+  const [b0, b1] = t.system.actions;
+  const B = await import('../esmodules/barreiras.mjs');
+  ok(t.name === 'Aura de Efeito (Barreira Repulsora)' && t.system.actions.length === 2 && b0.rollAttr === 'mente' && b0.defenseAttr === 'mente'
+     && !b0.chainActions.length && B.indicesDasCascas(t, 0).join() === '1' && B.principalDaCasca(t, 1) === 0,
+     'Barreira repulsora: a aura dos inimigos (Mente contra Mente) e, logo depois, a barreira — erguida junto pelo módulo (sem cadeia, que o sistema repetiria a cada disparo)');
+  ok(b1.isBarrier === true && b1.canRoll === false && b1.areaFilter === 'allies' && b1.includeSelf && b1.targetMode === 'aura'
+     && b1.area === b0.area && b1.persistArea && b1.persistRounds === '0' && b1.costMp === '0' && b1.actionCost === 'none'
+     && !b1.appliesEffects.length && /^↳/.test(b1.label),
+     'a barreira: a mesma aura, dos aliados (com a criatura), sem rolagem — recebe a rolagem da aura (barreiras.mjs)');
+  ok(/No mapa:/.test(t.system.description) && /superar a rolagem da aura/.test(t.system.description) && /Mente contra Mente/.test(t.system.description),
+     'a descrição explica o que a aura faz no mapa');
+  const A = await import('../esmodules/animacoes.mjs');
+  const copia = JSON.parse(JSON.stringify(t));
+  A.animarItem(copia);
+  ok(!copia.system.actions[1].aaConfig && !copia.system.actions[1].animFile, 'a animação automática pula a barreira (a cúpula é a de barreiras.mjs)');
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

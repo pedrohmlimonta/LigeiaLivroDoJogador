@@ -34,6 +34,8 @@ ADJ_TYPES = {"adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"}
 VISION_FX = {"vision", "light", "visionBlock"}
 EFFECT_TYPES |= ADJ_TYPES | VISION_FX
 APPLIES_TYPES |= ADJ_TYPES | VISION_FX | {"areaFilter"}
+# Sistema de 20/12: EMPURRAR PARA FORA DA ÁREA (o valor é a folga em metros).
+APPLIES_TYPES |= {"pushOut"}
 # Os modos de visão e as animações de luz que o Foundry traz de fábrica (o
 # sistema lê a lista do mundo; o compêndio fica nos de fábrica, que existem
 # em toda mesa). "keep" = muda só o alcance.
@@ -633,6 +635,19 @@ def validar_acao(v, onde, a):
         v.err(onde, "isAntiMagic deveria ser bool")
     if a.get("isAntiMagic") and a.get("targetMode") not in REGIOES:
         v.err(onde, "anti-magia numa ação sem área: não tem zona para valer")
+    # EMPURRAR PARA FORA (sistema de 20/12): o alvo sai da área que disparou a
+    # ação — a que ela pôs no mapa, ou a emanação dela. Sem área, não há de
+    # onde empurrar.
+    if any(ap.get("fxType") == "pushOut" for ap in a.get("appliesEffects", [])):
+        if a.get("targetMode") not in REGIOES:
+            v.err(onde, "empurrar para fora numa ação sem área: não há de onde empurrar")
+    # BARREIRA (sistema de 20/12): a área fica entre o golpe e quem está
+    # dentro — precisa da emanação contínua (sem área não há casca).
+    if "isBarrier" in a and not isinstance(a["isBarrier"], bool):
+        v.err(onde, "isBarrier deveria ser bool")
+    if a.get("isBarrier"):
+        if not a.get("persistArea") or a.get("targetMode") not in REGIOES:
+            v.err(onde, "barreira sem emanação contínua: sem área no mapa não há casca")
     # "Serve contra": só faz sentido numa reação oferecida no ataque.
     dvs = a.get("defenseVs", "any")
     if dvs not in DEFENSE_VS:
@@ -833,6 +848,37 @@ def validar_auto_refs(v, onde, doc):
                 v.err(lugar, f"a ação disparada {alvo.get('label', '')[:30]!r} cobra {alvo.get('costMp')} PM: a mana sai só na ação que se usa")
 
 
+def validar_barreiras(v, onde, s):
+    """A BARREIRA vale a rolagem congelada de quem a ergueu (sistema de 20/12):
+    o sistema congela o total da ação que conjura a área (com ataque de
+    verdade). A barreira que não rola — a CASCA da Barreira Arcana, que não
+    pergunta defesa aos aliados — é erguida pelo módulo junto com a área da
+    ação que rola ANTES dela no item, e recebe o total dela (barreiras.mjs):
+    sem essa ação antes, a barreira não barraria nada. E a casca não vai em
+    cadeia: o sistema roda a cadeia de uma área a cada disparo dela (o inimigo
+    que entra, o começo do turno), e cada disparo ergueria outra casca."""
+    acoes = s.get("actions", [])
+    regioes = ("area", "aura", "cone", "line", "lineCustom")
+    def principal(a):
+        return bool(a.get("persistArea")) and bool(a.get("canRoll")) and not a.get("isBarrier") \
+            and a.get("targetMode") in regioes
+    referidas = {}
+    for i, a in enumerate(acoes):
+        for elo in (a.get("chainActions") or []) + (a.get("preActivations") or []):
+            r = ler_ref((elo or {}).get("ref"))
+            if r and r["tipo"] == "action":
+                referidas.setdefault(r["indice"], []).append(i)
+    for i, a in enumerate(acoes):
+        if not a.get("isBarrier") or a.get("canRoll") or a.get("vsDifficulty"):
+            continue
+        lugar = f"{onde} › ação[{i}] {str(a.get('label', ''))[:34]}"
+        if not any(principal(acoes[j]) for j in range(i)):
+            v.err(lugar, "barreira sem rolagem: precisa rolar ou vir depois da área que rola (é ela que a ergue)")
+        if i in referidas:
+            v.err(lugar, f"a casca da barreira não vai em cadeia nem antes de outra ação (ação {referidas[i][0]}): "
+                         "quem a ergue é o módulo, uma vez — em cadeia, cada disparo da área ergueria outra")
+
+
 def validar_conjuracao(v, onde, s):
     """Sessão 11: "Para conjurar uma magia você deve rolar Conjuração contra um
     alvo 10 ou oposta a uma rolagem específica dos alvos (descrita na magia)".
@@ -884,6 +930,7 @@ def validar_classes(v, onde, tipo, s):
 
 def validar_sistema(v, onde, tipo, s):
     validar_escalonamento(v, onde, tipo, s)
+    validar_barreiras(v, onde, s)
     leveled = tipo in ("habilidade", "complicacao")
     if tipo in ("habilidade", "complicacao"):
         v.choice(onde, "level", s.get("level"), {"B", "A", "E"})

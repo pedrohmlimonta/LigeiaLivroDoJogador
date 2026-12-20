@@ -48,7 +48,7 @@ NATUREZAS = {"none", "magical", "natural"}
 # inimigo atrapalha) e cai na regra do contexto, lá embaixo.
 _SEMPRE_POSITIVO = {"rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp",
                     "vision"}
-_SEMPRE_NEGATIVO = {"vuln", "fumble", "visionBlock"}
+_SEMPRE_NEGATIVO = {"vuln", "fumble", "visionBlock", "pushOut"}
 # Tipos cujo sinal do valor decide (a adjacência também: +1 por aliado em
 # volta ajuda, -2 por inimigo em volta atrapalha).
 _PELO_SINAL = {"bonus", "dice", "rollDice", "attr", "stat", "action", "damage", "crit", "set", "size",
