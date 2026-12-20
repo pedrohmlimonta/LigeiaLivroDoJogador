@@ -220,6 +220,11 @@
             "nome": "Ácido",
             "som": {
               "id": "respingoAcido"
+            },
+            "area": {
+              "forma": "circulo",
+              "projetil": "range.spell.disintegrate.01.green",
+              "impacto": "static.energy.strands.01.green"
             }
           },
           "isEnabled": true,

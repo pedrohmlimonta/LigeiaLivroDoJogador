@@ -100,6 +100,12 @@
             "nome": "Energia",
             "som": {
               "id": "pulso"
+            },
+            "area": {
+              "forma": "aura",
+              "impacto": "static.generic.outpulse.01.whiteblue",
+              "persistente": true,
+              "rotulo": "Aura Arcana (dano de energia na aura)"
             }
           },
           "isEnabled": true,

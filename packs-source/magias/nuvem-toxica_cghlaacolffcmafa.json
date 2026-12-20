@@ -220,6 +220,11 @@
             "nome": "Veneno",
             "som": {
               "id": "nevoaToxica"
+            },
+            "area": {
+              "forma": "circulo",
+              "projetil": "range.spell.disintegrate.01.green",
+              "impacto": "templatefx.circle.poison.01.darkgreen"
             }
           },
           "isEnabled": true,

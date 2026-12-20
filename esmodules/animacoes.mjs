@@ -362,9 +362,6 @@ const VENTO = { nome: "Vento", chaves: ["static.spell.whirlwind.01.bluegrey", "s
 const VISUAL_POR_MAGIA = {
   "controlar a agua": AGUA,
   "controlar o ar": VENTO,
-  // A Barreira Arcana (20/12): ao conjurar, a onda que repele os inimigos;
-  // a barreira em si é a cúpula do tamanho da área (barreiras.mjs).
-  "barreira arcana": { nome: "Barreira", chaves: ["static.generic.outpulse.02.whiteblue", "static.generic.outpulse.01.whiteblue"] },
   // As propriedades de devena (Encantamento) que conjuram essas magias ou
   // moldam o elemento: a mesma água, o mesmo vento; a Pedra, a terra.
   "senhor dos ventos": VENTO,
@@ -372,6 +369,159 @@ const VISUAL_POR_MAGIA = {
   "oceanos": AGUA,
   "pedra": { nome: "Terra", chaves: ["static.shieldfx.earth.01.orange", "static.spell.entangle.01.brown"] },
 };
+
+/* ------------------------------------------------------------------ */
+/*  Visual de ÁREA (pedido de 20/12): a área inteira, não só os alvos  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * O que o módulo desenha NA ÁREA de uma magia de área (visuais-de-area.mjs),
+ * no lugar da animação em cada alvo — e mesmo quando a área não pega
+ * ninguém: a bola de fogo voa até o centro da área e explode lá, do tamanho
+ * dela; o gelo nasce do chão e cobre a área. Por forma:
+ *   projetil  do conjurador até o centro da área posta longe
+ *   impacto   no centro, do tamanho da área (círculo)
+ *   aura      no conjurador, do tamanho da emanação
+ *   chao      no chão, sob os tokens, do tamanho da área
+ *   cone      o cone inteiro (só animações de cone)
+ *   linha     da origem até a ponta (só animações que se esticam)
+ * Em cada lista vale a primeira chave que existir no JB2A da mesa. Sem área
+ * achada na hora, toca a animação de sempre (em cada alvo).
+ */
+const AREA_POR_ELEMENTO = {
+  fogo: {
+    projetil: ["range.spell.fireballbeam.01.orange", "range.spell.firebolt.01.orange"],
+    impacto: ["static.spell.fireball.explode.orange", "static.generic.explosion.01.orange"],
+    aura: ["static.fire.groundcrack.01.orange", "static.spell.fireball.explode.orange"],
+    cone: ["templatefx.cone.burninghands.01.orange", "templatefx.cone.breathweapon.fire01.orange"],
+    linha: ["templatefx.ray.breathweapon.fire.orange", "range.spell.scorchingray.01.orange"],
+  },
+  frio: {
+    projetil: ["range.spell.rayoffrost.01.blue", "range.generic.iceshard.01.blue"],
+    // O gelo nasce no ponto e se espalha pelo chão: as pontas de gelo em
+    // explosão radial, do tamanho da área, sobre o chão congelado — o chão
+    // rachado de gelo do JB2A Patreon; no gratuito, o círculo de neve.
+    impacto: ["static.ice.icespikes.01.white", "static.ice.snowflake.01.whiteblue"],
+    chao: ["static.impact.groundcrack.frost.blue", "templatefx.circle.snowflakes.01.blue", "templatefx.circle.snowflakes.01.darkblue"],
+    aura: ["static.ice.icespikes.01.white", "static.spell.sleetstorm.01.blue"],
+    cone: ["templatefx.cone.coneofcold.01.blue", "templatefx.cone.breathweapon.cold.blue"],
+    linha: ["range.spell.rayoffrost.01.blue"],
+  },
+  raio: {
+    projetil: ["range.spell.chainlightning.primary.blue", "range.spell.witchbolt.01.blue"],
+    impacto: ["static.spell.calllightning.01.blue", "static.lightning.ball.01.blue"],
+    aura: ["static.lightning.ball.01.blue"],
+    linha: ["templatefx.ray.lightningbolt.01.blue", "templatefx.ray.breathweapon.lightning.blue"],
+  },
+  acido: {
+    projetil: ELEMENTOS.acido.projetil,
+    impacto: ELEMENTOS.acido.area,
+    aura: ELEMENTOS.acido.aura,
+    linha: ["templatefx.ray.breathweapon.acid.green"],
+  },
+  veneno: {
+    projetil: ELEMENTOS.veneno.projetil,
+    impacto: ["templatefx.circle.poison.01.darkgreen", ...ELEMENTOS.veneno.area],
+    aura: ["templatefx.circle.poison.01.darkgreen", ...ELEMENTOS.veneno.aura],
+    cone: ["templatefx.cone.breathweapon.poison.green"],
+  },
+  energia: {
+    projetil: ELEMENTOS.energia.projetil,
+    impacto: ["templatefx.circle.explosion.01.blue", "static.generic.explosion.01.blue"],
+    aura: ["static.generic.outpulse.01.whiteblue"],
+  },
+  necrotico: {
+    projetil: ELEMENTOS.necrotico.projetil,
+    impacto: ["static.spell.tollthedead.shockwave.green", ...ELEMENTOS.necrotico.area],
+    aura: ELEMENTOS.necrotico.aura,
+  },
+  radiante: {
+    projetil: ELEMENTOS.radiante.projetil,
+    impacto: ELEMENTOS.radiante.area,
+    aura: ELEMENTOS.radiante.aura,
+  },
+  sonico: {
+    impacto: ["templatefx.circle.shatter.01.blue", "static.spell.shatter.01.blue"],
+    aura: ["static.spell.thunderwave.center.blue", "static.spell.shatter.01.blue"],
+  },
+  psiquico: {
+    projetil: ELEMENTOS.psiquico.projetil,
+    impacto: ELEMENTOS.psiquico.area,
+    aura: ELEMENTOS.psiquico.aura,
+  },
+  concussao: {
+    projetil: ELEMENTOS.concussao.projetil,
+    impacto: ["static.spell.shatter.01.blue"],
+    // A força que se expande até a borda (o Empurrão Cinético).
+    aura: ["static.generic.outpulse.02.whiteblue", "static.generic.outpulse.01.whiteblue"],
+    cone: ["templatefx.ray.gustofwind.fast.white"],
+    linha: ["templatefx.ray.gustofwind.fast.white"],
+  },
+  corte: { impacto: ELEMENTOS.corte.area, aura: ELEMENTOS.corte.aura },
+  perfuracao: { impacto: ELEMENTOS.perfuracao.area, aura: ELEMENTOS.perfuracao.aura },
+};
+
+/** Ajustes por magia do livro (nome sem acento): o que a regra geral não descreve bem. */
+const AREA_POR_MAGIA = {
+  // "Seus olhos miram em uma direção, baixando a temperatura do lugar alvo,
+  // congelando o chão até que o gelo cresça": nada voa até lá.
+  "area congelada": { projetil: [] },
+};
+
+/** O que o visual de área de uma forma aceita (uma explosão não se estica numa linha). */
+const SERVE_NA_FORMA = {
+  cone: (k) => /^templatefx\.(cone|ray)\./.test(k),
+  linha: (k) => /^(range|templatefx\.ray)\./.test(k),
+};
+
+/**
+ * O visual de ÁREA de uma ação de magia (o que vai em metaData.area), ou
+ * null: só nas ações ofensivas de área (círculo posto longe, emanação, cone,
+ * linha); os benefícios seguem em cada alvo.
+ */
+export function visualDeArea(a, { palavra = "", base = "", existe = chaveSegura } = {}) {
+  const tm = a?.targetMode;
+  const forma = tm === "area" ? "circulo" : tm === "aura" ? "aura" : tm === "cone" ? "cone"
+    : (tm === "line" || tm === "lineCustom") ? "linha" : null;
+  if (!forma || (a.movement?.enabled && a.movement.kind === "teleport")) return null;
+  const nat = naturezaDe(a, formaDe(a));
+  if (nat.tipo !== "ofensiva") return null;
+  const elemDaAcao = elementoDe(a);
+  const proprio = !a?._palavra && VISUAL_POR_MAGIA[semAcento(base)];
+  const tema = TEMAS[palavra];
+  let V = null;
+  if (proprio && (!elemDaAcao || elemDaAcao === PALAVRA_ELEMENTO[palavra] || tema?.natural?.includes(elemDaAcao))) {
+    V = { impacto: proprio.chaves, aura: proprio.chaves };
+  } else {
+    let elem = elemDaAcao;
+    if (elem && tema?.natural?.includes(elem)) elem = null;
+    if (!elem && !tema) elem = PALAVRA_ELEMENTO[palavra] ?? null;
+    V = (elem && AREA_POR_ELEMENTO[elem])
+      || (tema && { projetil: tema.projetil, impacto: tema.area ?? tema.alvo, aura: tema.aura ?? tema.emSi ?? tema.alvo })
+      || { projetil: GENERICO.projetil, impacto: GENERICO.area, aura: GENERICO.aura };
+  }
+  const ajuste = AREA_POR_MAGIA[semAcento(base)] ?? {};
+  const de = (campo) => (campo in ajuste ? ajuste[campo] : V[campo]) ?? [];
+  const pick = (lista, serve = () => true) => lista.find((k) => serve(k) && existe(k)) ?? null;
+  const out = { forma };
+  if (forma === "circulo") {
+    out.projetil = pick(de("projetil"), (k) => k.startsWith("range."));
+    out.impacto = pick(de("impacto"));
+    out.chao = pick(de("chao"));
+  } else if (forma === "aura") {
+    out.impacto = pick(de("aura").length ? de("aura") : de("impacto"));
+    out.chao = pick(de("chao"));
+  } else if (forma === "cone") {
+    out.cone = pick(de("cone"), SERVE_NA_FORMA.cone);
+  } else {
+    out.linha = pick([...de("linha"), ...de("projetil")], SERVE_NA_FORMA.linha);
+  }
+  for (const k of Object.keys(out)) if (out[k] === null) delete out[k];
+  if (!(out.impacto || out.chao || out.cone || out.linha)) return null;
+  // A magia contínua: o visual vai na emanação DELA (o rótulo da ação a identifica).
+  if (a.persistArea) { out.persistente = true; out.rotulo = String(a.label ?? ""); }
+  return out;
+}
 
 /** Ajustes por magia do livro, quando a regra geral não é a melhor. */
 const POR_MAGIA = {
@@ -387,74 +537,72 @@ const POR_MAGIA = {
  */
 export const SEGURAS = new Set([
   "melee.creature.bite.01.red", "melee.creature.claw.01.red", "melee.generic.slashing.01.orange",
-  "melee.weapon.club.01.white", "melee.weapon.dagger.01.white",
-  "melee.weapon.flurryofblows.physical.blue", "melee.weapon.glaive.01.white",
-  "melee.weapon.greataxe.01.white", "melee.weapon.greatclub.01.white",
-  "melee.weapon.greatsword.01.white", "melee.weapon.halberd.01.white",
-  "melee.weapon.hammer.01.white", "melee.weapon.handaxe.01.white", "melee.weapon.mace.01.white",
-  "melee.weapon.mace.02.white", "melee.weapon.maul.01.white", "melee.weapon.rapier.01.white",
-  "melee.weapon.scimitar.01.white", "melee.weapon.shortsword.01.white",
-  "melee.weapon.spear.01.white", "melee.weapon.sword.01.white",
+  "melee.weapon.club.01.white", "melee.weapon.dagger.01.white", "melee.weapon.flurryofblows.physical.blue",
+  "melee.weapon.glaive.01.white", "melee.weapon.greataxe.01.white", "melee.weapon.greatclub.01.white",
+  "melee.weapon.greatsword.01.white", "melee.weapon.halberd.01.white", "melee.weapon.hammer.01.white",
+  "melee.weapon.handaxe.01.white", "melee.weapon.mace.01.white", "melee.weapon.mace.02.white",
+  "melee.weapon.maul.01.white", "melee.weapon.rapier.01.white", "melee.weapon.scimitar.01.white",
+  "melee.weapon.shortsword.01.white", "melee.weapon.spear.01.white", "melee.weapon.sword.01.white",
   "melee.weapon.unarmedstrike.physical.blue", "melee.weapon.warhammer.01.white",
-  "range.generic.energybeam.01.blue", "range.generic.energystrand.01.purple",
-  "range.generic.iceshard.01.blue", "range.spell.chainlightning.primary.blue",
-  "range.spell.disintegrate.01.green", "range.spell.eldritchblast.01.purple",
-  "range.spell.fireballbeam.01.orange", "range.spell.firebolt.01.orange",
-  "range.spell.guidingbolt.01.yellowblue", "range.spell.magicmissile.01.purple",
-  "range.spell.rayoffrost.01.blue", "range.spell.scorchingray.01.orange",
-  "range.spell.witchbolt.01.blue", "range.weapon.arrow.physical.blue",
-  "range.weapon.arrow.regular.regular", "range.weapon.bolt.physical.orange",
-  "range.weapon.bullet.1.orange", "range.weapon.bullet.2.orange", "range.weapon.dagger.01.white",
-  "static.chains.standard.loop.red", "static.conditions.crackedshield.02.purple",
-  "static.conditions.dizzystars.01.blueorange", "static.conditions.drop.02.red",
-  "static.conditions.fear.01.darkpurple", "static.conditions.heart.01.pink",
+  "range.generic.energybeam.01.blue", "range.generic.energystrand.01.purple", "range.generic.iceshard.01.blue",
+  "range.spell.chainlightning.primary.blue", "range.spell.disintegrate.01.green",
+  "range.spell.eldritchblast.01.purple", "range.spell.fireballbeam.01.orange",
+  "range.spell.firebolt.01.orange", "range.spell.guidingbolt.01.yellowblue",
+  "range.spell.magicmissile.01.purple", "range.spell.rayoffrost.01.blue", "range.spell.scorchingray.01.orange",
+  "range.spell.witchbolt.01.blue", "range.weapon.arrow.physical.blue", "range.weapon.arrow.regular.regular",
+  "range.weapon.bolt.physical.orange", "range.weapon.bullet.1.orange", "range.weapon.bullet.2.orange",
+  "range.weapon.dagger.01.white", "static.chains.standard.loop.red",
+  "static.conditions.crackedshield.02.purple", "static.conditions.dizzystars.01.blueorange",
+  "static.conditions.drop.02.red", "static.conditions.fear.01.darkpurple", "static.conditions.heart.01.pink",
   "static.conditions.heart.02.pink", "static.conditions.horror.01.purple",
   "static.conditions.horror.02.purple", "static.conditions.light.pulse.blue",
   "static.conditions.poison.02.darkgreen", "static.conditions.poison.03.darkgreen",
   "static.conditions.skull.02.purple", "static.conditions.snowflakes.02.blue",
-  "static.conditions.stun.02.purple", "static.creature.bite.01.red",
-  "static.creature.claw.01.red", "static.energy.circle.complete.orange",
-  "static.energy.shimmer.01.blue", "static.energy.sparkles.01.blue",
-  "static.energy.strands.01.green", "static.energy.strands.02.green",
-  "static.fire.eruption.01.orange", "static.fire.fireworks.01.orangeyellow",
-  "static.fire.groundcrack.01.orange", "static.generic.explosion.01.blue",
-  "static.generic.explosion.01.orange", "static.generic.impact.01.blue",
-  "static.generic.impact.01.orange", "static.generic.impact.01.yellow",
-  "static.generic.outpulse.01.whiteblue", "static.generic.outpulse.02.whiteblue",
-  "static.generic.smoke.01.grey", "static.generic.smoke.02.grey", "static.generic.smoke.03.grey",
-  "static.generic.ui.crackedshield.purple", "static.generic.ui.drop.red",
-  "static.generic.ui.fear.darkpurple", "static.generic.ui.heart.pink",
-  "static.generic.ui.poison.darkgreen", "static.generic.ui.skull.purple",
-  "static.generic.ui.snowflake.blue", "static.generic.ui.stun.purple",
-  "static.generic.vortex.loop.blue", "static.generic.whirl.loop.blue",
-  "static.ice.icespikes.01.white", "static.ice.snowflake.01.whiteblue",
-  "static.leaves.outburst.01.pink", "static.lightning.ball.01.blue",
-  "static.lightning.staticelectricity.01.blue", "static.lightning.staticelectricity.02.blue",
-  "static.liquid.splash.01.blue", "static.magicsign.abjuration.02.blue",
-  "static.generic.water.01.blue", "static.spell.whirlwind.01.bluegrey",
-  "static.magicsign.conjuration.02.yellow", "static.magicsign.divination.02.blue",
-  "static.magicsign.enchantment.02.pink", "static.magicsign.illusion.02.purple",
-  "static.magicsign.transmutation.02.yellow", "static.marker.bubble.01.blue",
-  "static.marker.circleofstars.01.blue", "static.marker.energystrand.02.purpleblue",
-  "static.marker.music.01.greenorange", "static.marker.roundshield.complete.orange",
-  "static.marker.smokering.loop.purpleblue", "static.music.notes.01.blue",
-  "static.nature.feathers.outburst.textured", "static.particles.inwardstars.01.greenyellow",
-  "static.plants.ring.complete.greenyellow", "static.shieldfx.earth.01.orange",
-  "static.shieldfx.fire.01.orange", "static.shieldspell.complete.01.blue",
-  "static.spell.antilifeshell.01.blue", "static.spell.armsofhadar.01.darkpurple",
-  "static.spell.bardicinspiration.inspire.greenorange", "static.spell.bless.intro.yellow",
-  "static.spell.calllightning.01.blue", "static.spell.cloudofdaggers.01.blue",
-  "static.spell.curewounds.01.blue", "static.spell.darkness.01.black",
+  "static.conditions.stun.02.purple", "static.creature.bite.01.red", "static.creature.claw.01.red",
+  "static.energy.circle.complete.orange", "static.energy.shimmer.01.blue", "static.energy.sparkles.01.blue",
+  "static.energy.strands.01.green", "static.energy.strands.02.green", "static.fire.eruption.01.orange",
+  "static.fire.fireworks.01.orangeyellow", "static.fire.groundcrack.01.orange",
+  "static.generic.explosion.01.blue", "static.generic.explosion.01.orange", "static.generic.impact.01.blue",
+  "static.generic.impact.01.orange", "static.generic.impact.01.yellow", "static.generic.outpulse.01.whiteblue",
+  "static.generic.outpulse.02.whiteblue", "static.generic.smoke.01.grey", "static.generic.smoke.02.grey",
+  "static.generic.smoke.03.grey", "static.generic.ui.crackedshield.purple", "static.generic.ui.drop.red",
+  "static.generic.ui.fear.darkpurple", "static.generic.ui.heart.pink", "static.generic.ui.poison.darkgreen",
+  "static.generic.ui.skull.purple", "static.generic.ui.snowflake.blue", "static.generic.ui.stun.purple",
+  "static.generic.vortex.loop.blue", "static.generic.water.01.blue", "static.generic.whirl.loop.blue",
+  "static.ice.icespikes.01.white", "static.ice.snowflake.01.whiteblue", "static.leaves.outburst.01.pink",
+  "static.lightning.ball.01.blue", "static.lightning.staticelectricity.01.blue",
+  "static.lightning.staticelectricity.02.blue", "static.liquid.splash.01.blue",
+  "static.magicsign.abjuration.02.blue", "static.magicsign.conjuration.02.yellow",
+  "static.magicsign.divination.02.blue", "static.magicsign.enchantment.02.pink",
+  "static.magicsign.illusion.02.purple", "static.magicsign.transmutation.02.yellow",
+  "static.marker.bubble.01.blue", "static.marker.circleofstars.01.blue",
+  "static.marker.energystrand.02.purpleblue", "static.marker.music.01.greenorange",
+  "static.marker.roundshield.complete.orange", "static.marker.smokering.loop.purpleblue",
+  "static.music.notes.01.blue", "static.nature.feathers.outburst.textured",
+  "static.particles.inwardstars.01.greenyellow", "static.plants.ring.complete.greenyellow",
+  "static.shieldfx.earth.01.orange", "static.shieldfx.fire.01.orange", "static.shieldspell.complete.01.blue",
+  "static.shieldspell.loop.01.blue", "static.spell.antilifeshell.01.blue",
+  "static.spell.armsofhadar.01.darkpurple", "static.spell.bardicinspiration.inspire.greenorange",
+  "static.spell.bless.intro.yellow", "static.spell.calllightning.01.blue",
+  "static.spell.cloudofdaggers.01.blue", "static.spell.curewounds.01.blue", "static.spell.darkness.01.black",
   "static.spell.detectmagic.01.blue", "static.spell.divinesmite.source.yellowblue",
   "static.spell.divinesmite.target.yellowblue", "static.spell.entangle.01.brown",
   "static.spell.entangle.01.green", "static.spell.fireball.explode.orange",
   "static.spell.generichealing.01.green", "static.spell.generichealing.01.yellow",
   "static.spell.generichealing.02.greenorange", "static.spell.huntersmark.eye.green",
   "static.spell.mistystep.01.blue", "static.spell.mistystep.02.blue", "static.spell.sacredflame.target.yellow",
-  "static.spell.shatter.01.blue", "static.spell.sleep.symbol.pink",
-  "static.spell.sleetstorm.01.blue", "static.spell.sneakattack.01.darkgreen",
-  "static.spell.spiritguardians.01.yellowblue", "static.spell.thunderwave.center.blue",
-  "static.spell.thunderwave.mid.blue", "static.spell.tollthedead.complete.green",
+  "static.spell.shatter.01.blue", "static.spell.sleep.symbol.pink", "static.spell.sleetstorm.01.blue",
+  "static.spell.sneakattack.01.darkgreen", "static.spell.spiritguardians.01.yellowblue",
+  "static.spell.thunderwave.center.blue", "static.spell.thunderwave.mid.blue",
+  "static.spell.tollthedead.complete.green", "static.spell.tollthedead.shockwave.green",
+  "static.spell.whirlwind.01.bluegrey", "templatefx.circle.explosion.01.blue",
+  "templatefx.circle.poison.01.darkgreen", "templatefx.circle.shatter.01.blue",
+  "templatefx.circle.snowflakes.01.blue", "templatefx.cone.breathweapon.cold.blue",
+  "templatefx.cone.breathweapon.fire01.orange", "templatefx.cone.breathweapon.poison.green",
+  "templatefx.cone.burninghands.01.orange", "templatefx.cone.coneofcold.01.blue",
+  "templatefx.ray.breathweapon.acid.green", "templatefx.ray.breathweapon.fire.orange",
+  "templatefx.ray.breathweapon.lightning.blue", "templatefx.ray.gustofwind.fast.white",
+  "templatefx.ray.lightningbolt.01.blue"
 ]);
 
 /* ------------------------------------------------------------------ */
@@ -1197,20 +1345,36 @@ function contextoDoSom(a, v) {
  * item. O que tem animação que NÃO é deste módulo (puxada do item, ou
  * caminho digitado no "Avançado") fica como está.
  */
-function animarAcoes(data, visualDe, { existe, base }) {
+function animarAcoes(data, visualDe, { existe, base, areaDe = null }) {
   const sys = data?.system;
   const out = { acoes: 0, efeitos: 0 };
   if (!sys || !Array.isArray(sys.actions)) return out;
   sys.actions.forEach((a, i) => {
     if (!a || typeof a !== "object") return;
-    // A CASCA de uma barreira (sistema de 20/12) não anima sozinha: o visual
-    // dela é a cúpula do tamanho da área, que fica enquanto ela durar
-    // (barreiras.mjs) — e que segue a animação da ação que a ergue.
+    // A CASCA de uma barreira da 0.28.0 (duas ações) não anima sozinha.
     if (ehCascaDeBarreira(a)) {
       if (animacaoAutomatica(a.aaConfig)) { a.aaConfig = null; a.aaName = ""; }
       return;
     }
     const livreAcao = !preenchido(a.animFile) && (!temConfig(a.aaConfig) || animacaoAutomatica(a.aaConfig));
+    // A BARREIRA (sistema de 20/12): a animação dela é só a cúpula do tamanho
+    // da área, enquanto ela durar (barreiras.mjs). A entrada fica na ação para
+    // ●/○ e ✕ da ficha desligarem a cúpula; ao conjurar, o Automated
+    // Animations não toca nada (visuais-de-area.mjs o interrompe).
+    if (livreAcao && ehBarreiraQueRola(a)) {
+      const chave = escolher(CUPULA_DA_BARREIRA.chaves, existe);
+      if (chave) {
+        a.aaConfig = entradaAA({ chave, playOn: "source", size: 2.5, label: data.name ?? "", nome: CUPULA_DA_BARREIRA.nome,
+                                 semente: `${base}|${i}|${a.label ?? ""}`, som: somDaAnimacao(chave, { origem: "magia" }) });
+        a.aaConfig.metaData.cupula = true;
+        a.aaName = `${data.name ?? "Item"} (automática)`;
+        a.aaEnabled = true;
+        out.acoes++;
+      } else if (animacaoAutomatica(a.aaConfig)) {
+        a.aaConfig = null; a.aaName = "";
+      }
+      return;
+    }
     if (livreAcao) {
       const v = visualDe(a);
       const chave = v && escolher(v.lista, existe);
@@ -1222,6 +1386,10 @@ function animarAcoes(data, visualDe, { existe, base }) {
                                  nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`, arremesso,
                                  som: somDaAnimacao(chave, ctx),
                                  somArremesso: arremesso ? somDaAnimacao(arremesso, { ...ctx, elemArma: null }) : null });
+        // A área inteira (o visual de área, visuais-de-area.mjs): a animação
+        // acima fica de reserva, para quando a área não for achada.
+        const area = areaDe?.(a);
+        if (area) a.aaConfig.metaData.area = area;
         a.aaName = `${data.name ?? "Item"} (automática)`;
         a.aaEnabled = true;
         out.acoes++;
@@ -1262,9 +1430,31 @@ function animarAcoes(data, visualDe, { existe, base }) {
 export function animarMagia(data, { existe = chaveSegura } = {}) {
   const sys = data?.system ?? {};
   const base = data?.flags?.[MODULE_ID]?.receita?.base ?? data?.name ?? "";
-  return animarAcoes(data, (a) => visualDaAcao(a, {
-    palavra: String(a._palavra || sys.wordId || "").toLowerCase(), base,
-  }), { existe, base });
+  const palavraDe = (a) => String(a._palavra || sys.wordId || "").toLowerCase();
+  return animarAcoes(data, (a) => visualDaAcao(a, { palavra: palavraDe(a), base }), {
+    existe, base, areaDe: (a) => visualDeArea(a, { palavra: palavraDe(a), base, existe }),
+  });
+}
+
+/**
+ * Acrescenta o visual de ÁREA (pedido de 20/12) às animações automáticas das
+ * magias de área que ainda não têm — as do mundo, feitas antes —, sem trocar
+ * a animação escolhida. As que você puxou ficam como estão.
+ * @returns {number} quantas ações ganharam o visual
+ */
+export function somarVisuaisDeArea(data, { existe = chaveSegura } = {}) {
+  const sys = data?.system;
+  if (!sys || !Array.isArray(sys.actions)) return 0;
+  const base = data?.flags?.[MODULE_ID]?.receita?.base ?? data?.name ?? "";
+  let n = 0;
+  for (const a of sys.actions) {
+    if (!a || !animacaoAutomatica(a.aaConfig) || a.aaConfig.metaData?.area || a.aaConfig.metaData?.cupula) continue;
+    const area = visualDeArea(a, { palavra: String(a._palavra || sys.wordId || "").toLowerCase(), base, existe });
+    if (!area) continue;
+    a.aaConfig.metaData.area = area;
+    n++;
+  }
+  return n;
 }
 
 /**
@@ -1401,6 +1591,9 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
     for (const porForma of Object.values(porElem)) listas.push(...Object.values(porForma));
   }
   for (const V of Object.values(VISUAL_POR_MAGIA)) listas.push(V.chaves);
+  // O visual de área (pedido de 20/12) e a cúpula da barreira.
+  for (const V of Object.values(AREA_POR_ELEMENTO)) listas.push(V.projetil, V.impacto, V.chao, V.aura, V.cone, V.linha);
+  listas.push(CUPULA_DA_BARREIRA.chaves);
   for (const A of [...Object.values(ARMAS), ...POR_TIPAGEM.map(([, x]) => x), ...Object.values(POR_DANO)]) {
     listas.push(A.golpe, A.tiro, A.marcial);
     if (comOpcionais) listas.push(A.arremesso);
@@ -1444,6 +1637,18 @@ export const APARICAO_POR_PALAVRA = {
 };
 
 /** A casca de uma barreira: a área-barreira que não rola (a rolagem é a de quem a ergue). */
+/**
+ * A ação de BARREIRA de verdade (sistema de 20/12): área que fica, com a
+ * rolagem que vira a barreira. A animação dela é a cúpula (barreiras.mjs).
+ */
+export function ehBarreiraQueRola(a) {
+  return !!a?.isBarrier && !!a.persistArea && !!a.canRoll && ["area", "aura", "cone", "line", "lineCustom"].includes(a.targetMode);
+}
+
+/** A cúpula da barreira, na ação (a mesma Antilife Shell que barreiras.mjs desenha do tamanho da área). */
+export const CUPULA_DA_BARREIRA = { nome: "Cúpula da barreira", chaves: ["static.spell.antilifeshell.01.blue", "static.shieldspell.loop.01.blue"] };
+
+/** A CASCA de uma barreira da 0.28.0 (a ação-barreira sem rolagem, que a migração tira). */
 export function ehCascaDeBarreira(a) {
   return !!a?.isBarrier && !!a.persistArea && !a.canRoll && !a.vsDifficulty;
 }

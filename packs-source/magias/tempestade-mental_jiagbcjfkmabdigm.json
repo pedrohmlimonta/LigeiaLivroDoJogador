@@ -220,6 +220,11 @@
             "nome": "Psíquico",
             "som": {
               "id": "sussurrosDissonantes"
+            },
+            "area": {
+              "forma": "circulo",
+              "projetil": "range.generic.energystrand.01.purple",
+              "impacto": "static.conditions.horror.01.purple"
             }
           },
           "isEnabled": true,

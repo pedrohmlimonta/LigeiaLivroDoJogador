@@ -482,12 +482,13 @@ ok(a.targetMode === 'area' && a.range === '6*@nivel' && a.area === '@nivel' && a
 d = await com('causar-medo', 'carmo', 'majesto', dimen);
 ok(d.system.actions[0].targetMode === 'aura' && d.system.actions[0].label === load('causar-medo').system.actions[0].label,
    'emanação "continuam em você": fica em volta de você (sem distância para dobrar, não muda)');
-const empurra = (x) => x.appliesEffects.find((e) => e.fxType === 'pushOut');
+const empurra = (x) => (x.movement?.enabled && x.movement.kind === 'outOfArea' ? x.movement : null);
 d = await com('empurrao-cinetico', 'menso', 'majesto', dimen);
-ok(d.system.actions[0].targetMode === 'aura' && empurra(d.system.actions[0])?.fxValue === '5' && /empurra para fora até o dobro/.test(d.system.actions[0].label),
-   'Empurrão Cinético em você: o empurrão dobra — para fora da emanação de 5m e mais 5m (até 10m de você)');
+ok(d.system.actions[0].targetMode === 'aura' && empurra(d.system.actions[0])?.distance === '5' && /empurra para fora até o dobro/.test(d.system.actions[0].label)
+   && !d.system.actions[0].appliesEffects.length,
+   'Empurrão Cinético em você: o empurrão do movimento dobra — para fora da emanação de 5m e mais 5m de folga (até 10m de você)');
 d = await com('empurrao-cinetico', 'menso', 'majesto', dimen, { dimensional: 'alvo' });
-ok(d.system.actions[0].targetMode === 'area' && empurra(d.system.actions[0])?.fxValue === '0', 'Empurrão Cinético "viram alvo": a área sai do alvo; o empurrão fica o normal (até a borda)');
+ok(d.system.actions[0].targetMode === 'area' && empurra(d.system.actions[0])?.distance === '0', 'Empurrão Cinético "viram alvo": a área sai do alvo; o empurrão fica o normal (até a borda)');
 d = await com('escudo-arcano', 'forjuri', 'majesto', dimen, { dimensional: 'alvo' });
 ok(d.system.actions[0].targetMode === 'target' && d.system.actions[0].range === '6*@nivel', 'magia em você (Escudo Arcano) "viram alvo": vai para um alvo a 3m × Círculo × Nível');
 d = await com('telecinesia', 'menso', 'majesto', dimen);

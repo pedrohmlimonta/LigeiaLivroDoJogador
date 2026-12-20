@@ -220,6 +220,11 @@
             "nome": "Fogo",
             "som": {
               "id": "explosao"
+            },
+            "area": {
+              "forma": "circulo",
+              "projetil": "range.spell.fireballbeam.01.orange",
+              "impacto": "static.spell.fireball.explode.orange"
             }
           },
           "isEnabled": true,

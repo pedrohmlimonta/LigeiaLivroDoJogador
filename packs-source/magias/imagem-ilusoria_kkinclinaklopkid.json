@@ -100,6 +100,12 @@
             "nome": "Ilusão",
             "som": {
               "id": "luzesDancantes"
+            },
+            "area": {
+              "forma": "circulo",
+              "impacto": "static.magicsign.illusion.02.purple",
+              "persistente": true,
+              "rotulo": "Imagem Ilusória (a imagem no espaço — quem interagir rola Percepção contra a Conjuração)"
             }
           },
           "isEnabled": true,

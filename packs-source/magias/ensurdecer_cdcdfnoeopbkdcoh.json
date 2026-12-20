@@ -130,6 +130,10 @@
             "nome": "Sônico",
             "som": {
               "id": "trovao"
+            },
+            "area": {
+              "forma": "circulo",
+              "impacto": "templatefx.circle.shatter.01.blue"
             }
           },
           "isEnabled": true,

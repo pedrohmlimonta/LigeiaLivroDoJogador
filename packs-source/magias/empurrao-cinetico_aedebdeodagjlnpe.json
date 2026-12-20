@@ -44,8 +44,8 @@
         "skipRollDialog": true,
         "extraDamage": [],
         "movement": {
-          "enabled": false,
-          "kind": "push",
+          "enabled": true,
+          "kind": "outOfArea",
           "who": "targets",
           "distance": "0",
           "lateralSide": "right",
@@ -62,37 +62,7 @@
         "removesEffects": [],
         "chainActions": [],
         "showInSheet": false,
-        "appliesEffects": [
-          {
-            "label": "Empurrado para fora (Empurrão Cinético)",
-            "fxType": "pushOut",
-            "fxTarget": "all",
-            "fxValue": "0",
-            "fxAll": false,
-            "durationMode": "rounds",
-            "durationRounds": "1",
-            "resist": false,
-            "resistAttr": "vigor",
-            "resistVsCast": true,
-            "resistDc": "0",
-            "resistReroll": false,
-            "tickAmount": "0",
-            "tickType": "",
-            "tickResource": "hp",
-            "tickHealAmount": "0",
-            "tickHealResource": "hp",
-            "fxFile": "",
-            "fxScale": "1",
-            "fxAaConfig": null,
-            "fxAaName": "",
-            "fxAaPersist": true,
-            "fxEnchant": false,
-            "grantTempHp": "0",
-            "fxSustain": "none",
-            "fxPolarity": "negative",
-            "fxNature": "magical"
-          }
-        ],
+        "appliesEffects": [],
         "lineWidth": "1.5",
         "coneAngle": "45",
         "isWeapon": false,
@@ -130,6 +100,10 @@
             "nome": "Concussão",
             "som": {
               "id": "rajadaDeVento"
+            },
+            "area": {
+              "forma": "aura",
+              "impacto": "static.generic.outpulse.02.whiteblue"
             }
           },
           "isEnabled": true,

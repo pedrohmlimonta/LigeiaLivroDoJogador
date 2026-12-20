@@ -107,6 +107,10 @@
             "nome": "Radiante",
             "som": {
               "id": "punicaoFonte"
+            },
+            "area": {
+              "forma": "aura",
+              "impacto": "static.spell.spiritguardians.01.yellowblue"
             }
           },
           "isEnabled": true,

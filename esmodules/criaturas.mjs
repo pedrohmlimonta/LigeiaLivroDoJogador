@@ -481,12 +481,13 @@ export function htmlDoTraco(sel, ctx, { doTipo = "", ataques = [] } = {}) {
 }
 
 /**
- * A AURA DE EFEITO no mapa (sistema de 20/12): as ações da repulsão e, na
- * barreira repulsora, a casca que protege a criatura e os aliados (a mesma
- * forma da Barreira Arcana: uma área só tem um filtro, então são duas — a dos
- * inimigos rola e empurra; a dos aliados, logo depois dela, é a barreira: o
- * módulo a ergue junto e lhe passa a mesma rolagem, barreiras.mjs). O alcance
- * é o do guia: o dobro do nível. A aura fica a cena.
+ * A AURA DE EFEITO no mapa (sistema de 20/12): a aura que só os inimigos
+ * sentem — o atributo da aura contra o mesmo atributo deles, ao erguê-la, ao
+ * entrar e no começo do turno — e quem falha é empurrado para fora dela pelo
+ * movimento da ação. Na barreira repulsora, a mesma área é também a BARREIRA
+ * do sistema, que protege só os aliados (a criatura conta como aliada de si
+ * mesma): quem ataca de fora precisa superar a rolagem da aura. O alcance é o
+ * do guia: o dobro do nível. A aura fica a cena.
  * @returns {object[]|null} as ações, ou null (só o texto)
  */
 export function acoesDaAura(sel, { nome, nv }) {
@@ -494,27 +495,20 @@ export function acoesDaAura(sel, { nome, nv }) {
   if (modo !== "repulsao" && modo !== "barreira") return null;
   const attr = ATRIBUTOS_DE_ATAQUE.includes(sel.atributo) ? sel.atributo : "forca";
   const rot = ROTULO_DO_ATRIBUTO[attr] ?? attr;
-  const base = { targetMode: "aura", area: "2*@nivel", includeSelf: false, isMelee: false, range: "0", scalingDamage: false,
-    defenseAttr2: "", persistArea: true, persistRounds: "0", persistDurationMode: "rounds", persistTrigger: "both" };
-  const empurra = {
-    label: `${nome}: empurrado para fora da aura`, fxType: "pushOut", fxTarget: "all", fxValue: "0", fxAll: false,
-    durationMode: "rounds", durationRounds: "1", resist: false, resistAttr: "vigor", resistVsCast: true, resistDc: "0",
-    resistReroll: false, tickAmount: "0", tickType: "", tickResource: "hp", tickHealAmount: "0", tickHealResource: "hp",
-    fxFile: "", fxScale: "1", fxAaConfig: null, fxAaName: "", fxAaPersist: true, fxEnchant: false, grantTempHp: "0",
-    fxSustain: "none", fxPolarity: "", fxNature: "",
-  };
-  const repulsao = {
-    ...acaoDeAtaque({ label: `${nome} — aura de 2 × Nível m: ${rot} contra ${rot} dos inimigos (ao erguê-la, ao entrar e no começo do turno) — quem falha é empurrado para fora`,
+  const barreira = modo === "barreira";
+  const aura = {
+    ...acaoDeAtaque({ label: `${nome} — aura de 2 × Nível m: ${rot} contra ${rot} dos inimigos (ao erguê-la, ao entrar e no começo do turno) — quem falha é empurrado para fora`
+      + (barreira ? "; quem ataca a criatura e os aliados lá dentro, de fora, precisa superar a rolagem da aura" : ""),
       rollAttr: attr, damage: "", isMelee: false }),
+    targetMode: "aura", area: "2*@nivel", includeSelf: false, isMelee: false, range: "0", scalingDamage: false,
+    defenseAttr2: "", persistArea: true, persistRounds: "0", persistDurationMode: "rounds", persistTrigger: "both",
+    areaFilter: "enemies", canRoll: true, defenseAttr: attr, appliesEffects: [],
+    movement: { enabled: true, kind: "outOfArea", who: "targets", distance: "0", lateralSide: "right", ignoreWalls: false, snap: true },
     // A aura é passiva: erguê-la (no começo da cena) não gasta ação.
-    ...base, areaFilter: "enemies", canRoll: true, defenseAttr: attr, appliesEffects: [empurra], actionCost: "none",
+    actionCost: "none",
+    ...(barreira ? { isBarrier: true, barrierAll: false, barrierAllies: true, barrierEnemies: false } : {}),
   };
-  if (modo === "repulsao") return [repulsao];
-  const casca = {
-    ...acaoDeTexto(`↳ ${nome}: a barreira — protege a criatura e os aliados lá dentro (ataques de fora precisam superar a rolagem da aura)`),
-    ...base, areaFilter: "allies", includeSelf: true, canRoll: false, vsDifficulty: false, isBarrier: true, actionCost: "none",
-  };
-  return [repulsao, casca];
+  return [aura];
 }
 
 /** O item de um traço (escolhido ou do tipo). */

@@ -384,28 +384,23 @@ console.log('9) Sistema de 20/12: a Aura de Efeito no mapa — a repulsão e a b
      && r0.persistArea && r0.persistRounds === '0' && r0.persistTrigger === 'both' && r0.rollAttr === 'forca' && r0.defenseAttr === 'forca'
      && r0.defenseAttr2 === '' && r0.actionCost === 'none' && !r0.isBarrier && !r0.chainActions.length,
      'Repulsão: aura de 2 × Nível só dos inimigos, a cena toda; Força contra Força ao erguer, ao entrar e no começo do turno; erguê-la não gasta ação');
-  ok(r0.appliesEffects.length === 1 && r0.appliesEffects[0].fxType === 'pushOut' && r0.appliesEffects[0].fxValue === '0'
-     && r0.appliesEffects[0].fxPolarity === 'negative' && r0.appliesEffects[0].fxNature === 'natural',
-     'quem falha é empurrado para fora da aura (efeito prejudicial e natural)');
+  ok(!r0.appliesEffects.length && r0.movement.enabled && r0.movement.kind === 'outOfArea' && r0.movement.who === 'targets' && r0.movement.distance === '0',
+     'quem falha é empurrado para fora da aura pelo movimento da ação (encostado na borda)');
   t = aura(0, { noMapa: 'barreira', efeito: 'Vento' });
-  ok(t.system.actions.length === 1 && t.system.actions[0].canRoll === false && !t._id && !/Barreira repulsora/.test(t.system.description),
+  ok(t.system.actions.length === 1 && t.system.actions[0].canRoll === false && !/Barreira repulsora/.test(t.system.description),
      'a barreira repulsora no nível de 2 pontos não vale: fica o texto');
   t = aura(1, { noMapa: 'barreira', atributo: 'mente' });
-  const [b0, b1] = t.system.actions;
-  const B = await import('../esmodules/barreiras.mjs');
-  ok(t.name === 'Aura de Efeito (Barreira Repulsora)' && t.system.actions.length === 2 && b0.rollAttr === 'mente' && b0.defenseAttr === 'mente'
-     && !b0.chainActions.length && B.indicesDasCascas(t, 0).join() === '1' && B.principalDaCasca(t, 1) === 0,
-     'Barreira repulsora: a aura dos inimigos (Mente contra Mente) e, logo depois, a barreira — erguida junto pelo módulo (sem cadeia, que o sistema repetiria a cada disparo)');
-  ok(b1.isBarrier === true && b1.canRoll === false && b1.areaFilter === 'allies' && b1.includeSelf && b1.targetMode === 'aura'
-     && b1.area === b0.area && b1.persistArea && b1.persistRounds === '0' && b1.costMp === '0' && b1.actionCost === 'none'
-     && !b1.appliesEffects.length && /^↳/.test(b1.label),
-     'a barreira: a mesma aura, dos aliados (com a criatura), sem rolagem — recebe a rolagem da aura (barreiras.mjs)');
+  const [b0] = t.system.actions;
+  ok(t.name === 'Aura de Efeito (Barreira Repulsora)' && t.system.actions.length === 1 && b0.rollAttr === 'mente' && b0.defenseAttr === 'mente'
+     && b0.areaFilter === 'enemies' && b0.movement.kind === 'outOfArea' && b0.isBarrier === true && b0.barrierAllies === true
+     && b0.barrierAll === false && b0.barrierEnemies === false && /precisa superar a rolagem da aura/.test(b0.label),
+     'Barreira repulsora: uma ação só — a aura empurra os inimigos (Mente contra Mente) e é a barreira que protege só os aliados (a criatura também)');
   ok(/No mapa:/.test(t.system.description) && /superar a rolagem da aura/.test(t.system.description) && /Mente contra Mente/.test(t.system.description),
      'a descrição explica o que a aura faz no mapa');
   const A = await import('../esmodules/animacoes.mjs');
   const copia = JSON.parse(JSON.stringify(t));
   A.animarItem(copia);
-  ok(!copia.system.actions[1].aaConfig && !copia.system.actions[1].animFile, 'a animação automática pula a barreira (a cúpula é a de barreiras.mjs)');
+  ok(copia.system.actions[0].aaConfig?.metaData?.cupula === true, 'a animação automática da barreira repulsora é a cúpula (barreiras.mjs)');
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

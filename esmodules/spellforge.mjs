@@ -29,7 +29,7 @@
 import { animarMagia, animarItem, limparAnimacoesAutomaticas, criarVerificador,
          contarAnimacoesAutomaticas, ehCascaDeBarreira } from "./animacoes.mjs";
 import { refAcao, lerRef, novoIdDocumento, normalizarAutoRefs } from "./referencias.mjs";
-import { espelharCasca, margemDoEmpurrao, MODOS_DE_AREA, principalDaCasca, indicesDasCascas } from "./barreiras.mjs";
+import { margemDoEmpurrao, ehAcaoDeBarreira, acompanhantesDaBarreira, vemComABarreira, NOS_ALIADOS_DA_BARREIRA } from "./barreiras.mjs";
 
 // A conta do empurrar para fora com a Dimensional (os testes a usam daqui).
 export { margemDoEmpurrao };
@@ -921,7 +921,7 @@ const deMetamagia = (a) => !!a._interna && !a._ancora;
 function acoesOfensivas(data) {
   // A CASCA de uma barreira (a da Barreira Arcana) protege você e os aliados:
   // nada que vai nos alvos da magia vai nela (sistema de 20/12).
-  return data.system.actions.filter((a) => !deMetamagia(a) && !ehCascaDeBarreira(a) &&
+  return data.system.actions.filter((a) => !deMetamagia(a) && !ehCascaDeBarreira(a) && !vemComABarreira(a) &&
     ["target", "area", "aura", "line", "cone", "lineCustom"].includes(a.targetMode));
 }
 
@@ -1216,14 +1216,15 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
     const emVoce = quem === "voce";
     // A BARREIRA (Barreira Arcana, 20/12): "Metamagias acrescentadas a esta
     // magia base que afetarem você também afetam seus aliados dentro da
-    // barreira" — o que vai em você vai em quem a casca protege (você e os
-    // aliados lá dentro), ao erguê-la.
-    const casca = emVoce ? sys.actions.find(ehCascaDeBarreira) : null;
-    const sub = subAcao(`${meta.name}${casca ? " (você e os aliados na barreira)" : emVoce ? " (você)" : ""}: ${rotulo}`, {
-      targetMode: emVoce && !casca ? "self" : "target", includeSelf: emVoce, ...extra,
+    // barreira" — o que vai em você vai em você e nos aliados lá dentro, UMA
+    // vez, quando a barreira é conjurada: não em cadeia (o sistema repetiria
+    // a cadeia a cada disparo da área), quem a roda é barreiras.mjs.
+    const barreira = emVoce && sys.actions.some((a) => !deMetamagia(a) && ehAcaoDeBarreira(a));
+    const sub = subAcao(`${meta.name}${barreira ? ` ${NOS_ALIADOS_DA_BARREIRA}` : emVoce ? " (você)" : ""}: ${rotulo}`, {
+      targetMode: emVoce && !barreira ? "self" : "target", includeSelf: emVoce, ...extra,
     });
     sys.actions.push(sub);
-    if (casca) encadear([casca], sub, "always", "same");
+    if (barreira) { /* vem junto com a barreira: barreiras.mjs */ }
     else if (emVoce) encadear(iniciais, sub, quando, "own");
     else if (deAlvo.length) encadear(deAlvo, sub, quando, "hitOnly");
     else encadear(iniciais, sub, quando, "own");
@@ -1495,7 +1496,8 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           a._dimensional = (a._dimensional ?? 0) + 1;
           a.range = `${a._dimensional + 1}*(${a._alcanceBase})`;
         }
-        if (distancia && a.movement?.enabled && String(a.movement.distance ?? "").trim() && a.movement.distance !== "0") {
+        if (distancia && a.movement?.enabled && a.movement.kind !== "outOfArea"
+            && String(a.movement.distance ?? "").trim() && a.movement.distance !== "0") {
           dobrarDistancia(a.movement);
           a._rotuloDim.dist = true;
         }
@@ -1509,6 +1511,12 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
             if (e?.fxType !== "pushOut") continue;
             e._dimEmpurra = (e._dimEmpurra ?? 0) + 1;
             a._rotuloDim.empurra = e._dimEmpurra + 1;
+          }
+          // O mesmo no movimento "para fora da área" (o caminho normal desde
+          // o sistema de 20/12, build _11): a distância dele é a folga.
+          if (a.movement?.enabled && a.movement.kind === "outOfArea") {
+            a.movement._dimEmpurra = (a.movement._dimEmpurra ?? 0) + 1;
+            a._rotuloDim.empurra = a.movement._dimEmpurra + 1;
           }
         }
         // O rótulo diz o que a Dimensional fez: o alvo e o alcance, a distância.
@@ -2091,29 +2099,6 @@ function remoldar(data, oQue) {
   a._custoFixo = "movement";
   data.system.actions.push(a);
   return `ganha a ação de remoldar ${oQue} com o seu movimento (sem PM)`;
-}
-
-/**
- * A CASCA DA BARREIRA (sistema de 20/12) — a ação-barreira da Barreira
- * Arcana, logo depois da principal, que o módulo ergue junto com ela
- * (barreiras.mjs) — tem a área da principal: a forma, o raio, o alcance e a
- * duração que as metamagias e as peculiaridades deram a ela (a Ampliada, a
- * Vórtica, a Dimensional, a Duradoura). No mapa, a casca copia a área que a
- * principal pôs de verdade (mesmo posta longe). A sustentação é só da
- * principal (a casca cai junto com ela). Se a principal deixou de pôr uma
- * área que fica no mapa, a casca sai — não há o que proteger.
- */
-function espelharCascas(data, ref = {}) {
-  const acoes = data.system.actions;
-  for (const casca of acoes.filter(ehCascaDeBarreira)) {
-    const p = principalDaCasca(data, acoes.indexOf(casca));
-    const principal = p >= 0 ? acoes[p] : null;
-    if (!principal?.persistArea || !MODOS_DE_AREA.includes(principal.targetMode)) {
-      removerAcao(data, casca, ref);
-      continue;
-    }
-    espelharCasca(principal, casca);
-  }
 }
 
 function copiarAcao(a) {
@@ -4166,6 +4151,10 @@ export async function construirMagia(state, { animar = true, existe = null } = {
       e.fxValue = margemDoEmpurrao(a.area, e.fxValue, e._dimEmpurra);
       delete e._dimEmpurra;
     }
+    if (a.movement?._dimEmpurra) {
+      a.movement.distance = margemDoEmpurrao(a.area, a.movement.distance, a.movement._dimEmpurra);
+      delete a.movement._dimEmpurra;
+    }
   }
   for (const a of data.system.actions) {
     delete a._areaBase; delete a._ampliada; delete a._alcanceBase; delete a._dimensional; delete a._rotuloDim; delete a._emanaDeOutro;
@@ -4179,9 +4168,6 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // ponto de vida quando a conjura"), o dreno que devolve PM, as cópias da
   // ação (Míssil Mágico com mísseis a mais, Aumento Arcano com mais efeitos).
   for (const [p, r] of aplicarPeculiaridades(data, pecsValidas, "depois", ctxPec, mudancasPec)) feitasPec.set(p, r);
-  // A CASCA DA BARREIRA (sistema de 20/12) com a área da principal — o que as
-  // metamagias e as peculiaridades fizeram com ela vale nas duas.
-  espelharCascas(data, { id: ctxPec.idBase, nome: ctxPec.magiaNome });
 
   // Criaturas invocadas: tamanho, Desafio e atitude pelas peculiaridades e
   // pela Majestosa; o cardápio com as fichas escolhidas na oficina.
@@ -4673,14 +4659,14 @@ export function descreverCadeias(data) {
   acoes.forEach((a, i) => {
     const pre = (a.preActivations ?? []).map((p) => lerRef(p.ref)).filter((r) => r.tipo === "action" && r.id === id);
     const cad = (a.chainActions ?? []).filter((c) => lerRef(c.ref).id === id);
-    // A BARREIRA (sistema de 20/12): a casca logo depois da área, que o módulo ergue junto (barreiras.mjs).
-    const cascas = indicesDasCascas(data, i);
-    if (!pre.length && !cad.length && !cascas.length) return;
+    // A BARREIRA (sistema de 20/12): as metamagias em você e nos aliados lá
+    // dentro, que rodam uma vez quando ela é conjurada (barreiras.mjs).
+    const juntas = acompanhantesDaBarreira(data, i);
+    if (!pre.length && !cad.length && !juntas.length) return;
     const custo = Number(a.costMp || 0) ? ` (cobra ${a.costMp} PM)` : "";
     const partes = [];
-    if (cascas.length) {
-      partes.push(`ergue junto, quando a área aparece no mapa: ${cascas.map((k) => esc(acoes[k]?.label?.replace(/^↳\s*/, "") ?? "?")).join("; ")}`
-        + " (a barreira — do mesmo tamanho e no mesmo lugar, vale a mesma rolagem de Conjuração e cai junto com a área)");
+    if (juntas.length) {
+      partes.push(`ao ser conjurada, uma vez, em você e nos aliados dentro da barreira: ${juntas.map((k) => esc(acoes[k]?.label?.replace(/^↳\s*/, "") ?? "?")).join("; ")}`);
     }
     if (pre.length) partes.push(`antes da rolagem: ${pre.map((r) => esc(acoes[r.indice]?.label?.replace(/^↳\s*/, "") ?? "?")).join("; ")}`);
     if (cad.length) {

@@ -220,6 +220,10 @@
             "nome": "Encantamento",
             "som": {
               "id": "agouro"
+            },
+            "area": {
+              "forma": "aura",
+              "impacto": "static.magicsign.enchantment.02.pink"
             }
           },
           "isEnabled": true,

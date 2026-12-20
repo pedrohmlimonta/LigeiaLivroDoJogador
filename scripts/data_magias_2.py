@@ -84,17 +84,15 @@ MAGIAS_2 = [
     _m("Empurrão Cinético", "menso", "Ação", "", "5m", "Emanação", "",
        "Você pronuncia a palavra menso, fazendo com que uma força invisível maciça ao seu redor empurre todos ao seu redor para longe de você.\n\nDano: Concussão +1 (Esquiva ou Bloqueio).\n\nEfeitos: Criaturas dentro da área são empurradas uma quantidade de metros igual ao dano sofrido.\n\nVontade de Ferro concede +1 em Conjuração para esta conjuração.",
        "Dano: Concussão +2 (apenas Círculo Intermediário) (-). Dano: Concussão +3 (apenas Círculo Maior) (-). Alvos de tamanho Médio ou menor são também derrubados (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       # Sistema de 20/12 (pedido de 20/12): a força empurra todos para FORA
-       # da emanação de 5m, encostados na borda do lado de fora — o
-       # "empurrar para fora da área" do sistema (para longe de você, pela
-       # reta do centro; parede segura).
+       # Sistema de 20/12 (pedidos de 20/12): a força empurra TODOS — aliados
+       # e inimigos — para FORA da emanação de 5m, encostados na borda do lado
+       # de fora: o movimento "para fora da área" do sistema (para longe de
+       # você, pela reta do centro; parede segura).
        actions=[action("Empurrão Cinético (Conjuração vs Esquiva/Bloqueio — empurra para fora da emanação)",
-                       roll_attr="conjuracao", target_mode="aura", area=5,
+                       roll_attr="conjuracao", target_mode="aura", area=5, area_filter="all",
                        damage="1", damage_type="concussao",
                        defense_attr="esquiva", defense_attr2="bloqueio", cost_mp=1,
-                       applies_effects=[applies("Empurrado para fora (Empurrão Cinético)",
-                                                fx_type="pushOut", fx_target="all", fx_value=0,
-                                                duration_mode="rounds", duration_rounds=1)])],
+                       movement={"kind": "outOfArea", "who": "targets", "distance": 0})],
        img=IMG_DMG),
     # -------------------------------- MORTIS ----------------------------
     _m("Raio Necrótico", "mortis", "Ação", "Uma criatura", "", "5m x Círculo x Nível", "",

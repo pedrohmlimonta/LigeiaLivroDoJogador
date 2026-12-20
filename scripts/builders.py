@@ -281,7 +281,7 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
            transform_duration_mode="rounds", is_defense=False, is_reaction=False,
            defense_roll_attr="", defense_roll_triggers=False, defense_vs="any",
            is_anti_magic=False, item_summons=None, item_summon_count="1", roll_trigger=None,
-           is_barrier=False):
+           is_barrier=False, barrier="all"):
     """Uma ação de item (schema do sistema, build 30).
 
     Sistema 0.2.0 (reações ao ser atacado): is_defense=True faz da ação uma
@@ -294,14 +294,14 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
 
     Sistema de 20/12: is_barrier=True faz da ÁREA da ação uma BARREIRA — quem
     ataca alguém lá dentro (de fora) precisa vencer, com a mesma rolagem,
-    primeiro a rolagem congelada da área e depois a defesa do alvo. Precisa de
-    persist_area; o filtro da área decide quem ela protege. A barreira que
-    não rola (a CASCA, can_roll=False) vem logo DEPOIS da ação que rola com
-    área contínua: o módulo a ergue junto com essa área, do mesmo tamanho, e
-    lhe passa a mesma rolagem (esmodules/barreiras.mjs) — nunca em cadeia,
-    que o sistema repetiria a cada disparo da área. O efeito "pushOut"
-    (applies(fx_type="pushOut", fx_value=folga em metros)) põe o alvo para
-    FORA da área que disparou a ação.
+    primeiro a rolagem congelada da área (a da conjuração) e depois a defesa
+    do alvo. Precisa de persist_area e de rolagem. barrier diz QUEM ela
+    protege ("all", "allies" ou "enemies" — as caixas do sistema, separadas
+    do filtro de alvos da área: a área pode machucar os inimigos e a casca
+    proteger os aliados). O movimento kind="outOfArea" (movement=
+    {"kind": "outOfArea", "distance": folga em metros}) põe quem foi atingido
+    para FORA da área que a ação criou — ao conjurar e, numa emanação, em
+    quem entra ou começa o turno lá dentro.
 
     Sistema de 07/12: defense_vs ("any", "magic", "mundane") diz contra o
     que a reação serve; is_anti_magic=True faz da ÁREA da ação uma zona de
@@ -416,9 +416,10 @@ def action(label, level="all", can_roll=True, roll_attr="forca", roll_bonus=0,
             "defenseRollTriggers": False, "actionCost": "reaction"} if is_reaction and not is_defense else {}),
         **({"defenseVs": defense_vs} if (is_defense or is_reaction) else {}),
         **({"isAntiMagic": True} if is_anti_magic else {}),
+        **({"isBarrier": True, "barrierAll": barrier == "all", "barrierAllies": barrier == "allies",
+            "barrierEnemies": barrier == "enemies"} if is_barrier else {}),
         **({"itemSummons": list(item_summons), "itemSummonCount": _s(item_summon_count, "1")} if item_summons else {}),
         **({"rollTrigger": dict(roll_trigger)} if roll_trigger else {}),
-        **({"isBarrier": True} if is_barrier else {}),
     }
 
 

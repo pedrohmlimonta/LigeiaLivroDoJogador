@@ -257,6 +257,12 @@
             "nome": "Trevas",
             "som": {
               "id": "agouro"
+            },
+            "area": {
+              "forma": "circulo",
+              "impacto": "static.spell.darkness.01.black",
+              "persistente": true,
+              "rotulo": "Escuridão (área persistente — cega quem entra; ao parar de sustentar, desligue \"Escuridão na área\" na sua ficha)"
             }
           },
           "isEnabled": true,

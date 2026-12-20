@@ -309,6 +309,21 @@ export const SOM_POR_ANIMACAO = {
   "static.spell.spiritguardians": { som: "punicaoFonte", porCor: { "01.lightgreen": "noToken" } },
   "static.spell.thunderwave": "trovao",
   "static.spell.tollthedead": "dobreDosMortos",
+  "static.shieldspell.loop": "escudo",
+  // O visual de área (pedido de 20/12): a área inteira — o cone, a linha, o
+  // círculo do tamanho dela.
+  "templatefx.cone.burninghands": "labareda",
+  "templatefx.cone.breathweapon": { som: "soproDeFogo", porCor: { "cold.blue": "conoGelido", "poison.green": "nevoaToxica" } },
+  "templatefx.cone.coneofcold": "conoGelido",
+  "templatefx.ray.breathweapon": { som: "soproDeFogo", porCor: { "lightning.blue": "relampago", "acid.green": ESTATICO_ACIDO } },
+  "templatefx.ray.lightningbolt": "relampago",
+  "templatefx.ray.gustofwind": "rajadaDeVento",
+  "templatefx.circle.snowflakes": "zunidoFrio",
+  // O chão rachado de gelo (Patreon), o chão da área de frio.
+  "static.impact.groundcrack": "conoGelido",
+  "templatefx.circle.poison": "nevoaToxica",
+  "templatefx.circle.explosion": { som: "explosao", porCor: { "01.blue": "impactoArcano" } },
+  "templatefx.circle.shatter": "trovao",
 };
 
 /** A condição que fica no token: o som de quando ela começa. */

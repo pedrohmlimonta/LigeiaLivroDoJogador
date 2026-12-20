@@ -100,6 +100,11 @@
             "nome": "Destruição",
             "som": {
               "id": "explosao"
+            },
+            "area": {
+              "forma": "circulo",
+              "projetil": "range.spell.magicmissile.01.purple",
+              "impacto": "static.generic.explosion.01.orange"
             }
           },
           "isEnabled": true,

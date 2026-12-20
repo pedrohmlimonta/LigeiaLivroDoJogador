@@ -130,6 +130,12 @@
             "nome": "Sônico",
             "som": {
               "id": "nevoaSome"
+            },
+            "area": {
+              "forma": "circulo",
+              "impacto": "templatefx.circle.shatter.01.blue",
+              "persistente": true,
+              "rotulo": "Silêncio (área persistente — quem estiver nela não emite som: Força vs Conjuração)"
             }
           },
           "isEnabled": true,

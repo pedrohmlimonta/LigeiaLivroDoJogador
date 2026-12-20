@@ -220,6 +220,11 @@
             "nome": "Frio",
             "som": {
               "id": "conoGelido"
+            },
+            "area": {
+              "forma": "circulo",
+              "impacto": "static.ice.icespikes.01.white",
+              "chao": "templatefx.circle.snowflakes.01.blue"
             }
           },
           "isEnabled": true,
