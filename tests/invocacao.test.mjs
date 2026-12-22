@@ -436,9 +436,10 @@ console.log('9) A névoa do Passo Nebuloso na criatura que a Invocar (krucigon) 
   const semAnim = { ...JSON.parse(JSON.stringify(daCriatura)), aaEnabled: false };
   const removida = { ...JSON.parse(JSON.stringify(daCriatura)), aaConfig: null, aaName: '' };
   const comArquivo = { ...removida, animFile: 'jb2a.magic_signs.circle.02.conjuration.intro.yellow' };
+  const puxada = { ...JSON.parse(JSON.stringify(daCriatura)), aaConfig: { menu: 'ontoken', primary: { video: { animation: 'minha' } } } };
   ok(anim.aparicaoDaInvocacao(invocar, semAnim) === null && anim.aparicaoDaInvocacao(invocar, removida) === null
-     && anim.aparicaoDaInvocacao(invocar, comArquivo)?.nome === 'Passo Nebuloso',
-     'com a animação da ação desligada (●/○) ou removida (✕, "limpar animações") a névoa não vem; com outra animação na ação, vem');
+     && anim.aparicaoDaInvocacao(invocar, comArquivo) === null && anim.aparicaoDaInvocacao(invocar, puxada) === null,
+     'a névoa é da animação padrão da ação: desligada (●/○), sem animação, com uma animação puxada do item ou um caminho digitado, ela não vem');
 
   // O gancho de criação do token, como o Foundry o chama em cada cliente.
   const criada = await sf.construirMagia({ base: magias.find((m) => m.name === 'Invocar'), tier: 'Intermediária', nome: '', palavra1: 'krucigon', palavra2: 'pluribus',

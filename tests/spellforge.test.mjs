@@ -235,7 +235,7 @@ sysc.actions[0].aaConfig = minha;
 const baseMinha = { name: bc.name, system: sysc,
   toObject() { return JSON.parse(JSON.stringify({ name: bc.name, type: 'magia', system: sysc, flags: {} })); } };
 d = await criar(baseMinha, 'Intermediária', 'energio', 'ignis', '', M.ignis.find((m) => m.name === 'Magia Flamejante'), null);
-ok(JSON.stringify(d.system.actions[0].aaConfig) === JSON.stringify(minha), 'animação que você pôs na magia de base é mantida');
+ok(JSON.stringify(anim.semNota(d.system.actions[0].aaConfig)) === JSON.stringify(minha), 'animação que você pôs na magia de base é mantida (a padrão fica guardada debaixo dela)');
 
 console.log('11) Dano escalonado: "+N" escala, sem o "+" é fixo');
 const flam = M.ignis.find((m) => m.name === 'Magia Flamejante');

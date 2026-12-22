@@ -24,11 +24,12 @@
  * área, que barreiras.mjs desenha enquanto ela durar — então o Automated
  * Animations não toca nada ao conjurar (nem a cada inimigo empurrado).
  *
- * Desligar a animação da ação na ficha (●/○, ✕) desliga tudo isto: o sistema
- * nem chama o Automated Animations.
+ * Desligar a animação da ação na ficha (●/○) desliga tudo isto: o sistema
+ * nem chama o Automated Animations; a caixa "Sem animação" o interrompe
+ * aqui; uma animação puxada do item não tem visual de área (toca a dela).
  */
 
-import { existeNoSequencer } from "./animacoes.mjs";
+import { existeNoSequencer, semAnimacao } from "./animacoes.mjs";
 import { sonsLigados, psfxPresente } from "./sons.mjs";
 import { geometria, emanacaoDe, ligDe, doSistema } from "./barreiras.mjs";
 
@@ -196,14 +197,24 @@ function somDaConfig(cfg, g) {
 }
 
 /**
- * Antes de o Automated Animations tocar uma animação deste módulo: a
+ * Antes de o Automated Animations tocar qualquer animação: o lugar com a
+ * caixa "Sem animação" não toca nada. E, numa animação deste módulo: a
  * barreira não toca nada (a cúpula é dela); a magia de área toca o visual de
  * área no lugar da animação em cada alvo.
- * @returns {"fora"|"cupula"|"area"|"sem-area"} o que fez (para os testes)
+ * @returns {"fora"|"sem-animacao"|"cupula"|"area"|"sem-area"} o que fez (para os testes)
  */
 export function antesDoAutomatedAnimations(dados, cfg, { g = globalThis, agora = Date.now() } = {}) {
+  if (!dados) return "fora";
+  // A caixa "Sem animação" (pedido de 22/12) cala o lugar inteiro: nem a
+  // animação puxada do item nem a padrão — nem o som. A marca vem na
+  // configuração que o sistema entregou (a do Automated Animations, ou a do
+  // item temporário, quando ele caiu no reconhecimento automático).
+  if (semAnimacao(cfg) || semAnimacao(dados.item?.flags?.autoanimations)) {
+    dados.stopWorkflow = true;
+    return "sem-animacao";
+  }
   const meta = cfg?.metaData;
-  if (!dados || meta?.origem !== MODULE_ID) return "fora";
+  if (meta?.origem !== MODULE_ID) return "fora";
   if (meta.cupula) {
     dados.stopWorkflow = true;
     return "cupula";

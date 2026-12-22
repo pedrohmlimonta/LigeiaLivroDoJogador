@@ -96,7 +96,7 @@ console.log('1) O compêndio: a Barreira Arcana e o Empurrão Cinético');
   ok(p.isBarrier === true && p.barrierAllies === true && p.barrierAll === false && p.barrierEnemies === false && !p.chainActions.length,
      'e a área é a barreira que protege só os aliados (você conta como seu próprio aliado): quem ataca de fora precisa superar a sua Conjuração');
   ok(p.aaConfig?.metaData?.cupula === true && /antilifeshell/.test(p.aaConfig.metaData.chave) && p.aaEnabled === true && !p.aaConfig.metaData.area,
-     'a animação automática é só a cúpula (sem o pulso): fica na ação para ●/○ e ✕ desligarem a cúpula');
+     'a animação automática é só a cúpula (sem o pulso): fica na ação para ●/○ e "Sem animação" desligarem a cúpula');
   ok(/empurrados para fora da barreira/.test(BARREIRA.system.description) && /devem superar sua rolagem de Conjuração/.test(BARREIRA.system.description),
      'a descrição do livro segue a mesma');
   const e = EMPURRAO.system.actions[0];
@@ -279,7 +279,13 @@ console.log('4) O visual: a cúpula do tamanho da área');
   ITEM.system.actions[0].aaEnabled = true;
   const semAnim = ITEM.system.actions[0].aaConfig;
   ITEM.system.actions[0].aaConfig = null;
-  ok(!(await B.tocarVisual(cA, { g, buscar })), 'a animação removida (✕): sem cúpula');
+  ok(!(await B.tocarVisual(cA, { g, buscar })), 'a ação sem animação nenhuma: sem cúpula');
+  // Pedido de 22/12: a cúpula é a animação PADRÃO da barreira — a puxada toca no lugar dela.
+  ITEM.system.actions[0].aaConfig = A.comNota({ version: 5, isEnabled: true, isCustomized: true, menu: 'ontoken', primary: {} },
+                                              { padrao: { config: semAnim, nome: 'Barreira Arcana (automática)' } });
+  ok(!(await B.tocarVisual(cA, { g, buscar })), 'com uma animação puxada do item na ação: a puxada toca, a cúpula não');
+  ITEM.system.actions[0].aaConfig = A.comNota(semAnim, { semAnimacao: true });
+  ok(!(await B.tocarVisual(cA, { g, buscar })), 'com "Sem animação" marcada: nem a cúpula');
   ITEM.system.actions[0].aaConfig = semAnim;
   ok(!(await B.tocarVisual(area('VF', ema(), { follow: 'tok9' }), { g: { ...g, canvas: { ...g.canvas, scene: { id: 'outra' } } }, buscar })),
      'a área de outra cena (não a que está aberta): nada');

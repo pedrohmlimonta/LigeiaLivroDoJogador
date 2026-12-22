@@ -337,8 +337,8 @@ globalThis.Hooks?.once?.("init", () => {
     name: "Névoa ao aparecer a criatura invocada (krucigon)",
     hint: "A criatura que a Invocar (krucigon) — ou uma magia criada a partir dela — traz para o mapa chega "
       + "envolta na névoa do Passo Nebuloso (Misty Step, do JB2A), assim que o token aparece. Precisa do "
-      + "Sequencer e do JB2A. Na ficha da magia, desligar (●/○) ou remover a animação da ação de invocar "
-      + "também desliga a névoa dela.",
+      + "Sequencer e do JB2A. É parte da animação padrão da ação de invocar: na ficha da magia, desligá-la "
+      + "(●/○) ou marcar \"Sem animação\" nela desliga a névoa, e com uma animação puxada do item a névoa não toca.",
     scope: "world",
     config: true,
     type: Boolean,

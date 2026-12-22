@@ -11,8 +11,9 @@
  * ONDE FICA: exatamente onde o sistema guarda uma animação PUXADA do item —
  *   ação ............ action.aaConfig (+ aaName, aaEnabled)
  *   efeito aplicado . appliesEffects[].fxAaConfig (+ fxAaName, fxAaPersist)
- * Por isso ela aparece na ficha do item como qualquer animação puxada: ●/○
- * desliga, ✕ remove e o "🎞️ limpar animações" do cabeçalho tira todas.
+ * É a animação PADRÃO do lugar (pedido de 22/12): puxar a do item por cima
+ * a guarda debaixo da puxada, e tirar a puxada a devolve; ●/○ e a caixa "Sem
+ * animação" a calam (animacoes-puxadas.mjs).
  *
  * O item NÃO recebe flags.autoanimations, de propósito: o sistema toca a
  * animação do item como reserva quando a ação não tem a sua, e ela voltaria
@@ -661,6 +662,131 @@ export function animacaoAutomatica(cfg) {
 }
 
 const temConfig = (c) => !!(c && typeof c === "object" && Object.keys(c).length > 0);
+
+/* ------------------------------------------------------------------ */
+/*  A PADRÃO e a PUXADA (pedido de 22/12)                               */
+/*                                                                      */
+/*  Cada lugar de animação — a de cada ação (action.aaConfig) e a de    */
+/*  cada efeito que ela aplica (appliesEffects[].fxAaConfig) — decide   */
+/*  sozinho: a animação PUXADA do item manda; sem ela, toca a PADRÃO    */
+/*  (a que este módulo cria, com o som do PSFX, o visual de área, a     */
+/*  cúpula da barreira e a aparição da invocação). A padrão nunca se    */
+/*  perde: debaixo de uma puxada ela fica guardada na NOTA do módulo,   */
+/*  dentro da própria configuração, e volta quando a puxada sai. A      */
+/*  caixa "Sem animação" (também na nota) cala o lugar inteiro — nem a  */
+/*  puxada nem a padrão. Num lugar vazio, ela vira o SILÊNCIO: uma      */
+/*  configuração que o Automated Animations não toca (desligada), para  */
+/*  o sistema não cair na animação do menu do item.                     */
+/* ------------------------------------------------------------------ */
+
+/** Chave da nota do módulo dentro de uma configuração de animação. */
+export const NOTA = MODULE_ID;
+/** Nome do lugar calado sem animação nenhuma (o silêncio). */
+export const NOME_DO_SILENCIO = "Sem animação";
+
+/** A nota do módulo numa configuração: { padrao?: {config, nome}, semAnimacao?, silencio? } — ou null. */
+export function notaDe(cfg) {
+  const n = cfg && typeof cfg === "object" ? cfg[NOTA] : null;
+  return n && typeof n === "object" && !Array.isArray(n) ? n : null;
+}
+/** A caixa "Sem animação" está marcada neste lugar? */
+export const semAnimacao = (cfg) => !!notaDe(cfg)?.semAnimacao;
+/** O lugar é só o silêncio (sem animação nenhuma por baixo)? */
+export const ehSilencio = (cfg) => temConfig(cfg) && !!notaDe(cfg)?.silencio;
+/** A animação PADRÃO deste módulo está no lugar? */
+export const ehPadrao = (cfg) => temConfig(cfg) && !ehSilencio(cfg) && animacaoAutomatica(cfg);
+/** Uma animação PUXADA do item (ou configurada à mão) está no lugar? */
+export const ehPuxada = (cfg) => temConfig(cfg) && !ehSilencio(cfg) && !animacaoAutomatica(cfg);
+/** A padrão guardada debaixo de uma puxada: { config, nome } — ou null. */
+export function padraoGuardado(cfg) {
+  const p = notaDe(cfg)?.padrao;
+  return p && typeof p === "object" && temConfig(p.config) ? p : null;
+}
+/** A configuração sem a nota do módulo (cópia rasa). */
+export function semNota(cfg) {
+  if (!cfg || typeof cfg !== "object") return cfg ?? null;
+  const { [NOTA]: _nota, ...resto } = cfg;
+  return resto;
+}
+/** A configuração com esta nota (só os campos com valor; nota vazia sai). */
+export function comNota(cfg, nota) {
+  if (!temConfig(cfg)) return cfg ?? null;
+  const n = Object.fromEntries(Object.entries(nota ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== false));
+  const limpa = semNota(cfg);
+  return Object.keys(n).length ? { ...limpa, [NOTA]: n } : limpa;
+}
+/** O silêncio: o lugar sem animação nenhuma — o Automated Animations não toca uma configuração desligada. */
+export function silencio() {
+  return { version: AA_SCHEMA_VERSION, isEnabled: false, isCustomized: false, [NOTA]: { silencio: true, semAnimacao: true } };
+}
+
+/**
+ * Marca ou desmarca "Sem animação" num lugar. Com animação no lugar (a
+ * padrão ou a puxada), a marca vai na nota dela — ela continua guardada;
+ * num lugar vazio, vira o silêncio. Desmarcar o silêncio esvazia o lugar.
+ * @returns {{cfg: object|null, nome: string}}
+ */
+export function marcarSemAnimacao(cfg, nome, ligado) {
+  if (ehSilencio(cfg)) return ligado ? { cfg, nome: nome || NOME_DO_SILENCIO } : { cfg: null, nome: "" };
+  if (!temConfig(cfg)) return ligado ? { cfg: silencio(), nome: NOME_DO_SILENCIO } : { cfg: cfg ?? null, nome: nome ?? "" };
+  return { cfg: comNota(cfg, { ...notaDe(cfg), semAnimacao: !!ligado }), nome: nome ?? "" };
+}
+
+/**
+ * A animação PADRÃO da ação está valendo — no lugar, ligada (●) e sem a
+ * caixa "Sem animação"? É o que decide os visuais que o módulo toca por
+ * conta própria junto com ela: a cúpula da barreira e a aparição da
+ * criatura invocada. Com uma animação puxada (ou um caminho digitado), eles
+ * não tocam.
+ */
+export function padraoAtivo(a) {
+  return !!a && typeof a === "object" && a.aaEnabled !== false && ehPadrao(a.aaConfig) && !semAnimacao(a.aaConfig);
+}
+
+/**
+ * O que gravar num lugar quando uma atualização troca a configuração
+ * `antes` (com o nome `nomeAntes`) por `depois`:
+ *  - puxar por cima da padrão: a padrão vai para debaixo da puxada;
+ *  - puxar de novo (↻): a nota da puxada anterior segue na nova;
+ *  - tirar a puxada (✕, "limpar todas"): a padrão guardada volta — ou a que
+ *    `calcular()` der, num item do módulo puxado antes desta versão;
+ *  - tirar a padrão ou o silêncio: ficam (a padrão existe sempre que não
+ *    houver puxada; para calar, a caixa "Sem animação");
+ *  - a caixa "Sem animação" acompanha o lugar em todas as trocas.
+ * @param {object|null} antes
+ * @param {object|null} depois
+ * @param {object} [o]
+ * @param {string} [o.nomeAntes]
+ * @param {() => ({config: object, nome: string}|null)} [o.calcular] a padrão deste lugar
+ * @returns {{cfg: object|null, nome: string}|null} null = deixar como veio
+ */
+export function trocaNoLugar(antes, depois, { nomeAntes = "", calcular = null } = {}) {
+  if (!temConfig(antes)) return null;
+  if (JSON.stringify(antes) === JSON.stringify(depois ?? null)) return null;
+  const notaAntes = notaDe(antes) ?? {};
+  const calar = notaAntes.semAnimacao ? { semAnimacao: true } : {};
+  const padraoDe = () => {
+    if (ehPadrao(antes)) return { config: semNota(antes), nome: nomeAntes };
+    return padraoGuardado(antes) ?? (ehPuxada(antes) && typeof calcular === "function" ? calcular() : null);
+  };
+  // Tirou: a padrão volta (ou fica); o silêncio fica.
+  if (!temConfig(depois)) {
+    if (ehSilencio(antes) || ehPadrao(antes)) return { cfg: antes, nome: nomeAntes };
+    const p = padraoDe();
+    if (p) return { cfg: comNota(p.config, calar), nome: p.nome };
+    return notaAntes.semAnimacao ? { cfg: silencio(), nome: NOME_DO_SILENCIO } : null;
+  }
+  // Quem escreveu a nota sabe o que faz (este módulo).
+  if (notaDe(depois)) return null;
+  if (ehPuxada(depois)) {
+    if (ehSilencio(antes)) return { cfg: comNota(depois, calar), nome: null };
+    const p = padraoDe();
+    return { cfg: comNota(depois, { ...calar, padrao: p ? { config: semNota(p.config), nome: p.nome } : undefined }), nome: null };
+  }
+  // Uma padrão nova no lugar (o módulo refazendo): só a caixa acompanha.
+  if (ehPadrao(depois) && notaAntes.semAnimacao) return { cfg: comNota(depois, calar), nome: null };
+  return null;
+}
 
 /* ------------------------------------------------------------------ */
 /*  Montagem da configuração do Automated Animations                   */
@@ -1341,76 +1467,90 @@ function contextoDoSom(a, v) {
 }
 
 /**
- * Grava as animações escolhidas nas ações e nos efeitos aplicáveis de um
- * item. O que tem animação que NÃO é deste módulo (puxada do item, ou
- * caminho digitado no "Avançado") fica como está.
+ * Grava as animações PADRÃO nas ações e nos efeitos aplicáveis de um item.
+ * Num lugar livre (vazio, ou com a padrão de antes) a padrão vai para o
+ * lugar; debaixo de uma animação PUXADA do item ela fica guardada (na nota
+ * do módulo), para voltar quando a puxada sair. A caixa "Sem animação", a
+ * escolha ●/○ e o "manter enquanto durar" de uma padrão que já estava lá
+ * ficam como estavam. O caminho digitado no "Avançado" e o silêncio ficam
+ * como estão.
  */
 function animarAcoes(data, visualDe, { existe, base, areaDe = null }) {
   const sys = data?.system;
   const out = { acoes: 0, efeitos: 0 };
   if (!sys || !Array.isArray(sys.actions)) return out;
+  const nomeDaAcao = `${data.name ?? "Item"} (automática)`;
   sys.actions.forEach((a, i) => {
     if (!a || typeof a !== "object") return;
     // A CASCA de uma barreira da 0.28.0 (duas ações) não anima sozinha.
     if (ehCascaDeBarreira(a)) {
-      if (animacaoAutomatica(a.aaConfig)) { a.aaConfig = null; a.aaName = ""; }
+      if (ehPadrao(a.aaConfig)) { a.aaConfig = null; a.aaName = ""; }
       return;
     }
-    const livreAcao = !preenchido(a.animFile) && (!temConfig(a.aaConfig) || animacaoAutomatica(a.aaConfig));
-    // A BARREIRA (sistema de 20/12): a animação dela é só a cúpula do tamanho
-    // da área, enquanto ela durar (barreiras.mjs). A entrada fica na ação para
-    // ●/○ e ✕ da ficha desligarem a cúpula; ao conjurar, o Automated
-    // Animations não toca nada (visuais-de-area.mjs o interrompe).
-    if (livreAcao && ehBarreiraQueRola(a)) {
-      const chave = escolher(CUPULA_DA_BARREIRA.chaves, existe);
-      if (chave) {
-        a.aaConfig = entradaAA({ chave, playOn: "source", size: 2.5, label: data.name ?? "", nome: CUPULA_DA_BARREIRA.nome,
-                                 semente: `${base}|${i}|${a.label ?? ""}`, som: somDaAnimacao(chave, { origem: "magia" }) });
-        a.aaConfig.metaData.cupula = true;
-        a.aaName = `${data.name ?? "Item"} (automática)`;
-        a.aaEnabled = true;
-        out.acoes++;
-      } else if (animacaoAutomatica(a.aaConfig)) {
-        a.aaConfig = null; a.aaName = "";
+    const antes = a.aaConfig;
+    if (!preenchido(a.animFile) && !ehSilencio(antes)) {
+      let padrao = null;
+      if (ehBarreiraQueRola(a)) {
+        // A BARREIRA (sistema de 20/12): a animação dela é só a cúpula do
+        // tamanho da área, enquanto ela durar (barreiras.mjs). A entrada fica
+        // na ação para ●/○ e "Sem animação" desligarem a cúpula; ao conjurar,
+        // o Automated Animations não toca nada (visuais-de-area.mjs o interrompe).
+        const chave = escolher(CUPULA_DA_BARREIRA.chaves, existe);
+        if (chave) {
+          padrao = entradaAA({ chave, playOn: "source", size: 2.5, label: data.name ?? "", nome: CUPULA_DA_BARREIRA.nome,
+                               semente: `${base}|${i}|${a.label ?? ""}`, som: somDaAnimacao(chave, { origem: "magia" }) });
+          padrao.metaData.cupula = true;
+        }
+      } else {
+        const v = visualDe(a);
+        const chave = v && escolher(v.lista, existe);
+        if (chave) {
+          // O som vem pelo mesmo caminho da animação (sons.mjs).
+          const arremesso = v.arremesso ? escolher(v.arremesso, existe) : null;
+          const ctx = contextoDoSom(a, v);
+          padrao = entradaAA({ chave, playOn: v.playOn, size: v.size, label: data.name ?? "",
+                               nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`, arremesso,
+                               som: somDaAnimacao(chave, ctx),
+                               somArremesso: arremesso ? somDaAnimacao(arremesso, { ...ctx, elemArma: null }) : null });
+          // A área inteira (o visual de área, visuais-de-area.mjs): a animação
+          // acima fica de reserva, para quando a área não for achada.
+          const area = areaDe?.(a);
+          if (area) padrao.metaData.area = area;
+        }
       }
-      return;
-    }
-    if (livreAcao) {
-      const v = visualDe(a);
-      const chave = v && escolher(v.lista, existe);
-      if (chave) {
-        // O som vem pelo mesmo caminho da animação (sons.mjs).
-        const arremesso = v.arremesso ? escolher(v.arremesso, existe) : null;
-        const ctx = contextoDoSom(a, v);
-        a.aaConfig = entradaAA({ chave, playOn: v.playOn, size: v.size, label: data.name ?? "",
-                                 nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`, arremesso,
-                                 som: somDaAnimacao(chave, ctx),
-                                 somArremesso: arremesso ? somDaAnimacao(arremesso, { ...ctx, elemArma: null }) : null });
-        // A área inteira (o visual de área, visuais-de-area.mjs): a animação
-        // acima fica de reserva, para quando a área não for achada.
-        const area = areaDe?.(a);
-        if (area) a.aaConfig.metaData.area = area;
-        a.aaName = `${data.name ?? "Item"} (automática)`;
-        a.aaEnabled = true;
+      if (ehPuxada(antes)) {
+        // A puxada manda; a padrão fica guardada debaixo dela.
+        a.aaConfig = comNota(antes, { ...notaDe(antes), padrao: padrao ? { config: padrao, nome: nomeDaAcao } : undefined });
+      } else if (padrao) {
+        a.aaConfig = comNota(padrao, { semAnimacao: semAnimacao(antes) });
+        a.aaName = nomeDaAcao;
+        if (!ehPadrao(antes)) a.aaEnabled = true;
         out.acoes++;
-      } else if (animacaoAutomatica(a.aaConfig)) {
-        a.aaConfig = null; a.aaName = "";
+      } else if (ehPadrao(antes)) {
+        a.aaConfig = semAnimacao(antes) ? silencio() : null;
+        a.aaName = semAnimacao(antes) ? NOME_DO_SILENCIO : "";
       }
     }
     (a.appliesEffects ?? []).forEach((e, j) => {
       if (!e || typeof e !== "object") return;
-      if (preenchido(e.fxFile) || (temConfig(e.fxAaConfig) && !animacaoAutomatica(e.fxAaConfig))) return;
+      const antesE = e.fxAaConfig;
+      if (preenchido(e.fxFile) || ehSilencio(antesE)) return;
       const v = visualDoEfeito(e);
       const chave = v && escolher(v.lista, existe);
-      if (chave) {
-        e.fxAaConfig = entradaAA({ chave, playOn: "default", size: 1, persistent: true,
-                                   label: data.name ?? "", nome: v.nome, semente: `${base}|${i}|${j}|${e.label ?? ""}`,
-                                   som: somDaAnimacao(chave, { ...(v.ctx ?? {}), persistente: true }) });
-        e.fxAaName = `${v.nome} (automática)`;
-        e.fxAaPersist = true;
+      const padrao = chave ? entradaAA({ chave, playOn: "default", size: 1, persistent: true,
+                                         label: data.name ?? "", nome: v.nome, semente: `${base}|${i}|${j}|${e.label ?? ""}`,
+                                         som: somDaAnimacao(chave, { ...(v.ctx ?? {}), persistente: true }) }) : null;
+      const nome = v ? `${v.nome} (automática)` : "";
+      if (ehPuxada(antesE)) {
+        e.fxAaConfig = comNota(antesE, { ...notaDe(antesE), padrao: padrao ? { config: padrao, nome } : undefined });
+      } else if (padrao) {
+        e.fxAaConfig = comNota(padrao, { semAnimacao: semAnimacao(antesE) });
+        e.fxAaName = nome;
+        if (!ehPadrao(antesE)) e.fxAaPersist = true;
         out.efeitos++;
-      } else if (animacaoAutomatica(e.fxAaConfig)) {
-        e.fxAaConfig = null; e.fxAaName = "";
+      } else if (ehPadrao(antesE)) {
+        e.fxAaConfig = semAnimacao(antesE) ? silencio() : null;
+        e.fxAaName = semAnimacao(antesE) ? NOME_DO_SILENCIO : "";
       }
     });
   });
@@ -1620,8 +1760,9 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
  * da magia: a Invocar do compêndio, a do mundo e as magias criadas dela.
  *
  * Não fica guardada no item: quem toca é o gancho de criação do token
- * (invocacao.mjs), e só com a animação da AÇÃO ligada — ●/○, ✕ e "limpar
- * animações", na ficha do item, desligam a aparição junto.
+ * (invocacao.mjs), e só com a animação PADRÃO da ação valendo — ●/○ e
+ * "Sem animação", na ficha do item, a desligam junto, e com uma animação
+ * puxada do item na ação ela não toca.
  */
 export const APARICAO_POR_PALAVRA = {
   krucigon: {
@@ -1661,12 +1802,13 @@ export function acaoAnimada(a) {
 
 /**
  * O visual que cobre a criatura invocada quando ela aparece — ou null. Só
- * numa ação que invoca criaturas, com a animação dela ligada, pela palavra
+ * numa ação que invoca criaturas, com a animação PADRÃO dela valendo (com
+ * uma puxada, ou a caixa "Sem animação", ele não toca), pela palavra
  * principal da magia.
  */
 export function aparicaoDaInvocacao(item, acao) {
   if (!acao || !(acao.summons ?? []).some((x) => x && x.enabled !== false)) return null;
-  if (!acaoAnimada(acao)) return null;
+  if (!padraoAtivo(acao)) return null;
   return APARICAO_POR_PALAVRA[String(item?.system?.wordId ?? "").trim().toLowerCase()] ?? null;
 }
 

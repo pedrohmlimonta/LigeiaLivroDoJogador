@@ -19,9 +19,10 @@
  *    toca a sua (localmente) e a refaz ao abrir a cena; some quando a área
  *    some. É a ÚNICA animação da barreira: a animação automática da ação é a
  *    própria cúpula — o Automated Animations não toca nada ao conjurar
- *    (visuais-de-area.mjs o interrompe) —, então ●/○ e ✕ na ficha da magia
- *    desligam a cúpula, e a configuração "Cúpula das barreiras no mapa"
- *    desliga todas no mundo.
+ *    (visuais-de-area.mjs o interrompe) —, então ●/○ e a caixa "Sem
+ *    animação" na ficha da magia desligam a cúpula, uma animação puxada do
+ *    item toca no lugar dela, e a configuração "Cúpula das barreiras no
+ *    mapa" desliga todas no mundo.
  *
  * 2. "METAMAGIAS QUE AFETAREM VOCÊ TAMBÉM AFETAM SEUS ALIADOS DENTRO DA
  *    BARREIRA" (o livro). A Criação de Magias põe essas metamagias numa ação
@@ -38,7 +39,7 @@
  * funções exportadas não dependem do Foundry (testes em Node).
  */
 
-import { acaoAnimada, existeNoSequencer } from "./animacoes.mjs";
+import { padraoAtivo, existeNoSequencer } from "./animacoes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const ESCOPO = "ligeia-rpg";
@@ -313,9 +314,10 @@ export async function tocarVisual(area, { g = globalThis, buscar = g.fromUuid } 
   if (!cena || (g.canvas?.scene?.id && cena.id && cena.id !== g.canvas.scene.id)) return false;
   const nome = nomeDoVisual(area.id);
   if (tocando(nome, g)) return false;
-  // A animação da ação da barreira é a cúpula: ●/○ e ✕ na ficha a desligam.
+  // A animação PADRÃO da ação da barreira é a cúpula: ●/○ e a caixa "Sem
+  // animação" a desligam, e uma animação puxada do item toca no lugar dela.
   const origem = await acaoDaArea(area, buscar);
-  if (!origem || !acaoAnimada(origem.acao)) return false;
+  if (!origem || !padraoAtivo(origem.acao)) return false;
   const sis = await areasDoSistema();
   const v = visualDaBarreira(area, { db: g.Sequencer.Database, gridDistance: g.canvas?.grid?.distance ?? cena?.grid?.distance, sis });
   if (!v) return false;
@@ -416,8 +418,9 @@ globalThis.Hooks?.once?.("init", () => {
     name: "Cúpula das barreiras no mapa",
     hint: "Enquanto uma barreira (a Barreira Arcana, ou qualquer ação marcada como barreira) estiver de pé, "
       + "uma cúpula do JB2A do tamanho da área fica em volta dela — presa ao token quando ela o acompanha. "
-      + "É a animação da barreira. Precisa do Sequencer e do JB2A. Na ficha da magia, desligar (●/○) ou "
-      + "remover (✕) a animação da ação da barreira também desliga a cúpula dela.",
+      + "É a animação padrão da barreira. Precisa do Sequencer e do JB2A. Na ficha da magia, desligar (●/○) "
+      + "a animação da ação da barreira, ou marcar \"Sem animação\" nela, também desliga a cúpula dela; com uma "
+      + "animação puxada do item na ação, toca a puxada no lugar da cúpula.",
     scope: "world",
     config: true,
     type: Boolean,

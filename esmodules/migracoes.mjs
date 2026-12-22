@@ -821,7 +821,10 @@ export async function migrarMundo(g = globalThis.game) {
     const visuais = acertarVisuais(acoesUltimas ? { ...dados, system: { ...dados.system, actions: acoesUltimas } } : dados);
     if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao && !carreira && !areas && !visuais) continue;
     try {
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}), ...(carreira ?? {}), ...(areas ?? {}), ...(visuais ?? {}) });
+      // A migração sabe o que faz com as animações: o gancho da padrão e da
+      // puxada (animacoes-puxadas.mjs) não mexe nesta gravação.
+      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}), ...(carreira ?? {}), ...(areas ?? {}), ...(visuais ?? {}) },
+                      { ligeiaAnimacoes: true });
       if (areas) nAreas++;
       if (visuais) nVisuais++;
       if (carreira) {

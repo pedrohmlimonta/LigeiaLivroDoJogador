@@ -74,7 +74,8 @@ d = clone(carregar('raio-arcano'));
 const minha = { menu: 'ontoken', primary: { video: { dbSection: 'static', menuType: 'spell', animation: 'curewounds', variant: '01', color: 'blue' } } };
 d.system.actions[0].aaConfig = clone(minha);
 mod.animarMagia(d, { existe: () => true });
-ok(JSON.stringify(d.system.actions[0].aaConfig) === JSON.stringify(minha), 'animação puxada por você não é trocada');
+ok(JSON.stringify(mod.semNota(d.system.actions[0].aaConfig)) === JSON.stringify(minha) && mod.padraoGuardado(d.system.actions[0].aaConfig)?.config?.metaData?.origem === 'ligeia-livro-do-jogador',
+   'animação puxada por você não é trocada — a padrão fica guardada debaixo dela, para voltar quando você a tirar');
 d = clone(carregar('raio-arcano'));
 d.system.actions[0].aaConfig = null; d.system.actions[0].animFile = 'jb2a.magic_missile';
 mod.animarMagia(d, { existe: () => true });
