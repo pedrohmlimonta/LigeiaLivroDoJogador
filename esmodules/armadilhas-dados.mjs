@@ -1,0 +1,576 @@
+/**
+ * LIGEIA — CRIAÇÃO DE ARMADILHAS: as regras (pedido de 22/12)
+ * ===========================================================================
+ * O Guia de Armadilhas (Dinho Reis — Playtest 1.54, 29/01/2019) em funções
+ * puras, sem nada do Foundry: os testes as usam direto.
+ *
+ *   1. o DESAFIO decide a rolagem de ataque, o dano e as dificuldades para
+ *      perceber, desarmar e interagir (Características das Armadilhas por
+ *      Desafio) — e o XP: vencer a armadilha dá o Desafio dela em XP;
+ *   2. o TIPO — mecânica, mágica ou ameaça natural — decide os danos, as
+ *      defesas, as habilidades que valem para perceber, desarmar e preparar,
+ *      e o atributo de desarmar;
+ *   3. a FREQUÊNCIA: ação única (age uma vez) ou contínua (a cada rodada);
+ *   4. a DEFESA que o ataque mira; 5. o tipo de DANO (sem dano: −3 no Desafio
+ *      de XP); 6. ALVO ou ÁREA (o dano da tabela muda);
+ *   7. CONDIÇÕES E EFEITOS (opcional): só no Desafio de XP, com o
+ *      modificador de alvo ou de área; duram até o fim da cena, e um atributo
+ *      os anula — durar além da cena (ou só cuidados médicos ou magia) soma 2;
+ *   8. o TEMPO de preparo, pelo Desafio, e as habilidades da rolagem (a
+ *      ameaça natural não se prepara); 9. o CUSTO: o material e, na mágica,
+ *      os PMs.
+ *
+ * As características da armadilha nunca mudam com o Desafio de XP: ele é só
+ * a conta do XP. A armadilha vira um EQUIPAMENTO (categoria "Armadilha") com
+ * a ficha dela na descrição — no formato da Lista de Armadilhas do guia — e
+ * três ações: o ataque da armadilha (o bônus fixo, sem atributo de quem a
+ * tem), preparar (armar) e desarmar.
+ */
+
+import { novaAcao, novoApplies } from "./spellforge.mjs";
+import { classificarItem } from "./classes.mjs";
+
+const MODULE_ID = "ligeia-livro-do-jogador";
+
+/* ------------------------------------------------------------------ */
+/*  As tabelas do guia                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Características das Armadilhas por Desafio: dificuldade para perceber,
+ * desarmar e interagir; o dano da ação única e da contínua, em alvo e em
+ * área; a faixa da rolagem de ataque.
+ */
+export const CARACTERISTICAS = Object.freeze([
+  { de: 1, ate: 3, perceber: 9, desarmar: 8, interagir: 10, unica: { alvo: 3, area: 2 }, continua: { alvo: 1, area: 0 }, ataque: [3, 5] },
+  { de: 4, ate: 5, perceber: 10, desarmar: 10, interagir: 11, unica: { alvo: 4, area: 3 }, continua: { alvo: 2, area: 1 }, ataque: [6, 7] },
+  { de: 6, ate: 7, perceber: 11, desarmar: 11, interagir: 12, unica: { alvo: 4, area: 3 }, continua: { alvo: 2, area: 1 }, ataque: [8, 9] },
+  { de: 8, ate: 9, perceber: 12, desarmar: 12, interagir: 14, unica: { alvo: 5, area: 4 }, continua: { alvo: 3, area: 2 }, ataque: [9, 10] },
+  { de: 10, ate: 11, perceber: 13, desarmar: 13, interagir: 15, unica: { alvo: 5, area: 4 }, continua: { alvo: 3, area: 2 }, ataque: [10, 11] },
+  { de: 12, ate: 13, perceber: 14, desarmar: 14, interagir: 17, unica: { alvo: 6, area: 5 }, continua: { alvo: 4, area: 3 }, ataque: [11, 12] },
+  { de: 14, ate: 16, perceber: 15, desarmar: 15, interagir: 18, unica: { alvo: 6, area: 5 }, continua: { alvo: 4, area: 3 }, ataque: [12, 13] },
+  { de: 17, ate: 20, perceber: 16, desarmar: 16, interagir: 20, unica: { alvo: 7, area: 6 }, continua: { alvo: 5, area: 4 }, ataque: [14, 15] },
+  { de: 21, ate: Infinity, perceber: 17, desarmar: 17, interagir: 21, unica: { alvo: 7, area: 6 }, continua: { alvo: 5, area: 4 }, ataque: [16, 16] },
+]);
+
+/** Custos de Preparação de Armadilhas: o material (em Vo, moedas de ouro) e os PMs (só nas mágicas). */
+export const CUSTOS = Object.freeze([
+  { de: 1, ate: 3, vo: 50, pm: 1 }, { de: 4, ate: 5, vo: 150, pm: 2 }, { de: 6, ate: 7, vo: 500, pm: 3 },
+  { de: 8, ate: 9, vo: 1500, pm: 4 }, { de: 10, ate: 11, vo: 3000, pm: 5 }, { de: 12, ate: 13, vo: 5000, pm: 6 },
+  { de: 14, ate: 16, vo: 7500, pm: 7 }, { de: 17, ate: 20, vo: 12000, pm: 8 }, { de: 21, ate: Infinity, vo: 20000, pm: 9 },
+]);
+
+/** O Desafio vai de 1 a 30 na janela (de 21 em diante, a mesma linha: 21+). */
+export const DESAFIO_MIN = 1;
+export const DESAFIO_MAX = 30;
+
+export const ROTULO_DO_DANO = Object.freeze({
+  acido: "Ácido", concussao: "Concussão", corte: "Corte", energia: "Energia", fogo: "Fogo", frio: "Frio",
+  necrotico: "Necrótico", perfuracao: "Perfuração", psiquico: "Psíquico", radiante: "Radiante", raio: "Raio",
+  sonico: "Sônico", veneno: "Veneno",
+});
+export const ROTULO_DO_ATRIBUTO = Object.freeze({
+  forca: "Força", agilidade: "Agilidade", vigor: "Vigor", mente: "Mente", percepcao: "Percepção",
+});
+export const ROTULO_DA_DEFESA = Object.freeze({
+  esquiva: "Esquiva", bloqueio: "Bloqueio", mente: "Mente", vigor: "Vigor", percepcao: "Percepção",
+});
+
+/**
+ * Os TIPOS: os danos e as defesas que cada um pode usar, as habilidades que
+ * valem para perceber, desarmar e preparar, o atributo de desarmar e o de
+ * preparar (os da Lista de Armadilhas do guia).
+ */
+export const TIPOS = Object.freeze({
+  mecanica: {
+    nome: "Mecânica", icone: "icons/svg/hazard.svg", natureza: "natural",
+    descricao: "Dispositivos de aço, cordas e madeira: disparam projéteis, movem chão, teto ou paredes, lançam lâminas ou bolas de ferro.",
+    danos: ["concussao", "corte", "perfuracao"],
+    defesas: ["esquiva", "bloqueio"],
+    perceber: ["Alerta (A)", "Lidar com Armadilhas", "Explorador [Subterrâneos] (masmorras)"],
+    desarmar: { atributos: ["agilidade"], habilidades: ["Lidar com Armadilhas", "Ofícios", "Explorador [Subterrâneos] (masmorras)"] },
+    preparar: { atributo: "agilidade", habilidades: ["Lidar com Armadilhas", "Ofícios", "Explorador [Subterrâneos] (masmorras)"], pm: false },
+    peso: 1,
+    gatilho: "Entrar no espaço ocupado pela armadilha.",
+  },
+  magica: {
+    nome: "Mágica", icone: "icons/svg/aura.svg", natureza: "magical",
+    descricao: "Dispositivos únicos: estátuas encantadas, portas marcadas magicamente, pedestais com inscrições rúnicas.",
+    danos: ["acido", "energia", "fogo", "frio", "necrotico", "psiquico", "radiante", "raio", "sonico", "veneno", "corte", "concussao", "perfuracao"],
+    defesas: ["esquiva", "bloqueio", "mente", "vigor", "percepcao"],
+    perceber: ["Alerta (A)", "Lidar com Armadilhas", "Conhecimento [Arcano]"],
+    desarmar: { atributos: ["mente"], habilidades: ["Lidar com Armadilhas", "Conhecimento [Arcano]"] },
+    preparar: { atributo: "mente", habilidades: ["Lidar com Armadilhas", "Conhecimento [Arcano]"], pm: true },
+    peso: 1,
+    gatilho: "Tocar o objeto encantado.",
+  },
+  natural: {
+    nome: "Ameaça Natural", icone: "icons/svg/poison.svg", natureza: "natural",
+    descricao: "Efeitos naturais de um lugar: fungos nocivos numa parede, um barranco prestes a desabar, uma árvore apodrecida prestes a cair.",
+    danos: ["acido", "fogo", "frio", "raio", "sonico", "veneno", "corte", "concussao", "perfuracao"],
+    defesas: ["esquiva", "bloqueio", "vigor", "percepcao"],
+    perceber: ["Alerta (A)", "Lidar com Armadilhas", "Sobrevivência", "Conhecimento [Natureza]"],
+    desarmar: { atributos: ["agilidade", "mente"], habilidades: ["Lidar com Armadilhas", "Sobrevivência", "Explorador [do terreno]"] },
+    // Ameaças naturais não se preparam: são criadas pelo próprio ambiente.
+    preparar: null,
+    peso: 0,
+    gatilho: "Entrar no espaço ocupado pela ameaça.",
+  },
+});
+
+/**
+ * Condições e Efeitos para Armadilhas: o modificador de Desafio (de XP) em
+ * alvo e em área. `magica` = só para armadilhas mágicas (¹ no guia); `cond`
+ * = a condição do sistema que a armadilha aplica; `bonus` = a penalidade que
+ * ela aplica (−1 por vez, "cada"); sem nenhum dos dois, o efeito fica no
+ * texto da armadilha. `anula` = o atributo que a anula, por padrão.
+ */
+export const EFEITOS = Object.freeze([
+  { id: "abalado", nome: "Abalado", alvo: 1, area: 2, cond: "abalado", anula: "mente" },
+  { id: "agarrado", nome: "Agarrado", alvo: 2, area: 3, cond: "agarrado", anula: "forca" },
+  { id: "atordoado", nome: "Atordoado", alvo: 2, area: 3, cond: "atordoado", anula: "mente" },
+  { id: "caido", nome: "Caído", alvo: 1, area: 2, cond: "caido", anula: "", ateSeLevantar: true },
+  { id: "cego", nome: "Cego", alvo: 2, area: 3, cond: "cego", anula: "vigor" },
+  { id: "dano_continuo", nome: "Dano Contínuo", alvo: 2, area: 3, cond: "dano_continuo", anula: "vigor" },
+  { id: "dominado", nome: "Dominado", alvo: 2, area: 3, cond: "dominado", anula: "mente", magica: true },
+  { id: "enfeiticado", nome: "Enfeitiçado", alvo: 1, area: 2, cond: "enfeiticado", anula: "mente", magica: true },
+  { id: "enfraquecido", nome: "Enfraquecido", alvo: 2, area: 3, cond: "enfraquecido", anula: "vigor", magica: true },
+  { id: "exausto", nome: "Exausto", alvo: 1, area: 2, cond: "exausto", anula: "vigor" },
+  { id: "imobilizado", nome: "Imobilizado", alvo: 1, area: 2, cond: "imobilizado", anula: "forca" },
+  { id: "inconsciente", nome: "Inconsciente", alvo: 2, area: 3, cond: "inconsciente", anula: "vigor" },
+  { id: "lento", nome: "Lento", alvo: 1, area: 2, cond: "lento", anula: "vigor" },
+  { id: "paralisado", nome: "Paralisado", alvo: 2, area: 3, cond: "paralisado", anula: "vigor" },
+  { id: "pasmo", nome: "Pasmo", alvo: 1, area: 2, cond: "pasmo", anula: "mente" },
+  { id: "surdo", nome: "Surdo", alvo: 1, area: 2, cond: "surdo", anula: "vigor" },
+  { id: "invoca", nome: "Invoca uma criatura", alvo: 2, area: 3, magica: true, anula: "" },
+  { id: "ilusao", nome: "Cria uma ilusão de criatura", alvo: 1, area: 2, magica: true, anula: "" },
+  { id: "anula_magia", nome: "Anula a magia na área", alvo: 1, area: 2, magica: true, anula: "" },
+  { id: "obstaculos", nome: "Cria obstáculos de movimento", alvo: 1, area: 2, anula: "" },
+  { id: "corrupcao", nome: "Aumenta a Corrupção", alvo: 0, area: 1, magica: true, anula: "" },
+  { id: "cura_inimigos", nome: "Cura os inimigos", alvo: 2, area: 3, magica: true, anula: "" },
+  { id: "alarme", nome: "Aciona um alarme", alvo: 0, area: 0, anula: "" },
+  { id: "teleporta", nome: "Teleporta o alvo para outra área", alvo: 1, area: 2, magica: true, anula: "" },
+  { id: "menos_ataque", nome: "−1 no ataque", alvo: 1, area: 2, magica: true, cada: true, bonus: "attack", anula: "mente" },
+  { id: "menos_defesas", nome: "−1 nas defesas", alvo: 1, area: 2, magica: true, cada: true, bonus: "defense", anula: "mente" },
+  { id: "copia", nome: "Cria uma cópia do alvo", alvo: 2, area: 3, magica: true, anula: "" },
+  { id: "transforma", nome: "Transforma o alvo numa criatura de desafio igual ao nível dele", alvo: 2, area: 3, magica: true, anula: "" },
+]);
+export const EFEITO = Object.freeze(Object.fromEntries(EFEITOS.map((e) => [e.id, e])));
+
+/** Os tempos das interações (o "Ação:", "Rodada:" da Lista de Armadilhas). */
+export const TEMPOS = Object.freeze({
+  livre: "Livre", movimento: "Movimento", acao: "Ação", rodada: "Rodada", cena: "Cena", hora: "1 hora",
+});
+
+/* ------------------------------------------------------------------ */
+/*  As contas                                                          */
+/* ------------------------------------------------------------------ */
+
+const inteiro = (v, padrao) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? n : padrao; };
+/** O Desafio dentro dos limites da janela. */
+export const desafioValido = (d) => Math.min(DESAFIO_MAX, Math.max(DESAFIO_MIN, inteiro(d, DESAFIO_MIN)));
+
+/** A linha de Características das Armadilhas por Desafio. */
+export function linhaDoDesafio(d) {
+  const v = desafioValido(d);
+  return CARACTERISTICAS.find((l) => v >= l.de && v <= l.ate) ?? CARACTERISTICAS.at(-1);
+}
+
+/** A faixa da rolagem de ataque do Desafio: os valores que a tabela permite. */
+export function faixaDoAtaque(d) {
+  const [min, max] = linhaDoDesafio(d).ataque;
+  return Array.from({ length: max - min + 1 }, (_, i) => min + i);
+}
+
+/**
+ * O ataque sugerido no Desafio: a faixa da tabela distribuída pela faixa de
+ * Desafio (1 → +3, 2 → +4, 3 → +5; 14 → +12, 15 → +13; 21+ → +16).
+ */
+export function ataquePadrao(d) {
+  const v = desafioValido(d);
+  const l = linhaDoDesafio(v);
+  const [min, max] = l.ataque;
+  if (!Number.isFinite(l.ate) || l.ate === l.de) return min;
+  return min + Math.round(((v - l.de) * (max - min)) / (l.ate - l.de));
+}
+
+/** O ataque da armadilha: o escolhido, se estiver na faixa do Desafio; senão, o sugerido. */
+export function ataqueDaArmadilha(estado) {
+  const escolhido = inteiro(estado?.ataque, null);
+  return escolhido != null && faixaDoAtaque(estado?.desafio).includes(escolhido) ? escolhido : ataquePadrao(estado?.desafio);
+}
+
+/** O dano da armadilha pela tabela (0 sem dano): ação única ou contínua, alvo ou área. */
+export function danoDaArmadilha(estado) {
+  if (!estado?.dano) return 0;
+  const l = linhaDoDesafio(estado.desafio);
+  return l[estado.frequencia === "continua" ? "continua" : "unica"][estado.alcance === "area" ? "area" : "alvo"];
+}
+
+/** O custo de preparo do Desafio: { vo, pm } (os PMs só valem nas mágicas). */
+export function custoDoPreparo(d) {
+  const v = desafioValido(d);
+  return CUSTOS.find((c) => v >= c.de && v <= c.ate) ?? CUSTOS.at(-1);
+}
+
+/** O tempo de preparo pelo Desafio (até 6, até 12, até 18, acima de 18). */
+export function tempoDePreparo(d) {
+  const v = desafioValido(d);
+  if (v <= 6) return "de uma rodada a uma cena";
+  if (v <= 12) return "de uma cena a uma hora";
+  if (v <= 18) return "de uma hora a um dia";
+  return "dias";
+}
+
+/** O nome da dificuldade, como na Lista de Armadilhas ("Normal - 10", "Épica - 17"). */
+export function rotuloDaDificuldade(cd) {
+  const n = inteiro(cd, 0);
+  if (n <= 6) return "Muito Fácil";
+  if (n <= 8) return "Fácil";
+  if (n <= 11) return "Normal";
+  if (n <= 13) return "Difícil";
+  if (n <= 16) return "Muito Difícil";
+  if (n <= 19) return "Épica";
+  return "Extrema";
+}
+
+/** As condições e efeitos que valem no tipo (os ¹ só nas mágicas). */
+export const efeitosDoTipo = (tipo) => EFEITOS.filter((e) => !e.magica || tipo === "magica");
+
+/** O modificador de Desafio (de XP) de um efeito escolhido: o de alvo ou o de área, vezes quantos ("cada"), mais 2 se dura. */
+export function modificadorDoEfeito(sel, alcance) {
+  const def = EFEITO[sel?.id];
+  if (!def) return 0;
+  const base = alcance === "area" ? def.area : def.alvo;
+  const vezes = def.cada ? Math.max(1, inteiro(sel.quantos, 1)) : 1;
+  return base * vezes + (sel.duradouro ? 2 : 0);
+}
+
+/**
+ * O DESAFIO DE XP: o Desafio, −3 sem dano, mais os modificadores das
+ * condições e efeitos. Só para o XP — as características não mudam. Vencer a
+ * armadilha dá isto de XP a cada personagem.
+ */
+export function desafioDeXP(estado) {
+  let xp = desafioValido(estado?.desafio);
+  if (!estado?.dano) xp -= 3;
+  for (const sel of estado?.efeitos ?? []) xp += modificadorDoEfeito(sel, estado.alcance);
+  return Math.max(0, xp);
+}
+
+/* ------------------------------------------------------------------ */
+/*  O estado da janela                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Uma armadilha em branco: mecânica, Desafio 1, ação única num alvo, Perfuração contra Esquiva. */
+export function estadoInicial(extra = {}) {
+  return {
+    nome: "", descricao: "", tipo: "mecanica", desafio: 1, ataque: null,
+    frequencia: "unica", defesa: "esquiva", defesa2: "", dano: "perfuracao",
+    alcance: "alvo", forma: "circulo", tamanho: "1.5", largura: "1.5", soInimigos: false,
+    efeitos: [], desarmarAttr: "", prepararAttr: "",
+    perceberExtras: [], interacoes: [],
+    gatilho: TIPOS.mecanica.gatilho, peso: TIPOS.mecanica.peso, pagar: true,
+    ...extra,
+  };
+}
+
+/**
+ * Acerta o estado depois de uma troca: o tipo leva junto o dano, as defesas
+ * e os efeitos que ele não permite; o ataque escolhido fora da faixa do
+ * Desafio volta ao sugerido; a forma, o tamanho e "só inimigos" só valem na
+ * área (o último, só na mágica).
+ */
+export function acertarEstado(estado) {
+  const s = { ...estadoInicial(), ...(estado ?? {}) };
+  const tipo = TIPOS[s.tipo] ? s.tipo : "mecanica";
+  s.tipo = tipo;
+  const t = TIPOS[tipo];
+  s.desafio = desafioValido(s.desafio);
+  if (s.ataque != null && !faixaDoAtaque(s.desafio).includes(inteiro(s.ataque, -99))) s.ataque = null;
+  s.frequencia = s.frequencia === "continua" ? "continua" : "unica";
+  if (s.dano && !t.danos.includes(s.dano)) s.dano = t.danos.includes("perfuracao") ? "perfuracao" : t.danos[0];
+  if (!t.defesas.includes(s.defesa)) s.defesa = t.defesas[0];
+  if (s.defesa2 && (!t.defesas.includes(s.defesa2) || s.defesa2 === s.defesa)) s.defesa2 = "";
+  s.alcance = s.alcance === "area" ? "area" : "alvo";
+  s.forma = s.forma === "linha" ? "linha" : "circulo";
+  if (tipo !== "magica") s.soInimigos = false;
+  const permitidos = new Set(efeitosDoTipo(tipo).map((e) => e.id));
+  s.efeitos = (s.efeitos ?? []).filter((e) => permitidos.has(e?.id)).map((e) => ({
+    id: e.id, anula: e.anula ?? EFEITO[e.id].anula ?? "", duradouro: !!e.duradouro,
+    quantos: EFEITO[e.id].cada ? Math.max(1, inteiro(e.quantos, 1)) : 1,
+    tipoContinuo: e.id === "dano_continuo" ? (t.danos.includes(e.tipoContinuo) ? e.tipoContinuo : (s.dano || t.danos[0])) : "",
+  }));
+  if (!t.desarmar.atributos.includes(s.desarmarAttr)) s.desarmarAttr = "";
+  if (!t.preparar) s.prepararAttr = "";
+  else if (!ROTULO_DO_ATRIBUTO[s.prepararAttr]) s.prepararAttr = t.preparar.atributo;
+  s.perceberExtras = (s.perceberExtras ?? []).map((p) => ({ texto: String(p?.texto ?? ""), cd: Math.max(1, inteiro(p?.cd, linhaDoDesafio(s.desafio).perceber + 2)) }));
+  s.interacoes = (s.interacoes ?? []).map((x) => ({
+    atributo: ROTULO_DO_ATRIBUTO[x?.atributo] ? x.atributo : "agilidade",
+    dificuldade: ["interagir", "desarmar", "perceber", "facil"].includes(x?.dificuldade) ? x.dificuldade : "interagir",
+    tempo: TEMPOS[x?.tempo] ? x.tempo : "acao",
+    texto: String(x?.texto ?? ""),
+  }));
+  s.peso = Math.max(0, Number(s.peso) || 0);
+  return s;
+}
+
+/** O que impede salvar a armadilha (vazio = pode salvar). */
+export function problemasDaArmadilha(estado) {
+  const s = acertarEstado(estado);
+  const p = [];
+  if (!String(s.nome ?? "").trim()) p.push("Dê um nome à armadilha.");
+  if (s.alcance === "area" && !(Number(String(s.tamanho).replace(",", ".")) > 0)) p.push(s.forma === "linha" ? "Diga o comprimento da linha (em metros)." : "Diga o raio da área (em metros).");
+  if (s.alcance === "area" && s.forma === "linha" && !(Number(String(s.largura).replace(",", ".")) > 0)) p.push("Diga a largura da linha (em metros).");
+  for (const x of s.interacoes) if (!x.texto.trim()) p.push("Descreva cada interação (ou tire a que ficou em branco).");
+  for (const x of s.perceberExtras) if (!x.texto.trim()) p.push("Descreva o que mais se percebe (ou tire a linha em branco).");
+  return [...new Set(p)];
+}
+
+/* ------------------------------------------------------------------ */
+/*  Os textos                                                          */
+/* ------------------------------------------------------------------ */
+
+const metros = (v) => String(Number(String(v ?? "").replace(",", ".")) || 0).replace(".", ",");
+const lista = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs.at(-1)}`);
+const dificuldade = (cd) => `${rotuloDaDificuldade(cd)} - ${cd}`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/** As defesas da armadilha em palavras ("Esquiva ou Bloqueio"). */
+export const defesasEmPalavras = (s) => [s.defesa, s.defesa2].filter(Boolean).map((d) => ROTULO_DA_DEFESA[d]).join(" ou ");
+
+/** A área em palavras ("1,5m de raio", "linha de 6m e 1,5m de largura"). */
+export const areaEmPalavras = (s) => (s.forma === "linha" ? `linha de ${metros(s.tamanho)}m e ${metros(s.largura)}m de largura` : `${metros(s.tamanho)}m de raio`);
+
+/** O cabeçalho do ataque, como na Lista de Armadilhas: "Reação - Ação Única - Alvo". */
+export const cabecalhoDoAtaque = (s) => `Reação - ${s.frequencia === "continua" ? "Ação Contínua" : "Ação Única"} - ${s.alcance === "area" ? "Área" : "Alvo"}`;
+
+/** A linha do ataque: "6 espaços, Ataque +6 (Esquiva), Perfuração +1". */
+export function linhaDoAtaque(estado) {
+  const s = acertarEstado(estado);
+  const partes = [];
+  if (s.alcance === "area") partes.push(areaEmPalavras(s));
+  if (s.soInimigos) partes.push("Apenas Inimigos");
+  partes.push(`Ataque +${ataqueDaArmadilha(s)} (${defesasEmPalavras(s)})`);
+  if (s.dano) partes.push(`${ROTULO_DO_DANO[s.dano]} +${danoDaArmadilha(s)}`);
+  else partes.push("sem dano");
+  return partes.join(", ");
+}
+
+/** "até o fim da cena (Vigor anula)", "até se levantar", "além da cena (só cuidados médicos ou magia)". */
+function duracaoDoEfeito(sel) {
+  const def = EFEITO[sel.id];
+  if (sel.duradouro) return "além da cena — só cuidados médicos ou uma magia o anulam";
+  if (def.ateSeLevantar && !sel.anula) return "até se levantar";
+  return `até o fim da cena${sel.anula ? ` (${ROTULO_DO_ATRIBUTO[sel.anula]} anula)` : ""}`;
+}
+
+/** Um efeito escolhido em palavras ("fica agarrado até o fim da cena (Força anula)"). */
+export function efeitoEmPalavras(sel, estado) {
+  const def = EFEITO[sel.id];
+  if (!def) return "";
+  if (def.cond === "dano_continuo") return `sofre dano contínuo de ${ROTULO_DO_DANO[sel.tipoContinuo] ?? ""} ${duracaoDoEfeito(sel)}`.replace(/\s+/g, " ");
+  if (def.cond) return `fica ${def.nome.toLowerCase()} ${duracaoDoEfeito(sel)}`;
+  if (def.bonus) {
+    const n = Math.max(1, inteiro(sel.quantos, 1));
+    return `sofre −${n} ${def.bonus === "attack" ? "no ataque" : "nas defesas"} ${duracaoDoEfeito(sel)}`;
+  }
+  return `${def.nome.charAt(0).toLowerCase()}${def.nome.slice(1)}${sel.duradouro ? " (dura além da cena)" : ""}`;
+}
+
+/** O atributo de cada rolagem de desarmar: os do tipo (a ameaça natural: Mente ou Agilidade). */
+export function atributosDeDesarmar(estado) {
+  const s = acertarEstado(estado);
+  const t = TIPOS[s.tipo];
+  return s.desarmarAttr ? [s.desarmarAttr] : [...t.desarmar.atributos];
+}
+
+/** As linhas de Perceber: a armadilha e o que mais se nota. */
+export function linhasDePerceber(estado) {
+  const s = acertarEstado(estado);
+  const l = linhaDoDesafio(s.desafio);
+  return [
+    { cd: l.perceber, texto: s.tipo === "natural" ? "O personagem encontra a ameaça." : "O personagem encontra a armadilha." },
+    ...s.perceberExtras.map((x) => ({ cd: x.cd, texto: x.texto.trim() })),
+  ];
+}
+
+/** As linhas de Interagir: desarmar, armar e as que você acrescentou. */
+export function linhasDeInteragir(estado) {
+  const s = acertarEstado(estado);
+  const l = linhaDoDesafio(s.desafio);
+  const t = TIPOS[s.tipo];
+  const cdDe = { interagir: l.interagir, desarmar: l.desarmar, perceber: l.perceber, facil: 8 };
+  const out = atributosDeDesarmar(s).map((attr) => ({
+    atributo: attr, cd: l.desarmar, tempo: "Ação",
+    texto: s.tipo === "natural" ? "Remover ou neutralizar a ameaça sem acioná-la." : "Desarmar a armadilha.",
+  }));
+  if (t.preparar) {
+    out.push({ atributo: s.prepararAttr, cd: l.desarmar, tempo: tempoDePreparo(s.desafio).replace(/^./, (c) => c.toUpperCase()),
+               texto: "Armar a armadilha." });
+  }
+  for (const x of s.interacoes) out.push({ atributo: x.atributo, cd: cdDe[x.dificuldade], tempo: TEMPOS[x.tempo], texto: x.texto.trim() });
+  return out;
+}
+
+/** O resumo de uma linha (as notas do equipamento na ficha). */
+export function resumoDaArmadilha(estado) {
+  const s = acertarEstado(estado);
+  return `Armadilha ${TIPOS[s.tipo].nome.toLowerCase()} · Desafio ${s.desafio} · ${s.frequencia === "continua" ? "ação contínua" : "ação única"} · `
+    + `${s.alcance === "area" ? "área" : "alvo"} · vencê-la dá ${desafioDeXP(s)} XP`;
+}
+
+/**
+ * A ficha da armadilha em HTML, no formato da Lista de Armadilhas do guia:
+ * tipo, preço e peso; a descrição; Desafio; Perceber; Ataque; Interagir;
+ * Efeito; Gatilho — e a preparação e o XP, que o guia ensina a contar.
+ */
+export function fichaDaArmadilha(estado) {
+  const s = acertarEstado(estado);
+  const t = TIPOS[s.tipo];
+  const custo = custoDoPreparo(s.desafio);
+  const xp = desafioDeXP(s);
+  // A ameaça natural não tem preço (não se prepara): como no guia, só o tipo e o peso.
+  const preco = s.tipo === "natural" ? "" : ` — Preço ${custo.vo.toLocaleString("pt-BR")} Vo`;
+  const p = (x) => `<p>${x}</p>`;
+  const efeitos = s.efeitos.map((e) => efeitoEmPalavras(e, s)).filter(Boolean);
+  const partes = [
+    p(`<strong>${esc(t.nome)}</strong>${preco} — Peso ${String(s.peso).replace(".", ",")}`),
+    s.descricao.trim() ? p(`<em>${esc(s.descricao.trim())}</em>`) : "",
+    p(`<strong>${esc(s.nome.trim() || "Armadilha")}</strong> — Desafio ${s.desafio}${xp !== s.desafio ? ` (Desafio ${xp} para o XP)` : ""}`),
+    "<h3>Perceber</h3>",
+    ...linhasDePerceber(s).map((x) => p(`Resultado ${x.cd} - ${esc(x.texto)}`)),
+    `<h3>Ataque (${cabecalhoDoAtaque(s)})</h3>`,
+    p(esc(linhaDoAtaque(s)) + (s.frequencia === "continua" ? " — a cada rodada em que o alvo permanecer na área de ação." : "")),
+    "<h3>Interagir</h3>",
+    ...linhasDeInteragir(s).map((x) => p(`${ROTULO_DO_ATRIBUTO[x.atributo]} (${dificuldade(x.cd)}), ${esc(x.tempo)}: ${esc(x.texto)}`)),
+    "<h3>Efeito</h3>",
+    p(efeitos.length ? `O alvo atingido ${esc(lista(efeitos))}.` : "-"),
+    "<h3>Gatilho</h3>",
+    p(esc(String(s.gatilho ?? "").trim() || "-")),
+    "<h3>Preparação</h3>",
+    t.preparar
+      ? p(`Leva ${tempoDePreparo(s.desafio)}. Rolagem de ${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${linhaDoDesafio(s.desafio).desarmar}; `
+        + `valem ${lista(t.preparar.habilidades)}. A cada falha, o armadilheiro perde de uma rodada até uma hora. `
+        + `Material: ${custo.vo.toLocaleString("pt-BR")} Vo${t.preparar.pm ? `; ${custo.pm} PM${custo.pm > 1 ? "s" : ""} a cada preparo` : ""}.`)
+      : p("Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente onde se encontram."),
+    p(`<em>Perceber: valem ${lista(t.perceber)} (rolagem de Percepção). Desarmar: valem ${lista(t.desarmar.habilidades)}.</em>`),
+    p(`<em>Vencer a armadilha — passar por ela sem que nenhum personagem seja abatido, ou desativá-la — dá ${xp} XP a cada personagem.</em>`),
+  ];
+  return partes.filter(Boolean).join("\n");
+}
+
+/* ------------------------------------------------------------------ */
+/*  O item                                                             */
+/* ------------------------------------------------------------------ */
+
+/** Os efeitos que o ataque aplica nos alvos atingidos (as condições e as penalidades; o resto fica no texto). */
+export function efeitosDoAtaque(estado) {
+  const s = acertarEstado(estado);
+  const natureza = TIPOS[s.tipo].natureza;
+  const out = [];
+  for (const sel of s.efeitos) {
+    const def = EFEITO[sel.id];
+    if (!def.cond && !def.bonus) continue;
+    const resiste = !sel.duradouro && !!sel.anula;
+    const comum = {
+      durationMode: sel.duradouro ? "permanent" : "scene",
+      resist: resiste, resistAttr: sel.anula || "vigor", resistVsCast: true, resistDc: "0",
+      fxPolarity: "negative", fxNature: natureza,
+    };
+    const fim = sel.duradouro ? " (até cuidados médicos ou magia)" : def.ateSeLevantar && !sel.anula ? " (até se levantar)"
+      : sel.anula ? ` (${ROTULO_DO_ATRIBUTO[sel.anula]} anula)` : "";
+    if (def.cond === "dano_continuo") {
+      out.push(novoApplies(`Dano contínuo de ${ROTULO_DO_DANO[sel.tipoContinuo]}${fim}`, {
+        ...comum, fxType: "condition", fxTarget: "dano_continuo", tickAmount: "1", tickType: sel.tipoContinuo,
+      }));
+    } else if (def.cond) {
+      out.push(novoApplies(`${def.nome}${fim}`, { ...comum, fxType: "condition", fxTarget: def.cond }));
+    } else {
+      const n = Math.max(1, inteiro(sel.quantos, 1));
+      out.push(novoApplies(`−${n} ${def.bonus === "attack" ? "no ataque" : "nas defesas"}${fim}`, {
+        ...comum, fxType: "bonus", fxTarget: def.bonus, fxValue: String(-n),
+      }));
+    }
+  }
+  return out;
+}
+
+/**
+ * As ações do equipamento: o ataque da armadilha (o bônus fixo da tabela —
+ * a rolagem não soma atributo de quem a tem), preparar (armar: a rolagem
+ * contra a dificuldade de desarmar, gastando os PMs na mágica) e desarmar.
+ */
+export function acoesDaArmadilha(estado) {
+  const s = acertarEstado(estado);
+  const t = TIPOS[s.tipo];
+  const l = linhaDoDesafio(s.desafio);
+  const custo = custoDoPreparo(s.desafio);
+  const area = s.alcance === "area";
+  const continua = s.frequencia === "continua";
+  const modo = !area ? "target" : s.forma === "linha" ? "lineCustom" : "area";
+  const ataque = novaAcao(`Ataque da armadilha (${cabecalhoDoAtaque(s)}): ${linhaDoAtaque(s)}${continua ? " — a cada rodada" : ""}`, {
+    canRoll: true, rollAttr: "nenhum", rollBonus: String(ataqueDaArmadilha(s)), rollDice: "0",
+    targetMode: modo, includeSelf: false, areaFilter: s.soInimigos ? "enemies" : "all",
+    range: area ? "0" : "", area: area ? String(Number(String(s.tamanho).replace(",", ".")) || 0) : "",
+    lineWidth: area && s.forma === "linha" ? String(Number(String(s.largura).replace(",", ".")) || 1.5) : "1.5",
+    defenseAttr: s.defesa, defenseAttr2: s.defesa2 || "",
+    damage: s.dano ? String(danoDaArmadilha(s)) : "", damageType: s.dano || "", scalingDamage: false,
+    appliesEffects: efeitosDoAtaque(s),
+    // A armadilha age sozinha: não gasta a ação de quem a tem.
+    actionCost: "none", isWeapon: false, isMelee: false,
+    // Ação contínua numa área: a área fica no mapa e ataca de novo (rolagem
+    // nova) quem entra nela e quem começa o turno dentro, até o fim da cena.
+    ...(continua && area ? {
+      persistArea: true, persistRounds: "0", persistDurationMode: "scene", persistTrigger: "both",
+      persistRerollAttack: true, persistSustain: "none",
+    } : {}),
+  });
+  const acoes = [ataque];
+  if (t.preparar) {
+    acoes.push(novaAcao(`Preparar a armadilha (${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${l.desarmar} — ${tempoDePreparo(s.desafio)}; `
+      + `valem ${lista(t.preparar.habilidades)}; cada falha perde de uma rodada a uma hora)`, {
+      canRoll: false, vsDifficulty: true, fixedDifficulty: String(l.desarmar), difficultyAttr: "nenhum",
+      rollAttr: s.prepararAttr, targetMode: "self", includeSelf: true, defenseAttr: "",
+      costMp: t.preparar.pm ? String(custo.pm) : "0", actionCost: "none",
+    }));
+  }
+  for (const attr of atributosDeDesarmar(s)) {
+    acoes.push(novaAcao(`Desarmar a armadilha (${ROTULO_DO_ATRIBUTO[attr]} contra ${l.desarmar}; valem ${lista(t.desarmar.habilidades)})`, {
+      canRoll: false, vsDifficulty: true, fixedDifficulty: String(l.desarmar), difficultyAttr: "nenhum",
+      rollAttr: attr, targetMode: "self", includeSelf: true, defenseAttr: "", actionCost: "standard",
+    }));
+  }
+  return acoes;
+}
+
+/**
+ * O EQUIPAMENTO da armadilha (dados para criar na ficha): categoria
+ * "Armadilha", o preço do material em moedas de ouro (a ameaça natural não
+ * tem preço), o peso, a ficha na descrição, as ações — e a receita, para a
+ * janela abrir a armadilha de novo.
+ */
+export function itemDaArmadilha(estado) {
+  const s = acertarEstado(estado);
+  const t = TIPOS[s.tipo];
+  const custo = custoDoPreparo(s.desafio);
+  const dados = {
+    name: s.nome.trim() || "Armadilha",
+    type: "equipamento",
+    img: t.icone,
+    system: {
+      category: "Armadilha",
+      tags: [],
+      qty: 1,
+      weight: s.peso,
+      cost: { platina: 0, ouro: s.tipo === "natural" ? 0 : custo.vo, prata: 0, cobre: 0 },
+      price: "",
+      notes: resumoDaArmadilha(s),
+      description: fichaDaArmadilha(s),
+      actions: acoesDaArmadilha(s),
+    },
+    flags: { [MODULE_ID]: { armadilha: { ...s, desafioXP: desafioDeXP(s), versao: 1 } } },
+  };
+  classificarItem(dados.system, t.natureza);
+  return dados;
+}

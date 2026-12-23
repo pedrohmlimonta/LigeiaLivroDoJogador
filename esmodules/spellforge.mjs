@@ -5553,10 +5553,10 @@ function animacoesLigadas() {
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "animacoesAutomaticas", {
     name: "Animações automáticas nas magias criadas e nos itens encantados",
-    hint: "A Criação de Magias e o Encantamento de Itens escolhem uma animação do Automated Animations (JB2A) "
-      + "que combine com cada ação e com cada condição do que foi criado. Ela fica guardada como animação puxada: "
-      + "na ficha do item, ●/○ desliga, ✕ remove e \"limpar animações\" tira todas. Desmarcado, as magias "
-      + "criadas e as propriedades encantadas saem sem animação.",
+    hint: "A Criação de Magias, o Encantamento de Itens e a Criação de Armadilhas escolhem uma animação do "
+      + "Automated Animations (JB2A) que combine com cada ação e com cada condição do que foi criado. É a animação "
+      + "padrão: uma animação puxada do item toca no lugar dela, e na ficha do item ●/○ ou a caixa \"Sem animação\" "
+      + "a calam. Desmarcado, as magias criadas, as propriedades encantadas e as armadilhas saem sem animação.",
     scope: "world",
     config: true,
     type: Boolean,

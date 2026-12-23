@@ -1597,13 +1597,72 @@ export function somarVisuaisDeArea(data, { existe = chaveSegura } = {}) {
   return n;
 }
 
+/* ------------------------------------------------------------------ */
+/*  ARMADILHAS (Criação de Armadilhas, pedido de 22/12)                 */
+/*                                                                      */
+/*  A armadilha não tem token: o golpe dela toca NO alvo atingido — o   */
+/*  bote da boca de lobo, as lâminas, as pedras, a explosão do          */
+/*  elemento —, nunca de quem a tem até o alvo. Na área, o visual de    */
+/*  área desenha o impacto do tamanho dela, sem projétil (nada voa de   */
+/*  quem a tem). Preparar e desarmar (rolagens contra a dificuldade)    */
+/*  não têm o que mostrar; os efeitos tocam os visuais das condições.   */
+/* ------------------------------------------------------------------ */
+
+/** O item é uma armadilha (o equipamento de categoria "Armadilha", ou o da Criação de Armadilhas)? */
+export const ehArmadilha = (data) => data?.type === "equipamento"
+  && (!!data?.flags?.[MODULE_ID]?.armadilha || /^armadilha\b/i.test(String(data?.system?.category ?? "").trim()));
+
+/** O golpe da armadilha no alvo, pelo dano físico (os elementos usam a explosão deles). */
+export const VISUAL_DA_ARMADILHA = {
+  concussao: { nome: "Pedras e pancadas", chaves: ["static.generic.boulderimpact.01.white", "static.generic.impact.01.orange", "static.generic.impact.01.blue"] },
+  corte: { nome: "Lâminas", chaves: ["static.creature.claw.01.red", ...ELEMENTOS.corte.area] },
+  perfuracao: { nome: "Bote de estacas", chaves: ["static.creature.bite.01.red", ...ELEMENTOS.perfuracao.area] },
+  // Sem dano (só condições e efeitos): o gatilho disparando.
+  semDano: { nome: "Gatilho", chaves: ["static.generic.impact.01.blue"] },
+};
+
+/** O impacto do tamanho da área, pelo dano (as pedras caindo, as lâminas, a explosão do elemento). */
+export const AREA_DA_ARMADILHA = {
+  concussao: ["static.generic.boulderimpact.01.white", ...AREA_POR_ELEMENTO.concussao.impacto],
+  corte: [...ELEMENTOS.corte.area],
+  perfuracao: [...ELEMENTOS.perfuracao.area],
+};
+
+/** O visual do ataque de uma armadilha (no alvo atingido) — ou null nas rolagens contra a dificuldade. */
+export function visualDaArmadilha(a) {
+  if (!a?.canRoll) return null;
+  const dt = String(a.damageType ?? "");
+  const v = VISUAL_DA_ARMADILHA[dt]
+    ?? (ELEMENTOS[dt] ? { nome: ELEMENTOS[dt].nome, chaves: ELEMENTOS[dt].area } : VISUAL_DA_ARMADILHA.semDano);
+  return { nome: v.nome, lista: v.chaves, playOn: "default", size: 1 };
+}
+
+/** O visual de área do ataque de uma armadilha em círculo: o impacto do tamanho dela (e o chão do frio), sem projétil. */
+export function visualDeAreaDaArmadilha(a, { existe = chaveSegura } = {}) {
+  if (!a?.canRoll || a.targetMode !== "area") return null;
+  const dt = String(a.damageType ?? "");
+  const lista = AREA_DA_ARMADILHA[dt] ?? AREA_POR_ELEMENTO[dt]?.impacto ?? VISUAL_DA_ARMADILHA.semDano.chaves;
+  const impacto = escolher(lista, existe);
+  if (!impacto) return null;
+  const out = { forma: "circulo", impacto };
+  const chao = AREA_POR_ELEMENTO[dt]?.chao ? escolher(AREA_POR_ELEMENTO[dt].chao, existe) : null;
+  if (chao) out.chao = chao;
+  if (a.persistArea) { out.persistente = true; out.rotulo = String(a.label ?? ""); }
+  return out;
+}
+
 /**
  * Põe animações automáticas em qualquer item do Ligeia: magia, arma,
- * habilidade, traço, complicação... (dados do item, mutação in-place).
+ * habilidade, traço, complicação, armadilha... (dados do item, mutação
+ * in-place).
  * @returns {{acoes: number, efeitos: number}}
  */
 export function animarItem(data, { existe = chaveSegura } = {}) {
   if (data?.type === "magia") return animarMagia(data, { existe });
+  if (ehArmadilha(data)) {
+    return animarAcoes(data, (a) => visualDaArmadilha(a), { existe, base: data?.name ?? "",
+                                                           areaDe: (a) => visualDeAreaDaArmadilha(a, { existe }) });
+  }
   return animarAcoes(data, (a) => visualDeItem(a, data), { existe, base: data?.name ?? "" });
 }
 
@@ -1734,6 +1793,9 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
   // O visual de área (pedido de 20/12) e a cúpula da barreira.
   for (const V of Object.values(AREA_POR_ELEMENTO)) listas.push(V.projetil, V.impacto, V.chao, V.aura, V.cone, V.linha);
   listas.push(CUPULA_DA_BARREIRA.chaves);
+  // As armadilhas (pedido de 22/12).
+  for (const V of Object.values(VISUAL_DA_ARMADILHA)) listas.push(V.chaves);
+  listas.push(...Object.values(AREA_DA_ARMADILHA));
   for (const A of [...Object.values(ARMAS), ...POR_TIPAGEM.map(([, x]) => x), ...Object.values(POR_DANO)]) {
     listas.push(A.golpe, A.tiro, A.marcial);
     if (comOpcionais) listas.push(A.arremesso);

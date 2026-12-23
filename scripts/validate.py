@@ -525,7 +525,9 @@ def validar_acao(v, onde, a):
     v.choice(onde, "action.persistTrigger", a.get("persistTrigger", "both"), {"turn", "enter", "both"})
     v.choice(onde, "action.animPlacement", a.get("animPlacement", "target"), {"cast", "target", "ranged"})
     if a.get("canRoll") or a.get("vsDifficulty"):
-        v.choice(onde, "action.rollAttr", a.get("rollAttr"), ATTACK_ATTRS)
+        # "nenhum": a rolagem é só 2d6 + o bônus da ação — o ataque das
+        # armadilhas (o módulo acrescenta a opção à lista do sistema).
+        v.choice(onde, "action.rollAttr", a.get("rollAttr"), ATTACK_ATTRS | {"nenhum"})
     # CD fixa OU a defesa do alvo: com as duas, o sistema exige as duas (o
     # Curar contra CD 10 e também contra a Esquiva de quem recebe a cura). Só
     # o ATAQUE que também precisa da CD (com dano: o objeto da Criar, criado e
