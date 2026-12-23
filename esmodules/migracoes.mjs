@@ -106,6 +106,23 @@
  *           voa até o centro e explode do tamanho da área), sem trocar a
  *           animação escolhida. Uma vez só por item.
  *
+ *  0.32.0 — AS ARMADILHAS NO MAPA (pedido de 23/12). As armadilhas da
+ *           Criação de Armadilhas ganham a ação "Colocar no mapa" (no fim da
+ *           lista), e o ataque da contínua em área deixa de pôr uma área até
+ *           o fim da cena: quem fica no mapa é a do Colocar no mapa. Mora em
+ *           armadilhas-mapa.mjs e entra aqui pelo registrarMigracaoDeItem.
+ *           Uma vez só por armadilha.
+ *
+ *  0.33.0 — AS ARMADILHAS SEM XP E COM O QUE ELAS FAZEM (pedido de 23/12).
+ *           Sai o XP do guia (o "Desafio N para o XP" e o "Vencer a
+ *           armadilha" da ficha, o "vencê-la dá N XP" do resumo e o
+ *           desafioXP da receita): a mesa distribui o XP de outro jeito. E a
+ *           animação padrão do ataque passa a ser a do mecanismo (as
+ *           mandíbulas, os dardos, o gás...), pelo nome e pela descrição; a
+ *           puxada fica, com a nova padrão guardada debaixo dela. Também em
+ *           armadilhas-mapa.mjs, depois da 0.32.0, na mesma gravação. Uma vez
+ *           só por armadilha.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -117,6 +134,17 @@ import { margemDoEmpurrao, MODOS_DE_AREA, NOS_ALIADOS_DA_BARREIRA } from "./barr
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const ORIGEM = `Compendium.${MODULE_ID}.`;
+
+/**
+ * Migrações de item que moram em outros arquivos — as que precisam de algo
+ * que este não deve importar (a Criação de Magias, por exemplo). Cada uma é
+ * `{ acertar(dados) → atualização|null, aviso(n) → texto }` e entra na mesma
+ * passada (e na mesma gravação) das daqui, por cima de tudo.
+ */
+const DE_FORA = [];
+export function registrarMigracaoDeItem(m) {
+  if (typeof m?.acertar === "function" && !DE_FORA.includes(m)) DE_FORA.push(m);
+}
 export const VERSAO_LISTAS = "0.10.0";
 export const VERSAO_SUBGRUPOS = "0.12.0";
 export const VERSAO_COLATERAL = "0.21.0";
@@ -790,6 +818,7 @@ export async function migrarMundo(g = globalThis.game) {
   // Os traços "Característica do <carreira>" das fichas que têm a carreira:
   // saem depois da passada (o bônus passou para a carreira).
   const tracosVelhos = new Set();
+  const contagemDeFora = new Map();
   for (const it of doMod) {
     const dados = typeof it.toObject === "function" ? it.toObject() : it;
     const comp = defs.get(`${dados.type}|${dados.name}`);
@@ -819,12 +848,25 @@ export async function migrarMundo(g = globalThis.game) {
     // E o visual de área nas animações automáticas, por cima de tudo.
     const acoesUltimas = areas?.["system.actions"] ?? acoesFinais;
     const visuais = acertarVisuais(acoesUltimas ? { ...dados, system: { ...dados.system, actions: acoesUltimas } } : dados);
-    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao && !carreira && !areas && !visuais) continue;
+    // As de outros arquivos (as armadilhas no mapa), por cima de tudo.
+    let acoesDeFora = visuais?.["system.actions"] ?? acoesUltimas;
+    const deFora = [];
+    for (const m of DE_FORA) {
+      let r = null;
+      try { r = m.acertar(acoesDeFora ? { ...dados, system: { ...dados.system, actions: acoesDeFora } } : dados); }
+      catch (e) { console.warn("Ligeia — Livro do Jogador | migração:", e); }
+      if (!r) continue;
+      deFora.push([m, r]);
+      acoesDeFora = r["system.actions"] ?? acoesDeFora;
+    }
+    if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao && !carreira && !areas && !visuais && !deFora.length) continue;
     try {
       // A migração sabe o que faz com as animações: o gancho da padrão e da
       // puxada (animacoes-puxadas.mjs) não mexe nesta gravação.
-      await it.update({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}), ...(carreira ?? {}), ...(areas ?? {}), ...(visuais ?? {}) },
+      await it.update(Object.assign({ ...(cd ?? {}), ...(listas ?? {}), ...(subgrupos ?? {}), ...(preco ?? {}), ...(colateral ?? {}), ...(sons ?? {}), ...(turnos ?? {}), ...(conjuracao ?? {}), ...(carreira ?? {}), ...(areas ?? {}), ...(visuais ?? {}) },
+                                    ...deFora.map(([, r]) => r)),
                       { ligeiaAnimacoes: true });
+      for (const [m] of deFora) contagemDeFora.set(m, (contagemDeFora.get(m) ?? 0) + 1);
       if (areas) nAreas++;
       if (visuais) nVisuais++;
       if (carreira) {
@@ -886,7 +928,13 @@ export async function migrarMundo(g = globalThis.game) {
   if (nVisuais) {
     globalThis.ui?.notifications?.info(`Livro do Jogador: ${nVisuais} magia(s) de área das fichas ganharam o visual de área — a animação acontece na área inteira (a bola de fogo voa até o centro e explode do tamanho dela), mesmo sem ninguém dentro.`);
   }
-  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao + nCarreiras + nTracos + nAreas + nVisuais;
+  let nDeFora = 0;
+  for (const [m, n] of contagemDeFora) {
+    nDeFora += n;
+    const texto = typeof m.aviso === "function" ? m.aviso(n) : "";
+    if (texto) globalThis.ui?.notifications?.info(texto);
+  }
+  return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao + nCarreiras + nTracos + nAreas + nVisuais + nDeFora;
 }
 
 globalThis.Hooks?.once?.("ready", () => {

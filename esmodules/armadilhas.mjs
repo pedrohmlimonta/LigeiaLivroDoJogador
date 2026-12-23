@@ -9,7 +9,12 @@
  * 5 Dano · 6 Área · 7 Condições e efeitos · 8 Preparação · 9 Custo — mais o
  * nome, a descrição, o gatilho e o que se percebe e se faz com ela. Ao lado, a
  * ficha da armadilha como na Lista de Armadilhas do guia, refeita a cada
- * mudança; em cima, o Desafio de XP e os números da tabela.
+ * mudança; em cima, os números da tabela. A ANIMAÇÃO mostra o que ela faz
+ * (as mandíbulas, os dardos, o gás...): a janela sugere pelo texto e deixa
+ * escolher (animacoes.mjs, MECANISMOS_DE_ARMADILHA).
+ *
+ * No equipamento, "Colocar no mapa" a põe na cena: quem entra rola Percepção
+ * (armadilhas-mapa.mjs, pedido de 23/12).
  *
  * Salvar cria o equipamento (categoria "Armadilha") com as animações padrão
  * do módulo — se a configuração "Animações automáticas nas magias criadas e
@@ -24,12 +29,12 @@
 
 import {
   DESAFIO_MAX, DESAFIO_MIN, EFEITO, ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
-  acertarEstado, ataqueDaArmadilha, custoDoPreparo, danoDaArmadilha, desafioDeXP, efeitosDoTipo, estadoInicial,
-  faixaDoAtaque, fichaDaArmadilha, itemDaArmadilha, linhaDoDesafio, modificadorDoEfeito, problemasDaArmadilha,
+  acertarEstado, ataqueDaArmadilha, custoDoPreparo, danoDaArmadilha, efeitosDoTipo, estadoInicial,
+  faixaDoAtaque, fichaDaArmadilha, itemDaArmadilha, linhaDoDesafio, problemasDaArmadilha,
   rotuloDaDificuldade, tempoDePreparo,
 } from "./armadilhas-dados.mjs";
 import { ESTILO } from "./criacao.mjs";
-import { animarItem, criarVerificador } from "./animacoes.mjs";
+import { animarItem, criarVerificador, MECANISMOS_DE_ARMADILHA, ORDEM_DOS_MECANISMOS, sugestaoDeMecanismo } from "./animacoes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 /** As fichas que ganham o botão. */
@@ -213,7 +218,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
         <div class="ar-form" data-rolagem="form">${this.#formulario()}</div>
         <aside class="ar-ficha" data-rolagem="ficha">
           ${problemas.length ? `<div class="cr-problemas">Falta: <ul>${problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`
-            : `<div class="cr-pronto">Pronta para salvar.</div>`}
+            : `<div class="cr-pronto">Pronta para salvar. Depois, em Equipamentos, "Colocar no mapa" a põe na cena (escondida dos jogadores, se for você, Mestre).</div>`}
           <div class="ar-bloco">${fichaDaArmadilha(s)}</div>
         </aside>
       </section>
@@ -232,7 +237,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     const l = linhaDoDesafio(s.desafio);
     const c = custoDoPreparo(s.desafio);
     return `<div class="cr-bolsos">
-      <span><b>Desafio ${s.desafio}</b> · <b>XP ${desafioDeXP(s)}</b></span>
+      <span><b>Desafio ${s.desafio}</b></span>
       <span><b>Ataque</b> +${ataqueDaArmadilha(s)} · <b>Dano</b> ${s.dano ? `+${danoDaArmadilha(s)}` : "—"}</span>
       <span><b>Perceber</b> ${l.perceber} · <b>Desarmar</b> ${l.desarmar} · <b>Interagir</b> ${l.interagir}</span>
       <span><b>Material</b> ${s.tipo === "natural" ? "—" : `${c.vo.toLocaleString("pt-BR")} Vo`}${s.tipo === "magica" ? ` · <b>${c.pm} PM</b> por preparo` : ""}</span>
@@ -255,7 +260,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
         <button type="button" data-acao="desafio" data-valor="-1" ${s.desafio <= DESAFIO_MIN ? "disabled" : ""}>−</button>
         <input type="number" data-campo="desafio" min="${DESAFIO_MIN}" max="${DESAFIO_MAX}" value="${s.desafio}">
         <button type="button" data-acao="desafio" data-valor="1" ${s.desafio >= DESAFIO_MAX ? "disabled" : ""}>+</button>
-        <span class="cr-dica">Desafio ${l.de}${Number.isFinite(l.ate) ? `–${l.ate}` : "+"} na tabela. Vencer a armadilha dá o Desafio de XP a cada personagem.</span>
+        <span class="cr-dica">Desafio ${l.de}${Number.isFinite(l.ate) ? `–${l.ate}` : "+"} na tabela: ele dá o ataque, o dano e as dificuldades.</span>
       </div>
     </fieldset>`);
     partes.push(`<fieldset><legend>2 · Tipo</legend>
@@ -267,7 +272,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
         <label><input type="radio" name="ar-freq" data-campo="frequencia" value="unica" ${s.frequencia === "unica" ? "checked" : ""}> Ação única</label>
         <label><input type="radio" name="ar-freq" data-campo="frequencia" value="continua" ${s.frequencia === "continua" ? "checked" : ""}> Ação contínua</label>
       </div>
-      <p class="cr-dica">${s.frequencia === "continua" ? "Ataca os alvos a cada rodada em que eles permanecerem no espaço da armadilha. Numa área, ela fica no mapa e ataca de novo quem entra e quem começa o turno dentro."
+      <p class="cr-dica">${s.frequencia === "continua" ? "Ataca os alvos a cada rodada em que eles permanecerem no espaço da armadilha. No mapa, quem for pego e continuar dentro é atacado de novo no começo de cada turno."
         : "Age uma vez e termina. Rearmável conta como única se for preciso uma ação dos jogadores para agir de novo."}</p>
     </fieldset>`);
     partes.push(`<fieldset><legend>4 · Ataque</legend>
@@ -280,7 +285,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     </fieldset>`);
     partes.push(`<fieldset><legend>5 · Dano</legend>
       <div class="ar-linha">
-        <label>Tipo ${sel("dano", [...t.danos.map((d) => [d, ROTULO_DO_DANO[d]]), ["", "Sem dano (−3 no Desafio de XP)"]], s.dano)}</label>
+        <label>Tipo ${sel("dano", [...t.danos.map((d) => [d, ROTULO_DO_DANO[d]]), ["", "Sem dano"]], s.dano)}</label>
         <span>${s.dano ? `${ROTULO_DO_DANO[s.dano]} +${danoDaArmadilha(s)}` : "sem dano"}</span>
       </div>
       <p class="cr-dica">Na tabela: ação única ${l.unica.alvo} (alvo) / ${l.unica.area} (área); ação contínua ${l.continua.alvo} (alvo) / ${l.continua.area} (área).</p>
@@ -296,10 +301,11 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
         ${s.forma === "linha" ? `<label>Largura <input type="text" class="ar-num" data-campo="largura" value="${esc(s.largura)}"> m</label>` : ""}
         ${s.tipo === "magica" ? `<label><input type="checkbox" data-campo="soInimigos" ${s.soInimigos ? "checked" : ""}> Só inimigos</label>` : ""}
       </div>
-      <p class="cr-dica">Ao usar o ataque, a área é posta no mapa onde a armadilha está — sem limite de distância de quem a tem.</p>` : ""}
+      <p class="cr-dica">Em "Colocar no mapa", a armadilha fica com esta área; usado pela ficha, o ataque põe a área onde você clicar — sem limite de distância de quem a tem.</p>` : ""}
     </fieldset>`);
-    partes.push(`<fieldset><legend>7 · Condições e efeitos <small>(opcional — só no Desafio de XP)</small></legend>
-      <p class="cr-dica">Valem nos alvos que a armadilha acerta e duram até o fim da cena; um atributo os anula. Durar além da cena, ou só sair com cuidados médicos ou magia, soma +2.
+    partes.push(this.#animacao());
+    partes.push(`<fieldset><legend>7 · Condições e efeitos <small>(opcional)</small></legend>
+      <p class="cr-dica">Valem nos alvos que a armadilha acerta e duram até o fim da cena; um atributo os anula — ou duram além da cena, e só cuidados médicos ou magia os anulam.
       ${s.tipo === "magica" ? "" : "Os marcados com ¹ no guia são só das mágicas."}</p>
       <div class="ar-efeitos">${efeitosDoTipo(s.tipo).map((def) => this.#efeito(def)).join("")}</div>
     </fieldset>`);
@@ -338,13 +344,33 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     return partes.join("");
   }
 
+  /** A animação: o que ela faz (a sugerida pelo texto, ou a escolhida). */
+  #animacao() {
+    const s = this.armadilha;
+    const sug = sugestaoDeMecanismo(s);
+    const id = s.animacao || sug.id;
+    const m = MECANISMOS_DE_ARMADILHA[id];
+    const ONDE = {
+      alvo: "toca no atingido",
+      chao: "sai do chão, debaixo do atingido",
+      projetil: "voa até o atingido, saindo da própria armadilha (da origem da linha, ou de um lado fixo dela)",
+      area: "enche a área da armadilha, e o golpe cai no atingido",
+      runa: "o símbolo acende onde a armadilha está, e o golpe cai no atingido",
+    };
+    // A cor muda com o dano só onde o mecanismo tem a do elemento (o virote de fogo, a runa necrótica...).
+    const cor = s.dano && (m.usaElemento || m.porElemento?.[s.dano]) ? ` A cor é a do dano (${ROTULO_DO_DANO[s.dano]}).` : "";
+    const automatica = `Automática — ${MECANISMOS_DE_ARMADILHA[sug.id].nome} (${sug.pista === "texto" ? "pelo nome e pela descrição" : "pelo tipo e pelo dano"})`;
+    return `<fieldset><legend>Animação — o que ela faz</legend>
+      <div class="ar-linha"><select data-campo="animacao">${opcoes([["", automatica], ...ORDEM_DOS_MECANISMOS.map((k) => [k, MECANISMOS_DE_ARMADILHA[k].nome])], s.animacao)}</select></div>
+      <p class="cr-dica">${esc(m.nome)}: ${ONDE[m.onde]}.${cor} No mapa, ela toca no lugar certo sozinha; usada pela ficha, pelo Automated Animations (a partir do seu token). Para uma animação que não está na lista, configure o item no Automated Animations e puxe-a na ficha, como nas magias.</p>
+    </fieldset>`;
+  }
+
   /** Uma linha da tabela de Condições e Efeitos. */
   #efeito(def) {
     const s = this.armadilha;
     const sel = s.efeitos.find((e) => e.id === def.id);
-    const mod = modificadorDoEfeito(sel ?? { id: def.id, quantos: 1 }, s.alcance);
-    const marca = `<label class="ar-efeito-nome"><input type="checkbox" data-efeito="${def.id}" ${sel ? "checked" : ""}> ${esc(def.nome)}${def.magica ? "¹" : ""}
-      <small>+${mod}${def.cada ? " (cada)" : ""}</small></label>`;
+    const marca = `<label class="ar-efeito-nome"><input type="checkbox" data-efeito="${def.id}" ${sel ? "checked" : ""}> ${esc(def.nome)}${def.magica ? "¹" : ""}</label>`;
     if (!sel) return `<div class="ar-efeito">${marca}</div>`;
     const t = TIPOS[s.tipo];
     const detalhes = [];
@@ -355,7 +381,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     if (def.cond === "dano_continuo") {
       detalhes.push(`<label>de <select data-efeito-campo="${def.id}" data-sub="tipoContinuo">${opcoes(t.danos.map((d) => [d, ROTULO_DO_DANO[d]]), sel.tipoContinuo)}</select></label>`);
     }
-    detalhes.push(`<label title="Dura além da cena, ou só cuidados médicos ou uma magia específica o anulam (+2 no Desafio de XP)"><input type="checkbox" data-efeito-campo="${def.id}" data-sub="duradouro" ${sel.duradouro ? "checked" : ""}> além da cena (+2)</label>`);
+    detalhes.push(`<label title="Dura além da cena: só cuidados médicos ou uma magia específica o anulam"><input type="checkbox" data-efeito-campo="${def.id}" data-sub="duradouro" ${sel.duradouro ? "checked" : ""}> além da cena</label>`);
     if (!def.cond && !def.bonus) detalhes.push(`<small class="cr-dica">fica no texto da armadilha</small>`);
     return `<div class="ar-efeito marcado">${marca}<div class="ar-efeito-det">${detalhes.join("")}</div></div>`;
   }

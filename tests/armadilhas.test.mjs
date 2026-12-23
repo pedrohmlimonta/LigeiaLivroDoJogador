@@ -1,10 +1,12 @@
 // Testes da CRIAÇÃO DE ARMADILHAS (pedido de 22/12): node tests/armadilhas.test.mjs
 //   - as tabelas do Guia de Armadilhas (características por Desafio, custos, condições e efeitos);
-//   - o Desafio de XP; os tipos (danos, defesas, habilidades, atributo de desarmar e de preparar);
+//   - os tipos (danos, defesas, habilidades, atributo de desarmar e de preparar) — e o XP do guia
+//     fora (pedido de 23/12: a mesa distribui o XP de outro jeito);
 //   - as armadilhas da Lista de Armadilhas do guia refeitas pelas regras;
-//   - o equipamento: a ficha na descrição, as ações (o ataque com o bônus fixo, preparar, desarmar),
-//     os efeitos, a área (e a que fica no mapa na ação contínua), o preço e a receita;
-//   - todas as combinações no validador do módulo, todas com a animação do ataque;
+//   - o equipamento: a ficha na descrição, as ações (o ataque com o bônus fixo, preparar, desarmar,
+//     colocar no mapa), os efeitos, a área, o preço e a receita;
+//   - todas as combinações no validador do módulo, todas com a animação do ataque — o que a
+//     armadilha FAZ (as mandíbulas, os dardos, o gás...), sugerido pelo texto ou escolhido;
 //   - salvar na ficha (e pagar o material da bolsa); a janela (o estado e o desenho).
 import fs from 'fs';
 import os from 'os';
@@ -59,13 +61,12 @@ console.log('1) As tabelas do guia');
   ok(rot(8) === 'Fácil' && rot(10) === 'Normal' && rot(11) === 'Normal' && rot(12) === 'Difícil' && rot(13) === 'Difícil' && rot(15) === 'Muito Difícil'
      && rot(16) === 'Muito Difícil' && rot(17) === 'Épica' && rot(18) === 'Épica' && rot(21) === 'Extrema',
      'os nomes das dificuldades, como na Lista de Armadilhas (Fácil 8, Normal 10–11, Difícil 12–13, Muito Difícil 15–16, Épica 17–18, Extrema 21)');
-  ok(T.EFEITOS.length === 28 && T.EFEITO.agarrado.alvo === 2 && T.EFEITO.agarrado.area === 3 && T.EFEITO.alarme.area === 0
-     && T.EFEITO.corrupcao.alvo === 0 && T.EFEITO.corrupcao.area === 1 && T.EFEITO.menos_ataque.cada
-     && T.EFEITOS.filter((e) => e.magica).length === 13,
-     'Condições e Efeitos para Armadilhas: os 28, com os modificadores de alvo e de área e os 13 só das mágicas');
+  ok(T.EFEITOS.length === 28 && T.EFEITO.menos_ataque.cada && T.EFEITOS.filter((e) => e.magica).length === 13
+     && T.EFEITOS.every((e) => !('alvo' in e) && !('area' in e)),
+     'Condições e Efeitos para Armadilhas: os 28 e os 13 só das mágicas — sem os modificadores de Desafio de XP');
 }
 
-console.log('2) Os tipos e o Desafio de XP');
+console.log('2) Os tipos, e o XP do guia fora');
 {
   const M = T.TIPOS;
   ok(M.mecanica.danos.join() === 'concussao,corte,perfuracao' && M.mecanica.defesas.join() === 'esquiva,bloqueio'
@@ -75,15 +76,10 @@ console.log('2) Os tipos e o Desafio de XP');
   ok(M.mecanica.desarmar.atributos.join() === 'agilidade' && M.magica.desarmar.atributos.join() === 'mente'
      && M.natural.desarmar.atributos.join() === 'agilidade,mente' && M.natural.preparar === null && M.magica.preparar.pm && !M.mecanica.preparar.pm,
      'desarmar: Agilidade (mecânica), Mente (mágica), Mente ou Agilidade (natural); a natural não se prepara; só a mágica gasta PM');
-  const xp = T.desafioDeXP;
-  ok(xp({ desafio: 7, dano: 'veneno', alcance: 'area', efeitos: [{ id: 'paralisado' }] }) === 10,
-     'Pólem Paralisante: Desafio 7 + Paralisado em área (+3) = Desafio 10 para o XP — como no guia');
-  ok(xp({ desafio: 2, dano: '', alcance: 'alvo', efeitos: [] }) === 0 && xp({ desafio: 5, dano: '' }) === 2,
-     'sem dano: −3 (e nunca abaixo de 0)');
-  ok(xp({ desafio: 10, dano: 'psiquico', alcance: 'alvo', efeitos: [{ id: 'menos_ataque', quantos: 3 }, { id: 'atordoado', duradouro: true }] }) === 10 + 3 + 2 + 2,
-     '−1 no ataque conta cada um; durar além da cena soma 2');
-  ok(xp({ desafio: 21, dano: 'psiquico', alcance: 'alvo', efeitos: [{ id: 'atordoado' }, { id: 'dano_continuo' }] }) === 25,
-     'as condições em alvo: Atordoado +2 e Dano Contínuo +2');
+  ok(!('desafioDeXP' in T) && !('modificadorDoEfeito' in T), 'o Desafio de XP e o modificador dos efeitos saíram (pedido de 23/12)');
+  const velho = T.acertarEstado({ nome: 'Velha', desafio: 3, desafioXP: 6, animacao: 'nao-existe' });
+  ok(!('desafioXP' in velho) && velho.animacao === '', 'a receita de antes perde o desafioXP; uma animação que não existe volta a ser a sugerida');
+  ok(T.acertarEstado({ animacao: 'dardos' }).animacao === 'dardos', '…e a escolhida fica');
 }
 
 console.log('3) A Lista de Armadilhas do guia, refeita pelas regras');
@@ -144,9 +140,10 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
   const d = T.itemDaArmadilha(BOCA);
   const [atq, prep, des] = d.system.actions;
   ok(d.type === 'equipamento' && d.name === 'Boca de Lobo' && d.system.category === 'Armadilha' && d.system.cost.ouro === 50 && d.system.weight === 0
-     && d.system.qty === 1 && Array.isArray(d.system.tags) && /Desafio 1/.test(d.system.notes) && /3 XP/.test(d.system.notes) && d.img === 'icons/svg/hazard.svg',
-     'um equipamento da categoria Armadilha, com o preço do material (50 Vo de ouro) e o resumo nas notas');
-  ok(d.flags[MOD].armadilha.nome === 'Boca de Lobo' && d.flags[MOD].armadilha.desafioXP === 3, '…e a receita guardada');
+     && d.system.qty === 1 && Array.isArray(d.system.tags) && /Desafio 1/.test(d.system.notes) && !/XP/.test(d.system.notes) && d.img === 'icons/svg/hazard.svg',
+     'um equipamento da categoria Armadilha, com o preço do material (50 Vo de ouro) e o resumo nas notas (sem XP)');
+  ok(d.flags[MOD].armadilha.nome === 'Boca de Lobo' && !('desafioXP' in d.flags[MOD].armadilha) && d.flags[MOD].armadilha.animacao === '',
+     '…e a receita guardada (sem XP; a animação sugerida)');
   ok(atq.canRoll && atq.rollAttr === 'nenhum' && atq.rollBonus === '3' && atq.targetMode === 'target' && atq.defenseAttr === 'esquiva'
      && atq.damage === '3' && atq.damageType === 'perfuracao' && !atq.scalingDamage && atq.actionCost === 'none' && !atq.includeSelf
      && /^Ataque da armadilha \(Reação - Ação Única - Alvo\): Ataque \+3 \(Esquiva\), Perfuração \+3$/.test(atq.label),
@@ -158,25 +155,28 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
   ok(prep.vsDifficulty && !prep.canRoll && prep.fixedDifficulty === '8' && prep.rollAttr === 'agilidade' && prep.targetMode === 'self'
      && prep.costMp === '0' && prep.actionCost === 'none' && /de uma rodada a uma cena/.test(prep.label) && /Lidar com Armadilhas, Ofícios e Explorador/.test(prep.label),
      'preparar: Agilidade contra 8 (a dificuldade de desarmar), de uma rodada a uma cena, com as habilidades que valem');
-  ok(des.vsDifficulty && des.fixedDifficulty === '8' && des.rollAttr === 'agilidade' && des.actionCost === 'standard' && d.system.actions.length === 3,
+  ok(des.vsDifficulty && des.fixedDifficulty === '8' && des.rollAttr === 'agilidade' && des.actionCost === 'standard' && d.system.actions.length === 4,
      'desarmar: Agilidade contra 8');
+  const col = d.system.actions[3];
+  ok(T.ehAcaoDeColocar(col) && col.label === 'Colocar no mapa (um espaço; quem entra rola Percepção contra 9)' && !col.canRoll && col.targetMode === 'none',
+     'colocar no mapa (pedido de 23/12): por último, um espaço, quem entra rola Percepção contra 9');
   const ficha = texto(d.system.description);
-  ok(/^Mecânica — Preço 50 Vo — Peso 0 Dois arcos de metal dentados, presos a uma mola\. Boca de Lobo — Desafio 1 \(Desafio 3 para o XP\)/.test(ficha)
+  ok(/^Mecânica — Preço 50 Vo — Peso 0 Dois arcos de metal dentados, presos a uma mola\. Boca de Lobo — Desafio 1 Perceber/.test(ficha)
      && /Perceber Resultado 9 - O personagem encontra a armadilha\./.test(ficha)
      && /Ataque \(Reação - Ação Única - Alvo\) Ataque \+3 \(Esquiva\), Perfuração \+3/.test(ficha)
      && /Agilidade \(Fácil - 8\), Ação: Desarmar a armadilha\./.test(ficha) && /Agilidade \(Fácil - 8\), De uma rodada a uma cena: Armar a armadilha\./.test(ficha)
      && /Força \(Normal - 10\), Ação: Remover a haste da perna do alvo atingido\./.test(ficha)
      && /Efeito O alvo atingido fica agarrado até o fim da cena \(Força anula\)\./.test(ficha)
-     && /Gatilho Entrar no espaço ocupado pela armadilha, pisando na base\./.test(ficha) && /dá 3 XP a cada personagem/.test(ficha),
-     'a ficha na descrição, no formato da Lista de Armadilhas: tipo, preço, peso; Perceber; Ataque; Interagir; Efeito; Gatilho; o XP');
+     && /Gatilho Entrar no espaço ocupado pela armadilha, pisando na base\./.test(ficha) && !/XP/.test(ficha),
+     'a ficha na descrição, no formato da Lista de Armadilhas: tipo, preço, peso; Perceber; Ataque; Interagir; Efeito; Gatilho — sem o XP');
 
   // Contínua em área (círculo e linha), só inimigos, sem dano, efeitos de texto e penalidades.
   let x = T.itemDaArmadilha({ nome: 'Ondas', tipo: 'magica', desafio: 11, dano: 'concussao', frequencia: 'continua', alcance: 'area', tamanho: '3', soInimigos: true,
     efeitos: [{ id: 'menos_defesas', quantos: 2, anula: 'mente' }, { id: 'alarme' }, { id: 'cego', duradouro: true }] });
   let a = x.system.actions[0];
-  ok(a.targetMode === 'area' && a.area === '3' && a.range === '0' && a.areaFilter === 'enemies' && a.persistArea && a.persistRerollAttack
-     && a.persistTrigger === 'both' && a.persistDurationMode === 'scene' && a.persistRounds === '0' && /3m de raio, Apenas Inimigos/.test(a.label),
-     'contínua em área: a área de 3m fica no mapa (sem limite de distância), só nos inimigos, e ataca de novo — rolagem nova — quem entra e quem começa o turno');
+  ok(a.targetMode === 'area' && a.area === '3' && a.range === '0' && a.areaFilter === 'enemies' && !a.persistArea && /3m de raio, Apenas Inimigos/.test(a.label)
+     && /^Colocar no mapa \(3m de raio; quem entra rola Percepção contra 13\)$/.test(x.system.actions.at(-1).label),
+     'contínua em área: o ataque é uma rolagem só (3m, sem limite de distância, só nos inimigos); quem fica no mapa é o Colocar no mapa');
   ok(a.appliesEffects.length === 2 && a.appliesEffects[0].fxType === 'bonus' && a.appliesEffects[0].fxTarget === 'defense' && a.appliesEffects[0].fxValue === '-2'
      && a.appliesEffects[0].fxNature === 'magical' && a.appliesEffects[1].fxTarget === 'cego' && a.appliesEffects[1].durationMode === 'permanent' && !a.appliesEffects[1].resist
      && /até cuidados médicos ou magia/.test(a.appliesEffects[1].label),
@@ -189,9 +189,9 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
      'a linha: posta onde a armadilha está (linha livre), com o comprimento e a largura');
   x = T.itemDaArmadilha({ nome: 'Alarme', tipo: 'mecanica', desafio: 2, dano: '', efeitos: [{ id: 'alarme' }] });
   a = x.system.actions[0];
-  ok(a.damage === '' && a.damageType === '' && /sem dano/.test(a.label) && x.flags[MOD].armadilha.desafioXP === 0, 'sem dano: o ataque só aplica o que tiver; o XP cai 3');
+  ok(a.damage === '' && a.damageType === '' && /sem dano/.test(a.label), 'sem dano: o ataque só aplica o que tiver');
   x = T.itemDaArmadilha({ nome: 'Musgo', tipo: 'natural', desafio: 7, dano: 'veneno', alcance: 'area', tamanho: '1' });
-  ok(x.system.cost.ouro === 0 && x.system.actions.length === 3 && x.system.actions.slice(1).map((y) => y.rollAttr).join() === 'agilidade,mente'
+  ok(x.system.cost.ouro === 0 && x.system.actions.length === 4 && x.system.actions.slice(1, 3).map((y) => y.rollAttr).join() === 'agilidade,mente'
      && !x.system.actions.some((y) => /^Preparar/.test(y.label)) && x.img === 'icons/svg/poison.svg' && !/Preço/.test(texto(x.system.description)),
      'a ameaça natural: sem preço, sem preparar, desarmar com Agilidade ou com Mente');
 }
@@ -229,32 +229,69 @@ console.log('6) Todas as combinações no validador, com a animação do ataque'
   ok(docs.every((d) => d.system.actions.slice(1).every((x) => !x.aaConfig)), 'preparar e desarmar não têm o que mostrar');
 }
 
-console.log('7) As animações da armadilha');
+console.log('7) As animações da armadilha: o que ela faz');
 {
   const d = T.itemDaArmadilha(BOCA);
   A.animarItem(d, { existe: A.chaveSegura });
   const [atq] = d.system.actions;
-  ok(atq.aaConfig.metaData.chave === 'static.creature.bite.01.red' && atq.aaConfig.metaData.origem === MOD && !atq.aaConfig.metaData.area,
-     'Boca de Lobo: o bote no alvo atingido (nada voa de quem tem a armadilha)');
+  ok(atq.aaConfig.metaData.chave === 'static.creature.bite.01.red' && atq.aaConfig.metaData.origem === MOD && !atq.aaConfig.metaData.area
+     && atq.aaConfig.metaData.mecanismo === 'mandibulas',
+     'Boca de Lobo: as mandíbulas no atingido (pelo nome e pelos "arcos de metal dentados")');
   ok(atq.appliesEffects[0].fxAaConfig?.metaData?.chave === 'static.chains.standard.loop.red', '…e as correntes do Agarrado enquanto durar');
   ok(A.ehArmadilha(d) && A.ehArmadilha({ type: 'equipamento', system: { category: 'Armadilha' } }) && !A.ehArmadilha({ type: 'equipamento', system: { category: 'Arma' } }),
      'é armadilha: o equipamento da categoria Armadilha');
   const p = T.itemDaArmadilha({ nome: 'Pólem', tipo: 'natural', desafio: 7, dano: 'veneno', alcance: 'area', tamanho: '1' });
   A.animarItem(p, { existe: A.chaveSegura });
   const ar = p.system.actions[0].aaConfig.metaData.area;
-  ok(ar?.forma === 'circulo' && /poison/.test(ar.impacto) && !ar.projetil, 'na área: o veneno do tamanho dela, onde ela foi posta — sem projétil');
+  ok(p.system.actions[0].aaConfig.metaData.mecanismo === 'esporos' && ar?.forma === 'circulo' && ar.impacto === 'static.spell.sleep.01.pink' && !ar.projetil,
+     'Pólem: os esporos do tamanho da área (o pólen rosa do JB2A gratuito), onde ela foi posta — sem projétil');
+  A.animarItem(p, { existe: () => true });
+  ok(p.system.actions[0].aaConfig.metaData.area.impacto === 'static.spell.sleep.01.yellow', '…e o pólen amarelo com o JB2A Patreon');
   const l = T.itemDaArmadilha({ nome: 'Lanças', tipo: 'mecanica', desafio: 4, dano: 'perfuracao', frequencia: 'continua', alcance: 'area', tamanho: '3' });
   A.animarItem(l, { existe: A.chaveSegura });
   const la = l.system.actions[0].aaConfig.metaData.area;
-  ok(la?.impacto === 'static.spell.cloudofdaggers.01.blue' && la.persistente && la.rotulo === l.system.actions[0].label,
-     'as lanças da área contínua: as lâminas do tamanho dela, na área que fica no mapa');
+  ok(l.system.actions[0].aaConfig.metaData.chave === 'static.ice.icespikes.01.white' && la?.impacto === 'static.ice.icespikes.01.white' && !la.persistente,
+     'as lanças: as pontas que saem do chão — no atingido e do tamanho da área');
+  const cl = l.system.actions[0].aaConfig;
+  ok(cl.metaData.mecanismo === 'lancas' && cl.metaData.som?.id === 'golpeDeLanca' && cl.primary?.sound?.file === 'psfx.weapon-attacks.spear.v1',
+     '…com o som da lança (PSFX), não o do gelo');
   const f = T.itemDaArmadilha({ nome: 'Gelo', tipo: 'magica', desafio: 9, dano: 'frio', alcance: 'area', tamanho: '3' });
   A.animarItem(f, { existe: (k) => true });
-  ok(f.system.actions[0].aaConfig.metaData.area?.chao === 'static.impact.groundcrack.frost.blue', 'a de frio congela o chão (com o JB2A Patreon)');
+  ok(f.system.actions[0].aaConfig.metaData.area?.chao === 'static.impact.groundcrack.frost.blue', 'a de gelo congela o chão (com o JB2A Patreon)');
   const pen = T.itemDaArmadilha({ nome: 'Pêndulos', tipo: 'mecanica', desafio: 15, dano: 'corte', frequencia: 'continua', alcance: 'area', forma: 'linha', tamanho: '9' });
   A.animarItem(pen, { existe: A.chaveSegura });
   ok(pen.system.actions[0].aaConfig.metaData.chave === 'static.creature.claw.01.red' && !pen.system.actions[0].aaConfig.metaData.area,
-     'a linha: as lâminas em cada atingido');
+     'os pêndulos: as lâminas em cada atingido');
+  const dar = T.itemDaArmadilha({ nome: 'Corredor', descricao: 'Pequenos furos na parede disparam dardos.', tipo: 'mecanica', desafio: 3, dano: 'perfuracao' });
+  A.animarItem(dar, { existe: A.chaveSegura });
+  const md = dar.system.actions[0].aaConfig;
+  ok(md.metaData.chave === 'range.weapon.arrow.regular.regular' && md.primary.video.dbSection === 'range' && md.metaData.mecanismo === 'dardos',
+     'os dardos pela descrição: voam (na ficha, do token de quem tem a armadilha) — a flecha no JB2A gratuito');
+  A.animarItem(dar, { existe: () => true });
+  ok(dar.system.actions[0].aaConfig.metaData.chave === 'range.weapon.dart.01.white', '…o dardo com o JB2A Patreon');
+  const esc = T.itemDaArmadilha({ ...BOCA, animacao: 'rede' });
+  A.animarItem(esc, { existe: A.chaveSegura });
+  ok(esc.system.actions[0].aaConfig.metaData.chave === 'static.spell.web.01.white' && esc.flags[MOD].armadilha.animacao === 'rede',
+     'a animação escolhida na janela manda: a Boca de Lobo vira uma rede');
+  const runa = T.itemDaArmadilha({ nome: 'Runa de Fogo', tipo: 'magica', desafio: 5, dano: 'fogo', alcance: 'area', tamanho: '3' });
+  A.animarItem(runa, { existe: A.chaveSegura });
+  ok(runa.system.actions[0].aaConfig.metaData.chave === 'static.fire.eruption.01.orange' && runa.system.actions[0].aaConfig.metaData.mecanismo === 'runa',
+     'a runa de fogo: o golpe é o do elemento (a erupção de fogo)');
+  const S = A.sugestaoDeMecanismo;
+  ok(S({ nome: 'Armadilha', descricao: 'A placa lança uma nuvem de gás.', tipo: 'mecanica', dano: 'veneno' }).id === 'gas'
+     && S({ nome: 'Fosso com estacas' }).id === 'lancas' && S({ nome: 'Corredor', descricao: 'exploradores desavisados' }).id !== 'explosao'
+     && S({ nome: 'Clareira', descricao: 'no meio da floresta', tipo: 'natural', dano: 'veneno' }).pista === 'tipo'
+     && S({ nome: 'Pedra chamada Juízo' }).id === 'pedras',
+     'as pistas no texto: "lança uma nuvem" é gás (o verbo não é a lança), "exploradores" não explode, "floresta" não é flor, "chamada" não é chama');
+  ok(S({ tipo: 'mecanica', dano: 'corte' }).id === 'laminas' && S({ tipo: 'natural', dano: 'veneno' }).id === 'esporos'
+     && S({ tipo: 'magica', dano: 'veneno' }).id === 'gas' && S({ tipo: 'magica', dano: 'raio' }).id === 'eletrico'
+     && S({ tipo: 'magica', dano: 'psiquico' }).id === 'runa' && S({ tipo: 'magica', dano: '' }).id === 'gatilho',
+     'sem pista no texto, pelo tipo e pelo dano: corte → lâminas, natural de veneno → esporos, mágica de veneno → gás, raio → descarga, o resto da mágica → runa');
+  const todos = A.ORDEM_DOS_MECANISMOS.every((id) => {
+    const v = A.visualDaArmadilha({ canRoll: true, damageType: 'fogo' }, { animacao: id, dano: 'fogo' });
+    return v?.meta?.mecanismo === id && v.lista.some((k) => A.chaveSegura(k));
+  });
+  ok(A.ORDEM_DOS_MECANISMOS.length === 20 && todos, 'os 20 mecanismos têm animação no JB2A gratuito e no Patreon');
 }
 
 console.log('8) Salvar na ficha e pagar o material');
@@ -303,8 +340,8 @@ console.log('9) A janela');
   ok(app.armadilha.gatilho === 'Abrir a porta.', '…mas não o gatilho que você escreveu');
   app.marcarEfeito('agarrado', true); app.marcarEfeito('abalado', true);
   app.mudarEfeito('agarrado', 'duradouro', true);
-  ok(app.armadilha.efeitos.map((e) => e.id).join() === 'abalado,agarrado' && app.armadilha.efeitos[1].duradouro && T.desafioDeXP(app.armadilha) === 3 + 1 + 2 + 2,
-     'as condições escolhidas, na ordem da tabela, e o XP com elas');
+  ok(app.armadilha.efeitos.map((e) => e.id).join() === 'abalado,agarrado' && app.armadilha.efeitos[1].duradouro,
+     'as condições escolhidas, na ordem da tabela');
   app.marcarEfeito('abalado', false);
   app.acrescentar('perceber'); app.acrescentar('interacao');
   app.mudarLinha('interacao', 0, 'texto', 'Saltar o fosso.');
@@ -314,10 +351,17 @@ console.log('9) A janela');
   app.tirar('perceber', 0);
   app.definir('alcance', 'area'); app.definir('tamanho', '3');
   ok(app.armadilha.perceberExtras.length === 0 && app.armadilha.alcance === 'area', '…e tirar');
-  const html = (await app._renderHTML()).innerHTML;
-  ok(/Desafio 3<\/b> · <b>XP 8/.test(html) && /data-acao="salvar"/.test(html) && !/data-acao="salvar" disabled/.test(html)
+  let html = (await app._renderHTML()).innerHTML;
+  ok(/<b>Desafio 3<\/b><\/span>/.test(html) && !/XP/.test(html) && /data-acao="salvar"/.test(html) && !/data-acao="salvar" disabled/.test(html)
      && /Pagar o material da bolsa \(50 Vo\)/.test(html) && /Ataque \+5 \(Esquiva\), Perfuração \+2/.test(html.replace(/<[^>]+>/g, ' ')),
-     'o desenho: a barra com o Desafio e o XP, a ficha ao lado, salvar liberado, pagar o material');
+     'o desenho: a barra com o Desafio (sem XP), a ficha ao lado, salvar liberado, pagar o material');
+  ok(/<select data-campo="animacao">/.test(html) && /<option value="" selected>Automática — Fosso ou piso falso \(a queda\) \(pelo nome e pela descrição\)<\/option>/.test(html)
+     && /Fosso ou piso falso \(a queda\): sai do chão, debaixo do atingido\./.test(html),
+     'a animação: a sugerida pelo nome ("Fosso"), e a lista do que ela pode fazer');
+  app.definir('animacao', 'pedras');
+  html = (await app._renderHTML()).innerHTML;
+  ok(app.armadilha.animacao === 'pedras' && /<option value="pedras" selected>/.test(html) && /Pedras ou teto que desaba: toca no atingido\./.test(html),
+     '…e a escolhida (as pedras que caem)');
   await app.salvar();
   ok(criados.length === 1 && criados[0].name === 'Fosso' && app.fechada && avisos.at(-1)[1] === 'Lia: Fosso em Equipamentos — 50 Vo pagos da bolsa.',
      'salvar: a armadilha em Equipamentos, a janela fecha e avisa o que foi pago');

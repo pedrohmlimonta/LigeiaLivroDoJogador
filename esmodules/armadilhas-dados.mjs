@@ -6,29 +6,31 @@
  *
  *   1. o DESAFIO decide a rolagem de ataque, o dano e as dificuldades para
  *      perceber, desarmar e interagir (Características das Armadilhas por
- *      Desafio) — e o XP: vencer a armadilha dá o Desafio dela em XP;
+ *      Desafio);
  *   2. o TIPO — mecânica, mágica ou ameaça natural — decide os danos, as
  *      defesas, as habilidades que valem para perceber, desarmar e preparar,
  *      e o atributo de desarmar;
  *   3. a FREQUÊNCIA: ação única (age uma vez) ou contínua (a cada rodada);
- *   4. a DEFESA que o ataque mira; 5. o tipo de DANO (sem dano: −3 no Desafio
- *      de XP); 6. ALVO ou ÁREA (o dano da tabela muda);
- *   7. CONDIÇÕES E EFEITOS (opcional): só no Desafio de XP, com o
- *      modificador de alvo ou de área; duram até o fim da cena, e um atributo
- *      os anula — durar além da cena (ou só cuidados médicos ou magia) soma 2;
+ *   4. a DEFESA que o ataque mira; 5. o tipo de DANO (ou sem dano);
+ *      6. ALVO ou ÁREA (o dano da tabela muda);
+ *   7. CONDIÇÕES E EFEITOS (opcional): duram até o fim da cena, e um
+ *      atributo os anula — ou duram além da cena (só cuidados médicos ou
+ *      magia);
  *   8. o TEMPO de preparo, pelo Desafio, e as habilidades da rolagem (a
  *      ameaça natural não se prepara); 9. o CUSTO: o material e, na mágica,
  *      os PMs.
  *
- * As características da armadilha nunca mudam com o Desafio de XP: ele é só
- * a conta do XP. A armadilha vira um EQUIPAMENTO (categoria "Armadilha") com
+ * O XP do guia (o "Desafio de XP") ficou de fora a pedido (23/12): a mesa
+ * distribui o XP de outro jeito. A armadilha vira um EQUIPAMENTO (categoria "Armadilha") com
  * a ficha dela na descrição — no formato da Lista de Armadilhas do guia — e
- * três ações: o ataque da armadilha (o bônus fixo, sem atributo de quem a
- * tem), preparar (armar) e desarmar.
+ * as ações: o ataque da armadilha (o bônus fixo, sem atributo de quem a
+ * tem), preparar (armar), desarmar e colocar no mapa (pedido de 23/12: a
+ * armadilha fica no mapa e quem entra rola Percepção — armadilhas-mapa.mjs).
  */
 
 import { novaAcao, novoApplies } from "./spellforge.mjs";
 import { classificarItem } from "./classes.mjs";
+import { MECANISMOS_DE_ARMADILHA } from "./animacoes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -119,43 +121,66 @@ export const TIPOS = Object.freeze({
 });
 
 /**
- * Condições e Efeitos para Armadilhas: o modificador de Desafio (de XP) em
- * alvo e em área. `magica` = só para armadilhas mágicas (¹ no guia); `cond`
+ * Condições e Efeitos para Armadilhas. `magica` = só para armadilhas mágicas (¹ no guia); `cond`
  * = a condição do sistema que a armadilha aplica; `bonus` = a penalidade que
  * ela aplica (−1 por vez, "cada"); sem nenhum dos dois, o efeito fica no
  * texto da armadilha. `anula` = o atributo que a anula, por padrão.
  */
 export const EFEITOS = Object.freeze([
-  { id: "abalado", nome: "Abalado", alvo: 1, area: 2, cond: "abalado", anula: "mente" },
-  { id: "agarrado", nome: "Agarrado", alvo: 2, area: 3, cond: "agarrado", anula: "forca" },
-  { id: "atordoado", nome: "Atordoado", alvo: 2, area: 3, cond: "atordoado", anula: "mente" },
-  { id: "caido", nome: "Caído", alvo: 1, area: 2, cond: "caido", anula: "", ateSeLevantar: true },
-  { id: "cego", nome: "Cego", alvo: 2, area: 3, cond: "cego", anula: "vigor" },
-  { id: "dano_continuo", nome: "Dano Contínuo", alvo: 2, area: 3, cond: "dano_continuo", anula: "vigor" },
-  { id: "dominado", nome: "Dominado", alvo: 2, area: 3, cond: "dominado", anula: "mente", magica: true },
-  { id: "enfeiticado", nome: "Enfeitiçado", alvo: 1, area: 2, cond: "enfeiticado", anula: "mente", magica: true },
-  { id: "enfraquecido", nome: "Enfraquecido", alvo: 2, area: 3, cond: "enfraquecido", anula: "vigor", magica: true },
-  { id: "exausto", nome: "Exausto", alvo: 1, area: 2, cond: "exausto", anula: "vigor" },
-  { id: "imobilizado", nome: "Imobilizado", alvo: 1, area: 2, cond: "imobilizado", anula: "forca" },
-  { id: "inconsciente", nome: "Inconsciente", alvo: 2, area: 3, cond: "inconsciente", anula: "vigor" },
-  { id: "lento", nome: "Lento", alvo: 1, area: 2, cond: "lento", anula: "vigor" },
-  { id: "paralisado", nome: "Paralisado", alvo: 2, area: 3, cond: "paralisado", anula: "vigor" },
-  { id: "pasmo", nome: "Pasmo", alvo: 1, area: 2, cond: "pasmo", anula: "mente" },
-  { id: "surdo", nome: "Surdo", alvo: 1, area: 2, cond: "surdo", anula: "vigor" },
-  { id: "invoca", nome: "Invoca uma criatura", alvo: 2, area: 3, magica: true, anula: "" },
-  { id: "ilusao", nome: "Cria uma ilusão de criatura", alvo: 1, area: 2, magica: true, anula: "" },
-  { id: "anula_magia", nome: "Anula a magia na área", alvo: 1, area: 2, magica: true, anula: "" },
-  { id: "obstaculos", nome: "Cria obstáculos de movimento", alvo: 1, area: 2, anula: "" },
-  { id: "corrupcao", nome: "Aumenta a Corrupção", alvo: 0, area: 1, magica: true, anula: "" },
-  { id: "cura_inimigos", nome: "Cura os inimigos", alvo: 2, area: 3, magica: true, anula: "" },
-  { id: "alarme", nome: "Aciona um alarme", alvo: 0, area: 0, anula: "" },
-  { id: "teleporta", nome: "Teleporta o alvo para outra área", alvo: 1, area: 2, magica: true, anula: "" },
-  { id: "menos_ataque", nome: "−1 no ataque", alvo: 1, area: 2, magica: true, cada: true, bonus: "attack", anula: "mente" },
-  { id: "menos_defesas", nome: "−1 nas defesas", alvo: 1, area: 2, magica: true, cada: true, bonus: "defense", anula: "mente" },
-  { id: "copia", nome: "Cria uma cópia do alvo", alvo: 2, area: 3, magica: true, anula: "" },
-  { id: "transforma", nome: "Transforma o alvo numa criatura de desafio igual ao nível dele", alvo: 2, area: 3, magica: true, anula: "" },
+  { id: "abalado", nome: "Abalado", cond: "abalado", anula: "mente" },
+  { id: "agarrado", nome: "Agarrado", cond: "agarrado", anula: "forca" },
+  { id: "atordoado", nome: "Atordoado", cond: "atordoado", anula: "mente" },
+  { id: "caido", nome: "Caído", cond: "caido", anula: "", ateSeLevantar: true },
+  { id: "cego", nome: "Cego", cond: "cego", anula: "vigor" },
+  { id: "dano_continuo", nome: "Dano Contínuo", cond: "dano_continuo", anula: "vigor" },
+  { id: "dominado", nome: "Dominado", cond: "dominado", anula: "mente", magica: true },
+  { id: "enfeiticado", nome: "Enfeitiçado", cond: "enfeiticado", anula: "mente", magica: true },
+  { id: "enfraquecido", nome: "Enfraquecido", cond: "enfraquecido", anula: "vigor", magica: true },
+  { id: "exausto", nome: "Exausto", cond: "exausto", anula: "vigor" },
+  { id: "imobilizado", nome: "Imobilizado", cond: "imobilizado", anula: "forca" },
+  { id: "inconsciente", nome: "Inconsciente", cond: "inconsciente", anula: "vigor" },
+  { id: "lento", nome: "Lento", cond: "lento", anula: "vigor" },
+  { id: "paralisado", nome: "Paralisado", cond: "paralisado", anula: "vigor" },
+  { id: "pasmo", nome: "Pasmo", cond: "pasmo", anula: "mente" },
+  { id: "surdo", nome: "Surdo", cond: "surdo", anula: "vigor" },
+  { id: "invoca", nome: "Invoca uma criatura", magica: true, anula: "" },
+  { id: "ilusao", nome: "Cria uma ilusão de criatura", magica: true, anula: "" },
+  { id: "anula_magia", nome: "Anula a magia na área", magica: true, anula: "" },
+  { id: "obstaculos", nome: "Cria obstáculos de movimento", anula: "" },
+  { id: "corrupcao", nome: "Aumenta a Corrupção", magica: true, anula: "" },
+  { id: "cura_inimigos", nome: "Cura os inimigos", magica: true, anula: "" },
+  { id: "alarme", nome: "Aciona um alarme", anula: "" },
+  { id: "teleporta", nome: "Teleporta o alvo para outra área", magica: true, anula: "" },
+  { id: "menos_ataque", nome: "−1 no ataque", magica: true, cada: true, bonus: "attack", anula: "mente" },
+  { id: "menos_defesas", nome: "−1 nas defesas", magica: true, cada: true, bonus: "defense", anula: "mente" },
+  { id: "copia", nome: "Cria uma cópia do alvo", magica: true, anula: "" },
+  { id: "transforma", nome: "Transforma o alvo numa criatura de desafio igual ao nível dele", magica: true, anula: "" },
 ]);
 export const EFEITO = Object.freeze(Object.fromEntries(EFEITOS.map((e) => [e.id, e])));
+
+/**
+ * As HABILIDADES que valem nas rolagens contra a armadilha, para a conta
+ * automática (armadilhas-mapa.mjs): cada uma que a ficha tiver dá +1D —
+ * "Você recebe 1D em rolagens para lidar com armadilhas" (Lidar com
+ * Armadilhas), "1D em rolagens para perceber armadilhas" (Alerta, só no
+ * Avançado). `prefixo` casa qualquer uma da família ("Explorador [do
+ * terreno]": o terreno é o da ameaça). Os nomes de `TIPOS` são os da ficha
+ * da armadilha; estes, os das habilidades do compêndio.
+ */
+export const PERICIAS = Object.freeze({
+  mecanica: {
+    perceber: [{ nome: "Alerta", nivel: "A" }, { nome: "Lidar com Armadilhas" }, { nome: "Explorador [Subterrâneos]" }],
+    desarmar: [{ nome: "Lidar com Armadilhas" }, { nome: "Ofícios" }, { nome: "Explorador [Subterrâneos]" }],
+  },
+  magica: {
+    perceber: [{ nome: "Alerta", nivel: "A" }, { nome: "Lidar com Armadilhas" }, { nome: "Conhecimento [Arcano]" }],
+    desarmar: [{ nome: "Lidar com Armadilhas" }, { nome: "Conhecimento [Arcano]" }],
+  },
+  natural: {
+    perceber: [{ nome: "Alerta", nivel: "A" }, { nome: "Lidar com Armadilhas" }, { nome: "Sobrevivência" }, { nome: "Conhecimento [Natureza]" }],
+    desarmar: [{ nome: "Lidar com Armadilhas" }, { nome: "Sobrevivência" }, { prefixo: "Explorador [" }],
+  },
+});
 
 /** Os tempos das interações (o "Ação:", "Rodada:" da Lista de Armadilhas). */
 export const TEMPOS = Object.freeze({
@@ -237,27 +262,6 @@ export function rotuloDaDificuldade(cd) {
 /** As condições e efeitos que valem no tipo (os ¹ só nas mágicas). */
 export const efeitosDoTipo = (tipo) => EFEITOS.filter((e) => !e.magica || tipo === "magica");
 
-/** O modificador de Desafio (de XP) de um efeito escolhido: o de alvo ou o de área, vezes quantos ("cada"), mais 2 se dura. */
-export function modificadorDoEfeito(sel, alcance) {
-  const def = EFEITO[sel?.id];
-  if (!def) return 0;
-  const base = alcance === "area" ? def.area : def.alvo;
-  const vezes = def.cada ? Math.max(1, inteiro(sel.quantos, 1)) : 1;
-  return base * vezes + (sel.duradouro ? 2 : 0);
-}
-
-/**
- * O DESAFIO DE XP: o Desafio, −3 sem dano, mais os modificadores das
- * condições e efeitos. Só para o XP — as características não mudam. Vencer a
- * armadilha dá isto de XP a cada personagem.
- */
-export function desafioDeXP(estado) {
-  let xp = desafioValido(estado?.desafio);
-  if (!estado?.dano) xp -= 3;
-  for (const sel of estado?.efeitos ?? []) xp += modificadorDoEfeito(sel, estado.alcance);
-  return Math.max(0, xp);
-}
-
 /* ------------------------------------------------------------------ */
 /*  O estado da janela                                                 */
 /* ------------------------------------------------------------------ */
@@ -270,6 +274,8 @@ export function estadoInicial(extra = {}) {
     alcance: "alvo", forma: "circulo", tamanho: "1.5", largura: "1.5", soInimigos: false,
     efeitos: [], desarmarAttr: "", prepararAttr: "",
     perceberExtras: [], interacoes: [],
+    // A animação: o que ela faz (MECANISMOS_DE_ARMADILHA); "" = a sugerida.
+    animacao: "",
     gatilho: TIPOS.mecanica.gatilho, peso: TIPOS.mecanica.peso, pagar: true,
     ...extra,
   };
@@ -312,6 +318,9 @@ export function acertarEstado(estado) {
     texto: String(x?.texto ?? ""),
   }));
   s.peso = Math.max(0, Number(s.peso) || 0);
+  s.animacao = MECANISMOS_DE_ARMADILHA[s.animacao] ? s.animacao : "";
+  // O XP de antes da 0.33.0 não volta a ser gravado.
+  delete s.desafioXP;
   return s;
 }
 
@@ -417,19 +426,18 @@ export function linhasDeInteragir(estado) {
 export function resumoDaArmadilha(estado) {
   const s = acertarEstado(estado);
   return `Armadilha ${TIPOS[s.tipo].nome.toLowerCase()} · Desafio ${s.desafio} · ${s.frequencia === "continua" ? "ação contínua" : "ação única"} · `
-    + `${s.alcance === "area" ? "área" : "alvo"} · vencê-la dá ${desafioDeXP(s)} XP`;
+    + `${s.alcance === "area" ? "área" : "alvo"}`;
 }
 
 /**
  * A ficha da armadilha em HTML, no formato da Lista de Armadilhas do guia:
  * tipo, preço e peso; a descrição; Desafio; Perceber; Ataque; Interagir;
- * Efeito; Gatilho — e a preparação e o XP, que o guia ensina a contar.
+ * Efeito; Gatilho — e a preparação, que o guia ensina a contar.
  */
 export function fichaDaArmadilha(estado) {
   const s = acertarEstado(estado);
   const t = TIPOS[s.tipo];
   const custo = custoDoPreparo(s.desafio);
-  const xp = desafioDeXP(s);
   // A ameaça natural não tem preço (não se prepara): como no guia, só o tipo e o peso.
   const preco = s.tipo === "natural" ? "" : ` — Preço ${custo.vo.toLocaleString("pt-BR")} Vo`;
   const p = (x) => `<p>${x}</p>`;
@@ -437,7 +445,7 @@ export function fichaDaArmadilha(estado) {
   const partes = [
     p(`<strong>${esc(t.nome)}</strong>${preco} — Peso ${String(s.peso).replace(".", ",")}`),
     s.descricao.trim() ? p(`<em>${esc(s.descricao.trim())}</em>`) : "",
-    p(`<strong>${esc(s.nome.trim() || "Armadilha")}</strong> — Desafio ${s.desafio}${xp !== s.desafio ? ` (Desafio ${xp} para o XP)` : ""}`),
+    p(`<strong>${esc(s.nome.trim() || "Armadilha")}</strong> — Desafio ${s.desafio}`),
     "<h3>Perceber</h3>",
     ...linhasDePerceber(s).map((x) => p(`Resultado ${x.cd} - ${esc(x.texto)}`)),
     `<h3>Ataque (${cabecalhoDoAtaque(s)})</h3>`,
@@ -455,7 +463,6 @@ export function fichaDaArmadilha(estado) {
         + `Material: ${custo.vo.toLocaleString("pt-BR")} Vo${t.preparar.pm ? `; ${custo.pm} PM${custo.pm > 1 ? "s" : ""} a cada preparo` : ""}.`)
       : p("Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente onde se encontram."),
     p(`<em>Perceber: valem ${lista(t.perceber)} (rolagem de Percepção). Desarmar: valem ${lista(t.desarmar.habilidades)}.</em>`),
-    p(`<em>Vencer a armadilha — passar por ela sem que nenhum personagem seja abatido, ou desativá-la — dá ${xp} XP a cada personagem.</em>`),
   ];
   return partes.filter(Boolean).join("\n");
 }
@@ -496,10 +503,39 @@ export function efeitosDoAtaque(estado) {
   return out;
 }
 
+/** O começo do rótulo da ação que põe a armadilha no mapa (armadilhas-mapa.mjs a reconhece por ele). */
+export const ROTULO_COLOCAR = "Colocar no mapa";
+
+/** É a ação que põe a armadilha no mapa? */
+export const ehAcaoDeColocar = (acao) => String(acao?.label ?? "").startsWith(ROTULO_COLOCAR);
+
+/** É o ataque da armadilha? */
+export const ehAtaqueDaArmadilha = (acao) => /^Ataque da armadilha\b/.test(String(acao?.label ?? ""));
+
+/**
+ * COLOCAR NO MAPA (pedido de 23/12): a armadilha fica no mapa — a área dela,
+ * ou um espaço na de alvo — até alguém desarmá-la ou o Mestre tirá-la; quem
+ * entra rola Percepção. Na ficha é um botão como os outros; quem a põe no
+ * mapa é o módulo (armadilhas-mapa.mjs): sem ele, a ação não faz nada.
+ */
+export function acaoDeColocar(estado) {
+  const s = acertarEstado(estado);
+  const l = linhaDoDesafio(s.desafio);
+  const onde = s.alcance === "area" ? areaEmPalavras(s) : "um espaço";
+  return novaAcao(`${ROTULO_COLOCAR} (${onde}; quem entra rola Percepção contra ${l.perceber})`, {
+    canRoll: false, targetMode: "none", includeSelf: false, defenseAttr: "", actionCost: "none",
+  });
+}
+
 /**
  * As ações do equipamento: o ataque da armadilha (o bônus fixo da tabela —
  * a rolagem não soma atributo de quem a tem), preparar (armar: a rolagem
- * contra a dificuldade de desarmar, gastando os PMs na mágica) e desarmar.
+ * contra a dificuldade de desarmar, gastando os PMs na mágica), desarmar e
+ * colocar no mapa.
+ *
+ * O ataque é uma rolagem só, mesmo na ação contínua em área: a área que
+ * fica no mapa e ataca a cada rodada quem continua dentro é a do Colocar no
+ * mapa (até a 0.31.0, o próprio ataque deixava uma área até o fim da cena).
  */
 export function acoesDaArmadilha(estado) {
   const s = acertarEstado(estado);
@@ -519,12 +555,6 @@ export function acoesDaArmadilha(estado) {
     appliesEffects: efeitosDoAtaque(s),
     // A armadilha age sozinha: não gasta a ação de quem a tem.
     actionCost: "none", isWeapon: false, isMelee: false,
-    // Ação contínua numa área: a área fica no mapa e ataca de novo (rolagem
-    // nova) quem entra nela e quem começa o turno dentro, até o fim da cena.
-    ...(continua && area ? {
-      persistArea: true, persistRounds: "0", persistDurationMode: "scene", persistTrigger: "both",
-      persistRerollAttack: true, persistSustain: "none",
-    } : {}),
   });
   const acoes = [ataque];
   if (t.preparar) {
@@ -541,6 +571,9 @@ export function acoesDaArmadilha(estado) {
       rollAttr: attr, targetMode: "self", includeSelf: true, defenseAttr: "", actionCost: "standard",
     }));
   }
+  // Por último: quem já tinha a armadilha recebe esta ação no fim da lista
+  // (migracoes.mjs), e os índices das outras não mudam.
+  acoes.push(acaoDeColocar(s));
   return acoes;
 }
 
@@ -569,7 +602,7 @@ export function itemDaArmadilha(estado) {
       description: fichaDaArmadilha(s),
       actions: acoesDaArmadilha(s),
     },
-    flags: { [MODULE_ID]: { armadilha: { ...s, desafioXP: desafioDeXP(s), versao: 1 } } },
+    flags: { [MODULE_ID]: { armadilha: { ...s, versao: 1 } } },
   };
   classificarItem(dados.system, t.natureza);
   return dados;

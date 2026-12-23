@@ -260,11 +260,14 @@ export const SOM_POR_ANIMACAO = {
   "static.leaves.outburst": "luzesDancantes",
   "static.lightning.ball": "impactoRaio",
   "static.lightning.staticelectricity": "toqueChocante",
+  "static.lightning.strike": "impactoRaio",
   "static.liquid.splash": { som: ESTATICO_ACIDO, porCor: { "01.blue": "conjurarAgua" } },
   "static.magicsign.abjuration": "circuloAbjuracao",
   "static.magicsign.conjuration": "circuloConjuracao",
   "static.magicsign.divination": "circuloAdivinhacao",
   "static.magicsign.enchantment": "circuloAdivinhacao",
+  "static.magicsign.evocation": "circuloConjuracao",
+  "static.magicsign.necromancy": "agouro",
   "static.magicsign.illusion": "circuloAdivinhacao",
   "static.magicsign.transmutation": "circuloConjuracao",
   "static.marker.bubble": "escudo",
@@ -295,6 +298,9 @@ export const SOM_POR_ANIMACAO = {
   "static.spell.detectmagic": "detectarMagia",
   "static.spell.divinesmite": { som: "punicaoAlvo", porCor: { "source.yellowblue": "punicaoFonte" } },
   "static.spell.entangle": "vinhas",
+  // A armadilha (pedido de 23/12): a rede que prende, o fogo que sobe do chão.
+  "static.spell.web": "vinhas",
+  "static.trap.fire": "labareda",
   "static.spell.fireball": { som: "explosao", porCor: { "explode.blue": "conoGelido", "explode.darkgreen": ESTATICO_ACIDO } },
   "static.spell.fogcloud": "nevoaToxica",
   "static.spell.generichealing": "curar",
@@ -320,8 +326,10 @@ export const SOM_POR_ANIMACAO = {
   "templatefx.ray.gustofwind": "rajadaDeVento",
   "templatefx.circle.snowflakes": "zunidoFrio",
   // O chão rachado de gelo (Patreon), o chão da área de frio.
-  "static.impact.groundcrack": "conoGelido",
+  // O chão que racha: o gelo soa gelo; a terra que cede (o fosso), terra.
+  "static.impact.groundcrack": { som: "conoGelido", porCor: { "01.white": "conjurarTerra", "01.orange": "conjurarTerra" } },
   "templatefx.circle.poison": "nevoaToxica",
+  "templatefx.circle.runes": "runaAdivinhacao",
   "templatefx.circle.explosion": { som: "explosao", porCor: { "01.blue": "impactoArcano" } },
   "templatefx.circle.shatter": "trovao",
 };

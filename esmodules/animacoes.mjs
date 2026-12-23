@@ -573,31 +573,34 @@ export const SEGURAS = new Set([
   "static.ice.icespikes.01.white", "static.ice.snowflake.01.whiteblue", "static.leaves.outburst.01.pink",
   "static.lightning.ball.01.blue", "static.lightning.staticelectricity.01.blue",
   "static.lightning.staticelectricity.02.blue", "static.liquid.splash.01.blue",
-  "static.magicsign.abjuration.02.blue", "static.magicsign.conjuration.02.yellow",
-  "static.magicsign.divination.02.blue", "static.magicsign.enchantment.02.pink",
-  "static.magicsign.illusion.02.purple", "static.magicsign.transmutation.02.yellow",
-  "static.marker.bubble.01.blue", "static.marker.circleofstars.01.blue",
-  "static.marker.energystrand.02.purpleblue", "static.marker.music.01.greenorange",
-  "static.marker.roundshield.complete.orange", "static.marker.smokering.loop.purpleblue",
-  "static.music.notes.01.blue", "static.nature.feathers.outburst.textured",
-  "static.particles.inwardstars.01.greenyellow", "static.plants.ring.complete.greenyellow",
-  "static.shieldfx.earth.01.orange", "static.shieldfx.fire.01.orange", "static.shieldspell.complete.01.blue",
-  "static.shieldspell.loop.01.blue", "static.spell.antilifeshell.01.blue",
-  "static.spell.armsofhadar.01.darkpurple", "static.spell.bardicinspiration.inspire.greenorange",
-  "static.spell.bless.intro.yellow", "static.spell.calllightning.01.blue",
-  "static.spell.cloudofdaggers.01.blue", "static.spell.curewounds.01.blue", "static.spell.darkness.01.black",
-  "static.spell.detectmagic.01.blue", "static.spell.divinesmite.source.yellowblue",
-  "static.spell.divinesmite.target.yellowblue", "static.spell.entangle.01.brown",
-  "static.spell.entangle.01.green", "static.spell.fireball.explode.orange",
-  "static.spell.generichealing.01.green", "static.spell.generichealing.01.yellow",
-  "static.spell.generichealing.02.greenorange", "static.spell.huntersmark.eye.green",
-  "static.spell.mistystep.01.blue", "static.spell.mistystep.02.blue", "static.spell.sacredflame.target.yellow",
-  "static.spell.shatter.01.blue", "static.spell.sleep.symbol.pink", "static.spell.sleetstorm.01.blue",
-  "static.spell.sneakattack.01.darkgreen", "static.spell.spiritguardians.01.yellowblue",
-  "static.spell.thunderwave.center.blue", "static.spell.thunderwave.mid.blue",
-  "static.spell.tollthedead.complete.green", "static.spell.tollthedead.shockwave.green",
-  "static.spell.whirlwind.01.bluegrey", "templatefx.circle.explosion.01.blue",
-  "templatefx.circle.poison.01.darkgreen", "templatefx.circle.shatter.01.blue",
+  "static.magicsign.abjuration.02.blue", "static.magicsign.abjuration.runecomplete.blue",
+  "static.magicsign.conjuration.02.yellow", "static.magicsign.divination.02.blue",
+  "static.magicsign.enchantment.02.pink", "static.magicsign.evocation.runecomplete.red",
+  "static.magicsign.illusion.02.purple", "static.magicsign.necromancy.runecomplete.green",
+  "static.magicsign.transmutation.02.yellow", "static.marker.bubble.01.blue",
+  "static.marker.circleofstars.01.blue", "static.marker.energystrand.02.purpleblue",
+  "static.marker.music.01.greenorange", "static.marker.roundshield.complete.orange",
+  "static.marker.smokering.loop.purpleblue", "static.music.notes.01.blue",
+  "static.nature.feathers.outburst.textured", "static.particles.inwardstars.01.greenyellow",
+  "static.plants.ring.complete.greenyellow", "static.shieldfx.earth.01.orange",
+  "static.shieldfx.fire.01.orange", "static.shieldspell.complete.01.blue", "static.shieldspell.loop.01.blue",
+  "static.spell.antilifeshell.01.blue", "static.spell.armsofhadar.01.darkpurple",
+  "static.spell.bardicinspiration.inspire.greenorange", "static.spell.bless.intro.yellow",
+  "static.spell.calllightning.01.blue", "static.spell.cloudofdaggers.01.blue",
+  "static.spell.curewounds.01.blue", "static.spell.darkness.01.black", "static.spell.detectmagic.01.blue",
+  "static.spell.divinesmite.source.yellowblue", "static.spell.divinesmite.target.yellowblue",
+  "static.spell.entangle.01.brown", "static.spell.entangle.01.green", "static.spell.fireball.explode.orange",
+  "static.spell.fogcloud.01.white", "static.spell.generichealing.01.green",
+  "static.spell.generichealing.01.yellow", "static.spell.generichealing.02.greenorange",
+  "static.spell.huntersmark.eye.green", "static.spell.mistystep.01.blue", "static.spell.mistystep.02.blue",
+  "static.spell.sacredflame.target.yellow", "static.spell.shatter.01.blue", "static.spell.sleep.01.pink",
+  "static.spell.sleep.symbol.pink", "static.spell.sleetstorm.01.blue", "static.spell.sneakattack.01.darkgreen",
+  "static.spell.spiritguardians.01.yellowblue", "static.spell.thunderwave.center.blue",
+  "static.spell.thunderwave.mid.blue", "static.spell.tollthedead.complete.green",
+  "static.spell.tollthedead.shockwave.green", "static.spell.web.01.white",
+  "static.spell.whirlwind.01.bluegrey", "static.trap.fire.double.orange", "static.trap.fire.single.orange",
+  "templatefx.circle.explosion.01.blue", "templatefx.circle.poison.01.darkgreen",
+  "templatefx.circle.runes.01.orange", "templatefx.circle.shatter.01.blue",
   "templatefx.circle.snowflakes.01.blue", "templatefx.cone.breathweapon.cold.blue",
   "templatefx.cone.breathweapon.fire01.orange", "templatefx.cone.breathweapon.poison.green",
   "templatefx.cone.burninghands.01.orange", "templatefx.cone.coneofcold.01.blue",
@@ -1512,6 +1515,8 @@ function animarAcoes(data, visualDe, { existe, base, areaDe = null }) {
                                nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`, arremesso,
                                som: somDaAnimacao(chave, ctx),
                                somArremesso: arremesso ? somDaAnimacao(arremesso, { ...ctx, elemArma: null }) : null });
+          // O que mais o visual quer anotar (o mecanismo da armadilha).
+          if (v.meta) Object.assign(padrao.metaData, v.meta);
           // A área inteira (o visual de área, visuais-de-area.mjs): a animação
           // acima fica de reserva, para quando a área não for achada.
           const area = areaDe?.(a);
@@ -1598,54 +1603,277 @@ export function somarVisuaisDeArea(data, { existe = chaveSegura } = {}) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  ARMADILHAS (Criação de Armadilhas, pedido de 22/12)                 */
+/*  ARMADILHAS: o que ela faz (pedidos de 22/12 e de 23/12)             */
 /*                                                                      */
-/*  A armadilha não tem token: o golpe dela toca NO alvo atingido — o   */
-/*  bote da boca de lobo, as lâminas, as pedras, a explosão do          */
-/*  elemento —, nunca de quem a tem até o alvo. Na área, o visual de    */
-/*  área desenha o impacto do tamanho dela, sem projétil (nada voa de   */
-/*  quem a tem). Preparar e desarmar (rolagens contra a dificuldade)    */
-/*  não têm o que mostrar; os efeitos tocam os visuais das condições.   */
+/*  A animação de uma armadilha mostra o que ELA FAZ — as mandíbulas    */
+/*  da boca de lobo, as lanças que saem do chão, os dardos que voam da  */
+/*  parede, o pêndulo, o fosso, o gás, a runa —, não só o tipo do dano. */
+/*  A janela da Criação de Armadilhas sugere pelo nome, pela descrição  */
+/*  e pelo gatilho (e, sem pista, pelo tipo e pelo dano), e deixa       */
+/*  escolher. O ELEMENTO do dano dá a cor: a runa de fogo explode em    */
+/*  fogo, o virote de raio é elétrico.                                  */
+/*                                                                      */
+/*  onde: "alvo"     no atingido (as mandíbulas, a rede)                */
+/*        "chao"     sai do chão debaixo do atingido (lanças, chamas)   */
+/*        "projetil" vem de longe até o atingido (dardos, virote, raio) */
+/*        "area"     enche a área da armadilha (gás, esporos, onda)     */
+/*        "runa"     o símbolo acende onde ela está; o golpe no         */
+/*                   atingido                                           */
+/*  No ataque usado pela ficha, o golpe toca no alvo (o projétil sai de */
+/*  quem tem a armadilha, se ele tiver token: a besta, o pilar); no     */
+/*  mapa, quem toca é armadilhas-mapa.mjs, no lugar certo.              */
 /* ------------------------------------------------------------------ */
 
 /** O item é uma armadilha (o equipamento de categoria "Armadilha", ou o da Criação de Armadilhas)? */
 export const ehArmadilha = (data) => data?.type === "equipamento"
   && (!!data?.flags?.[MODULE_ID]?.armadilha || /^armadilha\b/i.test(String(data?.system?.category ?? "").trim()));
 
-/** O golpe da armadilha no alvo, pelo dano físico (os elementos usam a explosão deles). */
-export const VISUAL_DA_ARMADILHA = {
-  concussao: { nome: "Pedras e pancadas", chaves: ["static.generic.boulderimpact.01.white", "static.generic.impact.01.orange", "static.generic.impact.01.blue"] },
-  corte: { nome: "Lâminas", chaves: ["static.creature.claw.01.red", ...ELEMENTOS.corte.area] },
-  perfuracao: { nome: "Bote de estacas", chaves: ["static.creature.bite.01.red", ...ELEMENTOS.perfuracao.area] },
-  // Sem dano (só condições e efeitos): o gatilho disparando.
-  semDano: { nome: "Gatilho", chaves: ["static.generic.impact.01.blue"] },
+/**
+ * O QUE A ARMADILHA FAZ. `alvo`: o golpe no atingido (no mapa, `mapa` vem
+ * antes, quando há); `projetil`: o que voa até ele; `area`: o que enche a
+ * área (e `chao`, o chão dela); `runa`: o símbolo onde ela está; `extra`:
+ * uma camada a mais no atingido (a poeira). `porElemento` troca a cor pelo
+ * dano; `usaElemento`: o golpe é o do elemento (a runa, a explosão, o raio).
+ * `som`: o som do PSFX quando o da família da animação não combina (as
+ * lanças soam como lança, não como gelo). `palavras`: as pistas no nome, na
+ * descrição e no gatilho (sem acento, em minúsculas), na ordem da lista.
+ */
+export const MECANISMOS_DE_ARMADILHA = {
+  mandibulas: {
+    nome: "Mandíbulas (boca de lobo)", onde: "alvo",
+    palavras: /boca de lobo|mandibula|arcos? de metal|dentad|armadilha de urso|presa de aco/,
+    alvo: ["static.creature.bite.01.red"],
+  },
+  virote: {
+    nome: "Virote de besta", onde: "projetil",
+    palavras: /\bbesta\b|virote/,
+    projetil: ["range.weapon.bolt.physical.orange"],
+    alvo: ["static.generic.impact.01.yellow"],
+    porElemento: {
+      fogo: { projetil: ["range.weapon.bolt.fire.orange"] }, frio: { projetil: ["range.weapon.bolt.cold.blue"] },
+      raio: { projetil: ["range.weapon.bolt.lightning.blue"] }, veneno: { projetil: ["range.weapon.bolt.poison.green"] },
+    },
+  },
+  dardos: {
+    nome: "Dardos ou flechas disparados", onde: "projetil",
+    palavras: /dardo|flecha|\bseta|zarabatana|agulhas? disparad/,
+    projetil: ["range.weapon.dart.01.white", "range.weapon.arrow.regular.regular"],
+    alvo: ["static.generic.impact.01.yellow"],
+    porElemento: {
+      fogo: { projetil: ["range.weapon.arrow.fire.orange"] }, frio: { projetil: ["range.weapon.arrow.cold.blue"] },
+      raio: { projetil: ["range.weapon.arrow.lightning.blue"] }, veneno: { projetil: ["range.weapon.arrow.poison.green"] },
+    },
+  },
+  raio: {
+    nome: "Raio disparado (feixe, laser)", onde: "projetil", usaElemento: true,
+    palavras: /laser|feixe|raios? (de )?(energia|arcanos?|magicos?|luz)|disparo de energia/,
+    projetil: ["range.generic.energybeam.01.blue"],
+    alvo: ["static.generic.impact.01.blue"],
+    porElemento: {
+      fogo: { projetil: ["range.spell.scorchingray.01.orange"] }, frio: { projetil: ["range.spell.rayoffrost.01.blue"] },
+      raio: { projetil: ["range.spell.witchbolt.01.blue"] }, acido: { projetil: ["range.spell.disintegrate.01.green"] },
+      veneno: { projetil: ["range.spell.disintegrate.01.green"] }, radiante: { projetil: ["range.spell.guidingbolt.01.yellowblue"] },
+      energia: { projetil: ["range.generic.energybeam.01.blue"] },
+    },
+  },
+  eletrico: {
+    nome: "Descarga elétrica", onde: "alvo",
+    palavras: /eletric|relampag|faisca|descarga|trovao/,
+    alvo: ["static.lightning.strike.01.blue", "static.lightning.staticelectricity.01.blue"],
+    area: ["static.spell.calllightning.01.blue"],
+  },
+  lancas: {
+    nome: "Lanças ou estacas que saem do chão", onde: "chao", som: "golpeDeLanca",
+    // "lança" verbo ("lança uma rede", "lança dardos") não é a lança.
+    palavras: /\blancas\b|\blanca\b(?![- ](um|uma|uns|umas|o|a|os|as|dardos?|flechas?|chamas?|fogo|jatos?|redes?|nuvens?|gas|gases|veneno|acido|raios?|feixes?|agulhas?|pedras?)\b)|estaca|espeto|espinho|pontas? afiad|cravos?\b/,
+    alvo: ["static.ice.icespikes.01.white", "static.creature.bite.01.red"],
+    area: ["static.ice.icespikes.01.white"],
+  },
+  fosso: {
+    nome: "Fosso ou piso falso (a queda)", onde: "chao", abaixo: true, som: "conjurarTerra",
+    palavras: /fosso|\bpoco\b|buraco|piso falso|alcapao|\bqueda|despenc/,
+    alvo: ["static.impact.groundcrack.01.white", "static.generic.smoke.02.grey"],
+    extra: ["static.generic.smoke.02.grey"],
+  },
+  laminas: {
+    nome: "Lâminas ou pêndulos", onde: "alvo", som: "zunidoPesado",
+    palavras: /lamina|pendulo|machad|\bserras?\b|foice|\bgume|navalha/,
+    alvo: ["static.creature.claw.01.red"],
+    mapa: ["melee.generic.slashing.01.orange", "static.creature.claw.01.red"],
+  },
+  rede: {
+    nome: "Rede ou teia", onde: "alvo",
+    palavras: /\brede\b|\bteia|\blaco\b/,
+    alvo: ["static.spell.web.01.white"],
+  },
+  esporos: {
+    nome: "Esporos ou pólen", onde: "area", som: "nevoaToxica",
+    palavras: /esporo|polen|polem|fungo|musgo|cogumel|\bflor(es)?\b/,
+    area: ["static.spell.sleep.01.yellow", "static.spell.sleep.01.pink", "static.leaves.outburst.01.pink"],
+    alvo: ["static.impact.poison.01.green", "static.conditions.poison.03.darkgreen"],
+  },
+  gas: {
+    nome: "Gás ou nuvem", onde: "area",
+    palavras: /\bgas\b|gases|nevoa|fumaca|vapor|nuvem|miasma/,
+    area: ["templatefx.circle.poison.01.darkgreen", "static.spell.fogcloud.02.green"],
+    alvo: ["static.impact.poison.01.green", "static.conditions.poison.03.darkgreen"],
+    porElemento: {
+      fogo: { area: ["static.fire.groundcrack.01.orange"], alvo: ELEMENTOS.fogo.toque },
+      frio: { area: ["static.spell.sleetstorm.01.blue"], alvo: ELEMENTOS.frio.toque },
+      acido: { alvo: ELEMENTOS.acido.toque },
+      necrotico: { area: ["static.spell.fogcloud.01.white"], alvo: ELEMENTOS.necrotico.toque },
+      psiquico: { area: ["static.spell.fogcloud.01.white"], alvo: ELEMENTOS.psiquico.toque },
+    },
+  },
+  runa: {
+    nome: "Runa, símbolo ou marca mágica", onde: "runa", usaElemento: true,
+    palavras: /runa|simbolo|glifo|\bmarca\b|inscric|\bselo\b|circulo magico|gravura/,
+    runa: ["static.magicsign.evocation.runecomplete.red", "templatefx.circle.runes.01.orange"],
+    alvo: ["static.generic.impact.01.blue"],
+    porElemento: {
+      necrotico: { runa: ["static.magicsign.necromancy.runecomplete.green"] },
+      psiquico: { runa: ["static.magicsign.enchantment.02.pink"] },
+      radiante: { runa: ["static.magicsign.abjuration.runecomplete.blue"] },
+      frio: { runa: ["static.magicsign.abjuration.runecomplete.blue"] },
+    },
+  },
+  chamas: {
+    nome: "Chamas ou jato de fogo", onde: "chao",
+    palavras: /\bchamas?\b|fogo|labareda|\boleo\b|brasa|\blava\b|incendi|queima/,
+    alvo: ["static.trap.fire.single.orange"],
+    area: ["static.fire.groundcrack.01.orange", "static.trap.fire.double.orange"],
+  },
+  gelo: {
+    nome: "Gelo", onde: "chao",
+    palavras: /\bgelo|geada|congel|\bneve\b|gelad/,
+    alvo: ["static.impact.frost.01.white", "static.ice.icespikes.01.white"],
+    area: ["static.ice.icespikes.01.white"],
+    chao: ["static.impact.groundcrack.frost.blue", "templatefx.circle.snowflakes.01.blue"],
+  },
+  acido: {
+    nome: "Ácido", onde: "alvo",
+    palavras: /acido|corros/,
+    alvo: ["static.liquid.splash.01.green", "static.energy.strands.01.green"],
+    area: ["static.spell.fireball.explode.darkgreen", "static.energy.strands.01.green"],
+  },
+  onda: {
+    nome: "Onda de força", onde: "area",
+    palavras: /\bonda|cinetic|empurr|impulso/,
+    area: ["static.generic.outpulse.02.whiteblue", "static.spell.thunderwave.center.blue"],
+    alvo: ["static.spell.thunderwave.mid.blue"],
+    porElemento: {
+      sonico: { area: ["templatefx.circle.shatter.01.blue"], alvo: ["static.spell.shatter.01.blue"] },
+      psiquico: { area: ["static.generic.outpulse.01.purplepink"], alvo: ELEMENTOS.psiquico.toque },
+    },
+  },
+  vinhas: {
+    nome: "Raízes ou vinhas", onde: "chao",
+    palavras: /\braiz|raizes|vinha|\bcipos?\b|\bplanta|galho|espinheiro/,
+    alvo: ["static.spell.entangle.01.green"],
+    area: ["static.spell.entangle.01.green"],
+  },
+  explosao: {
+    nome: "Explosão", onde: "area", usaElemento: true,
+    palavras: /explo[sd]|barril|polvora|detona/,
+    area: ["static.spell.fireball.explode.orange", "static.generic.explosion.01.orange"],
+    alvo: ["static.generic.explosion.01.orange"],
+  },
+  pedras: {
+    nome: "Pedras ou teto que desaba", onde: "alvo",
+    palavras: /pedra|rocha|pedregulho|\bteto|desab|desmoron|avalanche|tronco|arvore|barranco|bola de ferro/,
+    alvo: ["static.generic.boulderimpact.01.white", "static.generic.impact.01.orange"],
+    extra: ["static.generic.smoke.02.grey"],
+    area: ["static.generic.boulderimpact.01.white", "static.spell.shatter.01.blue"],
+  },
+  gatilho: {
+    nome: "Só o gatilho (sem golpe)", onde: "alvo",
+    palavras: /alarme|\bsinos?\b|apito/,
+    alvo: ["static.generic.impact.01.blue"],
+  },
 };
 
-/** O impacto do tamanho da área, pelo dano (as pedras caindo, as lâminas, a explosão do elemento). */
-export const AREA_DA_ARMADILHA = {
-  concussao: ["static.generic.boulderimpact.01.white", ...AREA_POR_ELEMENTO.concussao.impacto],
-  corte: [...ELEMENTOS.corte.area],
-  perfuracao: [...ELEMENTOS.perfuracao.area],
-};
+/** Os mecanismos na ordem da janela (e das pistas). */
+export const ORDEM_DOS_MECANISMOS = Object.keys(MECANISMOS_DE_ARMADILHA);
 
-/** O visual do ataque de uma armadilha (no alvo atingido) — ou null nas rolagens contra a dificuldade. */
-export function visualDaArmadilha(a) {
-  if (!a?.canRoll) return null;
-  const dt = String(a.damageType ?? "");
-  const v = VISUAL_DA_ARMADILHA[dt]
-    ?? (ELEMENTOS[dt] ? { nome: ELEMENTOS[dt].nome, chaves: ELEMENTOS[dt].area } : VISUAL_DA_ARMADILHA.semDano);
-  return { nome: v.nome, lista: v.chaves, playOn: "default", size: 1 };
+const textoDaReceita = (r) => semAcento([r?.nome, r?.descricao, r?.gatilho].filter(Boolean).join(" · "));
+
+/**
+ * O mecanismo que o texto da armadilha sugere (o nome, a descrição, o
+ * gatilho) — ou, sem pista, pelo tipo e pelo dano.
+ * @returns {{id: string, pista: string}} pista: "texto" ou "tipo"
+ */
+export function sugestaoDeMecanismo(receita) {
+  const t = textoDaReceita(receita);
+  if (t) for (const id of ORDEM_DOS_MECANISMOS) if (MECANISMOS_DE_ARMADILHA[id].palavras?.test(t)) return { id, pista: "texto" };
+  const dt = String(receita?.dano ?? "");
+  // Sem o tipo (o equipamento "Armadilha" feito à mão): o dano físico é de mecanismo.
+  const tipo = receita?.tipo ?? (["perfuracao", "corte", "concussao"].includes(dt) ? "mecanica" : "magica");
+  let id;
+  if (!dt) id = "gatilho";
+  else if (tipo === "mecanica") id = { perfuracao: "lancas", corte: "laminas", concussao: "pedras" }[dt] ?? "lancas";
+  else if (tipo === "natural") {
+    id = { veneno: "esporos", acido: "acido", fogo: "chamas", frio: "gelo", raio: "eletrico", sonico: "onda", concussao: "pedras",
+           corte: "vinhas", perfuracao: "vinhas" }[dt] ?? "pedras";
+  } else id = { veneno: "gas", sonico: "onda", concussao: "onda", raio: "eletrico", frio: "gelo" }[dt] ?? "runa";
+  return { id, pista: "tipo" };
 }
 
-/** O visual de área do ataque de uma armadilha em círculo: o impacto do tamanho dela (e o chão do frio), sem projétil. */
-export function visualDeAreaDaArmadilha(a, { existe = chaveSegura } = {}) {
+/** O mecanismo da armadilha: o escolhido na janela, ou o sugerido. */
+export function mecanismoDaArmadilha(receita) {
+  const escolhido = String(receita?.animacao ?? "");
+  return MECANISMOS_DE_ARMADILHA[escolhido] ? escolhido : sugestaoDeMecanismo(receita).id;
+}
+
+/**
+ * As chaves de uma parte do mecanismo ("alvo", "projetil", "area", "chao",
+ * "runa", "extra", "mapa"), com o elemento do dano: primeiro a cor do
+ * elemento, depois o golpe do elemento (quando o mecanismo usa), depois o do
+ * próprio mecanismo.
+ */
+export function chavesDoMecanismo(id, dano, parte) {
+  const m = MECANISMOS_DE_ARMADILHA[id] ?? MECANISMOS_DE_ARMADILHA.gatilho;
+  const dt = String(dano ?? "");
+  const out = [...(m.porElemento?.[dt]?.[parte] ?? [])];
+  if (m.usaElemento && dt) {
+    const doElemento = { alvo: ELEMENTOS[dt]?.toque, projetil: ELEMENTOS[dt]?.projetil, area: AREA_POR_ELEMENTO[dt]?.impacto }[parte];
+    out.push(...(doElemento ?? []));
+  }
+  if (parte === "mapa") out.push(...(m.mapa ?? []), ...(m.alvo ?? []));
+  else out.push(...(m[parte] ?? []));
+  return [...new Set(out)];
+}
+
+/**
+ * O visual do ataque de uma armadilha, como o Automated Animations o toca
+ * pela ficha: no alvo atingido — ou, no que voa, o projétil (de quem tem a
+ * armadilha, se ele tiver token na cena). Null nas rolagens contra a
+ * dificuldade (preparar, desarmar, colocar no mapa).
+ */
+/** A receita para escolher o mecanismo, com o dano da ação quando ela não diz. */
+const comDano = (receita, dt) => (receita ? { ...receita, dano: receita.dano ?? dt } : { dano: dt });
+
+export function visualDaArmadilha(a, receita = null) {
+  if (!a?.canRoll) return null;
+  const dt = String(a.damageType ?? "");
+  const id = mecanismoDaArmadilha(comDano(receita, dt));
+  const m = MECANISMOS_DE_ARMADILHA[id];
+  const lista = m.onde === "projetil" ? chavesDoMecanismo(id, dt, "projetil") : chavesDoMecanismo(id, dt, "alvo");
+  return { nome: m.nome, lista, playOn: "default", size: 1, meta: { mecanismo: id },
+           ctx: { elem: dt || undefined, ...(m.som ? { som: m.som } : {}) } };
+}
+
+/** O visual de área do ataque de uma armadilha em círculo: o mecanismo do tamanho dela (e o chão), sem projétil. */
+export function visualDeAreaDaArmadilha(a, receita = null, { existe = chaveSegura } = {}) {
   if (!a?.canRoll || a.targetMode !== "area") return null;
   const dt = String(a.damageType ?? "");
-  const lista = AREA_DA_ARMADILHA[dt] ?? AREA_POR_ELEMENTO[dt]?.impacto ?? VISUAL_DA_ARMADILHA.semDano.chaves;
-  const impacto = escolher(lista, existe);
+  const id = mecanismoDaArmadilha(comDano(receita, dt));
+  const lista = chavesDoMecanismo(id, dt, "area");
+  const impacto = escolher(lista.length ? lista : chavesDoMecanismo(id, dt, "alvo"), existe);
   if (!impacto) return null;
   const out = { forma: "circulo", impacto };
-  const chao = AREA_POR_ELEMENTO[dt]?.chao ? escolher(AREA_POR_ELEMENTO[dt].chao, existe) : null;
+  const chaoDoMecanismo = chavesDoMecanismo(id, dt, "chao");
+  const chao = chaoDoMecanismo.length ? escolher(chaoDoMecanismo, existe)
+    : (AREA_POR_ELEMENTO[dt]?.chao ? escolher(AREA_POR_ELEMENTO[dt].chao, existe) : null);
   if (chao) out.chao = chao;
   if (a.persistArea) { out.persistente = true; out.rotulo = String(a.label ?? ""); }
   return out;
@@ -1660,8 +1888,11 @@ export function visualDeAreaDaArmadilha(a, { existe = chaveSegura } = {}) {
 export function animarItem(data, { existe = chaveSegura } = {}) {
   if (data?.type === "magia") return animarMagia(data, { existe });
   if (ehArmadilha(data)) {
-    return animarAcoes(data, (a) => visualDaArmadilha(a), { existe, base: data?.name ?? "",
-                                                           areaDe: (a) => visualDeAreaDaArmadilha(a, { existe }) });
+    // A da Criação de Armadilhas traz a receita; a feita à mão, o nome e a descrição.
+    const receita = data?.flags?.[MODULE_ID]?.armadilha
+      ?? { nome: data?.name ?? "", descricao: String(data?.system?.description ?? "").replace(/<[^>]+>/g, " ") };
+    return animarAcoes(data, (a) => visualDaArmadilha(a, receita), { existe, base: data?.name ?? "",
+                                                                    areaDe: (a) => visualDeAreaDaArmadilha(a, receita, { existe }) });
   }
   return animarAcoes(data, (a) => visualDeItem(a, data), { existe, base: data?.name ?? "" });
 }
@@ -1793,9 +2024,12 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
   // O visual de área (pedido de 20/12) e a cúpula da barreira.
   for (const V of Object.values(AREA_POR_ELEMENTO)) listas.push(V.projetil, V.impacto, V.chao, V.aura, V.cone, V.linha);
   listas.push(CUPULA_DA_BARREIRA.chaves);
-  // As armadilhas (pedido de 22/12).
-  for (const V of Object.values(VISUAL_DA_ARMADILHA)) listas.push(V.chaves);
-  listas.push(...Object.values(AREA_DA_ARMADILHA));
+  // As armadilhas: o que cada uma faz (pedidos de 22/12 e de 23/12).
+  for (const M of Object.values(MECANISMOS_DE_ARMADILHA)) {
+    for (const parte of ["alvo", "projetil", "area", "chao", "runa", "extra", "mapa"]) if (M[parte]) listas.push(M[parte]);
+    // A cor do elemento é opcional: sem ela no JB2A da mesa, vale a lista do próprio mecanismo.
+    if (comOpcionais) for (const porParte of Object.values(M.porElemento ?? {})) listas.push(...Object.values(porParte));
+  }
   for (const A of [...Object.values(ARMAS), ...POR_TIPAGEM.map(([, x]) => x), ...Object.values(POR_DANO)]) {
     listas.push(A.golpe, A.tiro, A.marcial);
     if (comOpcionais) listas.push(A.arremesso);
