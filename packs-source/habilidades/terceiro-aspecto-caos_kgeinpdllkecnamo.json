@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Caos): +metade do Nível de dano com Manguais",
+            "label": "Terceiro Aspecto [Caos]",
             "fxType": "damage",
             "fxTarget": "arma:manguais",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Caos): 1 efeito(s) simultâneo(s) — role um dado para um aliado e um inimigo no início do seu turno",
+            "label": "Terceiro Aspecto [Caos]: Aura Divina (Caos): 1 efeito(s) simultâneo(s) — role um dado para um aliado e um inimigo no início do seu turno",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -405,7 +405,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Caos): 2 efeito(s) simultâneo(s) — role um dado para um aliado e um inimigo no início do seu turno",
+            "label": "Terceiro Aspecto [Caos]: Aura Divina (Caos): 2 efeito(s) simultâneo(s) — role um dado para um aliado e um inimigo no início do seu turno",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -528,7 +528,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Caos): 3 efeito(s) simultâneo(s) — role um dado para um aliado e um inimigo no início do seu turno",
+            "label": "Terceiro Aspecto [Caos]: Aura Divina (Caos): 3 efeito(s) simultâneo(s) — role um dado para um aliado e um inimigo no início do seu turno",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -651,7 +651,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível (Aura do Caos: 1-2)",
+            "label": "Terceiro Aspecto [Caos]",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",
@@ -680,7 +680,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Intangível (Aura do Caos: 3-4)",
+            "label": "Terceiro Aspecto [Caos]",
             "fxType": "condition",
             "fxTarget": "intangivel",
             "fxValue": "0",
@@ -709,7 +709,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Regeneração (Aura do Caos: 5-6)",
+            "label": "Terceiro Aspecto [Caos]",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -921,7 +921,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Aura do Caos: 1-2 — Mente anula)",
+            "label": "Terceiro Aspecto [Caos]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -941,7 +941,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "T3P2KnxRBHBlVB1d",
+              "id": "zNZ1BD3znDoHf8uV",
               "label": "Terceiro Aspecto [Caos]",
               "menu": "ontoken",
               "macro": {
@@ -1040,7 +1040,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Enfraquecido (Aura do Caos: 3-4 — Mente anula)",
+            "label": "Terceiro Aspecto [Caos]",
             "fxType": "condition",
             "fxTarget": "enfraquecido",
             "fxValue": "0",
@@ -1060,7 +1060,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "mveiJgkmKIE2aqOr",
+              "id": "Q7WsTIv3UvfnhN8h",
               "label": "Terceiro Aspecto [Caos]",
               "menu": "ontoken",
               "macro": {
@@ -1159,7 +1159,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Atordoado (Aura do Caos: 5-6 — Mente anula)",
+            "label": "Terceiro Aspecto [Caos]",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -1179,7 +1179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "RcwzWZHtmjWmVKRV",
+              "id": "lg6CpGjweLwuJiDD",
               "label": "Terceiro Aspecto [Caos]",
               "menu": "ontoken",
               "macro": {
@@ -1461,7 +1461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Caos): no início de cada turno, a forma de outro aspecto — Fogo (1), Gelo (2), Raio (3), Água (4), Proteção (5), Destruição (6)",
+            "label": "Terceiro Aspecto [Caos]: Forma Divina (Caos): no início de cada turno, a forma de outro aspecto — Fogo (1), Gelo (2), Raio (3), Água (4), Proteção (5), Destruição (6)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

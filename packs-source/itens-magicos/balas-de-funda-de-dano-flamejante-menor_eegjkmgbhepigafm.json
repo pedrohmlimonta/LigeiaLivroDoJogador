@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Flamejante: +1 de dano bruto de Fogo nos ataques com esta munição",
+            "label": "Balas de Funda de Dano Flamejante (Menor): +1 de dano bruto de Fogo nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

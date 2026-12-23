@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (estrepes — Agilidade Difícil anula)",
+            "label": "Estrepes Saltitantes (Menor)",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "KchbC6peUiWhzWCr",
+              "id": "en8L3aVyzHSMvQlK",
               "label": "Estrepes Saltitantes (Menor)",
               "menu": "ontoken",
               "macro": {
@@ -368,7 +368,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Saltitantes: estrepes que andam 1m por rodada e causam 1 de dano final",
+            "label": "Estrepes Saltitantes (Menor): estrepes que andam 1m por rodada e causam 1 de dano final",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -650,7 +650,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Lento (estrepes — Agilidade Difícil anula)",
+                      "label": "Estrepes",
                       "fxType": "condition",
                       "fxTarget": "lento",
                       "fxValue": "0",
@@ -670,7 +670,7 @@
                       "fxFile": "",
                       "fxScale": "1",
                       "fxAaConfig": {
-                        "id": "gzQMjJt68xRKcFhu",
+                        "id": "4ORWM0V1po0ZfWIR",
                         "label": "Estrepes",
                         "menu": "ontoken",
                         "macro": {

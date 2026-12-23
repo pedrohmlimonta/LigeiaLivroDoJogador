@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Excelência: +1 em Conjuração (sorcdiron)",
+            "label": "Instrumento Musical de Excelência (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:sorcdiron",
             "fxValue": "1",

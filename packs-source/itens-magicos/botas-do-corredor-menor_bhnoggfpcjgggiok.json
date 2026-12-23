@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Corredor: +1 de Deslocamento",
+            "label": "Botas do Corredor (Menor)",
             "fxType": "stat",
             "fxTarget": "deslocamento",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "info",
                 "target": "all",
                 "value": "0",
-                "label": "✦ Corredor: 1D em Esquiva contra reações de ataque",
+                "label": "1D em Esquiva contra reações de ataque",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

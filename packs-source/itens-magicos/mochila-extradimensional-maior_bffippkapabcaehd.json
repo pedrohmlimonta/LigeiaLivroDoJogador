@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Extradimensional: guarda 15 pontos de peso sem pesar",
+            "label": "Mochila Extradimensional (Maior): guarda 15 pontos de peso sem pesar",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

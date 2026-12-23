@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Investida feroz: +Nível de dano com a arma",
+            "label": "Ferocidade Primitiva",
             "fxType": "damage",
             "fxTarget": "arma",
             "fxValue": "@nivel",
@@ -208,7 +208,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Investida feroz (A): +Nível de dano com a arma",
+            "label": "Ferocidade Primitiva",
             "fxType": "damage",
             "fxTarget": "arma",
             "fxValue": "@nivel",

@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Couraça: +1 em todas as Proteções",
+            "label": "Armadura de Escamas de Couraça (Menor)",
             "fxType": "rd",
             "fxTarget": "all",
             "fxValue": "1",

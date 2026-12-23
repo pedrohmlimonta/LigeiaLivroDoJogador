@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Evocação: +3 de dano bruto de Energia nas magias de energio com este foco",
+            "label": "Bastão de Evocação (Maior): +3 de dano bruto de Energia nas magias de energio com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

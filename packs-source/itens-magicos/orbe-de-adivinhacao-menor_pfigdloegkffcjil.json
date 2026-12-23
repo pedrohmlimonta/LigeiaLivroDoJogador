@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Adivinhação: +1 em Conjuração (augurado)",
+            "label": "Orbe de Adivinhação (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:augurado",
             "fxValue": "1",

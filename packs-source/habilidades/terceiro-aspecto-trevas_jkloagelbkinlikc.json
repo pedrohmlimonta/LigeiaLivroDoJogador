@@ -169,7 +169,7 @@
                 "permanent": false
               }
             ],
-            "label": "Visão no Escuro (Sentido Divino das Trevas)",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "granted",
             "fxTarget": "all",
             "fxValue": "0",
@@ -311,7 +311,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Trevas): +metade do Nível de dano com Dardos",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "damage",
             "fxTarget": "arma:dardos",
             "fxValue": "ceil(@nivel/2)",
@@ -434,7 +434,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível (Aura Divina das Trevas)",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",
@@ -646,7 +646,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível (Aura Divina das Trevas)",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",
@@ -858,7 +858,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível (Aura Divina das Trevas)",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",
@@ -1070,7 +1070,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Perdeu 1 PM na Aura Divina das Trevas — tire da ficha",
+            "label": "Terceiro Aspecto [Trevas]: Perdeu 1 PM na Aura Divina das Trevas — tire da ficha",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1282,7 +1282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Perdeu 2 PM na Aura Divina das Trevas — tire da ficha",
+            "label": "Terceiro Aspecto [Trevas]: Perdeu 2 PM na Aura Divina das Trevas — tire da ficha",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1494,7 +1494,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Perdeu 3 PM na Aura Divina das Trevas — tire da ficha",
+            "label": "Terceiro Aspecto [Trevas]: Perdeu 3 PM na Aura Divina das Trevas — tire da ficha",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1706,7 +1706,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Intangível (Forma Divina das Trevas)",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "condition",
             "fxTarget": "intangivel",
             "fxValue": "0",
@@ -1848,7 +1848,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (escuridão da Forma Divina das Trevas)",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -1868,7 +1868,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "pOvxnmkERIUvXkZA",
+              "id": "UvJ4uPwNBHVSp7MB",
               "label": "Terceiro Aspecto [Trevas]",
               "menu": "ontoken",
               "macro": {
@@ -2150,7 +2150,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (Ira Divina das Trevas — Percepção anula)",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -2170,7 +2170,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "GPtMUXWewpo2JCai",
+              "id": "1TgiP0LFNDP1ABTp",
               "label": "Terceiro Aspecto [Trevas]",
               "menu": "ontoken",
               "macro": {
@@ -2452,7 +2452,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Ira Divina (Trevas): 1D na Conjuração por luz apagada",
+            "label": "Terceiro Aspecto [Trevas]",
             "fxType": "rollDice",
             "fxTarget": "conjuracao",
             "fxValue": "1",

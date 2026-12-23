@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Presa de Caça [Gigantes] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "08i16SmRNVrtuPKf",
+              "id": "JL38reKucSZNWsGX",
               "label": "Presa de Caça [Gigantes]",
               "menu": "ontoken",
               "macro": {
@@ -461,7 +461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Presa de Caça [Gigantes]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -481,7 +481,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "9r6Wg7YCNhylnlkm",
+              "id": "b8EeBg4aJtznyQq4",
               "label": "Presa de Caça [Gigantes]",
               "menu": "ontoken",
               "macro": {
@@ -763,7 +763,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Presa de Caça [Gigantes]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -783,7 +783,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "mqy7UFfBQTz3O3wD",
+              "id": "kRcWCULZ5k1LLFbb",
               "label": "Presa de Caça [Gigantes]",
               "menu": "ontoken",
               "macro": {

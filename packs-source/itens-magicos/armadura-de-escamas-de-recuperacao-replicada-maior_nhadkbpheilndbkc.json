@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Recuperação Replicada: ao recuperar PV, a criatura mais próxima (3m) recupera o mesmo",
+            "label": "Armadura de Escamas de Recuperação Replicada (Maior): ao recuperar PV, a criatura mais próxima (3m) recupera o mesmo",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Encantamento: +2 em Conjuração (carmo)",
+            "label": "Instrumento Musical de Encantamento (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:carmo",
             "fxValue": "2",

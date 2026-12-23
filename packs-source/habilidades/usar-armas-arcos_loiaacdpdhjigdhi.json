@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Ferida Dolorosa: +dano com a arma",
+            "label": "Usar Armas [Arcos]",
             "fxType": "damage",
             "fxTarget": "arma:arcos",
             "fxValue": "ceil(@nivel/2)",
@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Ferida Dolorosa: penalidade nos ataques",
+            "label": "Usar Armas [Arcos]",
             "fxType": "bonus",
             "fxTarget": "attack",
             "fxValue": "-ceil(@percepcao/2)",

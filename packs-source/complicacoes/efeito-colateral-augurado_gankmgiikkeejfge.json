@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo até o fim da cena (Mente anula)",
+            "label": "Efeito Colateral [augurado]",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "mQBy9IUj9h1Y0dGR",
+              "id": "RH4MvCfZUAy5DRGW",
               "label": "Efeito Colateral [augurado]",
               "menu": "ontoken",
               "macro": {

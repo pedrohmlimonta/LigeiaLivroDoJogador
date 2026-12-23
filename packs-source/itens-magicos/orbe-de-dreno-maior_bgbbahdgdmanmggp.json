@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Enfraquecido",
+            "label": "Orbe de Dreno (Maior)",
             "fxType": "condition",
             "fxTarget": "enfraquecido",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "fYW6Vy0mkVSP6mV6",
+              "id": "wl25MA9wt87umiJe",
               "label": "Orbe de Dreno (Maior)",
               "menu": "ontoken",
               "macro": {

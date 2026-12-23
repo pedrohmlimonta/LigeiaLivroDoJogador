@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Mente: 1D em Mente",
+            "label": "Colar da Mente (Maior)",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",

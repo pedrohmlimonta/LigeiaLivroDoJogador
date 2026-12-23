@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Caminhar na Água e Ácido: anda sobre água e ácido como se fossem sólidos",
+            "label": "Cinto de Caminhar na Água e Ácido (Menor): anda sobre água e ácido como se fossem sólidos",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

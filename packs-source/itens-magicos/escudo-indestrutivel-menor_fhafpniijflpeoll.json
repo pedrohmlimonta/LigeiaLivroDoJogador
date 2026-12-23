@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Indestrutível: Dureza +1",
+            "label": "Escudo Indestrutível (Menor): Dureza +1",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

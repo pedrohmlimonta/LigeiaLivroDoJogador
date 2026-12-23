@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Pedra: sentido sísmico (30m)",
+            "label": "Armadura de Placas de Pedra (Maior)",
             "fxType": "vision",
             "fxTarget": "tremorsense",
             "fxValue": "30",
@@ -376,7 +376,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Submerso na terra (Pedra) — até 3 rodadas, respirando",
+            "label": "Armadura de Placas de Pedra (Maior): Submerso na terra (Pedra) — até 3 rodadas, respirando",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -269,7 +269,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de Radiante",
+            "label": "Maça Estrela de Expurgo (Intermediário) (dano contínuo de radiante)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -289,7 +289,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "P07gNDro0lFLDeVa",
+              "id": "OoI2GxfQvxTz6DAn",
               "label": "Maça Estrela de Expurgo (Intermediário)",
               "menu": "ontoken",
               "macro": {

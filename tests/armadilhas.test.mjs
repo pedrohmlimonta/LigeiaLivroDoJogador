@@ -156,7 +156,7 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
      'o ataque: 2d6 + 3, sem atributo de quem a tem, contra a Esquiva, Perfuração +3 — a armadilha age sozinha (não gasta ação)');
   const [ag] = atq.appliesEffects;
   ok(atq.appliesEffects.length === 1 && ag.fxType === 'condition' && ag.fxTarget === 'agarrado' && ag.resist && ag.resistAttr === 'forca'
-     && ag.resistVsCast && ag.durationMode === 'scene' && ag.fxPolarity === 'negative' && ag.fxNature === 'natural' && ag.label === 'Agarrado (Força anula)',
+     && ag.resistVsCast && ag.durationMode === 'scene' && ag.fxPolarity === 'negative' && ag.fxNature === 'natural' && ag.label === d.name,
      'o efeito: Agarrado até o fim da cena, Força anula (contra a rolagem da armadilha)');
   ok(prep.vsDifficulty && !prep.canRoll && prep.fixedDifficulty === '8' && prep.rollAttr === 'agilidade' && prep.targetMode === 'self'
      && prep.costMp === '0' && prep.actionCost === 'none' && /de uma rodada a uma cena/.test(prep.label) && /Lidar com Armadilhas, Ofícios e Explorador/.test(prep.label),
@@ -185,7 +185,7 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
      'contínua em área: o ataque é uma rolagem só (3m, sem limite de distância, só nos inimigos); quem fica no mapa é o Colocar no mapa');
   ok(a.appliesEffects.length === 2 && a.appliesEffects[0].fxType === 'bonus' && a.appliesEffects[0].fxTarget === 'defense' && a.appliesEffects[0].fxValue === '-2'
      && a.appliesEffects[0].fxNature === 'magical' && a.appliesEffects[1].fxTarget === 'cego' && a.appliesEffects[1].durationMode === 'permanent' && !a.appliesEffects[1].resist
-     && /até cuidados médicos ou magia/.test(a.appliesEffects[1].label),
+     && a.appliesEffects[1].label === `${x.name} (até cuidados médicos)` && a.appliesEffects[0].label === x.name,
      'as penalidades (−2 nas defesas) e as condições viram efeitos; a que dura além da cena não tem rolagem para anular');
   ok(/aciona um alarme/.test(texto(x.system.description)) && x.system.actions[1].costMp === '5' && /Mente contra 13/.test(x.system.actions[1].label),
      'o efeito sem mecânica (o alarme) fica no texto; a mágica prepara com Mente e gasta os 5 PMs');

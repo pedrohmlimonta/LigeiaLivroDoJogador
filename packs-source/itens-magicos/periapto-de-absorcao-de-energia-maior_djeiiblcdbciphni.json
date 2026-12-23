@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Absorção de Energia: dano final de Energia vira PV",
+            "label": "Periapto de Absorção de Energia (Maior): dano final de Energia vira PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

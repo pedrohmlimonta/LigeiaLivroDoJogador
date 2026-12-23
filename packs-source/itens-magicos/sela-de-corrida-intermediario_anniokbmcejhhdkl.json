@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Corrida: a montaria recebe +5m de Deslocamento",
+            "label": "Sela de Corrida (Intermediário): a montaria recebe +5m de Deslocamento",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

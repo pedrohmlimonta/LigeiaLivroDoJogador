@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Raio: Proteção 2 (Raio)",
+            "label": "Capa de Proteção Contra Raio (Intermediário)",
             "fxType": "rd",
             "fxTarget": "raio",
             "fxValue": "2",

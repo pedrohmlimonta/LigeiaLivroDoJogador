@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Eras: +1 em Conjuração (saeculorum)",
+            "label": "Bastão das Eras (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:saeculorum",
             "fxValue": "1",

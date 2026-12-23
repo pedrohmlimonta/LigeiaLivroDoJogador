@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atravessar Armaduras: +dano com a arma",
+            "label": "Usar Armas [Lanças]",
             "fxType": "damage",
             "fxTarget": "arma:lancas",
             "fxValue": "ceil(@agilidade/2)",

@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Presa de Caça [Feras] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "FERfV0DAhtK1gSZj",
+              "id": "Sap386exfmLdZeiV",
               "label": "Presa de Caça [Feras]",
               "menu": "ontoken",
               "macro": {
@@ -461,7 +461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Presa de Caça [Feras]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -481,7 +481,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "CvD9XCa69ZG0HANr",
+              "id": "y9u08rumGtQeJ0FF",
               "label": "Presa de Caça [Feras]",
               "menu": "ontoken",
               "macro": {
@@ -763,7 +763,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Presa de Caça [Feras]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -783,7 +783,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "zybi910ftZcTsQ03",
+              "id": "xrzattMAhCyVyL0d",
               "label": "Presa de Caça [Feras]",
               "menu": "ontoken",
               "macro": {

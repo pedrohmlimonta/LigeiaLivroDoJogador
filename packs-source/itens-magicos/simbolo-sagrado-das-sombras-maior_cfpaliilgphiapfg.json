@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Sombras: +3 em Conjuração (tenebrae)",
+            "label": "Símbolo Sagrado das Sombras (Maior)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:tenebrae",
             "fxValue": "3",

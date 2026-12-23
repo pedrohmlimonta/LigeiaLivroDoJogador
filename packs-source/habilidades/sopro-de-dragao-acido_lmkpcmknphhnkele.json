@@ -243,7 +243,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de ácido (Vigor anula)",
+            "label": "Sopro de Dragão [Ácido] (dano contínuo de ácido)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -263,7 +263,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "JxohbMyiQ8JmbguI",
+              "id": "HVjZMcEqsEXZOGKM",
               "label": "Sopro de Dragão [Ácido]",
               "menu": "ontoken",
               "macro": {

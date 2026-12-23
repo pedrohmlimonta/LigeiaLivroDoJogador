@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Natureza): +metade do Nível de dano com Lanças",
+            "label": "Segundo Aspecto [Natureza]",
             "fxType": "damage",
             "fxTarget": "arma:lancas",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Natureza): 1D para ouvir e observar",
+            "label": "Segundo Aspecto [Natureza]",
             "fxType": "rollDice",
             "fxTarget": "percepcao",
             "fxValue": "1",
@@ -530,7 +530,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Natureza): 1D para ouvir e observar",
+            "label": "Segundo Aspecto [Natureza]",
             "fxType": "rollDice",
             "fxTarget": "percepcao",
             "fxValue": "1",
@@ -778,7 +778,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Natureza): 1D para ouvir e observar",
+            "label": "Segundo Aspecto [Natureza]",
             "fxType": "rollDice",
             "fxTarget": "percepcao",
             "fxValue": "1",
@@ -1026,7 +1026,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Natureza): 1D em Vigor",
+            "label": "Segundo Aspecto [Natureza]",
             "fxType": "dice",
             "fxTarget": "vigor",
             "fxValue": "1",
@@ -1212,7 +1212,7 @@
                 "permanent": false
               }
             ],
-            "label": "Forma Divina (Natureza): Garras",
+            "label": "Segundo Aspecto [Natureza]: Forma Divina (Natureza): Garras",
             "fxType": "granted",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1251,7 +1251,7 @@
                 "permanent": false
               }
             ],
-            "label": "Forma Divina (Natureza): Cauda",
+            "label": "Segundo Aspecto [Natureza]: Forma Divina (Natureza): Cauda",
             "fxType": "granted",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1290,7 +1290,7 @@
                 "permanent": false
               }
             ],
-            "label": "Forma Divina (Natureza): Presas",
+            "label": "Segundo Aspecto [Natureza]: Forma Divina (Natureza): Presas",
             "fxType": "granted",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1329,7 +1329,7 @@
                 "permanent": false
               }
             ],
-            "label": "Forma Divina (Natureza): Asas",
+            "label": "Segundo Aspecto [Natureza]: Forma Divina (Natureza): Asas",
             "fxType": "granted",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1452,7 +1452,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de veneno (enxame — Vigor anula)",
+            "label": "Segundo Aspecto [Natureza] (dano contínuo de veneno)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -1472,7 +1472,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "9P8J4eAyPKYtzeIt",
+              "id": "2H1C3ulpW4DCGugt",
               "label": "Segundo Aspecto [Natureza]",
               "menu": "ontoken",
               "macro": {

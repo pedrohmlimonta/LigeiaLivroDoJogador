@@ -166,7 +166,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Déjà vu: um turno adicional (nesta rodada)",
+            "label": "Efeito Colateral [pluribus]",
             "fxType": "action",
             "fxTarget": "acao:turno",
             "fxValue": "1",

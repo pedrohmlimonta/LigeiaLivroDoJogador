@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Imunidade a Fogo: imune a dano contínuo de Fogo",
+            "label": "Anel de Imunidade a Fogo (Maior)",
             "fxType": "immune",
             "fxTarget": "efeito:dano contínuo de Fogo",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "info",
                 "target": "all",
                 "value": "0",
-                "label": "✦ Imunidade a Fogo: ignora dano final de Fogo",
+                "label": "ignora dano final de Fogo",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

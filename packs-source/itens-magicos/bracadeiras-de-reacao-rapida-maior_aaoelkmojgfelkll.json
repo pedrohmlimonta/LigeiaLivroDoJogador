@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Reação Rápida: +10 em Iniciativa",
+            "label": "Braçadeiras de Reação Rápida (Maior)",
             "fxType": "bonus",
             "fxTarget": "iniciativa",
             "fxValue": "10",
@@ -98,7 +98,7 @@
                 "type": "info",
                 "target": "all",
                 "value": "0",
-                "label": "✦ Reação Rápida: 1D nas reações de ataque",
+                "label": "1D nas reações de ataque",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

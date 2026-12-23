@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Presa de Caça [Bestiais] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "StRoTSKXE9NqZYVk",
+              "id": "XiXurVEXP7CK2I74",
               "label": "Presa de Caça [Bestiais]",
               "menu": "ontoken",
               "macro": {
@@ -461,7 +461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Presa de Caça [Bestiais]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -481,7 +481,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "bSj7LMgnj47AKhkO",
+              "id": "dZRTONlVoIWIMlt4",
               "label": "Presa de Caça [Bestiais]",
               "menu": "ontoken",
               "macro": {
@@ -763,7 +763,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Presa de Caça [Bestiais]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -783,7 +783,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "2KJoY814416eEbnh",
+              "id": "Ub9w01bWVTPK00eT",
               "label": "Presa de Caça [Bestiais]",
               "menu": "ontoken",
               "macro": {

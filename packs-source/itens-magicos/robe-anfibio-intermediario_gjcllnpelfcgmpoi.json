@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Anfíbia: usa Movimento de Natação (Avançado); sem penalidade de armadura na água",
+            "label": "Robe Anfíbio (Intermediário): usa Movimento de Natação (Avançado); sem penalidade de armadura na água",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

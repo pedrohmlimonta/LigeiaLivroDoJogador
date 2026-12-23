@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Absorção Glacial: dano final de Frio vira PV",
+            "label": "Periapto de Absorção Glacial (Maior): dano final de Frio vira PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

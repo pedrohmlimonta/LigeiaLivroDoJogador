@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Penetração Tóxica: seus ataques ignoram Proteção contra Veneno",
+            "label": "Luvas de Penetração Tóxica (Maior): seus ataques ignoram Proteção contra Veneno",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

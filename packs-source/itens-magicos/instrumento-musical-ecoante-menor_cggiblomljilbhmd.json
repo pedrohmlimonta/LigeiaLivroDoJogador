@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Ecoante: +1 de dano bruto de Sônico nas magias de sonigu com este foco",
+            "label": "Instrumento Musical Ecoante (Menor): +1 de dano bruto de Sônico nas magias de sonigu com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

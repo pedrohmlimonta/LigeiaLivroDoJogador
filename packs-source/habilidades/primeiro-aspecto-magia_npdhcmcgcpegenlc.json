@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Recuperação arcana (1 PM por turno; acaba ao sofrer dano)",
+            "label": "Primeiro Aspecto [Magia]",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Magia): +metade do Nível de dano com Bastões",
+            "label": "Primeiro Aspecto [Magia]",
             "fxType": "damage",
             "fxTarget": "arma:bastoes",
             "fxValue": "ceil(@nivel/2)",
@@ -312,7 +312,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Magia): Proteção 1 contra dano de magia — subtraia do dano das magias",
+            "label": "Primeiro Aspecto [Magia]: Aura Divina (Magia): Proteção 1 contra dano de magia — subtraia do dano das magias",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -524,7 +524,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Magia): Proteção 2 contra dano de magia — subtraia do dano das magias",
+            "label": "Primeiro Aspecto [Magia]: Aura Divina (Magia): Proteção 2 contra dano de magia — subtraia do dano das magias",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -736,7 +736,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Magia): Proteção 3 contra dano de magia — subtraia do dano das magias",
+            "label": "Primeiro Aspecto [Magia]: Aura Divina (Magia): Proteção 3 contra dano de magia — subtraia do dano das magias",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -948,7 +948,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Recuperação arcana (1 PM por turno; acaba ao sofrer dano)",
+            "label": "Primeiro Aspecto [Magia]",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1107,7 +1107,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Perde pontos de magia iguais ao dano sofrido (Ira Divina da Magia)",
+            "label": "Primeiro Aspecto [Magia]: Perde pontos de magia iguais ao dano sofrido (Ira Divina da Magia)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

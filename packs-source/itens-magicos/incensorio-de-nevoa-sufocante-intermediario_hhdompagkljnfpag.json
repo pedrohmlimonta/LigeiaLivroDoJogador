@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Lento",
+            "label": "Incensório de Névoa Sufocante (Intermediário)",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "87VmJEYVeccQ86Hs",
+              "id": "9HLs2ONk4otpydTh",
               "label": "Incensório de Névoa Sufocante (Intermediário)",
               "menu": "ontoken",
               "macro": {
@@ -185,7 +185,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Pasmo",
+            "label": "Incensório de Névoa Sufocante (Intermediário)",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -205,7 +205,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "kAmK20hwrOc4pZL6",
+              "id": "blkWi8vw2bClMjKs",
               "label": "Incensório de Névoa Sufocante (Intermediário)",
               "menu": "ontoken",
               "macro": {

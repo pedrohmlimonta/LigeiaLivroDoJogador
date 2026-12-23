@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Criação: +2 em Conjuração (kreo)",
+            "label": "Totem de Criação (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:kreo",
             "fxValue": "2",

@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo (Mente anula)",
+            "label": "Esvaziar a Mente",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "hT3eoINwTFXx4XKx",
+              "id": "P1036csLaAA5s2xk",
               "label": "Esvaziar a Mente",
               "menu": "ontoken",
               "macro": {

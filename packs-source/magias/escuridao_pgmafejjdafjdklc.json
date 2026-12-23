@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (dentro da área)",
+            "label": "Escuridão",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Lm2uNNf3EIdgTAG0",
+              "id": "jweDuJUhyvifUcd2",
               "label": "Escuridão",
               "menu": "ontoken",
               "macro": {
@@ -183,7 +183,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Escuridão (a área inteira)",
+            "label": "Escuridão",
             "fxType": "light",
             "fxTarget": "magicalGloom",
             "fxValue": "@nivel",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Corrosiva: quem sofre dano dos seus ataques (braçadeiras): Dano contínuo de Ácido",
+            "label": "Braçadeiras Corrosivas (Maior): quem sofre dano dos seus ataques (braçadeiras): Dano contínuo de Ácido",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

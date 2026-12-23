@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo até o fim da cena (Percepção anula)",
+            "label": "Efeito Colateral [lumo]",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "86Xm68rn8ygjBgmo",
+              "id": "MEMys9O2kf1bvGMF",
               "label": "Efeito Colateral [lumo]",
               "menu": "ontoken",
               "macro": {

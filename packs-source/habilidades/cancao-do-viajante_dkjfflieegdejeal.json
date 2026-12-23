@@ -248,7 +248,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Canção do Viajante: +1 PM",
+            "label": "Canção do Viajante",
             "fxType": "restore",
             "fxTarget": "mp",
             "fxValue": "1",

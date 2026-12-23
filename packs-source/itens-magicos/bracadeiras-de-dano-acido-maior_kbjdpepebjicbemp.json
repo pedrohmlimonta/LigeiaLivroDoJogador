@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Ácido: +3 de dano bruto de Ácido nos ataques enquanto usa as braçadeiras",
+            "label": "Braçadeiras de Dano Ácido (Maior): +3 de dano bruto de Ácido nos ataques enquanto usa as braçadeiras",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

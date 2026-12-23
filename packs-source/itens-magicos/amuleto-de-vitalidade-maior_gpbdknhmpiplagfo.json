@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Vitalidade: +3 de PV máximo",
+            "label": "Amuleto de Vitalidade (Maior)",
             "fxType": "stat",
             "fxTarget": "hp",
             "fxValue": "3",

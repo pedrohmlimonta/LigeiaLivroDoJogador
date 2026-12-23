@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Penetração Necrótica: seus ataques ignoram Proteção contra Necrótico",
+            "label": "Luvas de Penetração Necrótica (Maior): seus ataques ignoram Proteção contra Necrótico",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

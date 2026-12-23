@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Golpe Esmagador: +dano com a arma",
+            "label": "Usar Armas [Martelos]",
             "fxType": "damage",
             "fxTarget": "arma:martelos",
             "fxValue": "ceil(@vigor/2)",
@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído",
+            "label": "Usar Armas [Martelos]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",

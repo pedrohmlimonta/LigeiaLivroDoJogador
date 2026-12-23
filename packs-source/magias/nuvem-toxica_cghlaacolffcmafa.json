@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de veneno (Cuidados Médicos anula)",
+            "label": "Nuvem Tóxica (dano contínuo de veneno; até cuidados médicos)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "K10kpNespHDaMfkp",
+              "id": "UgjbSUCWhJArxRvz",
               "label": "Nuvem Tóxica",
               "menu": "ontoken",
               "macro": {

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Pasmo",
+            "label": "Colar de Dreno Mental (Maior)",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "3wmii13MqNqLEucy",
+              "id": "ufNJmewBZ20Wq67a",
               "label": "Colar de Dreno Mental (Maior)",
               "menu": "ontoken",
               "macro": {

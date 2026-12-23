@@ -242,7 +242,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de fogo (Vigor anula)",
+            "label": "Sopro de Dragão [Fogo] (dano contínuo de fogo)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -262,7 +262,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "R77nhx8vWZkVNS3i",
+              "id": "8Ph75Vb9DfPgwaK9",
               "label": "Sopro de Dragão [Fogo]",
               "menu": "ontoken",
               "macro": {

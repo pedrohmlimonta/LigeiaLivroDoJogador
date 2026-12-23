@@ -467,7 +467,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Brilhante: o item irradia luz de 10m",
+            "label": "Espada Longa Brilhante (Menor)",
             "fxType": "light",
             "fxTarget": "pulse",
             "fxValue": "10",

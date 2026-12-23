@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Atordoado",
+            "label": "Máscara Atordoante (Maior)",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "UUKIWHT7zpx7ggP9",
+              "id": "1mlMJBsu8wiIyqUj",
               "label": "Máscara Atordoante (Maior)",
               "menu": "ontoken",
               "macro": {

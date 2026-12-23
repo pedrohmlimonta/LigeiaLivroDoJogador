@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível (Desaparecer)",
+            "label": "Desaparecer",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",

@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Ácido: Proteção 2 (Ácido)",
+            "label": "Cota de Malha de Proteção Contra Ácido (Intermediário)",
             "fxType": "rd",
             "fxTarget": "acido",
             "fxValue": "2",

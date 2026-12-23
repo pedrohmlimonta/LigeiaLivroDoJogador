@@ -271,7 +271,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Lento",
+            "label": "Machado de Mão de Desaceleração (Maior)",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -291,7 +291,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "UEJhhEdWYUvzn0Zn",
+              "id": "nzjAGDMnzsAC3o9x",
               "label": "Machado de Mão de Desaceleração (Maior)",
               "menu": "ontoken",
               "macro": {

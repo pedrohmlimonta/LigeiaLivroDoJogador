@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Fogo: Proteção 3 (Fogo)",
+            "label": "Armadura de Placas de Proteção Contra Fogo (Maior)",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "3",

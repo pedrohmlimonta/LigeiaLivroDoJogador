@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lanterna acesa (luz 10m)",
+            "label": "Lanterna do Crepúsculo (Intermediário)",
             "fxType": "light",
             "fxTarget": "flame",
             "fxValue": "10",
@@ -197,7 +197,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lanterna acesa (luz 10m)",
+            "label": "Lanterna do Crepúsculo (Intermediário)",
             "fxType": "light",
             "fxTarget": "flame",
             "fxValue": "10",
@@ -424,7 +424,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Cego",
+            "label": "Lanterna do Crepúsculo (Intermediário)",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -444,7 +444,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "s6Wrcde91vB3UY9o",
+              "id": "HUODd7NCaosF1mvR",
               "label": "Lanterna do Crepúsculo (Intermediário)",
               "menu": "ontoken",
               "macro": {
@@ -726,7 +726,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Crepúsculo: a lanterna emite escuridão (10m)",
+            "label": "Lanterna do Crepúsculo (Intermediário)",
             "fxType": "light",
             "fxTarget": "magicalGloom",
             "fxValue": "10",
@@ -1015,7 +1015,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Lanterna acesa (luz 10m)",
+                      "label": "Lanterna",
                       "fxType": "light",
                       "fxTarget": "flame",
                       "fxValue": "10",
@@ -1146,7 +1146,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Lanterna acesa (luz 10m)",
+                      "label": "Lanterna",
                       "fxType": "light",
                       "fxTarget": "flame",
                       "fxValue": "10",

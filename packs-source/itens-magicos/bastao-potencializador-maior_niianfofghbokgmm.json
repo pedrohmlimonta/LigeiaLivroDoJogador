@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Potencializador: o dano base das magias com este foco é final; críticos causam dano contínuo",
+            "label": "Bastão Potencializador (Maior): o dano base das magias com este foco é final; críticos causam dano contínuo",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

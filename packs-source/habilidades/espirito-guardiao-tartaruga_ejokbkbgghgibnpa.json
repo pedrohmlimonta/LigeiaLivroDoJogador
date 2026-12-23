@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Tartaruga: Proteção igual a metade do Nível. (corte)",
+            "label": "Espírito Guardião [Tartaruga]",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "ceil(@nivel/2)",
@@ -314,7 +314,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Tartaruga: Proteção igual a metade do Nível. (corte)",
+            "label": "Espírito Guardião [Tartaruga]",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "ceil(@nivel/2)",

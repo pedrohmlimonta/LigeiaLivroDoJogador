@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Duplicação: duplica um item (20 dias, nível 6)",
+            "label": "Bolsa de Duplicação (Intermediário): duplica um item (20 dias, nível 6)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

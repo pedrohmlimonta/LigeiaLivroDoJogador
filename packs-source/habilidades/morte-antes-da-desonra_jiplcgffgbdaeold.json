@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aposta de vida: +2 de dano com armas (magias: some à mão)",
+            "label": "Morte Antes da Desonra",
             "fxType": "damage",
             "fxTarget": "arma",
             "fxValue": "2",
@@ -208,7 +208,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aposta de vida: +3 de dano com armas (magias: some à mão)",
+            "label": "Morte Antes da Desonra",
             "fxType": "damage",
             "fxTarget": "arma",
             "fxValue": "3",

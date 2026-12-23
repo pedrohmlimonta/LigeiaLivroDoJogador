@@ -37,39 +37,43 @@ let falhas = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if (!cond) falhas++; };
 /** Todas as ações de um documento, com as das habilidades-chave de uma vocação. */
 const acoesDe = (d) => [...(d.system?.actions ?? []), ...(d.system?.keySkills ?? []).flatMap((k) => k.system?.actions ?? [])];
-/** Os efeitos aplicados de todo o compêndio (com o documento e a ação). */
-const efeitos = todos.flatMap(({ pack, doc: d }) => acoesDe(d).flatMap((a) => fxDe(a.appliesEffects).map((e) => ({ pack, d, a, e }))));
+/** Os efeitos aplicados de todo o compêndio (com o documento, o item de onde vêm — a habilidade-chave, numa vocação — e a ação). */
+const efeitos = todos.flatMap(({ pack, doc: d }) => [d, ...(d.system?.keySkills ?? [])]
+  .flatMap((it) => (it.system?.actions ?? []).flatMap((a) => fxDe(a.appliesEffects).map((e) => ({ pack, d, it, a, e })))));
 const umTurno = (e) => e.durationMode === 'turns' && String(e.durationRounds) === '1';
 const umaRodada = (e) => e.durationMode === 'rounds' && String(e.durationRounds) === '1';
 
 console.log('1) O que vale "neste turno" dura 1 turno');
-const mirando = efeitos.filter((x) => /^Mirando \(/.test(x.e.label));
-ok(mirando.length > 30 && mirando.every((x) => umTurno(x.e)),
-   `os ${mirando.length} Mirar (armas, itens mágicos, Atirador em Movimento, Exímio Atirador) duram 1 turno — o ataque deste turno, não as reações até a sua vez voltar`);
-const porRotulo = (re) => efeitos.filter((x) => re.test(x.e.label));
+// Os efeitos levam o nome do item (nomes.mjs): achados pelo item e pela ação que os aplica.
+const mirando = efeitos.filter((x) => /^Mirar com /.test(x.a.label) || /^(Exímio Atirador|Atirador em Movimento)\b.*\bmirar\b/i.test(x.a.label));
+ok(mirando.length > 30 && mirando.every((x) => umTurno(x.e) && x.e.label === x.it.name),
+   `os ${mirando.length} Mirar (armas, itens mágicos, Atirador em Movimento, Exímio Atirador) duram 1 turno — o ataque deste turno, não as reações até a sua vez voltar (o efeito com o nome do item)`);
+const porAcao = (item, acao) => efeitos.filter((x) => (item instanceof RegExp ? item.test(x.it.name) : x.it.name === item) && acao.test(x.a.label ?? ''));
 const casos = [
-  [/^Atirador: sem reações de ataque à distância neste turno$/, 'Atirador (sem reações de ataque neste turno)'],
-  [/^Atirador \(A\): \+1 dado à distância$/, 'Atirador (A): +1 dado neste turno'],
-  [/^Desengajando: /, 'Desengajar: sem reações de ataque neste movimento'],
-  [/^Investida feroz/, 'Investida feroz: o ataque logo depois do deslocamento'],
-  [/^Guia Divino/, 'Guia Divino: a nova rolagem'],
-  [/^Caçada de Sangue \(1D no ataque\)$/, 'Caçada de Sangue: o ataque contra a criatura ferida'],
-  [/^Sentido Divino \(Destruição\): /, 'Sentido Divino (Destruição): a próxima Conjuração'],
-  [/^Voando \(correr sem a ação padrão\)$/, 'Asas (A): voar o dobro neste movimento'],
+  [['Atirador', /^Atirador — usar o movimento/], 'Atirador (sem reações de ataque neste turno)'],
+  [['Atirador', /^Atirador \(A\) — usar o movimento/], 'Atirador (A): +1 dado neste turno'],
+  [['Desengajar', /^Desengajar \(A\)/], 'Desengajar: sem reações de ataque neste movimento'],
+  [['Ferocidade Primitiva', /^Investida feroz/], 'Investida feroz: o ataque logo depois do deslocamento'],
+  [['Guia Divino', /^Guia Divino/], 'Guia Divino: a nova rolagem'],
+  [['Caçada de Sangue', /^Caçada de Sangue/], 'Caçada de Sangue: o ataque contra a criatura ferida'],
+  [[/^(Primeiro|Segundo|Terceiro) Aspecto \[Destruição\]$/, /^Sentido Divino \(Destruição\)/], 'Sentido Divino (Destruição): a próxima Conjuração'],
+  [['Asas', /^Asas \(A\)/], 'Asas (A): voar o dobro neste movimento'],
 ];
-for (const [re, nome] of casos) {
-  const l = porRotulo(re);
+for (const [[item, acao], nome] of casos) {
+  const l = porAcao(item, acao);
   ok(l.length > 0 && l.every((x) => umTurno(x.e)), `${nome} — 1 turno (${l.length})`);
 }
 const manobras = efeitos.filter((x) => /^Manobra: /.test(x.a.label));
 ok(manobras.length >= 20 && manobras.every((x) => umTurno(x.e)),
    `as ${manobras.length} Manobras com armas: o bônus vale no ataque que vem logo depois — 1 turno (na de reação, o turno de quem provocou)`);
 // O que é de rodada continua de rodada.
-ok(porRotulo(/^Indefeso \(postura incauta\)$/).every((x) => umaRodada(x.e))
-   && porRotulo(/^Espírito do /).filter((x) => /1 rodada/.test(x.a.label)).every((x) => umaRodada(x.e))
-   && porRotulo(/^Indefeso \(até o começo do turno do alvo\)$/).every((x) => umaRodada(x.e)),
+const incauto = porAcao('Guerreiro Incauto', /^Postura incauta/).filter((x) => x.e.fxTarget === 'indefeso');
+const espiritos = porAcao(/^Espírito Guardião \[/, /1 rodada/);
+const finta = porAcao('Furtividade', /^Finta \(A\)/).filter((x) => x.e.fxTarget === 'indefeso');
+ok(incauto.length === 2 && espiritos.length >= 10 && finta.length === 1
+   && [...incauto, ...espiritos, ...finta].every((x) => umaRodada(x.e)),
    'o que o livro diz "até o começo do seu próximo turno" ou "por uma rodada" continua 1 rodada (Guerreiro Incauto, Espírito Guardião, a Finta)');
-const inspirado = porRotulo(/^Inspirado: /);
+const inspirado = porAcao('Inspirar', /^Inspirar/);
 ok(inspirado.length >= 4 && inspirado.every((x) => x.e.durationMode === 'rounds' && String(x.e.durationRounds) === '2'),
    'Inspirado: 2 rodadas — a rodada desce no começo do turno de quem carrega; com 1, acabava justo quando o turno do aliado começava');
 
@@ -114,10 +118,10 @@ const cria = (nome, tier, { pecs = [], palavras = [], metas = [] } = {}) => {
 };
 const rep = await cria('Replicar', 'Menor', { pecs: pecsDe('Replicar', /\+1 para rolagens/) });
 const repFx = rep.system.actions[0].appliesEffects;
-ok(repFx.some((e) => e.fxType === 'restore' && e.fxTarget === 'standard') && repFx.some((e) => /na ação repetida/.test(e.label) && umTurno(e)),
+ok(repFx.some((e) => e.fxType === 'restore' && e.fxTarget === 'standard') && repFx.some((e) => e.fxType !== 'restore' && e.label === rep.name && umTurno(e)),
    'Replicar criado: devolve a ação padrão, e o +1 na ação repetida dura 1 turno');
 const sim = await cria('Simular', 'Menor', { pecs: pecsDe('Simular', /\+1 para a rolagem/) });
-ok(sim.system.actions.flatMap((a) => a.appliesEffects ?? []).some((e) => /na ação copiada/.test(e.label) && umTurno(e)),
+ok(sim.system.actions.flatMap((a) => a.appliesEffects ?? []).some((e) => e.label === sim.name && umTurno(e) && Number(e.fxValue) === 1),
    'Simular criado: o +1 na ação copiada dura 1 turno');
 const repDur = await cria('Replicar', 'Intermediária', { palavras: ['saeculorum'], metas: ['Magia Duradoura'] });
 ok(repDur.system.actions[0].appliesEffects.every((e) => e.fxType !== 'restore' || e.durationMode === 'turns'),
@@ -128,14 +132,16 @@ ok(velFx.length === 1 && velFx[0].fxTarget === 'acao:turno' && velFx[0].duration
    'Velocidade com "um turno adicional": +1 de cada ação por rodada, pela cena');
 
 console.log('4) As fichas de antes: a migração acerta as durações uma vez');
-// Uma ficha antiga: as durações de antes (1 rodada) e os rótulos de antes.
+// Uma ficha antiga: as durações de antes (1 rodada) e os rótulos de antes (o nome do que o efeito
+// faz — o do item é da 0.39.0).
 const voltar = (d, fn) => { for (const a of acoesDe(d)) for (const e of a.appliesEffects ?? []) fn(a, e); return d; };
-const arcoVelho = voltar(doc('equipamentos', 'Arco Longo'), (a, e) => { if (/^Mirando/.test(e.label)) { e.durationMode = 'rounds'; e.durationRounds = '1'; } });
+const MIRANDO = 'Mirando (+1 no próximo ataque à distância)';
+const arcoVelho = voltar(doc('equipamentos', 'Arco Longo'), (a, e) => { if (/^Mirar com /.test(a.label)) { e.label = MIRANDO; e.durationMode = 'rounds'; e.durationRounds = '1'; } });
 let upd = mig.acertarTurnos(arcoVelho);
 ok(upd && upd['system.actions'].flatMap((a) => a.appliesEffects ?? []).filter((e) => /^Mirando/.test(e.label)).every(umTurno)
    && upd['flags.ligeia-livro-do-jogador.turnos'] === mig.VERSAO_TURNOS, 'o Mirar de um Arco Longo antigo passa a 1 turno (e fica marcado)');
 ok(mig.acertarTurnos({ ...arcoVelho, flags: { 'ligeia-livro-do-jogador': { turnos: '0.25.0' } } }) === null, 'uma vez só por item');
-const arcoMexido = voltar(doc('equipamentos', 'Arco Longo'), (a, e) => { if (/^Mirando/.test(e.label)) { e.durationMode = 'rounds'; e.durationRounds = '2'; } });
+const arcoMexido = voltar(doc('equipamentos', 'Arco Longo'), (a, e) => { if (/^Mirar com /.test(a.label)) { e.label = MIRANDO; e.durationMode = 'rounds'; e.durationRounds = '2'; } });
 ok(mig.acertarTurnos(arcoMexido) === null, 'o Mirar que você mudou à mão (2 rodadas) fica como está');
 const guerreiro = voltar(doc('vocacoes', 'Guerreiro'), (a, e) => {
   if (/^Impulso de Combate/.test(e.label)) { e.label = e.label.replace('(neste turno)', '(nesta rodada)'); e.durationMode = 'rounds'; e.durationRounds = '1'; }
@@ -158,7 +164,7 @@ repVelho.system.actions[0].appliesEffects = [];
 upd = mig.acertarTurnos(repVelho);
 ok(upd?.['system.actions'][0].appliesEffects.some((e) => e.fxType === 'restore' && e.fxTarget === 'standard')
    && /ação padrão que ela gastou volta/.test(upd['system.actions'][0].label), 'o Replicar antigo passa a devolver a ação padrão');
-const bardo = voltar(doc('habilidades', 'Inspirar'), (a, e) => { if (/^Inspirado/.test(e.label)) e.durationRounds = '1'; });
+const bardo = voltar(doc('habilidades', 'Inspirar'), (a, e) => { if (/^Inspirar/.test(a.label)) { e.label = 'Inspirado: 1D em uma rolagem'; e.durationRounds = '1'; } });
 upd = mig.acertarTurnos(bardo);
 ok(upd?.['system.actions'].flatMap((a) => a.appliesEffects ?? []).every((e) => !/^Inspirado/.test(e.label) || String(e.durationRounds) === '2'),
    'o Inspirado antigo (1 rodada) passa a 2');

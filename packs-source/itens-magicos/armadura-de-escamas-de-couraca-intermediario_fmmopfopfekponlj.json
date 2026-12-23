@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Couraça: +2 em todas as Proteções",
+            "label": "Armadura de Escamas de Couraça (Intermediário)",
             "fxType": "rd",
             "fxTarget": "all",
             "fxValue": "2",

@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Provocado: deve escolher quem provocou como alvo dos ataques (Percepção anula)",
+            "label": "Provocar: Provocado: deve escolher quem provocou como alvo dos ataques (Percepção anula)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Provocado: deve escolher quem provocou como alvo dos ataques (Percepção anula)",
+            "label": "Provocar: Provocado: deve escolher quem provocou como alvo dos ataques (Percepção anula)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

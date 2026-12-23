@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Aceleração: +1 ação padrão neste turno",
+            "label": "Anel de Aceleração (Maior)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "action",
                 "target": "acao:movement",
                 "value": "1",
-                "label": "Aceleração: +1 ação de movimento neste turno",
+                "label": "+1 ação de movimento neste turno",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",
@@ -115,7 +115,7 @@
                 "type": "action",
                 "target": "acao:simple",
                 "value": "1",
-                "label": "Aceleração: +1 ação rápida neste turno",
+                "label": "+1 ação rápida neste turno",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",
@@ -131,7 +131,7 @@
             ]
           },
           {
-            "label": "Aceleração: +1 reação nesta rodada",
+            "label": "Anel de Aceleração (Maior)",
             "fxType": "action",
             "fxTarget": "acao:reaction",
             "fxValue": "1",

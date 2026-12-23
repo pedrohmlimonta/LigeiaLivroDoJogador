@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Absorção Psíquica: dano final de Psíquico vira PM",
+            "label": "Periapto de Absorção Psíquica (Maior): dano final de Psíquico vira PM",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

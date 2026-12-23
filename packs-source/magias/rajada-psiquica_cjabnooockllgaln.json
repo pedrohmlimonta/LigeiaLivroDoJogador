@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo (Mente anula)",
+            "label": "Rajada Psíquica",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "CUzOkTUgUSECY0oz",
+              "id": "a5AVSmC9aO30Hlyo",
               "label": "Rajada Psíquica",
               "menu": "ontoken",
               "macro": {

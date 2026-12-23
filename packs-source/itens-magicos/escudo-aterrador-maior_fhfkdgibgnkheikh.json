@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Abalado",
+            "label": "Escudo Aterrador (Maior)",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -184,7 +184,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "lLENAXYuwMib5bIQ",
+              "id": "2Fi3wJjEvCzgsRdH",
               "label": "Escudo Aterrador (Maior)",
               "menu": "ontoken",
               "macro": {

@@ -248,7 +248,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Criação): +metade do Nível de dano com Martelos",
+            "label": "Segundo Aspecto [Criação]",
             "fxType": "damage",
             "fxTarget": "arma:martelos",
             "fxValue": "ceil(@nivel/2)",
@@ -371,7 +371,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Criação): 1D em Esquiva",
+            "label": "Segundo Aspecto [Criação]",
             "fxType": "rollDice",
             "fxTarget": "esquiva",
             "fxValue": "1",
@@ -602,7 +602,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina da Criação)",
+            "label": "Segundo Aspecto [Criação]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -622,7 +622,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "rm53Vh1MCC0MNa0u",
+              "id": "6KKGPyQwnluyhTUf",
               "label": "Segundo Aspecto [Criação]",
               "menu": "ontoken",
               "macro": {
@@ -904,7 +904,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Criação): 1D em Agilidade",
+            "label": "Segundo Aspecto [Criação]",
             "fxType": "dice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -1097,7 +1097,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Agarrado (estalagmites — Força anula)",
+            "label": "Segundo Aspecto [Criação]",
             "fxType": "condition",
             "fxTarget": "agarrado",
             "fxValue": "0",
@@ -1117,7 +1117,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "zf4ZKAUdZMPAVAix",
+              "id": "w0vkkZnTsKKnAFE9",
               "label": "Segundo Aspecto [Criação]",
               "menu": "ontoken",
               "macro": {

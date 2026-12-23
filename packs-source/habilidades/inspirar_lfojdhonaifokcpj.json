@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Inspirado: 1D em uma rolagem",
+            "label": "Inspirar",
             "fxType": "dice",
             "fxTarget": "all",
             "fxValue": "1",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Inspirado: +2 dados (use em uma ou mais rolagens)",
+            "label": "Inspirar",
             "fxType": "rollDice",
             "fxTarget": "all",
             "fxValue": "2",

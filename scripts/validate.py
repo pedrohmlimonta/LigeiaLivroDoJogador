@@ -864,6 +864,34 @@ def validar_escalonamento(v, onde, tipo, s):
             v.err(lugar, "o rótulo diz \"Tipo +N\" mas o dano não está escalonado")
 
 
+def _dobrar(s):
+    """Sem acento, minúsculo, espaços simples (como o sistema compara nomes de efeito)."""
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", str(s or "")) if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", t.strip().lower())
+
+
+def validar_nomes(v, onde, doc):
+    """O NOME DOS EFEITOS (pedido de 23/12, 16:47 — esmodules/nomes.mjs): todo efeito
+    aplicado começa pelo nome do item de onde vem — menos o veneno ("☠ …") e o que o
+    próprio item tira pelo nome. Vale no item e nos traços e habilidades-chave que ele
+    traz (o "antes" de um encantamento é o item como ele era, e fica como era)."""
+    itens = [doc] + list((doc.get("system") or {}).get("grantedTraits") or []) + list((doc.get("system") or {}).get("keySkills") or [])
+    for it in itens:
+        nome = _dobrar(it.get("name"))
+        acoes = (it.get("system") or {}).get("actions") or []
+        tirados = [_dobrar(r.get("value")) for a in acoes for r in (a.get("removesEffects") or [])
+                   if (r.get("mode") or "label") == "label" and str(r.get("value") or "").strip()]
+        for i, a in enumerate(acoes):
+            for ap in a.get("appliesEffects") or []:
+                rot = str(ap.get("label") or "")
+                if rot.startswith("☠") or any(t and t in _dobrar(rot) for t in tirados):
+                    continue
+                r = _dobrar(rot)
+                if not (r.startswith(nome) and (len(r) == len(nome) or not r[len(nome)].isalnum())):
+                    v.err(f"{onde} › {it.get('name')} › ação[{i}]", f"o efeito {rot[:40]!r} não tem o nome do item (nomes.mjs)")
+
+
 def validar_auto_refs(v, onde, doc):
     """As ações que o item dispara nele mesmo (antes da rolagem ou em cadeia):
     a referência leva o id do PRÓPRIO item — senão o select da ficha não marca a
@@ -1075,6 +1103,7 @@ def main(root=ROOT):
             por_uuid[f"Compendium.ligeia-livro-do-jogador.{pack}.Item.{d['_id']}"] = d
             validar_sistema(v, f"{pack}/{d['name']}", d["type"], d["system"])
             validar_auto_refs(v, f"{pack}/{d['name']}", d)
+            validar_nomes(v, f"{pack}/{d['name']}", d)
             # O dado de melhoria da raça (a Criação Rápida de Personagem o oferece).
             if d["type"] == "raca":
                 dados = ((d.get("flags") or {}).get("ligeia-livro-do-jogador") or {}).get("dadoDeMelhoria")

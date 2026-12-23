@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Leão: 1D em ataques corpo a corpo.",
+            "label": "Espírito Guardião [Leão]",
             "fxType": "rollDice",
             "fxTarget": "attackMelee",
             "fxValue": "1",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Leão: 1D em ataques corpo a corpo.",
+            "label": "Espírito Guardião [Leão]",
             "fxType": "rollDice",
             "fxTarget": "attackMelee",
             "fxValue": "1",

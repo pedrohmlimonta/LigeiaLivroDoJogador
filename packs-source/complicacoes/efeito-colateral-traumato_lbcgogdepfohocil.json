@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado até o fim da cena (Mente anula)",
+            "label": "Efeito Colateral [traumato]",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "iiUP823d8wjFrM0H",
+              "id": "1PSu6Klsupbu8MEl",
               "label": "Efeito Colateral [traumato]",
               "menu": "ontoken",
               "macro": {

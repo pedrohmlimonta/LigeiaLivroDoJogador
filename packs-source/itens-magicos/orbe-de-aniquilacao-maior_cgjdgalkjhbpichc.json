@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Aniquilação: +3 de dano final de energia nas magias de exitium com este foco (perde 1 PV ao conjurar)",
+            "label": "Orbe de Aniquilação (Maior): +3 de dano final de energia nas magias de exitium com este foco (perde 1 PV ao conjurar)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -269,7 +269,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de Fogo",
+            "label": "Espada Grande Ardente (Intermediário) (dano contínuo de fogo)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -289,7 +289,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "SCF4bSNYLcbTXBEj",
+              "id": "MUjGuZoZUvHr55Ob",
               "label": "Espada Grande Ardente (Intermediário)",
               "menu": "ontoken",
               "macro": {

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Curandeiro: +3 PV nas magias de cura",
+            "label": "Capa do Curandeiro (Maior): +3 PV nas magias de cura",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

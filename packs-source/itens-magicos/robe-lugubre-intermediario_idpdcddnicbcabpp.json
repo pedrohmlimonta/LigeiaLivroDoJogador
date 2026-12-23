@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Lúgubre: Proteção 1 (Radiante)",
+            "label": "Robe Lúgubre (Intermediário)",
             "fxType": "rd",
             "fxTarget": "radiante",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "info",
                 "target": "all",
                 "value": "0",
-                "label": "✦ Lúgubre: 1D para evitar ser notado",
+                "label": "1D para evitar ser notado",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

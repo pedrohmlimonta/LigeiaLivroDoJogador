@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Penetração Radiante: seus ataques ignoram Proteção contra Radiante",
+            "label": "Luvas de Penetração Radiante (Maior): seus ataques ignoram Proteção contra Radiante",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

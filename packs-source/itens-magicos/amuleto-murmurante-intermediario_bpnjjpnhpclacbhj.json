@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Murmurante: −2 em Mente",
+            "label": "Amuleto Murmurante (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "mente",
             "fxValue": "-2",

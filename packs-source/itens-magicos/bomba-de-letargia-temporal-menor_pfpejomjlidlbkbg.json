@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Lento",
+            "label": "Bomba de Letargia Temporal (Menor)",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "dID0iRwepI18ofuZ",
+              "id": "oLpfEkc5JbIpqHor",
               "label": "Bomba de Letargia Temporal (Menor)",
               "menu": "ontoken",
               "macro": {
@@ -188,7 +188,7 @@
                 "type": "action",
                 "target": "acao:reaction",
                 "value": "-1",
-                "label": "Letargia Temporal: sem reações",
+                "label": "sem reações",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

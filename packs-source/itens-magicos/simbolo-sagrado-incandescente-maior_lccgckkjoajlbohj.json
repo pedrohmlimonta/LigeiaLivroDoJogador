@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Incandescente: +3 de dano bruto de Fogo nas magias de ignis com este foco",
+            "label": "Símbolo Sagrado Incandescente (Maior): +3 de dano bruto de Fogo nas magias de ignis com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

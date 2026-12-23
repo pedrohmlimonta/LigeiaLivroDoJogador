@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Raio de Gelo",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "gQJ8qBPhE4Z03Hgh",
+              "id": "mPq12Z6OXjzuGeCu",
               "label": "Raio de Gelo",
               "menu": "ontoken",
               "macro": {

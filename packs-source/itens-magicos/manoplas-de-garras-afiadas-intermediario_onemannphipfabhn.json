@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Garras Afiadas: usa a habilidade Garras (Avançado)",
+            "label": "Manoplas de Garras Afiadas (Intermediário): usa a habilidade Garras (Avançado)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

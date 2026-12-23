@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Frio: Proteção 3 (Frio)",
+            "label": "Robe de Proteção Contra Frio (Maior)",
             "fxType": "rd",
             "fxTarget": "frio",
             "fxValue": "3",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Penetração Psíquica: seus ataques ignoram Proteção contra Psíquico",
+            "label": "Colar de Penetração Psíquica (Maior): seus ataques ignoram Proteção contra Psíquico",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

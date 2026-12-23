@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Fortificação: imune a dano final que não venha do dano bruto acima da Proteção",
+            "label": "Armadura de Peles de Fortificação (Maior): imune a dano final que não venha do dano bruto acima da Proteção",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

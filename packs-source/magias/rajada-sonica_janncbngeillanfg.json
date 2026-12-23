@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Surdo (Vigor anula)",
+            "label": "Rajada Sônica",
             "fxType": "condition",
             "fxTarget": "surdo",
             "fxValue": "0",

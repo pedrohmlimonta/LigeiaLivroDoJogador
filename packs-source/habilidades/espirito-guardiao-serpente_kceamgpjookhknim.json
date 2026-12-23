@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Serpente: 1D em ações furtivas.",
+            "label": "Espírito Guardião [Serpente]",
             "fxType": "rollDice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Serpente: 1D em ações furtivas.",
+            "label": "Espírito Guardião [Serpente]",
             "fxType": "rollDice",
             "fxTarget": "agilidade",
             "fxValue": "1",

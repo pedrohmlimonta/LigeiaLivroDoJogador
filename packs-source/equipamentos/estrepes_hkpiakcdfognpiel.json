@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (estrepes — Agilidade Difícil anula)",
+            "label": "Estrepes",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "gzQMjJt68xRKcFhu",
+              "id": "4ORWM0V1po0ZfWIR",
               "label": "Estrepes",
               "menu": "ontoken",
               "macro": {

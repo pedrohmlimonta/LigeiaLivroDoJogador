@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Ataque Certeiro: +1 no ataque",
+            "label": "Óleo de Ataque Certeiro (+1 em Ataque)",
             "fxType": "bonus",
             "fxTarget": "attack",
             "fxValue": "1",

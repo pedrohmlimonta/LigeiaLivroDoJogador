@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Psíquico: +1 de dano bruto de Psíquico nos ataques enquanto usa as braçadeiras",
+            "label": "Braçadeiras de Dano Psíquico (Menor): +1 de dano bruto de Psíquico nos ataques enquanto usa as braçadeiras",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Sônico: +3 de dano bruto de Sônico nos ataques enquanto usa as braçadeiras",
+            "label": "Braçadeiras de Dano Sônico (Maior): +3 de dano bruto de Sônico nos ataques enquanto usa as braçadeiras",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Silenciado — sem som na área (Surdo; Força anula)",
+            "label": "Silêncio",
             "fxType": "condition",
             "fxTarget": "surdo",
             "fxValue": "0",

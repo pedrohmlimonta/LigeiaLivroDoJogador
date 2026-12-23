@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Ar): +metade do Nível de dano com Arcos",
+            "label": "Primeiro Aspecto [Ar]",
             "fxType": "damage",
             "fxTarget": "arma:arcos",
             "fxValue": "ceil(@nivel/2)",
@@ -828,7 +828,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (Aura Divina do Ar)",
+            "label": "Primeiro Aspecto [Ar]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",
@@ -1040,7 +1040,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Intangível (Forma Divina do Ar)",
+            "label": "Primeiro Aspecto [Ar]",
             "fxType": "condition",
             "fxTarget": "intangivel",
             "fxValue": "0",
@@ -1199,7 +1199,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (furacão da Ira Divina)",
+            "label": "Primeiro Aspecto [Ar]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",

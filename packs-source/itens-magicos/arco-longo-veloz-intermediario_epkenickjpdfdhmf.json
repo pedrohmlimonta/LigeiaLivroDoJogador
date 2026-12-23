@@ -249,7 +249,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Mirando (+1 no próximo ataque à distância)",
+            "label": "Arco Longo Veloz (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",
@@ -372,7 +372,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Veloz: +1 ação padrão neste turno",
+            "label": "Arco Longo Veloz (Intermediário)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",
@@ -831,7 +831,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Mirando (+1 no próximo ataque à distância)",
+                      "label": "Arco Longo",
                       "fxType": "bonus",
                       "fxTarget": "attackRanged",
                       "fxValue": "1",

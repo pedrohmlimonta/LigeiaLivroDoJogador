@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Ardente: quem sofre dano dos ataques com esta munição: Dano contínuo de Fogo",
+            "label": "Virotes Ardentes (Menor): quem sofre dano dos ataques com esta munição: Dano contínuo de Fogo",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

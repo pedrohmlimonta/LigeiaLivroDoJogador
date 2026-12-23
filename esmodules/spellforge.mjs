@@ -4569,7 +4569,10 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`.replace(
   // uma vez e acaba de uma vez — a mesma rolagem para se livrar, a mesma
   // duração — vira um efeito só no alvo, com os outros no degrau 0. Depois
   // da classe, que entra na conta (positivo e negativo não se misturam).
-  vincularItem(data);
+  // E cada efeito leva o NOME DA MAGIA criada (pedido de 23/12, 16:47 —
+  // nomes.mjs): quem a recebe vê de onde veio; o nome da base sai da frente
+  // dos degraus.
+  vincularItem(data, { prefixos: [base.name] });
   return data;
 }
 

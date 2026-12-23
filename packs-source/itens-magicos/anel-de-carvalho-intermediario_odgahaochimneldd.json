@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Carvalho: Proteção 2 (Corte)",
+            "label": "Anel de Carvalho (Intermediário)",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "2",
@@ -98,7 +98,7 @@
                 "type": "rd",
                 "target": "perfuracao",
                 "value": "2",
-                "label": "Carvalho: Proteção 2 (Perfuração)",
+                "label": "Proteção 2 (Perfuração)",
                 "enabled": true,
                 "level": "all",
                 "damageType": "perfuracao",
@@ -115,7 +115,7 @@
                 "type": "rd",
                 "target": "concussao",
                 "value": "2",
-                "label": "Carvalho: Proteção 2 (Concussão)",
+                "label": "Proteção 2 (Concussão)",
                 "enabled": true,
                 "level": "all",
                 "damageType": "concussao",

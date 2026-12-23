@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Esqueceu o clérigo dos Segredos (Mente 10 anula)",
+            "label": "Terceiro Aspecto [Segredos]: Esqueceu o clérigo dos Segredos (Mente 10 anula)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -371,7 +371,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Esqueceu o clérigo dos Segredos (Mente 12 anula)",
+            "label": "Terceiro Aspecto [Segredos]: Esqueceu o clérigo dos Segredos (Mente 12 anula)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -583,7 +583,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Segredos): +metade do Nível de dano com Lâminas Pequenas",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "damage",
             "fxTarget": "arma:laminas_pequenas",
             "fxValue": "ceil(@nivel/2)",
@@ -706,7 +706,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível enquanto imóvel (Aura Divina dos Segredos)",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",
@@ -918,7 +918,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível sem atacar nem conjurar (Aura Divina dos Segredos)",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",
@@ -1130,7 +1130,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível (Aura Divina dos Segredos)",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",
@@ -1342,7 +1342,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Intangível (Forma Divina dos Segredos)",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "condition",
             "fxTarget": "intangivel",
             "fxValue": "0",
@@ -1484,7 +1484,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (toque da Forma Divina dos Segredos — Mente 10 anula)",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -1504,7 +1504,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "GjsTP2dovgGNu6lv",
+              "id": "GCVDvRWyfwFCEFS5",
               "label": "Terceiro Aspecto [Segredos]",
               "menu": "ontoken",
               "macro": {
@@ -1786,7 +1786,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (Ira Divina dos Segredos — Mente anula)",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -1806,7 +1806,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "oewYcDUdaQebabsa",
+              "id": "fpHSsQpAHoL9nMgD",
               "label": "Terceiro Aspecto [Segredos]",
               "menu": "ontoken",
               "macro": {
@@ -1905,7 +1905,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Mudo (Ira Divina dos Segredos — Mente anula)",
+            "label": "Terceiro Aspecto [Segredos]",
             "fxType": "condition",
             "fxTarget": "surdo",
             "fxValue": "0",

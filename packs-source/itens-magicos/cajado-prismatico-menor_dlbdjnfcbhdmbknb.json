@@ -264,7 +264,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Prismático: +1 em Conjuração (lumo)",
+            "label": "Cajado Prismático (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:lumo",
             "fxValue": "1",

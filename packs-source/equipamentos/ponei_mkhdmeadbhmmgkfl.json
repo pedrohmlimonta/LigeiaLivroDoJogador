@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Montado: Pônei (Deslocamento 9m)",
+            "label": "Pônei",
             "fxType": "set",
             "fxTarget": "deslocamento",
             "fxValue": "9",

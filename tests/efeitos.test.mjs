@@ -200,8 +200,11 @@ const P = (id) => enc.PROPRIEDADES.find((x) => x.id === id);
 const encantada = enc.construirEncantamento(arma, { escolhas: [{ prop: P('inanis-rompimento'), palavra: 'inanis' }, { prop: P('ignis-ardente'), palavra: 'ignis' }] }, { animar: false });
 const base0 = encantada.system.actions[0].appliesEffects[0];
 const combinada = encantada.system.actions.find((a) => /Rompimento/.test(a.label) && /Ardente/.test(a.label));
-ok(base0.fxNature === 'natural' && combinada?.appliesEffects.find((e) => /Envenenado/.test(e.label))?.fxNature === 'natural'
-   && combinada?.appliesEffects.filter((e) => !/Envenenado/.test(e.label)).every((e) => e.fxNature === 'magical' && e.fxPolarity === 'negative')
+// O veneno da clava (a condição Enfraquecido) e o que as propriedades põem — todos com o nome do item (nomes.mjs).
+const daClava = (e) => e.fxType === 'condition' && e.fxTarget === 'enfraquecido';
+ok(base0.fxNature === 'natural' && combinada?.appliesEffects.find(daClava)?.fxNature === 'natural'
+   && combinada?.appliesEffects.filter((e) => !daClava(e)).every((e) => e.fxNature === 'magical' && e.fxPolarity === 'negative')
+   && combinada.appliesEffects.every((e) => e.label.startsWith(encantada.name))
    && anula(combinada).join() === 'all:|positive|any|direto|',
    'Encantamento: o veneno da arma continua natural; o fogo do Ardente é mágico; o Rompimento anula os positivos');
 
@@ -441,7 +444,7 @@ for (const [nome, n] of [['Aumentar', 3], ['Diminuir', 2]]) {
   const [vol, inv] = doc('magias', nome).system.actions;
   ok(!vol.canRoll && todos(vol.appliesEffects).every((e) => !e.resist && e.fxPolarity === 'positive')
      && inv.canRoll && inv.defenseAttr === 'vigor' && todos(inv.appliesEffects).length === n
-     && todos(inv.appliesEffects).every((e) => e.resist && e.resistAttr === 'vigor' && e.resistVsCast && /\(Vigor anula\)$/.test(e.label) && e.fxPolarity === 'negative'),
+     && todos(inv.appliesEffects).every((e) => e.resist && e.resistAttr === 'vigor' && e.resistVsCast && (e.label === nome || /\(Vigor anula\)$/.test(e.label)) && e.fxPolarity === 'negative'),
      `${nome}: no alvo que aceita, como antes; no involuntário, Conjuração contra Vigor e cada efeito com Vigor anula — negativo para ele (Restaurar o encerra)`);
   ok(inv.appliesEffects.length === 1 && inv.appliesEffects[0].fxType === 'size' && inv.appliesEffects[0].escalation.length === n - 1
      && inv.appliesEffects[0].escalation.every((d) => d.failure === '0' && d.fromEscalation === 'vinculo' && d.polarity === 'negative')
@@ -522,8 +525,9 @@ d = await sx('Invocar Animais', 'Maior', [['saeculorum', DUR], ['saeculorum', DU
 ok(d.system.actions[0].summons.every((x) => x.sustain === 'none' && x.durationMode === 'hour' && x.rounds === '1'),
    'Invocar Animais + Duradoura duas vezes: a fera fica uma hora, sem sustentar');
 d = await sx('Forma Etérea', 'Intermediária', [['saeculorum', DUR]]);
-ok(d.system.actions[0].appliesEffects[0].label === 'Intangível (uma cena)' && d.system.actions[0].appliesEffects[0].fxSustain === 'none',
-   'o rótulo acompanha: "Intangível (sustentável)" vira "Intangível (uma cena)"');
+ok(d.system.actions[0].appliesEffects[0].label === d.name && d.system.actions[0].appliesEffects[0].fxSustain === 'none'
+   && d.system.actions[0].appliesEffects[0].durationMode === 'scene',
+   'o efeito é o Intangível da magia criada, com o nome dela, por uma cena e sem sustentar');
 // O que já dura uma cena (ou mais) dura mais.
 d = await sx('Lentidão', 'Intermediária', [['saeculorum', DUR]]);
 ok(d.system.duration === 'Uma hora' && d.system.actions[0].appliesEffects.every((e) => e.durationMode === 'hour' && e.durationRounds === '1'),
@@ -548,7 +552,7 @@ ok(d.system.actions[0].appliesEffects.filter((e) => e.fxTarget === 'dano_continu
 d = await sx('Míssil Mágico', 'Intermediária', [['saeculorum', DUR]]);
 fx = d.system.actions[0].appliesEffects.find((e) => e.fxTarget === 'dano_continuo');
 ok(fx && fx.tickType === 'energia' && fx.tickAmount === '1' && fx.durationMode === 'scene' && fx.resist && fx.resistAttr === 'vigor'
-   && fx.label === 'Dano contínuo de energia (Vigor anula)',
+   && fx.label === `${d.name} (dano contínuo de energia)`,
    'Míssil Mágico (energio, sem duração) + Duradoura: 1 de dano contínuo de energia por uma cena (Vigor anula)');
 d = await sx('Míssil Mágico', 'Maior', [['saeculorum', DUR], ['saeculorum', DUR]]);
 ok(d.system.actions[0].appliesEffects.find((e) => e.fxTarget === 'dano_continuo')?.durationMode === 'hour', '…duas vezes: o dano contínuo dura uma hora');
@@ -557,11 +561,11 @@ ok(d.system.actions[0].damageType === 'fogo' && d.system.actions[0].appliesEffec
    'com uma metamagia de dano (ignis), o dano e o dano contínuo mudam juntos para fogo');
 d = await sx('Míssil Mágico', 'Maior', [['traumato', sf.METAMAGIAS.traumato.find((m) => m.kind === 'damage')], ['saeculorum', DUR]]);
 fx = d.system.actions[0].appliesEffects.find((e) => e.fxTarget === 'dano_continuo');
-ok(fx?.tickType === 'psiquico' && fx.resistAttr === 'mente' && fx.label === 'Dano contínuo psíquico (Mente anula)',
+ok(fx?.tickType === 'psiquico' && fx.resistAttr === 'mente' && fx.label === `${d.name} (dano contínuo psíquico)`,
    'o psíquico é o único que Vigor não anula: Mente anula');
 d = await sx('Esfera Ígnea', 'Intermediária', [['fulgur', sf.METAMAGIAS.fulgur.find((m) => m.name === 'Magia Eletrizante')]]);
 fx = d.system.actions[0].appliesEffects.find((e) => e.fxTarget === 'dano_continuo');
-ok(d.system.actions[0].damageType === 'raio' && fx?.tickType === 'raio' && fx.label === 'Dano contínuo de raio (Vigor anula)',
+ok(d.system.actions[0].damageType === 'raio' && fx?.tickType === 'raio' && fx.resistAttr === 'vigor' && fx.label === `${d.name} (dano contínuo de raio)`,
    'Esfera Ígnea + Magia Eletrizante: o dano contínuo da base muda de tipo com o dano (fogo → raio, Vigor anula)');
 d = await sx('Explodir', 'Intermediária', [['saeculorum', DUR]]);
 ok(d.system.actions[0].appliesEffects.find((e) => e.fxTarget === 'dano_continuo')?.tickType === 'energia',
@@ -575,14 +579,14 @@ ok(d.system.actions.flatMap((x) => x.appliesEffects ?? []).every((e) => e.durati
 // A cura: no Curar (sem duração), a Duradoura deixa a cura contínua.
 d = await sx('Curar', 'Intermediária', [['saeculorum', DUR]]);
 fx = d.system.actions[0].appliesEffects.filter((e) => Number(e.tickHealAmount) > 0);
-ok(fx.length === 1 && fx[0].label === sf.ROTULO_CURA_CONTINUA && fx[0].tickHealAmount === '1' && fx[0].tickHealResource === 'hp'
+ok(fx.length === 1 && fx[0].label === d.name && fx[0].tickHealAmount === '1' && fx[0].tickHealResource === 'hp'
    && fx[0].durationMode === 'scene' && fx[0].fxPolarity === 'positive' && fx[0].fxNature === 'magical' && d.system.actions[0].heal !== '',
    'Curar + Duradoura: cura na hora e deixa a cura contínua — 1 PV por turno por uma cena');
 d = await sx('Curar', 'Maior', [['saeculorum', DUR], ['saeculorum', DUR]]);
-ok(d.system.actions[0].appliesEffects.find((e) => e.label === sf.ROTULO_CURA_CONTINUA)?.durationMode === 'hour', '…duas vezes: a cura contínua dura uma hora');
+ok(d.system.actions[0].appliesEffects.find((e) => Number(e.tickHealAmount) > 0)?.durationMode === 'hour', '…duas vezes: a cura contínua dura uma hora');
 d = await sx('Curar', 'Maior', [['saeculorum', DUR], ['saeculorum', DUR]], [/regeneração/]);
 fx = d.system.actions.flatMap((x) => x.appliesEffects ?? []).filter((e) => Number(e.tickHealAmount) > 0);
-ok(fx.length === 1 && fx[0].durationMode === 'day' && /por um dia/.test(fx[0].label),
+ok(fx.length === 1 && fx[0].durationMode === 'day' && fx[0].label === d.name,
    'Curar com a regeneração da peculiaridade (até o fim da cena): a Duradoura só a estende (duas vezes: um dia) — sem outra por cima');
 const ticks = [];
 for (const docs of Object.values(PACKS)) for (const d0 of docs) for (const a0 of d0.system.actions ?? []) for (const e of a0.appliesEffects ?? []) ticks.push(e.tickAmount, e.tickHealAmount);

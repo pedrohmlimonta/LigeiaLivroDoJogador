@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Imunidade Radiante: ignora dano final de Radiante",
+            "label": "Anel de Imunidade Radiante (Maior): ignora dano final de Radiante",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

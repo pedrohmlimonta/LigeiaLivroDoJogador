@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Presa de Caça [Mortos-vivos] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "cPRD2T77EPf3blly",
+              "id": "ZiXp3dpaBeknAzLj",
               "label": "Presa de Caça [Mortos-vivos]",
               "menu": "ontoken",
               "macro": {
@@ -461,7 +461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Presa de Caça [Mortos-vivos]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -481,7 +481,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "p4c7De1Q3Hvdcmxo",
+              "id": "vVGAjnfHIVYPTiNL",
               "label": "Presa de Caça [Mortos-vivos]",
               "menu": "ontoken",
               "macro": {
@@ -763,7 +763,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Presa de Caça [Mortos-vivos]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -783,7 +783,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Aned5A4YJWhFYOnC",
+              "id": "aalU4sQVPXrXjSHm",
               "label": "Presa de Caça [Mortos-vivos]",
               "menu": "ontoken",
               "macro": {

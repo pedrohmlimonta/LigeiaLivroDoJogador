@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Passo Dimensional: +1 de Deslocamento",
+            "label": "Botas de Passo Dimensional (Menor)",
             "fxType": "stat",
             "fxTarget": "deslocamento",
             "fxValue": "1",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Atuação: 1D em atuação e performance",
+            "label": "Máscara de Atuação (Menor): 1D em atuação e performance",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -278,7 +278,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Atuação: 1D na próxima rolagem",
+            "label": "Máscara de Atuação (Menor)",
             "fxType": "rollDice",
             "fxTarget": "all",
             "fxValue": "1",

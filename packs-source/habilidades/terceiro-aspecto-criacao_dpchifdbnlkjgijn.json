@@ -248,7 +248,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Criação): +metade do Nível de dano com Martelos",
+            "label": "Terceiro Aspecto [Criação]",
             "fxType": "damage",
             "fxTarget": "arma:martelos",
             "fxValue": "ceil(@nivel/2)",
@@ -371,7 +371,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Criação): 1D em Esquiva",
+            "label": "Terceiro Aspecto [Criação]",
             "fxType": "rollDice",
             "fxTarget": "esquiva",
             "fxValue": "1",
@@ -602,7 +602,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina da Criação)",
+            "label": "Terceiro Aspecto [Criação]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -622,7 +622,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "5GZGpTAJU3horvxy",
+              "id": "26RYDNJZIQ0GZfws",
               "label": "Terceiro Aspecto [Criação]",
               "menu": "ontoken",
               "macro": {
@@ -904,7 +904,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Criação): 1D em Agilidade",
+            "label": "Terceiro Aspecto [Criação]",
             "fxType": "dice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -1097,7 +1097,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Agarrado (estalagmites — Força anula)",
+            "label": "Terceiro Aspecto [Criação]",
             "fxType": "condition",
             "fxTarget": "agarrado",
             "fxValue": "0",
@@ -1117,7 +1117,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "xlwb1DFobKPcBxKN",
+              "id": "K0nbVr6OW3cfa8Rp",
               "label": "Terceiro Aspecto [Criação]",
               "menu": "ontoken",
               "macro": {

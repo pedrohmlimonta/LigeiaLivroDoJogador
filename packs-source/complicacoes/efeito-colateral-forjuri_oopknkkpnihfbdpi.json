@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Paralisado até o fim da cena (Vigor anula)",
+            "label": "Efeito Colateral [forjuri]",
             "fxType": "condition",
             "fxTarget": "paralisado",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Rxmb5v3E81CkRPyv",
+              "id": "SvLq1ukgP3HR2PUU",
               "label": "Efeito Colateral [forjuri]",
               "menu": "ontoken",
               "macro": {

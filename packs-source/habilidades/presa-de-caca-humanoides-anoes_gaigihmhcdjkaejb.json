@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Anões] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "HTu6GneNpVd1HLBs",
+              "id": "6NfkECl9v4lrNj3e",
               "label": "Presa de Caça [Humanoides — Anões]",
               "menu": "ontoken",
               "macro": {
@@ -461,7 +461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Anões]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -481,7 +481,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "gvG8VCLkd1DQ6n6v",
+              "id": "4zT4xm58dIYeJSOK",
               "label": "Presa de Caça [Humanoides — Anões]",
               "menu": "ontoken",
               "macro": {
@@ -763,7 +763,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Anões]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -783,7 +783,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "1X80jp9G8H1rZihD",
+              "id": "ZexGb3hP06UJZmsm",
               "label": "Presa de Caça [Humanoides — Anões]",
               "menu": "ontoken",
               "macro": {

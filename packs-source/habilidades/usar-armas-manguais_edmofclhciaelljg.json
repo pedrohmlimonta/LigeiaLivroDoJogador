@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Órbita de Aço: +dano com a arma",
+            "label": "Usar Armas [Manguais]",
             "fxType": "damage",
             "fxTarget": "arma:manguais",
             "fxValue": "ceil(@vigor/2)",

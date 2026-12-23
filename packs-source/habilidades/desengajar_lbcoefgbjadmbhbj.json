@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Desengajando: sem reações de ataque neste movimento",
+            "label": "Desengajar: Desengajando: sem reações de ataque neste movimento",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

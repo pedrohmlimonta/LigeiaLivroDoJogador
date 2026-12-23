@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Energia: Proteção 3 (Energia)",
+            "label": "Armadura de Couro de Proteção Contra Energia (Maior)",
             "fxType": "rd",
             "fxTarget": "energia",
             "fxValue": "3",

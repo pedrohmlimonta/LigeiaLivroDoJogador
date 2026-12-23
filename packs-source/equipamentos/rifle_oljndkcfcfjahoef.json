@@ -250,7 +250,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Mirando (+1 no próximo ataque à distância)",
+            "label": "Rifle",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",

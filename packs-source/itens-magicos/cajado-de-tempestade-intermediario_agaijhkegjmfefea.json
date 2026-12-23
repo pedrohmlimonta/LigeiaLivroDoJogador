@@ -264,7 +264,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Tempestade: +2 de dano bruto de Raio nas magias de fulgur com este foco",
+            "label": "Cajado de Tempestade (Intermediário): +2 de dano bruto de Raio nas magias de fulgur com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

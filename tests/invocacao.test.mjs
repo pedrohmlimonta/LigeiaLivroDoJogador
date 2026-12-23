@@ -281,7 +281,7 @@ ok(a.summons.length === 1 && a.summons[0].actorName === 'Fera, Desafio até 2 �
 d = encantar('Elmo', 'Intermediário', ['forjuri-atencao']);
 a = d.system.actions.find((y) => y.label.startsWith('✦ Ativar'));
 ok(['indefeso', 'cego', 'surdo'].every((c) => fxDe(a.appliesEffects).some((e) => e.fxType === 'immune' && e.fxTarget === `condicao:${c}` && e.fxValue === '1'))
-   && fxDe(a.appliesEffects).some((e) => e.label === '✦ Atenção: imune a Cego'),
+   && fxDe(a.appliesEffects).some((e) => e.label === 'imune a Cego') && a.appliesEffects[0].label === d.name,
    'Atenção: imune a Indefeso, Cego e Surdo (ao ativar, até o fim da cena)');
 d = encantar('Elmo', 'Intermediário', ['forjuri-atencao'], { lendario: true });
 ok(['indefeso', 'cego', 'surdo'].every((c) => d.system.effects.some((e) => e.type === 'immune' && e.target === `condicao:${c}` && e.enabled)),

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Aumento: +1 categoria de tamanho",
+            "label": "Poção de Aumento (Menor)",
             "fxType": "size",
             "fxTarget": "shift",
             "fxValue": "1",

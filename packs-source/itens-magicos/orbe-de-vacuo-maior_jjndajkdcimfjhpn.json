@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Vácuo: +3 em Conjuração (inanis)",
+            "label": "Orbe de Vácuo (Maior)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:inanis",
             "fxValue": "3",

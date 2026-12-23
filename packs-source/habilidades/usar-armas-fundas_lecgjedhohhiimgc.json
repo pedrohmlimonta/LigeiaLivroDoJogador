@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Tiro Atordoante: +dano com a arma",
+            "label": "Usar Armas [Fundas]",
             "fxType": "damage",
             "fxTarget": "arma:fundas",
             "fxValue": "ceil(@forca/2)",
@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (Vigor anula)",
+            "label": "Usar Armas [Fundas]",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -209,7 +209,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "6k77m7n0zCbc2UHj",
+              "id": "OVnbxCTcT29kJhpd",
               "label": "Usar Armas [Fundas]",
               "menu": "ontoken",
               "macro": {

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Caustífices: 1D para identificar itens com propriedades de acida",
+            "label": "Lentes de Caustífices (Intermediário): 1D para identificar itens com propriedades de acida",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

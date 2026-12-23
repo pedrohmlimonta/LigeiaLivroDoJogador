@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Enfraquecido (Vigor anula)",
+            "label": "Toque Vampírico",
             "fxType": "condition",
             "fxTarget": "enfraquecido",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "B9sFDkbzuu9pi7m9",
+              "id": "NaHiuOQXPaaYZoFi",
               "label": "Toque Vampírico",
               "menu": "ontoken",
               "macro": {

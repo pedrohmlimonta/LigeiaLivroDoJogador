@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Chocante: quem sofre dano dos ataques com esta munição: Imobilizado",
+            "label": "Flechas Chocantes (Menor): quem sofre dano dos ataques com esta munição: Imobilizado",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

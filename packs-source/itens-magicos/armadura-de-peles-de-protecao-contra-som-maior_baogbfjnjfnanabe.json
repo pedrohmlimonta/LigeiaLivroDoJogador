@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Som: Proteção 3 (Sônico)",
+            "label": "Armadura de Peles de Proteção Contra Som (Maior)",
             "fxType": "rd",
             "fxTarget": "sonico",
             "fxValue": "3",

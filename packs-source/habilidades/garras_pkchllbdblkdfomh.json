@@ -264,7 +264,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (dano contínuo de corte; Vigor anula)",
+            "label": "Garras (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -284,7 +284,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "UIjpdpDjVMw5qSAW",
+              "id": "11df0i3mEIPIHU9d",
               "label": "Garras",
               "menu": "ontoken",
               "macro": {

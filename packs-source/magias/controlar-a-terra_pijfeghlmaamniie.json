@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído",
+            "label": "Controlar a Terra",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",

@@ -261,7 +261,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Objeto invocado (krucigon): +1 nas rolagens com ele",
+            "label": "Invocar",
             "fxType": "bonus",
             "fxTarget": "item:Objeto encantado",
             "fxValue": "1",

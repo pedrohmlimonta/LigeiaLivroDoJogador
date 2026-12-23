@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Primitivo: +2 em Conjuração (devena)",
+            "label": "Totem Primitivo (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:devena",
             "fxValue": "2",

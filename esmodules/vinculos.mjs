@@ -51,8 +51,15 @@
  * ou o item já vinculados, desvinculam, fazem o que fazem (metamagias,
  * peculiaridades, propriedades) e vinculam de novo ao gravar.
  *
+ * O NOME (pedido de 23/12, 16:47 — nomes.mjs): depois de vincular, o efeito
+ * aplicado leva o nome do item de onde veio (a magia, a habilidade, o
+ * traço...); os degraus guardam o nome do que são. vincularItem nomeia, e
+ * desvincularItem desfaz o nome antes (o efeito volta a dizer o que faz).
+ *
  * Tudo aqui é puro: sem Foundry (os testes e o compile-packs o usam).
  */
+
+import { nomearAcoes, desnomearAcoes, rotuloDosDados } from "./nomes.mjs";
 
 /** A marca dos degraus criados pelo vínculo (no campo fromEscalation). */
 export const VINCULO = "vinculo";
@@ -132,7 +139,8 @@ export function degrauDe(ap) {
   const tipo = ehMarca(ap) ? "info" : ap.fxType;
   const d = {
     type: tipo, target: String(ap.fxTarget || "all"), value: String(ap.fxValue ?? "0").trim() || "0",
-    label: String(ap.label ?? ""), enabled: true, level: "all", damageType: "", rerollAll: false, vulnPercent: false,
+    // O texto que saiu dos dados (desnomear) é refeito: o efeito pode ter mudado de valor depois.
+    label: ap._rotuloDerivado ? rotuloDosDados(ap) : String(ap.label ?? ""), enabled: true, level: "all", damageType: "", rerollAll: false, vulnPercent: false,
     enchant: false, targetAction: "", polarity: polaridade(ap.fxPolarity), nature: natureza(ap.fxNature),
     failure: "0", fromEscalation: VINCULO,
   };
@@ -277,17 +285,30 @@ export function desvincularAcoes(acoes) {
   });
 }
 
-/** Os dados de um item (toObject), com as ações vinculadas. Muda no lugar e devolve. */
-export function vincularItem(dados) {
+/**
+ * Os dados de um item (toObject), com as ações vinculadas e os efeitos com o
+ * nome do item (nomes.mjs). `prefixos`: os nomes de onde ele veio (a magia de
+ * base, o item antes do encantamento), que saem da frente dos textos. O que
+ * já tinha o nome volta a dizer o que faz antes de vincular — vincular de
+ * novo dá o mesmo. Muda no lugar e devolve.
+ */
+export function vincularItem(dados, { prefixos = [] } = {}) {
   const acoes = dados?.system?.actions;
-  if (Array.isArray(acoes)) dados.system.actions = vincularAcoes(acoes);
+  if (!Array.isArray(acoes)) return dados;
+  const nome = String(dados.name ?? "").trim();
+  if (nome) desnomearAcoes(acoes, nome);
+  dados.system.actions = vincularAcoes(acoes);
+  if (nome) nomearAcoes(dados.system.actions, nome, { prefixos });
   return dados;
 }
 
-/** Os dados de um item, com as ações desvinculadas. Muda no lugar e devolve. */
+/** Os dados de um item, com as ações desvinculadas (e o efeito que só tinha o nome do item dizendo o que faz). Muda no lugar e devolve. */
 export function desvincularItem(dados) {
   const acoes = dados?.system?.actions;
-  if (Array.isArray(acoes)) dados.system.actions = desvincularAcoes(acoes);
+  if (!Array.isArray(acoes)) return dados;
+  const nome = String(dados.name ?? "").trim();
+  if (nome) desnomearAcoes(acoes, nome);
+  dados.system.actions = desvincularAcoes(acoes);
   return dados;
 }
 

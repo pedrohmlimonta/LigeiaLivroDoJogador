@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Absorção Material: arma que o ferir testa Dureza ou perde 3",
+            "label": "Cota de Malha de Absorção Material (Maior): arma que o ferir testa Dureza ou perde 3",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

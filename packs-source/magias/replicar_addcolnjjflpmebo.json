@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Replicar: a ação padrão volta (a criatura repete a ação)",
+            "label": "Replicar",
             "fxType": "restore",
             "fxTarget": "standard",
             "fxValue": "1",

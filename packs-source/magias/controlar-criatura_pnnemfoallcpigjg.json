@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dominado (Mente anula)",
+            "label": "Controlar Criatura",
             "fxType": "condition",
             "fxTarget": "dominado",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "x1rTa8Y4aDmRsitt",
+              "id": "BmtoPyfMPCzkEUfy",
               "label": "Controlar Criatura",
               "menu": "ontoken",
               "macro": {

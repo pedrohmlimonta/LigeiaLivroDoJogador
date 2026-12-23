@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Precisão Incontestável: +4 no ataque",
+            "label": "Usar Armas [Militar]",
             "fxType": "bonus",
             "fxTarget": "arma:militar",
             "fxValue": "4",

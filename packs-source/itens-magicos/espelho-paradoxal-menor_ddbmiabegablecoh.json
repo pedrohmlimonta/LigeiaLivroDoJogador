@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Paradoxal: +1 em Conjuração (pluribus)",
+            "label": "Espelho Paradoxal (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:pluribus",
             "fxValue": "1",

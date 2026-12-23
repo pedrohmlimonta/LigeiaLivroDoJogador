@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano de Energia: +1 de dano bruto de Energia nos ataques com esta munição",
+            "label": "Balas de Funda de Dano de Energia (Menor): +1 de dano bruto de Energia nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

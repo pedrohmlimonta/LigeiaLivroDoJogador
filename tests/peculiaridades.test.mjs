@@ -81,8 +81,8 @@ let fx = efeitos(d)[0];
 ok(fx.fxType === 'action' && fx.fxTarget === 'acao:movement' && fx.fxValue === '1', 'base: +1 ação de movimento por turno');
 d = await criar('Velocidade', 'Menor', [/reação adicional/]);
 fx = efeitos(d)[0];
-ok(fx.fxTarget === 'acao:reaction' && fx.fxValue === '1' && /\+1 reação por rodada/.test(d.system.actions[0].label) && /\+1 reação/.test(fx.label),
-   '"uma reação adicional (em vez de movimento)": +1 reação (acao:reaction), no nome da ação e do efeito');
+ok(fx.fxTarget === 'acao:reaction' && fx.fxValue === '1' && /\+1 reação por rodada/.test(d.system.actions[0].label) && fx.label === d.name,
+   '"uma reação adicional (em vez de movimento)": +1 reação (acao:reaction), no nome da ação (o efeito, com o nome da magia)');
 d = await criar('Velocidade', 'Intermediária', [/uma ação adicional/]);
 ok(efeitos(d)[0].fxTarget === 'acao:standard' && efeitos(d)[0].fxValue === '1', '"uma ação adicional": +1 ação padrão (acao:standard)');
 d = await criar('Velocidade', 'Maior', [/um turno adicional/]);
@@ -109,7 +109,7 @@ ok(fx.length === 2 && fx[0].fxTarget === 'lento' && fx[0].resist && fx[0].resist
    'base: Lento e −1 reação por rodada (sem reações), cada um anulado com Agilidade');
 d = await criar('Lentidão', 'Intermediária', [/imobilizado/]);
 fx = efeitos(d);
-ok(fx.length === 2 && fx[0].fxTarget === 'imobilizado' && /^Imobilizado/.test(fx[0].label) && fx[1].fxTarget === 'acao:reaction'
+ok(fx.length === 2 && fx[0].fxTarget === 'imobilizado' && fx[0].label === d.name && fx[1].fxTarget === 'acao:reaction'
    && d.system.actions[0].rollBonus === '-2', '"imobilizado e não pode fazer reações": Imobilizado no lugar do Lento, continua sem reações (−2)');
 d = await criar('Lentidão', 'Maior', [/paralisado/]);
 fx = efeitos(d);
@@ -220,11 +220,11 @@ ok(efeitos(d).map((e) => e.fxTarget).join() === 'dano_continuo,imobilizado,cego,
    'Nuvem Tóxica: as quatro condições somam (escadas diferentes), cada uma com Vigor anula');
 d = await criar('Rajada Sônica', 'Maior', [/sônico contínuo/]);
 fx = efeitos(d).find((e) => e.fxTarget === 'dano_continuo');
-ok(fx?.tickType === 'sonico' && fx.tickAmount === '1' && fx.resistAttr === 'vigor' && fx.label === 'Dano contínuo sônico (Vigor anula)',
+ok(fx?.tickType === 'sonico' && fx.tickAmount === '1' && fx.resistAttr === 'vigor' && fx.label === `${d.name} (dano contínuo sônico)`,
    'Rajada Sônica: dano sônico contínuo (Vigor anula)');
 d = await criar('Toque Venenoso', 'Maior', [/fica paralisado enquanto/]);
 fx = efeitos(d).find((e) => e.fxTarget === 'paralisado');
-ok(fx?.resist && fx.resistAttr === 'vigor' && /enquanto sofrer o dano contínuo/.test(fx.label), 'Toque Venenoso: Paralisado enquanto sofre o dano contínuo (anula como ele)');
+ok(fx?.resist && fx.resistAttr === 'vigor' && fx.label === d.name, 'Toque Venenoso: Paralisado enquanto sofre o dano contínuo (anula como ele), com o nome da magia');
 d = await criar('Melhoria Arcana', 'Intermediária', [/rolar 1 em um dado/]);
 ok(efeitos(d).some((e) => e.fxType === 'reroll1' && e.fxAll && e.fxTarget === 'forca'), 'Melhoria Arcana: re-rola os 1 do atributo');
 d = await criar('Escuridão', 'Intermediária', [/terreno difícil/]);

@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de ácido (Vigor anula)",
+            "label": "Corrosão (dano contínuo de ácido)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "ueb8tCTk4B3jfNxn",
+              "id": "QCoM0W2bYLXdcub1",
               "label": "Corrosão",
               "menu": "ontoken",
               "macro": {

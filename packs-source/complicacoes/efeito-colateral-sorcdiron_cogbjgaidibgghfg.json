@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Reversão: -2 em todas as rolagens até o fim da cena (Mente anula)",
+            "label": "Efeito Colateral [sorcdiron]",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "-2",

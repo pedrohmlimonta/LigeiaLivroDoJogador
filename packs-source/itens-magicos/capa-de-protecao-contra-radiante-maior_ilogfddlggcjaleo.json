@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Radiante: Proteção 3 (Radiante)",
+            "label": "Capa de Proteção Contra Radiante (Maior)",
             "fxType": "rd",
             "fxTarget": "radiante",
             "fxValue": "3",

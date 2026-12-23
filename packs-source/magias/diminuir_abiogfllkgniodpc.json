@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Diminuído: -1 categoria de tamanho",
+            "label": "Diminuir",
             "fxType": "size",
             "fxTarget": "shift",
             "fxValue": "-1",
@@ -295,7 +295,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Diminuído: -1 categoria de tamanho (Vigor anula)",
+            "label": "Diminuir",
             "fxType": "size",
             "fxTarget": "shift",
             "fxValue": "-1",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Atirador: +1 em ataques à distância",
+            "label": "Luvas do Atirador (Menor)",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",

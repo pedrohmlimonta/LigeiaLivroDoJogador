@@ -248,7 +248,8 @@ function aplicar(aps, emSi = false) {
   ok(incB.length === 1 && incB[0].fxTarget === 'indefeso' && incB[0].escalation.some((d) => d.type === 'rollDice' && d.polarity === 'positive')
      && incA.length === 2 && incA.some((x) => x.fxType === 'damage' && !(x.escalation ?? []).length),
      '…com condição, ela é o principal (Guerreiro Incauto: o Indefeso, com o 1D em ataques dentro); o bônus de dano do Avançado, à parte');
-  const aura = pegar('habilidades', 'Primeiro Aspecto [Viagem]').system.actions.find((a) => (a.appliesEffects ?? []).some((x) => /Lento \(Aura Divina da Viagem\)/.test(x.label)));
+  const aura = pegar('habilidades', 'Primeiro Aspecto [Viagem]').system.actions.find((a) => /Aura Divina/.test(a.label ?? '')
+    && (a.appliesEffects ?? []).some((x) => x.fxType === 'condition' && x.fxTarget === 'lento'));
   ok(aura.targetMode !== 'self' && aura.appliesEffects.length === 2,
      '…e só em si mesmo: na aura que pega outros, o positivo e o negativo continuam à parte (um Restaurar tira só o negativo)');
   const csa = pegar('habilidades', 'Combater sem Armadura').system.actions.at(-1).appliesEffects;
@@ -261,7 +262,7 @@ function aplicar(aps, emSi = false) {
   ok(escolha.length > 10 && escolha.every((a) => !(a.appliesEffects ?? []).some((x) => (x.escalation ?? []).some(L.ehVinculado))),
      `as ${escolha.length} ações de "escolher na hora" (Melhoria Arcana, Alma Entrópica, Forma Animal...) ficam como estavam`);
   const aspecto = pegar('habilidades', 'Primeiro Aspecto [Água]').system.actions;
-  const forma = aspecto.find((a) => (a.appliesEffects ?? []).some((x) => /^Forma Divina \(Água\): 1D em Vigor/.test(x.label)));
+  const forma = aspecto.find((a) => /^Forma Divina \(Água/.test(a.label ?? '') && (a.appliesEffects ?? []).some((x) => (x.escalation ?? []).some((d) => d.type === 'immune')));
   ok(forma.appliesEffects.length === 1 && forma.appliesEffects[0].escalation.some((d) => d.type === 'immune') && forma.appliesEffects[0].escalation.some((d) => d.type === 'info'),
      'a Forma Divina (Água): um efeito, com a imunidade a fogo e o "respira na água" (texto) dentro');
 }
@@ -316,7 +317,7 @@ console.log('5) O remendo da ficha de item do sistema');
   }
 }
 
-console.log('6) A migração da 0.38.0: os itens do mundo vinculados');
+console.log('6) A migração (0.38.0 e 0.39.0): os itens do mundo vinculados e com o nome do item');
 {
   const pegar = (pack, nome) => copia(docs.find((x) => x.pack === pack && x.doc.name === nome).doc);
   const comoAntes = (d) => { d.system.actions = L.desvincularAcoes(d.system.actions); delete d.flags?.['ligeia-livro-do-jogador']?.vinculos; return d; };
@@ -333,8 +334,8 @@ console.log('6) A migração da 0.38.0: os itens do mundo vinculados');
   const esc = comoAntes(pegar('magias', 'Escudo Arcano'));
   for (const x of esc.system.actions[0].appliesEffects) x.label = 'Escudo Arcano: +1 Bloqueio · Escudo Arcano: Bloqueio com Mente';
   const upE = LM.acertarVinculos(esc)['system.actions'][0].appliesEffects;
-  ok(upE.length === 1 && upE[0].label === 'Escudo Arcano: +1 Bloqueio' && upE[0].escalation[0].label === 'Escudo Arcano: Bloqueio com Mente',
-     'o Escudo Arcano da ficha (os dois sustentados com o mesmo rótulo): um efeito, e cada um com o seu nome de novo');
+  ok(upE.length === 1 && upE[0].label === 'Escudo Arcano' && upE[0].escalation[0].label === 'Bloqueio com Mente',
+     'o Escudo Arcano da ficha (os dois sustentados com o mesmo rótulo): um efeito, com o nome da magia, e o de dentro com o nome do que é');
   // O Combater sem Armadura de antes: três Proteções contra todo dano.
   const csa = comoAntes(pegar('habilidades', 'Combater sem Armadura'));
   for (const a of csa.system.actions) for (const x of a.appliesEffects ?? []) if (x.fxType === 'rd') x.fxTarget = 'all';
@@ -355,7 +356,9 @@ console.log('6) A migração da 0.38.0: os itens do mundo vinculados');
   const arma = { name: 'Adaga', type: 'equipamento', flags: {}, system: { actions: [{ targetMode: 'target', appliesEffects: [
     ap('☠ Veneno de Aranha (Adaga)', 'condition', 'dano_continuo', '0', { durationMode: 'permanent', resist: true, resistVsCast: false, resistDc: '10', fxPolarity: 'negative', fxNature: 'natural', tickAmount: '1', tickType: 'veneno', escalation: [{ type: 'condition', target: 'lento', failure: '1', fromEscalation: '' }] }),
     ap('−1 na defesa', 'bonus', 'defense', '-1', { durationMode: 'permanent', resist: true, resistVsCast: false, resistDc: '10', fxPolarity: 'negative', fxNature: 'natural' })] }] } };
-  ok(LM.acertarVinculos(arma) === null, 'a arma envenenada: o veneno não recebe o que tem a mesma rolagem (sai da arma pelo nome, e levaria junto)');
+  const upV = LM.acertarVinculos(arma)?.['system.actions'][0].appliesEffects;
+  ok(upV?.length === 2 && upV[0].label === '☠ Veneno de Aranha (Adaga)' && upV[0].escalation.length === 1 && upV[1].label === 'Adaga' && !upV[1].escalation.length,
+     'a arma envenenada: o veneno não recebe o que tem a mesma rolagem (sai da arma pelo nome, e levaria junto) e fica com o nome dele; o outro efeito ganha o nome da arma');
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

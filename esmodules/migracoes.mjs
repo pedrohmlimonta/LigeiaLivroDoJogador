@@ -159,6 +159,14 @@
  *           principal. O Combater sem Armadura (A) ganha os tipos das três
  *           Proteções. Uma vez só por item (flags.<módulo>.vinculos).
  *
+ *  0.39.0 — O NOME DOS EFEITOS (pedido de 23/12, 16:47). A mesma migração
+ *           (acertarVinculos, agora com a marca 0.39.0) passa de novo pelos
+ *           itens do módulo — os da 0.38 também — e põe nos efeitos aplicados
+ *           o nome do item de onde vêm (nomes.mjs): "Armadura Arcana", não
+ *           "Armadura Arcana: RD 1 corte"; os degraus ficam com o nome do que
+ *           são. Roda depois das outras: as de antes (a 0.25, por exemplo)
+ *           acham os efeitos pelos nomes antigos.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

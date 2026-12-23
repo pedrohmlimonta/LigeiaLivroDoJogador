@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo necrótico (Vigor anula)",
+            "label": "Raio Necrótico (dano contínuo necrótico)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "VO8vZcrI0QIcG4SP",
+              "id": "UYgGVD4pNRE24Pf3",
               "label": "Raio Necrótico",
               "menu": "ontoken",
               "macro": {

@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Cavalo: Bônus de Deslocamento igual à sua Força.",
+            "label": "Espírito Guardião [Cavalo]",
             "fxType": "stat",
             "fxTarget": "deslocamento",
             "fxValue": "@forca",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Cavalo: Bônus de Deslocamento igual à sua Força.",
+            "label": "Espírito Guardião [Cavalo]",
             "fxType": "stat",
             "fxTarget": "deslocamento",
             "fxValue": "@forca",

@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Encantamento: +1 em Conjuração (carmo)",
+            "label": "Instrumento Musical de Encantamento (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:carmo",
             "fxValue": "1",

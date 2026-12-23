@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Toque Chocante",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "A7bqQvFWnMhz3QM6",
+              "id": "8XeHnDFZ6vMhUSDD",
               "label": "Toque Chocante",
               "menu": "ontoken",
               "macro": {

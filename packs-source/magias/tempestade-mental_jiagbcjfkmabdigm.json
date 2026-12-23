@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (Mente anula)",
+            "label": "Tempestade Mental",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "oA4YnzYpNUONkDpL",
+              "id": "cVals36XkHS9aYge",
               "label": "Tempestade Mental",
               "menu": "ontoken",
               "macro": {

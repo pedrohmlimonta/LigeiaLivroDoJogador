@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Fundamental: +2 em Conjuração (sangon)",
+            "label": "Varinha Fundamental (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:sangon",
             "fxValue": "2",

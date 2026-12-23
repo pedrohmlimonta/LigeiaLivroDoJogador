@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Ameaça Definitiva: +dano com a arma",
+            "label": "Usar Armas [Haste]",
             "fxType": "damage",
             "fxTarget": "arma:haste",
             "fxValue": "ceil(@agilidade/2)",

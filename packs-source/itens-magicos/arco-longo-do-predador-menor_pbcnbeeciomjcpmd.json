@@ -249,7 +249,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Mirando (+1 no próximo ataque à distância)",
+            "label": "Arco Longo do Predador (Menor)",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",
@@ -796,7 +796,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Mirando (+1 no próximo ataque à distância)",
+                      "label": "Arco Longo",
                       "fxType": "bonus",
                       "fxTarget": "attackRanged",
                       "fxValue": "1",

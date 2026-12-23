@@ -145,7 +145,7 @@ ok(tele.system.actions.filter((a) => a.aaConfig).every((a) => somDe(a).meta.id =
 const reacao = await cria('Escudo Arcano', 'Maior', ['saeculorum', 'saeculorum'], ['Magia Acelerada', 'Magia Acelerada'], [], { reacao: true });
 ok(principal(reacao) === 'escudo', 'Escudo Arcano conjurado como reação: o Shield na hora da reação');
 const atordoante = await cria('Raio Arcano', 'Intermediária', ['carmo'], ['Magia Atordoante']);
-const fxAtordoado = atordoante.system.actions[0].appliesEffects.find((e) => /tordoad/i.test(e.label))?.fxAaConfig;
+const fxAtordoado = atordoante.system.actions[0].appliesEffects.find((e) => e.fxType === 'condition' && e.fxTarget === 'atordoado')?.fxAaConfig;
 ok(principal(atordoante) === 'rajadaMistica' && fxAtordoado?.metaData.som.id === 'impactoPsiquico' && fxAtordoado.metaData.som.umaVez,
    'Raio Arcano Atordoante: o disparo, e o atordoamento soa quando fica no token (uma vez)');
 const telepatia = await cria('Telepatia', 'Menor');

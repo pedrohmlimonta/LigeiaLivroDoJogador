@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Voando (correr sem a ação padrão)",
+            "label": "Asas",
             "fxType": "action",
             "fxTarget": "corrida",
             "fxValue": "1",

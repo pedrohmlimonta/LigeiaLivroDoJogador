@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado — telecinese (Força anula)",
+            "label": "Telecinésia",
             "fxType": "condition",
             "fxTarget": "telecinese",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "cZFeLMXdn2wge2pz",
+              "id": "5KP1PB7Wjq25QPjy",
               "label": "Telecinésia",
               "menu": "ontoken",
               "macro": {

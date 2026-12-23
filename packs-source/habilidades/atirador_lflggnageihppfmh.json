@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atirador (A): +1 dado à distância",
+            "label": "Atirador",
             "fxType": "rollDice",
             "fxTarget": "attackRanged",
             "fxValue": "1",

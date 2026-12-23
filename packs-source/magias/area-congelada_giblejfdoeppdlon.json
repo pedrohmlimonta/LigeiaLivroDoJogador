@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Força anula)",
+            "label": "Área Congelada",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "sM7bBc1j9lUWResL",
+              "id": "CJPXIjmYi4usBhsH",
               "label": "Área Congelada",
               "menu": "ontoken",
               "macro": {

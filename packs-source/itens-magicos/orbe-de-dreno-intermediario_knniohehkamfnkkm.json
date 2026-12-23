@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Enfraquecido",
+            "label": "Orbe de Dreno (Intermediário)",
             "fxType": "condition",
             "fxTarget": "enfraquecido",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "tjf6PhvpeG5F9jAk",
+              "id": "8gl1NjobIw4wYhkj",
               "label": "Orbe de Dreno (Intermediário)",
               "menu": "ontoken",
               "macro": {

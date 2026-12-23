@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Bloqueio Absoluto: +1 em Bloqueio",
+            "label": "Escudo de Bloqueio Absoluto (Menor)",
             "fxType": "bonus",
             "fxTarget": "bloqueio",
             "fxValue": "1",

@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Mirando (+1 no próximo ataque à distância)",
+            "label": "Atirador em Movimento",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",
@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Mirando (+1 no próximo ataque à distância)",
+            "label": "Atirador em Movimento",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",

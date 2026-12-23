@@ -55,7 +55,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caçada de Sangue (1D no ataque)",
+            "label": "Caçada de Sangue",
             "fxType": "rollDice",
             "fxTarget": "attack",
             "fxValue": "1",

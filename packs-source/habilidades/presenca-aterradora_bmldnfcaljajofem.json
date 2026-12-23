@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Abalado (Mente anula)",
+            "label": "Presença Aterradora",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "HzlxJtAjcydQ19A7",
+              "id": "nwxQnT6cdLEq47af",
               "label": "Presença Aterradora",
               "menu": "ontoken",
               "macro": {
@@ -368,7 +368,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Abalado (Mente anula)",
+            "label": "Presença Aterradora",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -388,7 +388,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "KbkmoKtH3y3cdeEm",
+              "id": "iXepKVcb9xmaU8gO",
               "label": "Presença Aterradora",
               "menu": "ontoken",
               "macro": {

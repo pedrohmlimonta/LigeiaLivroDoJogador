@@ -264,7 +264,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Agarrado pelas presas (Força anula; 1 de dano no começo do turno)",
+            "label": "Presas (dano contínuo de perfuração)",
             "fxType": "condition",
             "fxTarget": "agarrado",
             "fxValue": "0",
@@ -284,7 +284,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "GsilVDagaGwTLprY",
+              "id": "U62cm46eRacKzcOS",
               "label": "Presas",
               "menu": "ontoken",
               "macro": {

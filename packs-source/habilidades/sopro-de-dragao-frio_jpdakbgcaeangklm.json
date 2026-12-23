@@ -242,7 +242,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de frio (Vigor anula)",
+            "label": "Sopro de Dragão [Frio] (dano contínuo de frio)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -262,7 +262,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "ggkZAgj8zKFlHvhS",
+              "id": "kLIFssxCvPGXoCJr",
               "label": "Sopro de Dragão [Frio]",
               "menu": "ontoken",
               "macro": {

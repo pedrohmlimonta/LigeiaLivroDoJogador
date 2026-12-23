@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Enganação: +2 em Conjuração (iluzio)",
+            "label": "Espelho de Enganação (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:iluzio",
             "fxValue": "2",

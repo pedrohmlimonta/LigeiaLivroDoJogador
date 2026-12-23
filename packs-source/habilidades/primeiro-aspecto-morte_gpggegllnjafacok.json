@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dominado (Sentido Divino da Morte)",
+            "label": "Primeiro Aspecto [Morte]",
             "fxType": "condition",
             "fxTarget": "dominado",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "csRCsDlcgpmwSR3F",
+              "id": "Vxazt97zTARJmL3I",
               "label": "Primeiro Aspecto [Morte]",
               "menu": "ontoken",
               "macro": {
@@ -368,7 +368,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Morte): +metade do Nível de dano com Lâminas Grandes",
+            "label": "Primeiro Aspecto [Morte]",
             "fxType": "damage",
             "fxTarget": "arma:laminas_grandes",
             "fxValue": "ceil(@nivel/2)",
@@ -491,7 +491,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Morte): 1 de dano necrótico em quem entra ou começa o turno nela",
+            "label": "Primeiro Aspecto [Morte]: Aura Divina (Morte): 1 de dano necrótico em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -614,7 +614,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Morte): 2 de dano necrótico em quem entra ou começa o turno nela",
+            "label": "Primeiro Aspecto [Morte]: Aura Divina (Morte): 2 de dano necrótico em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -737,7 +737,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Morte): 3 de dano necrótico em quem entra ou começa o turno nela",
+            "label": "Primeiro Aspecto [Morte]: Aura Divina (Morte): 3 de dano necrótico em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1406,7 +1406,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Morte): 1D em Mente",
+            "label": "Primeiro Aspecto [Morte]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",

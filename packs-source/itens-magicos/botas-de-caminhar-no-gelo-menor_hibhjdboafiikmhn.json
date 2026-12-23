@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Caminhar no Gelo: anda em superfícies escorregadias sem penalidade",
+            "label": "Botas de Caminhar no Gelo (Menor): anda em superfícies escorregadias sem penalidade",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

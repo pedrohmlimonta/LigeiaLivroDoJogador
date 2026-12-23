@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Influência: +1 em rolagens de interação social (com a pedra em órbita)",
+            "label": "Pedra Iônica de Influência (Menor): +1 em rolagens de interação social (com a pedra em órbita)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

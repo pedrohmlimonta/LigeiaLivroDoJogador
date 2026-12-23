@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Eras: +2 em Conjuração (saeculorum)",
+            "label": "Bastão das Eras (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:saeculorum",
             "fxValue": "2",

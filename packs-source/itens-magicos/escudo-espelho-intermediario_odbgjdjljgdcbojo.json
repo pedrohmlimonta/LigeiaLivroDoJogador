@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Espelho: dano defletido no Bloqueio volta para o atacante",
+            "label": "Escudo Espelho (Intermediário): dano defletido no Bloqueio volta para o atacante",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

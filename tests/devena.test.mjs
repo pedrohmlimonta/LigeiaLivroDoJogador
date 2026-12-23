@@ -92,7 +92,7 @@ ok(/não atinge ninguém/.test(sf.avisoDaMetamagia(eolica, { base: base('Escudo 
    'aviso na janela: a Eólica numa magia que só vale em você não muda nada (na Esfera Ígnea, sem aviso)');
 d = await cria('Raio Arcano', 'Intermediária', { palavras: ['devena'], metas: ['Magia Geossísmica'] });
 const raio = d.system.actions[0];
-ok(raio.appliesEffects.some((e) => e.fxTarget === 'caido' && /Geossísmica/.test(e.label))
+ok(raio.appliesEffects.some((e) => e.fxTarget === 'caido' && e.label === d.name)
    && raio.extraDamage.some((x) => x.formula === '1' && x.type === 'final' && !x.scaling), 'Magia Geossísmica: o alvo atingido fica Caído e sofre 1 de dano final');
 ok(/mais 1 de dano final \(ignora a Proteção\)/.test(d.system.description), 'a descrição diz o dano final da Geossísmica');
 d = await cria('Escudo Arcano', 'Intermediária', { palavras: ['devena'], metas: ['Magia Geossísmica'] });

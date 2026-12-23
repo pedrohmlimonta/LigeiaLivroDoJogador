@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Força de Espírito: continua consciente até o fim da cena ao cair",
+            "label": "Cota de Malha de Força de Espírito (Maior): continua consciente até o fim da cena ao cair",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

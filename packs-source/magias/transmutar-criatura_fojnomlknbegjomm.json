@@ -246,7 +246,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Transmutado: um traço trocado (Vigor anula)",
+            "label": "Transmutar Criatura: Transmutado: um traço trocado (Vigor anula)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Agilidade: 1D em Agilidade",
+            "label": "Luvas de Agilidade (Maior)",
             "fxType": "dice",
             "fxTarget": "agilidade",
             "fxValue": "1",

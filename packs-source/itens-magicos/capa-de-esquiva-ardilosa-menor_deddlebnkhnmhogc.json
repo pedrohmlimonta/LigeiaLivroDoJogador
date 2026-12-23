@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Esquiva Ardilosa: +1 em Esquiva",
+            "label": "Capa de Esquiva Ardilosa (Menor)",
             "fxType": "bonus",
             "fxTarget": "esquiva",
             "fxValue": "1",

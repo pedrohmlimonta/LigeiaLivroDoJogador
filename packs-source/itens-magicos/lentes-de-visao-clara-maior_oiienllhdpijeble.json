@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Visão Clara: 1D em rolagens fora de combate que dependem da visão",
+            "label": "Lentes de Visão Clara (Maior): 1D em rolagens fora de combate que dependem da visão",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

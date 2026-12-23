@@ -248,7 +248,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Força anula)",
+            "label": "Enfrentar a Horda",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -268,7 +268,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "UAcejKnzk9nLcMyQ",
+              "id": "cUcoBhR2u3glJURH",
               "label": "Enfrentar a Horda",
               "menu": "ontoken",
               "macro": {

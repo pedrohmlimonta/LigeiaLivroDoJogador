@@ -426,7 +426,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Mirando (+1 no próximo ataque à distância)",
+            "label": "Bacamarte",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",

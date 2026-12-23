@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Enganação): +metade do Nível de dano com Bestas",
+            "label": "Terceiro Aspecto [Enganação]",
             "fxType": "damage",
             "fxTarget": "arma:bestas",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Enganação): aparência alterada — 1D para se disfarçar",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): aparência alterada — 1D para se disfarçar",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -311,7 +311,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Enganação): voz alterada — 1D para mentir",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): voz alterada — 1D para mentir",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -340,7 +340,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Enganação): passos silenciosos — 1D em furtividade",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): passos silenciosos — 1D em furtividade",
             "fxType": "rollDice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -552,7 +552,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Enganação): aparência alterada — 1D para se disfarçar",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): aparência alterada — 1D para se disfarçar",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -581,7 +581,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Enganação): voz alterada — 1D para mentir",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): voz alterada — 1D para mentir",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -610,7 +610,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Enganação): passos silenciosos — 1D em furtividade",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): passos silenciosos — 1D em furtividade",
             "fxType": "rollDice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -822,7 +822,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Enganação): aparência alterada — 1D para se disfarçar",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): aparência alterada — 1D para se disfarçar",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -851,7 +851,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Enganação): voz alterada — 1D para mentir",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): voz alterada — 1D para mentir",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -880,7 +880,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Enganação): passos silenciosos — 1D em furtividade",
+            "label": "Terceiro Aspecto [Enganação]: Aura Divina (Enganação): passos silenciosos — 1D em furtividade",
             "fxType": "rollDice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -1092,7 +1092,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Enganação): 1D em Mente",
+            "label": "Terceiro Aspecto [Enganação]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",
@@ -1234,7 +1234,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Não enxerga quem está na Forma Divina da Enganação (para ele, invisível)",
+            "label": "Terceiro Aspecto [Enganação]: Não enxerga quem está na Forma Divina da Enganação (para ele, invisível)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1446,7 +1446,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Tormento ilusório: dano psíquico por rodada (1 por PH gasto)",
+            "label": "Terceiro Aspecto [Enganação] (dano contínuo psíquico)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -1466,7 +1466,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "10qWsi5dOFr60HbE",
+              "id": "oaeqRhfhBnF42Asd",
               "label": "Terceiro Aspecto [Enganação]",
               "menu": "ontoken",
               "macro": {

@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Ácido: +1 de dano bruto de Ácido nos ataques com esta munição",
+            "label": "Virotes de Dano Ácido (Menor): +1 de dano bruto de Ácido nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

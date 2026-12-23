@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Táticas de Grupo: +1 nas defesas (aliado adjacente)",
+            "label": "Táticas de Grupo",
             "fxType": "bonus",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Táticas de Grupo: +1 nas defesas (aliado adjacente)",
+            "label": "Táticas de Grupo",
             "fxType": "bonus",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -310,7 +310,7 @@
                 "type": "bonus",
                 "target": "attack",
                 "value": "1",
-                "label": "Táticas de Grupo (A): +1 nos ataques (aliado adjacente)",
+                "label": "+1 nos ataques (aliado adjacente)",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

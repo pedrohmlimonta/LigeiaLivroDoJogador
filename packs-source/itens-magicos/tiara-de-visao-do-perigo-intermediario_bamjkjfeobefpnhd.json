@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Visão do Perigo: +1 em Esquiva",
+            "label": "Tiara de Visão do Perigo (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "esquiva",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "bonus",
                 "target": "bloqueio",
                 "value": "1",
-                "label": "✦ Visão do Perigo: +1 em Bloqueio",
+                "label": "+1 em Bloqueio",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

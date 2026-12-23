@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Fonte Arcana: guarda 3 PM excedentes no descanso",
+            "label": "Varinha de Fonte Arcana (Maior): guarda 3 PM excedentes no descanso",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Solar: o item irradia luz de 10m (1 dia)",
+            "label": "Pedra Solar (10m)",
             "fxType": "light",
             "fxTarget": "sunburst",
             "fxValue": "10",

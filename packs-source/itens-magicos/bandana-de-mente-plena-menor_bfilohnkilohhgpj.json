@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Mente Plena: +1 em Mente",
+            "label": "Bandana de Mente Plena (Menor)",
             "fxType": "attr",
             "fxTarget": "mente",
             "fxValue": "1",

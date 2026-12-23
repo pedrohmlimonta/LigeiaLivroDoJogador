@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Carpa: 1D em Conjuração.",
+            "label": "Espírito Guardião [Carpa]",
             "fxType": "rollDice",
             "fxTarget": "conjuracao",
             "fxValue": "1",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Espírito do Carpa: 1D em Conjuração.",
+            "label": "Espírito Guardião [Carpa]",
             "fxType": "rollDice",
             "fxTarget": "conjuracao",
             "fxValue": "1",

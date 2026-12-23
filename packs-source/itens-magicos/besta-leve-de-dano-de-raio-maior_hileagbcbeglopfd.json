@@ -250,7 +250,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Mirando (+1 no próximo ataque à distância)",
+            "label": "Besta Leve de Dano de Raio (Maior)",
             "fxType": "bonus",
             "fxTarget": "attackRanged",
             "fxValue": "1",
@@ -897,7 +897,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Mirando (+1 no próximo ataque à distância)",
+                      "label": "Besta Leve",
                       "fxType": "bonus",
                       "fxTarget": "attackRanged",
                       "fxValue": "1",

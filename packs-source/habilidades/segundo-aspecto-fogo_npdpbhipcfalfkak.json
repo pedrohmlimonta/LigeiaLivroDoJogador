@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Fogo): +metade do Nível de dano com Martelos",
+            "label": "Segundo Aspecto [Fogo]",
             "fxType": "damage",
             "fxTarget": "arma:martelos",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Fogo): Proteção 1 (fogo)",
+            "label": "Segundo Aspecto [Fogo]",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "1",
@@ -494,7 +494,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Fogo): Proteção 2 (fogo)",
+            "label": "Segundo Aspecto [Fogo]",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "2",
@@ -706,7 +706,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Fogo): Proteção 3 (fogo)",
+            "label": "Segundo Aspecto [Fogo]",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "3",
@@ -1464,7 +1464,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Fogo): 1D em Mente",
+            "label": "Segundo Aspecto [Fogo]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",
@@ -1623,7 +1623,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de fogo (zona incendiária)",
+            "label": "Segundo Aspecto [Fogo] (dano contínuo de fogo)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -1643,7 +1643,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "0Hc2peFdKGAuF5kx",
+              "id": "G7rNnsDug7wpdusy",
               "label": "Segundo Aspecto [Fogo]",
               "menu": "ontoken",
               "macro": {

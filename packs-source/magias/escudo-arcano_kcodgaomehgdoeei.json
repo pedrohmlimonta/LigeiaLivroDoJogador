@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Escudo Arcano: +1 Bloqueio",
+            "label": "Escudo Arcano",
             "fxType": "bonus",
             "fxTarget": "bloqueio",
             "fxValue": "1",
@@ -96,7 +96,7 @@
                 "type": "set",
                 "target": "bloqueio",
                 "value": "@mente",
-                "label": "Escudo Arcano: Bloqueio com Mente",
+                "label": "Bloqueio com Mente",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

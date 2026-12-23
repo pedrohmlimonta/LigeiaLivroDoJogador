@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Carvalho: Proteção 3 (Corte)",
+            "label": "Anel de Carvalho (Maior)",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "3",
@@ -98,7 +98,7 @@
                 "type": "rd",
                 "target": "perfuracao",
                 "value": "3",
-                "label": "Carvalho: Proteção 3 (Perfuração)",
+                "label": "Proteção 3 (Perfuração)",
                 "enabled": true,
                 "level": "all",
                 "damageType": "perfuracao",
@@ -115,7 +115,7 @@
                 "type": "rd",
                 "target": "concussao",
                 "value": "3",
-                "label": "Carvalho: Proteção 3 (Concussão)",
+                "label": "Proteção 3 (Concussão)",
                 "enabled": true,
                 "level": "all",
                 "damageType": "concussao",

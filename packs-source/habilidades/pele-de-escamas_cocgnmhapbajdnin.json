@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Pele de Escamas)",
+            "label": "Pele de Escamas",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "8IKQjwx5mvv60Wc7",
+              "id": "2LXqgr1aXND3Tp5Y",
               "label": "Pele de Escamas",
               "menu": "ontoken",
               "macro": {
@@ -188,7 +188,7 @@
                 "type": "rd",
                 "target": "corte",
                 "value": "1",
-                "label": "Pele de Escamas (A): +1 Proteção corte",
+                "label": "+1 Proteção corte",
                 "enabled": true,
                 "level": "all",
                 "damageType": "corte",
@@ -205,7 +205,7 @@
                 "type": "rd",
                 "target": "perfuracao",
                 "value": "1",
-                "label": "Pele de Escamas (A): +1 Proteção perfuracao",
+                "label": "+1 Proteção perfuracao",
                 "enabled": true,
                 "level": "all",
                 "damageType": "perfuracao",
@@ -222,7 +222,7 @@
                 "type": "rd",
                 "target": "concussao",
                 "value": "1",
-                "label": "Pele de Escamas (A): +1 Proteção concussao",
+                "label": "+1 Proteção concussao",
                 "enabled": true,
                 "level": "all",
                 "damageType": "concussao",

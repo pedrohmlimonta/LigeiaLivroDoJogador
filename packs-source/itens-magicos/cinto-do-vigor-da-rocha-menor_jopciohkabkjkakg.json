@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Vigor da Rocha: +1 em Vigor",
+            "label": "Cinto do Vigor da Rocha (Menor)",
             "fxType": "attr",
             "fxTarget": "vigor",
             "fxValue": "1",

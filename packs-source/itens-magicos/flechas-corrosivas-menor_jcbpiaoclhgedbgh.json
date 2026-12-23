@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Corrosiva: quem sofre dano dos ataques com esta munição: Dano contínuo de Ácido",
+            "label": "Flechas Corrosivas (Menor): quem sofre dano dos ataques com esta munição: Dano contínuo de Ácido",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

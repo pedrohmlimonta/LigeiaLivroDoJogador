@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Meio-elfos] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "3rgDZM9pJoqXpdlK",
+              "id": "m6UsmB2BbbElSI10",
               "label": "Presa de Caça [Humanoides — Meio-elfos]",
               "menu": "ontoken",
               "macro": {
@@ -461,7 +461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Meio-elfos]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -481,7 +481,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "CDxwtyisonDqRuJx",
+              "id": "QWYIoeF5dpgwTnnv",
               "label": "Presa de Caça [Humanoides — Meio-elfos]",
               "menu": "ontoken",
               "macro": {
@@ -763,7 +763,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Meio-elfos]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -783,7 +783,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "rfqmSnYHbTsh5511",
+              "id": "PHkv7oXTbV1V0zxG",
               "label": "Presa de Caça [Humanoides — Meio-elfos]",
               "menu": "ontoken",
               "macro": {

@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lanterna acesa (luz 10m)",
+            "label": "Lanterna do Crepúsculo (Menor)",
             "fxType": "light",
             "fxTarget": "flame",
             "fxValue": "10",
@@ -197,7 +197,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lanterna acesa (luz 10m)",
+            "label": "Lanterna do Crepúsculo (Menor)",
             "fxType": "light",
             "fxTarget": "flame",
             "fxValue": "10",
@@ -424,7 +424,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Cego",
+            "label": "Lanterna do Crepúsculo (Menor)",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -444,7 +444,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "ZaHpMdF5CCKm6b3U",
+              "id": "22wwvgmHHeXi5Y4B",
               "label": "Lanterna do Crepúsculo (Menor)",
               "menu": "ontoken",
               "macro": {
@@ -726,7 +726,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Crepúsculo: a lanterna emite escuridão (5m)",
+            "label": "Lanterna do Crepúsculo (Menor)",
             "fxType": "light",
             "fxTarget": "magicalGloom",
             "fxValue": "5",
@@ -1015,7 +1015,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Lanterna acesa (luz 10m)",
+                      "label": "Lanterna",
                       "fxType": "light",
                       "fxTarget": "flame",
                       "fxValue": "10",
@@ -1146,7 +1146,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Lanterna acesa (luz 10m)",
+                      "label": "Lanterna",
                       "fxType": "light",
                       "fxTarget": "flame",
                       "fxValue": "10",

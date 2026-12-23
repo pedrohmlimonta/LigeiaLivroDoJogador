@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Proteção dos Espíritos (cai 1 ao absorver)",
+            "label": "Proteção dos Espíritos",
             "fxType": "rd",
             "fxTarget": "all",
             "fxValue": "ceil(@nivel/2)",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Proteção dos Espíritos (cai 1 ao absorver)",
+            "label": "Proteção dos Espíritos",
             "fxType": "rd",
             "fxTarget": "all",
             "fxValue": "@nivel",

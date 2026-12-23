@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Rapidez: +1 ação padrão por turno",
+            "label": "Poção de Rapidez (Ação)",
             "fxType": "action",
             "fxTarget": "acao:standard",
             "fxValue": "1",

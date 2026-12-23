@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Indefeso (Zona de Ameaça)",
+            "label": "Zona de Ameaça",
             "fxType": "condition",
             "fxTarget": "indefeso",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "0lrsVHljq02XBJuO",
+              "id": "BeIgikCaoEdnHdE3",
               "label": "Zona de Ameaça",
               "menu": "ontoken",
               "macro": {

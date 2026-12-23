@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Eras: +3 em Conjuração (saeculorum)",
+            "label": "Bastão das Eras (Maior)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:saeculorum",
             "fxValue": "3",

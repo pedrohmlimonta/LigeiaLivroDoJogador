@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Rigidez: imune a Caído",
+            "label": "Cinto de Rigidez (Intermediário)",
             "fxType": "immune",
             "fxTarget": "condicao:caido",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "immune",
                 "target": "condicao:agarrado",
                 "value": "1",
-                "label": "✦ Rigidez: imune a Agarrado",
+                "label": "imune a Agarrado",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

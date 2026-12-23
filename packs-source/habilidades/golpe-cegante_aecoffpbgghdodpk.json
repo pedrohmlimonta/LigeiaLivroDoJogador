@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (Percepção anula)",
+            "label": "Golpe Cegante",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "jFodmbjjXqBf5Nye",
+              "id": "o1fxwuO1MQnzJBQk",
               "label": "Golpe Cegante",
               "menu": "ontoken",
               "macro": {
@@ -368,7 +368,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (até cuidados médicos)",
+            "label": "Golpe Cegante (até cuidados médicos)",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -388,7 +388,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Tx3yCTO7xjelPtU0",
+              "id": "DCdPsji3oSdGx8P7",
               "label": "Golpe Cegante",
               "menu": "ontoken",
               "macro": {

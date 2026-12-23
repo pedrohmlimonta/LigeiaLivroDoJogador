@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Abalado (Percepção anula)",
+            "label": "Visão Aterradora",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "tF0rV2RBEk8CC27t",
+              "id": "Sbge5rcRhfPnzZ0i",
               "label": "Visão Aterradora",
               "menu": "ontoken",
               "macro": {

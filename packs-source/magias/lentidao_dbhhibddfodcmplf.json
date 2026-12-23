@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Agilidade anula)",
+            "label": "Lentidão",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "IWzbLZ2HCMkDjKD1",
+              "id": "rg2t540AJcNA2qW5",
               "label": "Lentidão",
               "menu": "ontoken",
               "macro": {

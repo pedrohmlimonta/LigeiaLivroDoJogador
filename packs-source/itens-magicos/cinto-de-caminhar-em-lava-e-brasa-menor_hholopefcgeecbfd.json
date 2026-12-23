@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Caminhar em Lava e Brasa: anda sobre lava e brasa sem dano",
+            "label": "Cinto de Caminhar em Lava e Brasa (Menor): anda sobre lava e brasa sem dano",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego até o fim da cena (Percepção anula)",
+            "label": "Efeito Colateral [tenebrae]",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "N67FKjpzUDWj7Uml",
+              "id": "pE0FSBseXUAejCBX",
               "label": "Efeito Colateral [tenebrae]",
               "menu": "ontoken",
               "macro": {

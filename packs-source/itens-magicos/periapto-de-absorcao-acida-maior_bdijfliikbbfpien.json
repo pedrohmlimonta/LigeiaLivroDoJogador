@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Absorção Ácida: dano final de Ácido vira PV",
+            "label": "Periapto de Absorção Ácida (Maior): dano final de Ácido vira PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

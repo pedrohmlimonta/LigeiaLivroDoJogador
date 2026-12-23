@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Dominação): +metade do Nível de dano com Chicotes",
+            "label": "Primeiro Aspecto [Dominação]",
             "fxType": "damage",
             "fxTarget": "arma:chicotes",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Dominação): ataque contra você ou aliado na aura pede Mente 10 (falha crítica: atordoado até o fim da cena)",
+            "label": "Primeiro Aspecto [Dominação]: Aura Divina (Dominação): ataque contra você ou aliado na aura pede Mente 10 (falha crítica: atordoado até o fim da cena)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -405,7 +405,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Dominação): ataque contra você ou aliado na aura pede Mente 12 (falha crítica: atordoado até o fim da cena)",
+            "label": "Primeiro Aspecto [Dominação]: Aura Divina (Dominação): ataque contra você ou aliado na aura pede Mente 12 (falha crítica: atordoado até o fim da cena)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -528,7 +528,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Dominação): ataque contra você ou aliado na aura pede Mente 14 (falha crítica: atordoado até o fim da cena)",
+            "label": "Primeiro Aspecto [Dominação]: Aura Divina (Dominação): ataque contra você ou aliado na aura pede Mente 14 (falha crítica: atordoado até o fim da cena)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -651,7 +651,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (Aura Divina da Dominação)",
+            "label": "Primeiro Aspecto [Dominação]",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -671,7 +671,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "byyKgP3RQzzscYx4",
+              "id": "9TVSRnbmd37RXPUy",
               "label": "Primeiro Aspecto [Dominação]",
               "menu": "ontoken",
               "macro": {
@@ -953,7 +953,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Dominação): 1D em Mente",
+            "label": "Primeiro Aspecto [Dominação]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",
@@ -1095,7 +1095,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Indefeso (de joelhos diante da Forma Divina)",
+            "label": "Primeiro Aspecto [Dominação]",
             "fxType": "condition",
             "fxTarget": "indefeso",
             "fxValue": "0",
@@ -1115,7 +1115,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "IZaR0dpDZSC7cuec",
+              "id": "dWvWYAjiGa8ljORZ",
               "label": "Primeiro Aspecto [Dominação]",
               "menu": "ontoken",
               "macro": {
@@ -1214,7 +1214,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Atordoado (de joelhos diante da Forma Divina)",
+            "label": "Primeiro Aspecto [Dominação]",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -1234,7 +1234,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "jSzu5zlsF5UeLwYV",
+              "id": "ch5T4D24IryYIxjV",
               "label": "Primeiro Aspecto [Dominação]",
               "menu": "ontoken",
               "macro": {
@@ -1516,7 +1516,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dominado (Ira Divina da Dominação — Mente anula)",
+            "label": "Primeiro Aspecto [Dominação]",
             "fxType": "condition",
             "fxTarget": "dominado",
             "fxValue": "0",
@@ -1536,7 +1536,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "2tgdMvAuMS2PL5Oy",
+              "id": "Fc5iFG6cE09JSW5u",
               "label": "Primeiro Aspecto [Dominação]",
               "menu": "ontoken",
               "macro": {

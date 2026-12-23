@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Imunidade Necrótica: imune a dano contínuo de Necrótico",
+            "label": "Anel de Imunidade Necrótica (Maior)",
             "fxType": "immune",
             "fxTarget": "efeito:dano contínuo de Necrótico",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "immune",
                 "target": "efeito:dano contínuo necrótico",
                 "value": "1",
-                "label": "✦ Imunidade Necrótica: imune a dano contínuo necrótico",
+                "label": "imune a dano contínuo necrótico",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",
@@ -115,7 +115,7 @@
                 "type": "info",
                 "target": "all",
                 "value": "0",
-                "label": "✦ Imunidade Necrótica: ignora dano final de Necrótico",
+                "label": "ignora dano final de Necrótico",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

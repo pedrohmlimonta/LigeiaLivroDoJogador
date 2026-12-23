@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Disparo em Recuo: +dano com a arma",
+            "label": "Usar Armas [Dardos]",
             "fxType": "damage",
             "fxTarget": "arma:dardos",
             "fxValue": "ceil(@agilidade/2)",

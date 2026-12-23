@@ -467,7 +467,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado",
+            "label": "Martelo de Guerra Chocante (Intermediário)",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -487,7 +487,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "hfcxkHI818DhzhOF",
+              "id": "cxu3i0LGyMT9iTS6",
               "label": "Martelo de Guerra Chocante (Intermediário)",
               "menu": "ontoken",
               "macro": {
@@ -785,7 +785,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado",
+            "label": "Martelo de Guerra Chocante (Intermediário)",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -805,7 +805,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "4fEB7NIQKPMA3kwz",
+              "id": "PSxd2jKH0DYCu4iu",
               "label": "Martelo de Guerra Chocante (Intermediário)",
               "menu": "ontoken",
               "macro": {

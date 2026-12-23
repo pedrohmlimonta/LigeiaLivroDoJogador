@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Congelante: quem sofre dano dos ataques com esta munição: Imobilizado",
+            "label": "Balas de Funda Congelantes (Menor): quem sofre dano dos ataques com esta munição: Imobilizado",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

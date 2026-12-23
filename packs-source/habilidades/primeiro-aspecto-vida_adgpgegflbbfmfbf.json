@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Vida): +metade do Nível de dano com Ataques Desarmados",
+            "label": "Primeiro Aspecto [Vida]",
             "fxType": "damage",
             "fxTarget": "arma:desarmado",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Vida): role um dado no início do turno — 1 ou menos cura 1 PV",
+            "label": "Primeiro Aspecto [Vida]: Aura Divina (Vida): role um dado no início do turno — 1 ou menos cura 1 PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -405,7 +405,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Vida): role um dado no início do turno — 2 ou menos cura 1 PV",
+            "label": "Primeiro Aspecto [Vida]: Aura Divina (Vida): role um dado no início do turno — 2 ou menos cura 1 PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -528,7 +528,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Vida): role um dado no início do turno — 3 ou menos cura 1 PV",
+            "label": "Primeiro Aspecto [Vida]: Aura Divina (Vida): role um dado no início do turno — 3 ou menos cura 1 PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -833,7 +833,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Vida): regeneração",
+            "label": "Primeiro Aspecto [Vida]",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

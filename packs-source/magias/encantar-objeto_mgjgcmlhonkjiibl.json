@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Encantado: +1 nas rolagens do item",
+            "label": "Encantar Objeto",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "1",

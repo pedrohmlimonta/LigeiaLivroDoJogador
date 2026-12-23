@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Movimento Rápido: +1 ação de movimento neste turno",
+            "label": "Botas de Movimento Rápido (Intermediário)",
             "fxType": "action",
             "fxTarget": "acao:movement",
             "fxValue": "1",

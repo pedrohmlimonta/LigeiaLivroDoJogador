@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Surdo até o fim da cena (Percepção anula)",
+            "label": "Efeito Colateral [sonigu]",
             "fxType": "condition",
             "fxTarget": "surdo",
             "fxValue": "0",
@@ -196,7 +196,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Surdo até o fim da cena (Percepção anula)",
+            "label": "Efeito Colateral [sonigu]",
             "fxType": "condition",
             "fxTarget": "surdo",
             "fxValue": "0",

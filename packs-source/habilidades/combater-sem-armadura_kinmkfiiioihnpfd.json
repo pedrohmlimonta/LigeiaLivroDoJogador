@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sem armadura: +1 Esquiva",
+            "label": "Combater sem Armadura",
             "fxType": "bonus",
             "fxTarget": "esquiva",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "bonus",
                 "target": "bloqueio",
                 "value": "1",
-                "label": "Sem armadura: +1 Bloqueio",
+                "label": "+1 Bloqueio",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",
@@ -297,7 +297,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sem armadura: +1 Esquiva",
+            "label": "Combater sem Armadura",
             "fxType": "bonus",
             "fxTarget": "esquiva",
             "fxValue": "1",
@@ -329,7 +329,7 @@
                 "type": "bonus",
                 "target": "bloqueio",
                 "value": "1",
-                "label": "Sem armadura: +1 Bloqueio",
+                "label": "+1 Bloqueio",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

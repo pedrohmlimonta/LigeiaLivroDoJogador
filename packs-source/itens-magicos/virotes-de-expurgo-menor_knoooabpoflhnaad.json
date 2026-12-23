@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Expurgo: quem sofre dano dos ataques com esta munição: Dano contínuo de Radiante",
+            "label": "Virotes de Expurgo (Menor): quem sofre dano dos ataques com esta munição: Dano contínuo de Radiante",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

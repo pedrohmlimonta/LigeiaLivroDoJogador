@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento até o fim da cena (Força anula)",
+            "label": "Efeito Colateral [glacios]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "32mbK1GVhzkM49Bt",
+              "id": "GQlj3Ob7Wo7rfWBZ",
               "label": "Efeito Colateral [glacios]",
               "menu": "ontoken",
               "macro": {

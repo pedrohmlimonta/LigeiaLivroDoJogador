@@ -264,7 +264,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Agarrado pela cauda (Força anula)",
+            "label": "Cauda",
             "fxType": "condition",
             "fxTarget": "agarrado",
             "fxValue": "0",
@@ -284,7 +284,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "IYPITDKvK09wB9uN",
+              "id": "wAPn7Gxwvw3QD1In",
               "label": "Cauda",
               "menu": "ontoken",
               "macro": {

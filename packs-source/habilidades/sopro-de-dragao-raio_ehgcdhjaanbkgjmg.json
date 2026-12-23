@@ -242,7 +242,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de raio (Vigor anula)",
+            "label": "Sopro de Dragão [Raio] (dano contínuo de raio)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -262,7 +262,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "emaElJn8clVDIoU9",
+              "id": "t7QvZBmhyRcmIGZm",
               "label": "Sopro de Dragão [Raio]",
               "menu": "ontoken",
               "macro": {

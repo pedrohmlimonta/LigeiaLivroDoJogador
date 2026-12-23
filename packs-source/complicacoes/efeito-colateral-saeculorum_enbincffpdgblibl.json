@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento até o fim da cena (não anula)",
+            "label": "Efeito Colateral [saeculorum]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "o0dsmtW4vF6r4cTS",
+              "id": "Q1kKouYRiNrVDiBA",
               "label": "Efeito Colateral [saeculorum]",
               "menu": "ontoken",
               "macro": {

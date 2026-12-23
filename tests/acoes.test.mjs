@@ -80,8 +80,8 @@ ok(aura.persistSustain === 'simple' && aura.persistRounds === '0', 'Aura Arcana 
 ok(doc('magias', 'Barreira Arcana').system.actions[0].persistSustain === 'standard', 'Barreira Arcana (Sustentável — Ação): ação padrão por turno');
 let escudo = doc('magias', 'Escudo Arcano').system.actions[0];
 ok(todos(escudo.appliesEffects).length === 2 && todos(escudo.appliesEffects).every((e) => e.fxSustain === 'simple') && escudo.appliesEffects.length === 1
-   && escudo.appliesEffects[0].label === 'Escudo Arcano: +1 Bloqueio' && escudo.appliesEffects[0].escalation[0].label === 'Escudo Arcano: Bloqueio com Mente',
-   'Escudo Arcano: os dois efeitos sustentados num efeito só (o outro no degrau 0, cada um com o seu nome): um vínculo, uma ação por turno');
+   && escudo.appliesEffects[0].label === 'Escudo Arcano' && escudo.appliesEffects[0].escalation[0].label === 'Bloqueio com Mente',
+   'Escudo Arcano: os dois efeitos sustentados num efeito só, com o nome da magia (o outro no degrau 0, com o nome do que é): um vínculo, uma ação por turno');
 const esc = doc('magias', 'Escuridão').system.actions[0];
 ok(esc.persistSustain === 'simple' && esc.appliesEffects.every((e) => e.fxSustain === 'none'),
    'Escuridão: a área é que sustenta (o Cego de quem entra não cria vínculos por disparo)');
@@ -223,8 +223,9 @@ const acel = todos(d.system.actions[0].appliesEffects);
 ok(acel.length === 4 && ['standard', 'movement', 'simple'].every((t) => acel.some((e) => e.fxTarget === `acao:${t}` && e.durationMode === 'turns' && e.fxValue === '1'))
    && acel.some((e) => e.fxTarget === 'acao:reaction' && e.durationMode === 'rounds' && e.durationRounds === '1'),
    'Aceleração: um turno adicional — +1 padrão, +1 movimento e +1 rápida neste turno, e +1 reação nesta rodada (a reação acontece no turno dos outros)');
-const reflexos = encantar(sint('Cinto', 'Cinto'), 'Intermediário', ['saeculorum-reflexos-rapidos']).system.actions[0].appliesEffects[0];
-ok(reflexos.fxTarget === 'acao:reaction' && reflexos.durationMode === 'rounds' && /nesta rodada/.test(reflexos.label),
+const cintoR = encantar(sint('Cinto', 'Cinto'), 'Intermediário', ['saeculorum-reflexos-rapidos']);
+const reflexos = cintoR.system.actions[0].appliesEffects[0];
+ok(reflexos.fxTarget === 'acao:reaction' && reflexos.durationMode === 'rounds' && reflexos.durationRounds === '1' && reflexos.label === cintoR.name,
    'Reflexos Rápidos: a reação a mais vale a rodada (é no turno dos outros que ela se usa)');
 d = encantar(sint('Bomba Alquímica', 'Suprimento'), 'Menor', ['saeculorum-letargia-temporal']);
 ok(d.system.actions.some((x) => todos(x.appliesEffects).some((e) => e.fxType === 'action' && e.fxTarget === 'acao:reaction' && e.fxValue === '-1' && e.resist && e.resistAttr === 'forca')),

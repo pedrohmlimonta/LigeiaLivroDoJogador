@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Necrótico: +3 de dano bruto de Necrótico nos ataques com esta munição",
+            "label": "Flechas de Dano Necrótico (Maior): +3 de dano bruto de Necrótico nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

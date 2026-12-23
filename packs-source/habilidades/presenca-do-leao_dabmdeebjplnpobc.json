@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo (Mente anula)",
+            "label": "Presença do Leão",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "rib3havGOV8xn2ZG",
+              "id": "lp1isdgpS74Tt7lT",
               "label": "Presença do Leão",
               "menu": "ontoken",
               "macro": {
@@ -368,7 +368,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo (Mente anula)",
+            "label": "Presença do Leão",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -388,7 +388,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "oPAa6g9bCBMniYPy",
+              "id": "syE5lhKwrsJb6Ldq",
               "label": "Presença do Leão",
               "menu": "ontoken",
               "macro": {
@@ -487,7 +487,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Abalado (Mente anula)",
+            "label": "Presença do Leão",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -507,7 +507,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "2mzpuwTJ0dY3X0C6",
+              "id": "yQXu609QkFSxfhaZ",
               "label": "Presença do Leão",
               "menu": "ontoken",
               "macro": {

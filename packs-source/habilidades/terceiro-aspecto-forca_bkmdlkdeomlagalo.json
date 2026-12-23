@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sentido Divino (Força): 1D em Força",
+            "label": "Terceiro Aspecto [Força]: Sentido Divino (Força): 1D em Força",
             "fxType": "dice",
             "fxTarget": "forca",
             "fxValue": "1",
@@ -95,7 +95,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Sentido Divino (Força): 1D em Vigor",
+            "label": "Terceiro Aspecto [Força]: Sentido Divino (Força): 1D em Vigor",
             "fxType": "dice",
             "fxTarget": "vigor",
             "fxValue": "1",
@@ -307,7 +307,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Força): +metade do Nível de dano com Machados",
+            "label": "Terceiro Aspecto [Força]",
             "fxType": "damage",
             "fxTarget": "arma:machados",
             "fxValue": "ceil(@nivel/2)",
@@ -430,7 +430,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Força): Proteção 1 (corte)",
+            "label": "Terceiro Aspecto [Força]",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "1",
@@ -729,7 +729,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Força): Proteção 2 (corte)",
+            "label": "Terceiro Aspecto [Força]",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "2",
@@ -1028,7 +1028,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Força): Proteção 3 (corte)",
+            "label": "Terceiro Aspecto [Força]",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "3",
@@ -1327,7 +1327,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Força): 1D em Força",
+            "label": "Terceiro Aspecto [Força]",
             "fxType": "dice",
             "fxTarget": "forca",
             "fxValue": "1",
@@ -1554,7 +1554,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Ira Divina (Força): 2D em Força",
+            "label": "Terceiro Aspecto [Força]",
             "fxType": "dice",
             "fxTarget": "forca",
             "fxValue": "2",
@@ -1677,7 +1677,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (Ira Divina da Força)",
+            "label": "Terceiro Aspecto [Força]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",

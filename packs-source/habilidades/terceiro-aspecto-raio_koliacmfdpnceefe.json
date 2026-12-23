@@ -248,7 +248,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Raio): +metade do Nível de dano com Lanças",
+            "label": "Terceiro Aspecto [Raio]",
             "fxType": "damage",
             "fxTarget": "arma:lancas",
             "fxValue": "ceil(@nivel/2)",
@@ -371,7 +371,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Raio): 1 de dano de raio em quem entra ou começa o turno nela",
+            "label": "Terceiro Aspecto [Raio]: Aura Divina (Raio): 1 de dano de raio em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -494,7 +494,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Raio): 2 de dano de raio em quem entra ou começa o turno nela",
+            "label": "Terceiro Aspecto [Raio]: Aura Divina (Raio): 2 de dano de raio em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -617,7 +617,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Raio): 3 de dano de raio em quem entra ou começa o turno nela",
+            "label": "Terceiro Aspecto [Raio]: Aura Divina (Raio): 3 de dano de raio em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -740,7 +740,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Paralisado (Aura Divina do Raio)",
+            "label": "Terceiro Aspecto [Raio]",
             "fxType": "condition",
             "fxTarget": "paralisado",
             "fxValue": "0",
@@ -760,7 +760,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "2cu9p8euBc8PQCzl",
+              "id": "aNJuxtxjxxVnetcf",
               "label": "Terceiro Aspecto [Raio]",
               "menu": "ontoken",
               "macro": {
@@ -1036,7 +1036,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Paralisado (Aura Divina do Raio)",
+            "label": "Terceiro Aspecto [Raio]",
             "fxType": "condition",
             "fxTarget": "paralisado",
             "fxValue": "0",
@@ -1056,7 +1056,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "xumSPJlPEdd0Tupq",
+              "id": "fZQ9WOhHLN4Mvsnw",
               "label": "Terceiro Aspecto [Raio]",
               "menu": "ontoken",
               "macro": {
@@ -1332,7 +1332,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Paralisado (Aura Divina do Raio)",
+            "label": "Terceiro Aspecto [Raio]",
             "fxType": "condition",
             "fxTarget": "paralisado",
             "fxValue": "0",
@@ -1352,7 +1352,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "eTpAi09cTzlojrhh",
+              "id": "AoWceari3y2MdPna",
               "label": "Terceiro Aspecto [Raio]",
               "menu": "ontoken",
               "macro": {
@@ -1628,7 +1628,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Raio): 1D em Agilidade",
+            "label": "Terceiro Aspecto [Raio]",
             "fxType": "dice",
             "fxTarget": "agilidade",
             "fxValue": "1",
@@ -1770,7 +1770,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Paralisado (Forma Divina do Raio)",
+            "label": "Terceiro Aspecto [Raio]",
             "fxType": "condition",
             "fxTarget": "paralisado",
             "fxValue": "0",
@@ -1790,7 +1790,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Kj1AyV2lBTaVFvMU",
+              "id": "sfFN6wDEUM7TNoZ1",
               "label": "Terceiro Aspecto [Raio]",
               "menu": "ontoken",
               "macro": {

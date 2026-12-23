@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Reação Ofensiva: +dano com a arma",
+            "label": "Usar Armas [Corpo a Corpo]",
             "fxType": "damage",
             "fxTarget": "arma:corpo_a_corpo",
             "fxValue": "ceil(@nivel/2)",

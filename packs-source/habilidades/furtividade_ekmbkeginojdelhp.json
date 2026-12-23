@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Indefeso (até o começo do turno do alvo)",
+            "label": "Furtividade",
             "fxType": "condition",
             "fxTarget": "indefeso",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "oFvaZpkiqq8Oda7I",
+              "id": "HOIaWrRRssMmkhiM",
               "label": "Furtividade",
               "menu": "ontoken",
               "macro": {

@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Erosão: +2 de dano bruto de Ácido nas magias de acida com este foco",
+            "label": "Símbolo Sagrado de Erosão (Intermediário): +2 de dano bruto de Ácido nas magias de acida com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

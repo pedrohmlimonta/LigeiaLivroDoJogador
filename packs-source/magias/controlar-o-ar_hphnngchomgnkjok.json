@@ -792,7 +792,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Voando (Controlar o Ar — deslocamento de voo = o resultado da Conjuração)",
+            "label": "Controlar o Ar: Voando (Controlar o Ar — deslocamento de voo = o resultado da Conjuração)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

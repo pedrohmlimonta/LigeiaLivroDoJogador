@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Imunidade Sônica: imune a dano contínuo de Sônico",
+            "label": "Anel de Imunidade Sônica (Maior)",
             "fxType": "immune",
             "fxTarget": "efeito:dano contínuo de Sônico",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "immune",
                 "target": "efeito:dano contínuo sônico",
                 "value": "1",
-                "label": "✦ Imunidade Sônica: imune a dano contínuo sônico",
+                "label": "imune a dano contínuo sônico",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",
@@ -115,7 +115,7 @@
                 "type": "info",
                 "target": "all",
                 "value": "0",
-                "label": "✦ Imunidade Sônica: ignora dano final de Sônico",
+                "label": "ignora dano final de Sônico",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

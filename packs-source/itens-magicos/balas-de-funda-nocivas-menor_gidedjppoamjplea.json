@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Nocivo: quem sofre dano dos ataques com esta munição: Dano contínuo de Veneno",
+            "label": "Balas de Funda Nocivas (Menor): quem sofre dano dos ataques com esta munição: Dano contínuo de Veneno",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

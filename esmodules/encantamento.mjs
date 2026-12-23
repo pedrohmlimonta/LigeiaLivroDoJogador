@@ -58,6 +58,7 @@ import { novaAcao, novoApplies, novaInvocacao, custoEscolhido, DTYPES, ATTRS, TR
 import { acoesDisparadas, normalizarAutoRefs, novoIdDocumento, lerRef, refAcao } from "./referencias.mjs";
 import { classificarItem, regraDeAnular, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
 import { vincularItem, desvincularItem, desvincularEfeitos } from "./vinculos.mjs";
+import { desnomearItem } from "./nomes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -1220,8 +1221,9 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
   if (animar) animarItemEncantado(data, { existe: existe ?? criarVerificador() });
   for (const a of sys.actions) delete a._palavra;
   classificarItem(sys, "magical");
-  // O que cada ação aplica de uma vez e acaba de uma vez: um efeito só no alvo.
-  vincularItem(data);
+  // O que cada ação aplica de uma vez e acaba de uma vez: um efeito só no
+  // alvo — com o nome do item encantado (nomes.mjs).
+  vincularItem(data, { prefixos: [antes.name] });
   return data;
 }
 
@@ -1414,7 +1416,7 @@ function metros(f) {
 }
 
 /** O que UMA ação faz, em texto (vai para a descrição do item). */
-export function resumoDaAcao(a) {
+export function resumoDaAcao(a, efeitosLegiveis = null) {
   const p = [];
   const regiao = ["target", "area", "aura", "line", "cone", "lineCustom"].includes(a.targetMode);
   // Rola contra a defesa dos alvos OU contra a CD fixa (nunca as duas).
@@ -1459,7 +1461,9 @@ export function resumoDaAcao(a) {
     p.push(`recupera ${formulaLegivel(a.heal)} ${ROTULO_RECURSO[a.healResource ?? "hp"] ?? "PV"}${a.scalingHeal ? " (+1 a cada 2 acima)" : ""}`);
   }
   // Os vinculados no degrau 0 (vinculos.mjs) também, cada um com o nome dele.
-  const efeitos = desvincularEfeitos(a.appliesEffects ?? []).map((e) => {
+  // `efeitosLegiveis`: os mesmos, com o que cada um faz no lugar do nome do
+  // item (nomes.mjs, desnomearItem) — a descrição diz o que a ação aplica.
+  const efeitos = desvincularEfeitos(efeitosLegiveis ?? a.appliesEffects ?? []).map((e) => {
     const dur = e.fxType === "restore" ? "na hora"
       : e.durationMode === "rounds" ? `${formulaLegivel(e.durationRounds)} rodada(s)`
         : e.durationMode === "turns" ? `${formulaLegivel(e.durationRounds)} turno(s)` : "até o fim da cena";
@@ -1608,13 +1612,15 @@ function descricaoDoItemConjurador({ magia, nivel, pm, lendario, pergaminho, pal
     .filter(([, v]) => String(v ?? "").trim())
     .map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join(" · ");
   const acoes = s.actions ?? [];
+  // O que cada efeito faz (os que levam o nome da magia voltam a dizer).
+  const legiveis = desnomearItem(clone({ name: magia.name, system: { actions: acoes } })).system.actions;
   // As ações que a magia dispara sozinha aparecem como parte da que se usa.
   const internas = internasDaMagia(magia);
   const oQueFaz = acoes.length
     ? `<p><b>O que a magia faz:</b></p><ul>${acoes.map((a, i) => {
       const cadeia = encadeamentoDaAcao(magia, a);
       const marca = internas.has(i) ? " <em>(dispara sozinha, sem custo)</em>" : "";
-      return `<li><b>${esc(a.label)}</b>${marca}: ${esc(resumoDaAcao(a))}.${cadeia ? ` <em>${esc(cadeia)}.</em>` : ""}</li>`;
+      return `<li><b>${esc(a.label)}</b>${marca}: ${esc(resumoDaAcao(a, legiveis[i]?.appliesEffects))}.${cadeia ? ` <em>${esc(cadeia)}.</em>` : ""}</li>`;
     }).join("")}</ul>`
     : `<p><b>O que a magia faz:</b> efeito descrito abaixo.</p>`;
   const perg = pergaminho
@@ -1682,8 +1688,8 @@ export function construirItemConjurador(dados, { magia, lendario = false, pergam
     id: novoId(), tipo: "magia", nivel, pm: pmDaMagia, lendario, pergaminho: ehPergaminho, palavras,
     magia: retrato, propriedades: [], preco, antes, gatilhos: true,
   }];
-  // A magia já vem vinculada; o resto do item também passa a vir.
-  vincularItem(data);
+  // A magia já vem vinculada; o resto do item também passa a vir (com o nome dele).
+  vincularItem(data, { prefixos: [antes.name] });
   return data;
 }
 
@@ -1781,6 +1787,10 @@ export function dadosDaMagiaDoItem(item, rec) {
   const _id = novoIdDocumento();
   const name = nomeDaMagiaVinculada(m.name, item.name);
   normalizarAutoRefs(m, { id: _id, nome: name, ids: [rec.magia.idOriginal], nomes: [rec.magia.name] });
+  // Os efeitos com o nome da magia vinculada — o da magia e o do item:
+  // "Esfera Ígnea (Varinha de Fogo)" (nomes.mjs; a guardada antes da 0.37
+  // também sai vinculada). Renomear o item renomeia a magia e os efeitos.
+  vincularItem({ name, system: m.system }, { prefixos: [m.name] });
   return {
     _id, name, type: "magia", img: m.img, system: m.system,
     flags: { [MODULE_ID]: { ...(m.flags?.[MODULE_ID] ?? {}), doItem: item.id ?? item._id, encId: rec.id } },
@@ -2109,9 +2119,10 @@ export class EncantamentoApp extends ApplicationV2 {
           ${(Number(item.system?.qty) || 1) > 1 ? `A magia vai para um pergaminho só (sai 1 da pilha de ${Number(item.system.qty)}).` : ""}</p>` : ""}`;
       const ajustada = magiaAjustada(retrato, { lendario: s.lendario, pergaminho });
       const acoes = ajustada.system.actions ?? [];
+      const legiveis = desnomearItem(clone({ name: ajustada.name, system: { actions: acoes } })).system.actions;
       previa = acoes.length
-        ? `<div class="previa"><b>O que o item vai conjurar</b> (vai para a descrição dele):<ul>${acoes.map((a) =>
-          `<li><b>${esc(a.label)}</b>: ${esc(resumoDaAcao(a))}</li>`).join("")}</ul></div>`
+        ? `<div class="previa"><b>O que o item vai conjurar</b> (vai para a descrição dele):<ul>${acoes.map((a, i) =>
+          `<li><b>${esc(a.label)}</b>: ${esc(resumoDaAcao(a, legiveis[i]?.appliesEffects))}</li>`).join("")}</ul></div>`
         : `<div class="previa"><b>O que o item vai conjurar:</b> magia descritiva, sem rolagem automática (a descrição dela vai para o item).</div>`;
     }
     const nomePadrao = item ? ((pergaminho && retrato && /^pergaminho(\s*\(em branco\))?$/i.test(item.name.trim())) ? `Pergaminho de ${retrato.name}` : item.name) : "";

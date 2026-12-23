@@ -467,7 +467,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Marca Luminosa: não consegue se esconder; ataques contra ele recebem 1D",
+            "label": "Machado de Batalha de Marca Luminosa (Maior): não consegue se esconder; ataques contra ele recebem 1D",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -496,7 +496,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Marca Luminosa: emite uma luz fraca",
+            "label": "Machado de Batalha de Marca Luminosa (Maior)",
             "fxType": "light",
             "fxTarget": "pulse",
             "fxValue": "0",
@@ -731,7 +731,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Marca Luminosa: não consegue se esconder; ataques contra ele recebem 1D",
+            "label": "Machado de Batalha de Marca Luminosa (Maior): não consegue se esconder; ataques contra ele recebem 1D",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -760,7 +760,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Marca Luminosa: emite uma luz fraca",
+            "label": "Machado de Batalha de Marca Luminosa (Maior)",
             "fxType": "light",
             "fxTarget": "pulse",
             "fxValue": "0",

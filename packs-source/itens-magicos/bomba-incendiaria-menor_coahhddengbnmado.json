@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Dano contínuo de Fogo",
+            "label": "Bomba Incendiária (Menor) (dano contínuo de fogo)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "6QZgjIOIwlz26gNu",
+              "id": "sUh0U6nY8IHswK4x",
               "label": "Bomba Incendiária (Menor)",
               "menu": "ontoken",
               "macro": {

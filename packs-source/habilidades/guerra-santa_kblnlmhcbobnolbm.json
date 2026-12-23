@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo — ajoelhado (Mente anula)",
+            "label": "Guerra Santa",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "fNXCZWlyFa0x1SfY",
+              "id": "Gn3mTdv5075FQVRv",
               "label": "Guerra Santa",
               "menu": "ontoken",
               "macro": {
@@ -278,7 +278,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Indefeso até o começo do próprio turno",
+            "label": "Guerra Santa",
             "fxType": "condition",
             "fxTarget": "indefeso",
             "fxValue": "0",
@@ -298,7 +298,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "asgTnx1NgBKTYtu0",
+              "id": "GJwXoG7EjCd55N9x",
               "label": "Guerra Santa",
               "menu": "ontoken",
               "macro": {

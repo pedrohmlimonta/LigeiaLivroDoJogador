@@ -269,7 +269,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado",
+            "label": "Maça Estrela Congelante (Intermediário)",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -289,7 +289,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "M7FGToWG3yFDX6aa",
+              "id": "Rl21EXy4VujvzyRG",
               "label": "Maça Estrela Congelante (Intermediário)",
               "menu": "ontoken",
               "macro": {

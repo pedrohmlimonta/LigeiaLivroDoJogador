@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aumentado: +1 categoria de tamanho",
+            "label": "Aumentar",
             "fxType": "size",
             "fxTarget": "shift",
             "fxValue": "1",
@@ -312,7 +312,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aumentado: +1 categoria de tamanho (Vigor anula)",
+            "label": "Aumentar",
             "fxType": "size",
             "fxTarget": "shift",
             "fxValue": "1",

@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Primitivo: +1 em Conjuração (devena)",
+            "label": "Totem Primitivo (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:devena",
             "fxValue": "1",

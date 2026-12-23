@@ -264,7 +264,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Fúnebre: +1 de dano bruto de Necrótico nas magias de mortis com este foco",
+            "label": "Cajado Fúnebre (Menor): +1 de dano bruto de Necrótico nas magias de mortis com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

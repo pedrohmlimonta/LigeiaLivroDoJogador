@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Intangível (sustentável)",
+            "label": "Forma Etérea",
             "fxType": "condition",
             "fxTarget": "intangivel",
             "fxValue": "0",
@@ -276,7 +276,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Intangível (sustentável) — Vigor anula",
+            "label": "Forma Etérea",
             "fxType": "condition",
             "fxTarget": "intangivel",
             "fxValue": "0",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Congelante: quem sofre dano dos seus ataques (braçadeiras): Imobilizado",
+            "label": "Braçadeiras Congelantes (Maior): quem sofre dano dos seus ataques (braçadeiras): Imobilizado",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Invisível (cancela ao atacar ou mover)",
+            "label": "Invisibilidade",
             "fxType": "condition",
             "fxTarget": "invisivel",
             "fxValue": "0",

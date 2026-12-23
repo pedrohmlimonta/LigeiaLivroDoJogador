@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Absorção Ígnea: dano final de Fogo vira PV",
+            "label": "Periapto de Absorção Ígnea (Maior): dano final de Fogo vira PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

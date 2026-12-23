@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Penetração de Energia: seus ataques ignoram Proteção contra Energia",
+            "label": "Luvas de Penetração de Energia (Maior): seus ataques ignoram Proteção contra Energia",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

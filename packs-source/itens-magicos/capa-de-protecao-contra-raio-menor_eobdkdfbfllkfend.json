@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Raio: Proteção 1 (Raio)",
+            "label": "Capa de Proteção Contra Raio (Menor)",
             "fxType": "rd",
             "fxTarget": "raio",
             "fxValue": "1",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Agarrado",
+            "label": "Robe de Tentáculos Negros (Maior)",
             "fxType": "condition",
             "fxTarget": "agarrado",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "IHN1haYrTdrGhHBE",
+              "id": "bedaxHhOFJlZ5HNo",
               "label": "Robe de Tentáculos Negros (Maior)",
               "menu": "ontoken",
               "macro": {

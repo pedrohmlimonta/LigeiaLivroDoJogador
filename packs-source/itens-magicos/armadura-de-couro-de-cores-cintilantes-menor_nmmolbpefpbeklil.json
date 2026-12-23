@@ -171,7 +171,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Atordoado",
+            "label": "Armadura de Couro de Cores Cintilantes (Menor)",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -191,7 +191,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "wwyendPBD0VD2mqM",
+              "id": "n3TONFH5VXH0m8iV",
               "label": "Armadura de Couro de Cores Cintilantes (Menor)",
               "menu": "ontoken",
               "macro": {
@@ -473,7 +473,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Cores Cintilantes: o item brilha (luz de 3m) até o fim da cena",
+            "label": "Armadura de Couro de Cores Cintilantes (Menor)",
             "fxType": "light",
             "fxTarget": "chroma",
             "fxValue": "3",

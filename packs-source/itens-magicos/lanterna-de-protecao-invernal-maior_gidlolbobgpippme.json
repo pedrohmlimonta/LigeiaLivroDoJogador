@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lanterna acesa (luz 10m)",
+            "label": "Lanterna de Proteção Invernal (Maior)",
             "fxType": "light",
             "fxTarget": "flame",
             "fxValue": "10",
@@ -197,7 +197,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lanterna acesa (luz 10m)",
+            "label": "Lanterna de Proteção Invernal (Maior)",
             "fxType": "light",
             "fxTarget": "flame",
             "fxValue": "10",
@@ -417,7 +417,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Proteção Invernal: Proteção 3 (Frio)",
+            "label": "Lanterna de Proteção Invernal (Maior)",
             "fxType": "rd",
             "fxTarget": "frio",
             "fxValue": "3",
@@ -699,7 +699,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Lanterna acesa (luz 10m)",
+                      "label": "Lanterna",
                       "fxType": "light",
                       "fxTarget": "flame",
                       "fxValue": "10",
@@ -830,7 +830,7 @@
                   "showInSheet": false,
                   "appliesEffects": [
                     {
-                      "label": "Lanterna acesa (luz 10m)",
+                      "label": "Lanterna",
                       "fxType": "light",
                       "fxTarget": "flame",
                       "fxValue": "10",

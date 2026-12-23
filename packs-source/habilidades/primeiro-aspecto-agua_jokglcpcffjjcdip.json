@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Respira na água (Sentido Divino da Água)",
+            "label": "Primeiro Aspecto [Água]: Respira na água (Sentido Divino da Água)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Água): +metade do Nível de dano com Lanças",
+            "label": "Primeiro Aspecto [Água]",
             "fxType": "damage",
             "fxTarget": "arma:lancas",
             "fxValue": "ceil(@nivel/2)",
@@ -401,7 +401,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Água): Proteção 1 (fogo)",
+            "label": "Primeiro Aspecto [Água]",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "1",
@@ -613,7 +613,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Água): Proteção 2 (fogo)",
+            "label": "Primeiro Aspecto [Água]",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "2",
@@ -825,7 +825,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Água): Proteção 3 (fogo)",
+            "label": "Primeiro Aspecto [Água]",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "3",
@@ -1037,7 +1037,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Água): 1D em Vigor",
+            "label": "Primeiro Aspecto [Água]",
             "fxType": "dice",
             "fxTarget": "vigor",
             "fxValue": "1",
@@ -1196,7 +1196,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Agarrado (engolfado pela Forma Divina da Água)",
+            "label": "Primeiro Aspecto [Água]",
             "fxType": "condition",
             "fxTarget": "agarrado",
             "fxValue": "0",
@@ -1216,7 +1216,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "p1WbSGAXKscAVq4s",
+              "id": "923dmp0rKQ1gGLk2",
               "label": "Primeiro Aspecto [Água]",
               "menu": "ontoken",
               "macro": {

@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de fogo (Agilidade anula)",
+            "label": "Esfera Ígnea (dano contínuo de fogo)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Cli3wTAXV5Ieaz8U",
+              "id": "2xG83sRd4TzADa10",
               "label": "Esfera Ígnea",
               "menu": "ontoken",
               "macro": {

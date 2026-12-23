@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Arcanista: +3 em Conjuração",
+            "label": "Anel do Arcanista (Maior)",
             "fxType": "bonus",
             "fxTarget": "conjuracao",
             "fxValue": "3",

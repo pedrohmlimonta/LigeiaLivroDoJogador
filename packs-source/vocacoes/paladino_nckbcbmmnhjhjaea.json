@@ -204,7 +204,7 @@
               "showInSheet": false,
               "appliesEffects": [
                 {
-                  "label": "Aura do Juramento: +1 dado nas defesas",
+                  "label": "Juramento [Qualquer]",
                   "fxType": "rollDice",
                   "fxTarget": "defense",
                   "fxValue": "1",
@@ -416,7 +416,7 @@
               "showInSheet": false,
               "appliesEffects": [
                 {
-                  "label": "Aura do Juramento: +1 dado nas defesas",
+                  "label": "Juramento [Qualquer]",
                   "fxType": "rollDice",
                   "fxTarget": "defense",
                   "fxValue": "1",

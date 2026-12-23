@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Amplificador: +3 em Conjuração (majesto)",
+            "label": "Símbolo Sagrado Amplificador (Maior)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:majesto",
             "fxValue": "3",

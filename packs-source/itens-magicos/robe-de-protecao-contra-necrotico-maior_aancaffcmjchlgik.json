@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Necrótico: Proteção 3 (Necrótico)",
+            "label": "Robe de Proteção Contra Necrótico (Maior)",
             "fxType": "rd",
             "fxTarget": "necrotico",
             "fxValue": "3",

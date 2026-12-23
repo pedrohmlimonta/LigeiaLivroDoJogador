@@ -169,7 +169,7 @@
                 "permanent": false
               }
             ],
-            "label": "Sentido Sísmico (Sentido Divino da Terra)",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "granted",
             "fxTarget": "all",
             "fxValue": "0",
@@ -311,7 +311,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Terra): +metade do Nível de dano com Picaretas",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "damage",
             "fxTarget": "arma:picaretas",
             "fxValue": "ceil(@nivel/2)",
@@ -434,7 +434,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Terra): 1D em Bloqueio",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "rollDice",
             "fxTarget": "bloqueio",
             "fxValue": "1",
@@ -646,7 +646,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Terra): 1D em Bloqueio",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "rollDice",
             "fxTarget": "bloqueio",
             "fxValue": "1",
@@ -858,7 +858,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Terra): 1D em Bloqueio",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "rollDice",
             "fxTarget": "bloqueio",
             "fxValue": "1",
@@ -1070,7 +1070,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (rochas da Aura Divina da Terra)",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",
@@ -1282,7 +1282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (rochas da Aura Divina da Terra)",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",
@@ -1494,7 +1494,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (rochas da Aura Divina da Terra)",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",
@@ -1706,7 +1706,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Terra): 1D em Vigor",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "dice",
             "fxTarget": "vigor",
             "fxValue": "1",
@@ -1882,7 +1882,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (Forma Divina da Terra)",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",
@@ -2094,7 +2094,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caído (terremoto)",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "condition",
             "fxTarget": "caido",
             "fxValue": "0",
@@ -2123,7 +2123,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Agarrado ao solo (até ser escavado)",
+            "label": "Segundo Aspecto [Terra]",
             "fxType": "condition",
             "fxTarget": "agarrado",
             "fxValue": "0",
@@ -2143,7 +2143,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Jgu36DL0MI8nAkow",
+              "id": "oTh1NbfeIEUFzeuc",
               "label": "Segundo Aspecto [Terra]",
               "menu": "ontoken",
               "macro": {

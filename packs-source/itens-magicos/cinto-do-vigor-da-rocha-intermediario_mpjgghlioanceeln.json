@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Vigor da Rocha: +2 em Vigor",
+            "label": "Cinto do Vigor da Rocha (Intermediário)",
             "fxType": "attr",
             "fxTarget": "vigor",
             "fxValue": "2",

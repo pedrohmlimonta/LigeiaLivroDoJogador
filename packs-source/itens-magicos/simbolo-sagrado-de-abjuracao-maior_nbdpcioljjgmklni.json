@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Abjuração: +3 em Conjuração (forjuri)",
+            "label": "Símbolo Sagrado de Abjuração (Maior)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:forjuri",
             "fxValue": "3",

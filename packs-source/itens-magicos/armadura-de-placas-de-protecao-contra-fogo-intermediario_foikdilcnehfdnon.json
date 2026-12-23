@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Fogo: Proteção 2 (Fogo)",
+            "label": "Armadura de Placas de Proteção Contra Fogo (Intermediário)",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "2",

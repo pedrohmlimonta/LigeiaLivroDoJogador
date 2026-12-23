@@ -164,7 +164,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Fogo: Proteção 1 (Fogo)",
+            "label": "Armadura de Placas de Proteção Contra Fogo (Menor)",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "1",

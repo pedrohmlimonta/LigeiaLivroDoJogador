@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Psíquico: +1 de dano bruto de Psíquico nos ataques com esta munição",
+            "label": "Flechas de Dano Psíquico (Menor): +1 de dano bruto de Psíquico nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

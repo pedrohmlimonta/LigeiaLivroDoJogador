@@ -248,7 +248,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Regeneração divina (1 PV/rodada)",
+            "label": "Manifestação Divina",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -460,7 +460,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (Mente Difícil anula)",
+            "label": "Manifestação Divina",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -480,7 +480,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "THF73GmG894SZCS3",
+              "id": "9KMGLKflbUoTKqJW",
               "label": "Manifestação Divina",
               "menu": "ontoken",
               "macro": {

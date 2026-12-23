@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Raciocínio: +2 em rolagens de conhecimento e investigação (com a pedra em órbita)",
+            "label": "Pedra Iônica de Raciocínio (Intermediário): +2 em rolagens de conhecimento e investigação (com a pedra em órbita)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

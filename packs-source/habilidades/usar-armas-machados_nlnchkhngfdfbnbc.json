@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arauto do Terror: +dano com a arma",
+            "label": "Usar Armas [Machados]",
             "fxType": "damage",
             "fxTarget": "arma:machados",
             "fxValue": "ceil(@forca/2)",
@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Abalado (Mente anula)",
+            "label": "Usar Armas [Machados]",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -209,7 +209,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "rkPEO3py3gLH5cec",
+              "id": "vH2XPO3dF88xm8Bd",
               "label": "Usar Armas [Machados]",
               "menu": "ontoken",
               "macro": {

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Égide: Bloqueio com Mente",
+            "label": "Amuleto de Égide (Intermediário)",
             "fxType": "set",
             "fxTarget": "bloqueio",
             "fxValue": "@mente",
@@ -98,7 +98,7 @@
                 "type": "bonus",
                 "target": "bloqueio",
                 "value": "2",
-                "label": "✦ Égide: +2 em Bloqueio",
+                "label": "+2 em Bloqueio",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano de Veneno: +2 de dano bruto de Veneno nos ataques com esta munição",
+            "label": "Virotes de Dano de Veneno (Intermediário): +2 de dano bruto de Veneno nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Expurgo: quem sofre dano dos seus ataques (braçadeiras): Dano contínuo de Radiante",
+            "label": "Braçadeiras de Expurgo (Maior): quem sofre dano dos seus ataques (braçadeiras): Dano contínuo de Radiante",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

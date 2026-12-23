@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Enfraquecido",
+            "label": "Orbe de Dreno (Menor)",
             "fxType": "condition",
             "fxTarget": "enfraquecido",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "QihZQtsGxUFJy94h",
+              "id": "9Qo7RAHwuMkg8B8g",
               "label": "Orbe de Dreno (Menor)",
               "menu": "ontoken",
               "macro": {

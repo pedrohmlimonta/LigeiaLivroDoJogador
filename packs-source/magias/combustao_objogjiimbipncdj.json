@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de fogo (Vigor anula)",
+            "label": "Combustão (dano contínuo de fogo)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "ENaRE13zvAv54V2O",
+              "id": "tPHC8DQ4ysNgE82G",
               "label": "Combustão",
               "menu": "ontoken",
               "macro": {

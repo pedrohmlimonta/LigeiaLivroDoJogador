@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Velocidade (+1 ação de movimento por turno)",
+            "label": "Velocidade",
             "fxType": "action",
             "fxTarget": "acao:movement",
             "fxValue": "1",

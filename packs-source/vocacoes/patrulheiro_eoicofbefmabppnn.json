@@ -238,7 +238,7 @@
               "showInSheet": false,
               "appliesEffects": [
                 {
-                  "label": "Sangramento (Vigor anula)",
+                  "label": "Presa de Caça [Qualquer] (dano contínuo de corte)",
                   "fxType": "condition",
                   "fxTarget": "dano_continuo",
                   "fxValue": "0",
@@ -258,7 +258,7 @@
                   "fxFile": "",
                   "fxScale": "1",
                   "fxAaConfig": {
-                    "id": "6Cvvl9mwZnjnI8rr",
+                    "id": "JAXtvZErMCcxiuhH",
                     "label": "Presa de Caça [Qualquer]",
                     "menu": "ontoken",
                     "macro": {
@@ -540,7 +540,7 @@
               "showInSheet": false,
               "appliesEffects": [
                 {
-                  "label": "Lento (Vigor anula)",
+                  "label": "Presa de Caça [Qualquer]",
                   "fxType": "condition",
                   "fxTarget": "lento",
                   "fxValue": "0",
@@ -560,7 +560,7 @@
                   "fxFile": "",
                   "fxScale": "1",
                   "fxAaConfig": {
-                    "id": "BCeTMfSgrXmLjqGn",
+                    "id": "lx6hGXoWT4RdqoHw",
                     "label": "Presa de Caça [Qualquer]",
                     "menu": "ontoken",
                     "macro": {
@@ -842,7 +842,7 @@
               "showInSheet": false,
               "appliesEffects": [
                 {
-                  "label": "Imobilizado (Vigor anula)",
+                  "label": "Presa de Caça [Qualquer]",
                   "fxType": "condition",
                   "fxTarget": "imobilizado",
                   "fxValue": "0",
@@ -862,7 +862,7 @@
                   "fxFile": "",
                   "fxScale": "1",
                   "fxAaConfig": {
-                    "id": "qFy74sFYhz8lmOGx",
+                    "id": "o168FzFO4E43Z52R",
                     "label": "Presa de Caça [Qualquer]",
                     "menu": "ontoken",
                     "macro": {

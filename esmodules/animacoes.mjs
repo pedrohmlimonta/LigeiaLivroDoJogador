@@ -1548,7 +1548,10 @@ function animarAcoes(data, visualDe, { existe, base, areaDe = null }) {
       const v = visualDoEfeito(e);
       const chave = v && escolher(v.lista, existe);
       const padrao = chave ? entradaAA({ chave, playOn: "default", size: 1, persistent: true,
-                                         label: data.name ?? "", nome: v.nome, semente: `${base}|${i}|${j}|${e.label ?? ""}`,
+                                         // A semente vem do que o efeito é, não do nome dele: o nome é o do
+                                         // item (nomes.mjs) e muda com ele — a padrão refeita na mesa tem de
+                                         // ser a mesma do compêndio.
+                                         label: data.name ?? "", nome: v.nome, semente: `${base}|${i}|${j}|${e.fxType ?? ""}|${e.fxTarget ?? ""}`,
                                          som: somDaAnimacao(chave, { ...(v.ctx ?? {}), persistente: true }) }) : null;
       const nome = v ? `${v.nome} (automática)` : "";
       if (ehPuxada(antesE)) {

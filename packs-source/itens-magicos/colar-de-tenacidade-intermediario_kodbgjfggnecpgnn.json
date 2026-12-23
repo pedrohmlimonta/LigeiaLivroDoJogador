@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Tenacidade: imune a Exausto",
+            "label": "Colar de Tenacidade (Intermediário)",
             "fxType": "immune",
             "fxTarget": "condicao:exausto",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "immune",
                 "target": "condicao:enfraquecido",
                 "value": "1",
-                "label": "✦ Tenacidade: imune a Enfraquecido",
+                "label": "imune a Enfraquecido",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

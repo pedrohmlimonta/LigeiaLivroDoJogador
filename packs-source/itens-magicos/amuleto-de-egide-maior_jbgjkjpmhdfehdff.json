@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Égide: Bloqueio com Mente",
+            "label": "Amuleto de Égide (Maior)",
             "fxType": "set",
             "fxTarget": "bloqueio",
             "fxValue": "@mente",
@@ -98,7 +98,7 @@
                 "type": "bonus",
                 "target": "bloqueio",
                 "value": "3",
-                "label": "✦ Égide: +3 em Bloqueio",
+                "label": "+3 em Bloqueio",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

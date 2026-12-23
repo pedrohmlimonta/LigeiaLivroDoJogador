@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sentido Divino (Luz): o símbolo sagrado ilumina 10m",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "light",
             "fxTarget": "pulse",
             "fxValue": "10",
@@ -197,7 +197,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Luz): +metade do Nível de dano com Maças",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "damage",
             "fxTarget": "arma:macas",
             "fxValue": "ceil(@nivel/2)",
@@ -320,7 +320,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Luz): ilumina o alcance",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "light",
             "fxTarget": "sunburst",
             "fxValue": "@mente",
@@ -451,7 +451,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Luz): ilumina o alcance",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "light",
             "fxTarget": "sunburst",
             "fxValue": "@mente",
@@ -582,7 +582,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Luz): ilumina o alcance",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "light",
             "fxTarget": "sunburst",
             "fxValue": "@mente",
@@ -1244,7 +1244,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Luz): 1D em Mente",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",
@@ -1386,7 +1386,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (Forma Divina da Luz)",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -1406,7 +1406,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Ej5NaXlzqhtwSyVB",
+              "id": "Ml1OLVG0jdQmYRwQ",
               "label": "Primeiro Aspecto [Luz]",
               "menu": "ontoken",
               "macro": {
@@ -1688,7 +1688,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (supernova — Percepção anula)",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -1708,7 +1708,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "tX8OVEFtLbviMYBr",
+              "id": "JsguzLDkOMNfOAqN",
               "label": "Primeiro Aspecto [Luz]",
               "menu": "ontoken",
               "macro": {
@@ -1807,7 +1807,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Cego (supernova — Percepção anula)",
+            "label": "Primeiro Aspecto [Luz]",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -1827,7 +1827,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "DoVcybzuAznaKJBx",
+              "id": "xXbXc7tySd1KgOMD",
               "label": "Primeiro Aspecto [Luz]",
               "menu": "ontoken",
               "macro": {

@@ -610,7 +610,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado — envolvido pela água (Força anula)",
+            "label": "Controlar a Água",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -630,7 +630,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "dtHKh8JYruz3DmkJ",
+              "id": "f6hMAa253vsQniYX",
               "label": "Controlar a Água",
               "menu": "ontoken",
               "macro": {
@@ -1094,7 +1094,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Caminhando sobre a água (Controlar a Água — sustenta você e carga = Nível)",
+            "label": "Controlar a Água: Caminhando sobre a água (Controlar a Água — sustenta você e carga = Nível)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

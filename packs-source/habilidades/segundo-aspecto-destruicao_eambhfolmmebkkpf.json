@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sentido Divino (Destruição): 1D na Conjuração contra um alvo ferido",
+            "label": "Segundo Aspecto [Destruição]",
             "fxType": "rollDice",
             "fxTarget": "conjuracao",
             "fxValue": "1",
@@ -189,7 +189,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Destruição): +metade do Nível de dano com Machados",
+            "label": "Segundo Aspecto [Destruição]",
             "fxType": "damage",
             "fxTarget": "arma:machados",
             "fxValue": "ceil(@nivel/2)",
@@ -312,7 +312,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Destruição): ignora 1 de Proteção no dano de corte, perfuração e concussão",
+            "label": "Segundo Aspecto [Destruição]: Aura Divina (Destruição): ignora 1 de Proteção no dano de corte, perfuração e concussão",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -524,7 +524,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Destruição): ignora 2 de Proteção no dano de corte, perfuração e concussão",
+            "label": "Segundo Aspecto [Destruição]: Aura Divina (Destruição): ignora 2 de Proteção no dano de corte, perfuração e concussão",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -736,7 +736,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Destruição): ignora 3 de Proteção no dano de corte, perfuração e concussão",
+            "label": "Segundo Aspecto [Destruição]: Aura Divina (Destruição): ignora 3 de Proteção no dano de corte, perfuração e concussão",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -948,7 +948,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Destruição): 1D em Força",
+            "label": "Segundo Aspecto [Destruição]",
             "fxType": "dice",
             "fxTarget": "forca",
             "fxValue": "1",
@@ -1090,7 +1090,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Ira Divina da Destruição)",
+            "label": "Segundo Aspecto [Destruição] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -1110,7 +1110,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "1rgfLUu5q0vF366M",
+              "id": "XgODsMI7zAGlgNM0",
               "label": "Segundo Aspecto [Destruição]",
               "menu": "ontoken",
               "macro": {

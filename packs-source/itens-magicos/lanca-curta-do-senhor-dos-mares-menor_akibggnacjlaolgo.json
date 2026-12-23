@@ -483,7 +483,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Imobilizado — envolvido pela água (Força anula)",
+            "label": "Lança Curta do Senhor dos Mares (Menor)",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -503,7 +503,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "DbtTJeyLKHjHASF5",
+              "id": "j0HB6aWcFHKmgWkG",
               "label": "Lança Curta do Senhor dos Mares (Menor)",
               "menu": "ontoken",
               "macro": {

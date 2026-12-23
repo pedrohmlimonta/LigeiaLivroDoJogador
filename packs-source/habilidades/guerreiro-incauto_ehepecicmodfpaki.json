@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Indefeso (postura incauta)",
+            "label": "Guerreiro Incauto",
             "fxType": "condition",
             "fxTarget": "indefeso",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "hOUfb84V3PoY0XDf",
+              "id": "oqC7MRrnNuf1RDXH",
               "label": "Guerreiro Incauto",
               "menu": "ontoken",
               "macro": {
@@ -298,7 +298,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Indefeso (postura incauta)",
+            "label": "Guerreiro Incauto",
             "fxType": "condition",
             "fxTarget": "indefeso",
             "fxValue": "0",
@@ -318,7 +318,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "4rJ1PWuOhcTcjyvo",
+              "id": "ZIFuv4boVGRRkqAC",
               "label": "Guerreiro Incauto",
               "menu": "ontoken",
               "macro": {
@@ -436,7 +436,7 @@
             ]
           },
           {
-            "label": "+2 de dano nos ataques com arma",
+            "label": "Guerreiro Incauto",
             "fxType": "damage",
             "fxTarget": "arma",
             "fxValue": "2",

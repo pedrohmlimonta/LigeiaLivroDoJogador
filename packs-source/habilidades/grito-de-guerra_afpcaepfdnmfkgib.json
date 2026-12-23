@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Grito de Guerra: +1 dado em ataques (até o fim da cena ou até quem gritou chegar a 0 PV)",
+            "label": "Grito de Guerra",
             "fxType": "rollDice",
             "fxTarget": "attack",
             "fxValue": "1",
@@ -287,7 +287,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Abalado (Mente Difícil anula)",
+            "label": "Grito de Guerra",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -307,7 +307,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "SKyJmrZStOOG4yxg",
+              "id": "QfSMQLwidhzvqi2S",
               "label": "Grito de Guerra",
               "menu": "ontoken",
               "macro": {

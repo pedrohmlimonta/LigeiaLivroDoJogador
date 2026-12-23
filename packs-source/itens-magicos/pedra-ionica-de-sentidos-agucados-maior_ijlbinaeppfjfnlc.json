@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Sentidos Aguçados: +3 em rolagens de ouvir e observar (com a pedra em órbita)",
+            "label": "Pedra Iônica de Sentidos Aguçados (Maior): +3 em rolagens de ouvir e observar (com a pedra em órbita)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

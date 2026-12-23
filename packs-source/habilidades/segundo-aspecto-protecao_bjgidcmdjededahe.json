@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sentido Divino (Proteção): +1 de Proteção",
+            "label": "Segundo Aspecto [Proteção]",
             "fxType": "rd",
             "fxTarget": "all",
             "fxValue": "1",
@@ -278,7 +278,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Proteção): +metade do Nível de dano com Lâminas Grandes",
+            "label": "Segundo Aspecto [Proteção]",
             "fxType": "damage",
             "fxTarget": "arma:laminas_grandes",
             "fxValue": "ceil(@nivel/2)",
@@ -401,7 +401,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Proteção): 1D nas defesas e contra magias",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): 1D nas defesas e contra magias",
             "fxType": "rollDice",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -430,7 +430,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra ácido",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra ácido",
             "fxType": "rd",
             "fxTarget": "acido",
             "fxValue": "1",
@@ -459,7 +459,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra concussão",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra concussão",
             "fxType": "rd",
             "fxTarget": "concussao",
             "fxValue": "1",
@@ -488,7 +488,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra corte",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra corte",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "1",
@@ -517,7 +517,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra energia",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra energia",
             "fxType": "rd",
             "fxTarget": "energia",
             "fxValue": "1",
@@ -546,7 +546,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra fogo",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra fogo",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "1",
@@ -575,7 +575,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra frio",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra frio",
             "fxType": "rd",
             "fxTarget": "frio",
             "fxValue": "1",
@@ -604,7 +604,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra necrótico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra necrótico",
             "fxType": "rd",
             "fxTarget": "necrotico",
             "fxValue": "1",
@@ -633,7 +633,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra perfuração",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra perfuração",
             "fxType": "rd",
             "fxTarget": "perfuracao",
             "fxValue": "1",
@@ -662,7 +662,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra psíquico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra psíquico",
             "fxType": "rd",
             "fxTarget": "psiquico",
             "fxValue": "1",
@@ -691,7 +691,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra radiante",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra radiante",
             "fxType": "rd",
             "fxTarget": "radiante",
             "fxValue": "1",
@@ -720,7 +720,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra raio",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra raio",
             "fxType": "rd",
             "fxTarget": "raio",
             "fxValue": "1",
@@ -749,7 +749,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra sônico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra sônico",
             "fxType": "rd",
             "fxTarget": "sonico",
             "fxValue": "1",
@@ -778,7 +778,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 1 contra veneno",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 1 contra veneno",
             "fxType": "rd",
             "fxTarget": "veneno",
             "fxValue": "1",
@@ -990,7 +990,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Proteção): 1D nas defesas e contra magias",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): 1D nas defesas e contra magias",
             "fxType": "rollDice",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -1019,7 +1019,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra ácido",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra ácido",
             "fxType": "rd",
             "fxTarget": "acido",
             "fxValue": "2",
@@ -1048,7 +1048,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra concussão",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra concussão",
             "fxType": "rd",
             "fxTarget": "concussao",
             "fxValue": "2",
@@ -1077,7 +1077,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra corte",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra corte",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "2",
@@ -1106,7 +1106,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra energia",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra energia",
             "fxType": "rd",
             "fxTarget": "energia",
             "fxValue": "2",
@@ -1135,7 +1135,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra fogo",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra fogo",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "2",
@@ -1164,7 +1164,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra frio",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra frio",
             "fxType": "rd",
             "fxTarget": "frio",
             "fxValue": "2",
@@ -1193,7 +1193,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra necrótico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra necrótico",
             "fxType": "rd",
             "fxTarget": "necrotico",
             "fxValue": "2",
@@ -1222,7 +1222,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra perfuração",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra perfuração",
             "fxType": "rd",
             "fxTarget": "perfuracao",
             "fxValue": "2",
@@ -1251,7 +1251,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra psíquico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra psíquico",
             "fxType": "rd",
             "fxTarget": "psiquico",
             "fxValue": "2",
@@ -1280,7 +1280,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra radiante",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra radiante",
             "fxType": "rd",
             "fxTarget": "radiante",
             "fxValue": "2",
@@ -1309,7 +1309,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra raio",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra raio",
             "fxType": "rd",
             "fxTarget": "raio",
             "fxValue": "2",
@@ -1338,7 +1338,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra sônico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra sônico",
             "fxType": "rd",
             "fxTarget": "sonico",
             "fxValue": "2",
@@ -1367,7 +1367,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 2 contra veneno",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 2 contra veneno",
             "fxType": "rd",
             "fxTarget": "veneno",
             "fxValue": "2",
@@ -1579,7 +1579,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Proteção): 1D nas defesas e contra magias",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): 1D nas defesas e contra magias",
             "fxType": "rollDice",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -1608,7 +1608,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra ácido",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra ácido",
             "fxType": "rd",
             "fxTarget": "acido",
             "fxValue": "3",
@@ -1637,7 +1637,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra concussão",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra concussão",
             "fxType": "rd",
             "fxTarget": "concussao",
             "fxValue": "3",
@@ -1666,7 +1666,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra corte",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra corte",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "3",
@@ -1695,7 +1695,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra energia",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra energia",
             "fxType": "rd",
             "fxTarget": "energia",
             "fxValue": "3",
@@ -1724,7 +1724,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra fogo",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra fogo",
             "fxType": "rd",
             "fxTarget": "fogo",
             "fxValue": "3",
@@ -1753,7 +1753,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra frio",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra frio",
             "fxType": "rd",
             "fxTarget": "frio",
             "fxValue": "3",
@@ -1782,7 +1782,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra necrótico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra necrótico",
             "fxType": "rd",
             "fxTarget": "necrotico",
             "fxValue": "3",
@@ -1811,7 +1811,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra perfuração",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra perfuração",
             "fxType": "rd",
             "fxTarget": "perfuracao",
             "fxValue": "3",
@@ -1840,7 +1840,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra psíquico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra psíquico",
             "fxType": "rd",
             "fxTarget": "psiquico",
             "fxValue": "3",
@@ -1869,7 +1869,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra radiante",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra radiante",
             "fxType": "rd",
             "fxTarget": "radiante",
             "fxValue": "3",
@@ -1898,7 +1898,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra raio",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra raio",
             "fxType": "rd",
             "fxTarget": "raio",
             "fxValue": "3",
@@ -1927,7 +1927,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra sônico",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra sônico",
             "fxType": "rd",
             "fxTarget": "sonico",
             "fxValue": "3",
@@ -1956,7 +1956,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Aura Divina (Proteção): Proteção 3 contra veneno",
+            "label": "Segundo Aspecto [Proteção]: Aura Divina (Proteção): Proteção 3 contra veneno",
             "fxType": "rd",
             "fxTarget": "veneno",
             "fxValue": "3",
@@ -2168,7 +2168,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Proteção): 1D em Vigor",
+            "label": "Segundo Aspecto [Proteção]",
             "fxType": "dice",
             "fxTarget": "vigor",
             "fxValue": "1",
@@ -2327,7 +2327,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (vórtice — Mente anula; só quem termina adjacente)",
+            "label": "Segundo Aspecto [Proteção]",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -2347,7 +2347,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "su9Mpj8fgmiFyO1v",
+              "id": "Y4K9B67xyQ7vYkaP",
               "label": "Segundo Aspecto [Proteção]",
               "menu": "ontoken",
               "macro": {

@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Dano contínuo de Frio",
+            "label": "Bomba de Explosão Congelante (Menor) (dano contínuo de frio)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "xbw87RFXxtsd1yJO",
+              "id": "OoaDkAQLIxMwjUXt",
               "label": "Bomba de Explosão Congelante (Menor)",
               "menu": "ontoken",
               "macro": {
@@ -185,7 +185,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Lento",
+            "label": "Bomba de Explosão Congelante (Menor)",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -205,7 +205,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "6tWxNZts9uAlzhPj",
+              "id": "FvTwCYCWWpcS8t7m",
               "label": "Bomba de Explosão Congelante (Menor)",
               "menu": "ontoken",
               "macro": {

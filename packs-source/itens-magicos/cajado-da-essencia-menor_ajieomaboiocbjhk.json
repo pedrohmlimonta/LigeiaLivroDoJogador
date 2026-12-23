@@ -264,7 +264,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Essência: +1 em Conjuração (vitae)",
+            "label": "Cajado da Essência (Menor)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:vitae",
             "fxValue": "1",

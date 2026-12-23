@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pressão de Aço: +dano com a arma",
+            "label": "Usar Armas [Uma Mão]",
             "fxType": "damage",
             "fxTarget": "arma:uma_mao",
             "fxValue": "max(ceil(@agilidade/2),ceil(@forca/2))",
@@ -208,7 +208,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo (Mente anula)",
+            "label": "Usar Armas [Uma Mão]",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -228,7 +228,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "ylh0XOaKUxYTv8Fs",
+              "id": "k804aCwdxcxTPxNc",
               "label": "Usar Armas [Uma Mão]",
               "menu": "ontoken",
               "macro": {

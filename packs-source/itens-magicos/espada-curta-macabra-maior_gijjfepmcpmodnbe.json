@@ -277,7 +277,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Cego",
+            "label": "Espada Curta Macabra (Maior)",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -297,7 +297,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "FGqGNKbwkuXaT5uN",
+              "id": "yi6hLs8PZ9q6tbBr",
               "label": "Espada Curta Macabra (Maior)",
               "menu": "ontoken",
               "macro": {
@@ -579,7 +579,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Macabra: aura de escuridão (3m) até o fim da cena",
+            "label": "Espada Curta Macabra (Maior)",
             "fxType": "light",
             "fxTarget": "magicalGloom",
             "fxValue": "3",

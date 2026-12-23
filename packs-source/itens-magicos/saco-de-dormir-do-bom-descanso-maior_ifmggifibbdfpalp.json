@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Bom Descanso: +3 PV ao descansar nele",
+            "label": "Saco de Dormir do Bom Descanso (Maior): +3 PV ao descansar nele",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

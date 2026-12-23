@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Armadura Arcana: RD 1 corte",
+            "label": "Armadura Arcana",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "1",
@@ -96,7 +96,7 @@
                 "type": "rd",
                 "target": "perfuracao",
                 "value": "1",
-                "label": "Armadura Arcana: RD 1 perfuração",
+                "label": "RD 1 perfuração",
                 "enabled": true,
                 "level": "all",
                 "damageType": "perfuracao",
@@ -113,7 +113,7 @@
                 "type": "rd",
                 "target": "concussao",
                 "value": "1",
-                "label": "Armadura Arcana: RD 1 concussão",
+                "label": "RD 1 concussão",
                 "enabled": true,
                 "level": "all",
                 "damageType": "concussao",

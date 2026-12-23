@@ -264,7 +264,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Essência: +2 em Conjuração (vitae)",
+            "label": "Cajado da Essência (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:vitae",
             "fxValue": "2",

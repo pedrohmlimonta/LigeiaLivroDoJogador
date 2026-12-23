@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Destruição Sagrada: +2 de dano bruto de Radiante nas magias de sankta com este foco",
+            "label": "Totem de Destruição Sagrada (Intermediário): +2 de dano bruto de Radiante nas magias de sankta com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

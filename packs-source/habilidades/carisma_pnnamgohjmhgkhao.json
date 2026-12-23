@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Carisma: +1 em todas as rolagens",
+            "label": "Carisma",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "1",
@@ -371,7 +371,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Carisma: -1 em todas as rolagens",
+            "label": "Carisma",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "-1",

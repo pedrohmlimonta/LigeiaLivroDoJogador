@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Proteção Contra Psíquico: Proteção 2 (Psíquico)",
+            "label": "Elmo de Proteção Contra Psíquico (Intermediário)",
             "fxType": "rd",
             "fxTarget": "psiquico",
             "fxValue": "2",

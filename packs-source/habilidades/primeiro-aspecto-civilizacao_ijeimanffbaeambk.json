@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Civilização): +metade do Nível de dano com Lâminas Grandes",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "damage",
             "fxTarget": "arma:laminas_grandes",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Civilização): 1D nas defesas (com um aliado adjacente)",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "rollDice",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -513,7 +513,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Civilização): 1D nas defesas (com um aliado adjacente)",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "rollDice",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -744,7 +744,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Civilização): 1D nas defesas (com um aliado adjacente)",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "rollDice",
             "fxTarget": "defense",
             "fxValue": "1",
@@ -975,7 +975,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Civilização): 1D em Mente",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",
@@ -1299,7 +1299,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (pilar sagrado)",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -1319,7 +1319,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "t5Ewndna94KMSlxI",
+              "id": "KMEGGgPEE4imrXjf",
               "label": "Primeiro Aspecto [Civilização]",
               "menu": "ontoken",
               "macro": {
@@ -1418,7 +1418,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Enfraquecido (pilar sagrado)",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "condition",
             "fxTarget": "enfraquecido",
             "fxValue": "0",
@@ -1438,7 +1438,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "0S16TQr3f0Rnj6GG",
+              "id": "lHyRi2WMhQl5BijZ",
               "label": "Primeiro Aspecto [Civilização]",
               "menu": "ontoken",
               "macro": {
@@ -1720,7 +1720,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pilar sagrado: Proteção 3 (corte)",
+            "label": "Primeiro Aspecto [Civilização]",
             "fxType": "rd",
             "fxTarget": "corte",
             "fxValue": "3",

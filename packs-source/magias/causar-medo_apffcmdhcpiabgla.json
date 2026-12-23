@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Abalado (Mente anula)",
+            "label": "Causar Medo",
             "fxType": "condition",
             "fxTarget": "abalado",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "VQbxpJ1wiXgzPvEb",
+              "id": "J7GO2mNaWNAD9RNv",
               "label": "Causar Medo",
               "menu": "ontoken",
               "macro": {

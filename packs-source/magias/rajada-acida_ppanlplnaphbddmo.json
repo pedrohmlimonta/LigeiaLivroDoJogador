@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de ácido (Vigor anula)",
+            "label": "Rajada Ácida (dano contínuo de ácido)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "n48qnkvr1qH9nF6t",
+              "id": "zPPE8WR6W0Rmh4sD",
               "label": "Rajada Ácida",
               "menu": "ontoken",
               "macro": {

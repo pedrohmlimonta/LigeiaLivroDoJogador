@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Absorção Sônica: dano final de Sônico vira PV",
+            "label": "Periapto de Absorção Sônica (Maior): dano final de Sônico vira PV",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

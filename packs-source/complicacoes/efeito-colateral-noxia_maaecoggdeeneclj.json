@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Enfraquecido até o fim da cena (Vigor anula)",
+            "label": "Efeito Colateral [noxia]",
             "fxType": "condition",
             "fxTarget": "enfraquecido",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "SSPicQvxbQ0SnlmF",
+              "id": "pPe0a9c5InoRcI8s",
               "label": "Efeito Colateral [noxia]",
               "menu": "ontoken",
               "macro": {

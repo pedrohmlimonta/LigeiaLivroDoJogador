@@ -116,8 +116,9 @@ ok(d.system.actions[0].area === '2*(3*@nivel)', `alvo → área (1ª) e área do
 ok(/2ª vez/.test(d.system.description), 'a receita registra a metamagia aplicada duas vezes');
 const ard = M.ignis.find((m) => m.name === 'Magia Ardente');
 d = await criar(load('esfera-ignea'), 'Maior', 'ignis', 'ignis', 'ignis', ard, ard);
-ok(d.system.actions[0].appliesEffects.filter((x) => x.label.startsWith('Magia Ardente')).length === 1,
-   'condição repetida (Magia Ardente 2x) entra uma vez só');
+ok(d.system.actions[0].appliesEffects.filter((x) => x.fxTarget === 'dano_continuo' && x.resistAttr === 'vigor').length === 1
+   && d.system.actions[0].appliesEffects.every((x) => x.label.startsWith(d.name)),
+   'condição repetida (Magia Ardente 2x) entra uma vez só (o dano contínuo de fogo dela, Vigor anula — o da Esfera, Agilidade, é outro)');
 d = await criar(load('aumentar'), 'Intermediária', 'majesto', 'majesto', '', dim, null);
 a = d.system.actions[0];
 ok(a.isMelee === false && a.range === '6*@nivel', `Dimensional em magia de toque: alcance ${a.range} (3m x Círculo 2 x Nível)`);
@@ -545,7 +546,7 @@ console.log('18) Pedidos de 06/12: dano só troca o tipo, resistência, Ampliada
   let x = await cria('combustao', 'Intermediária', ['ignis', 'glacios'], [MG('glacios', 'Magia Glacial')]);
   let a0 = x.system.actions[0];
   ok(!a0.damage && continuos(a0).length === 1 && continuos(a0)[0].tickType === 'frio' && continuos(a0)[0].tickAmount === '1'
-     && continuos(a0)[0].label === 'Dano contínuo de frio (Vigor anula)',
+     && continuos(a0)[0].resistAttr === 'vigor' && continuos(a0)[0].label === `${x.name} (dano contínuo de frio)`,
      'Combustão (só dano contínuo de fogo) + Glacial: o contínuo vira de frio, o mesmo 1 por turno — e nenhum dano a mais');
   x = await cria('corrosao', 'Intermediária', ['acida', 'traumato'], [MG('traumato', 'Magia Psíquica')]);
   a0 = x.system.actions[0];
@@ -856,7 +857,7 @@ console.log('21) Pedidos de 06/12 (sistema 0.2.0): lendária de 6 palavras, luz,
   x = await cria('luz_', 'Intermediária', ['lumo', 'majesto'], [AMP]);
   let [chao, alvo] = x.system.actions;
   ok(chao.appliesEffects[0].fxValue === '2*(10*@nivel)' && chao.area === '0.5' && chao.range === '1.5' && /raio da luz dobrado/.test(chao.label)
-     && /20m × Nível/.test(chao.appliesEffects[0].label),
+     && chao.appliesEffects[0].label === x.name,
      'Luz + Ampliada: a luz no ponto dobra o raio (20m × Nível) — o lugar dela fica o mesmo, ao alcance da mão');
   ok(alvo.targetMode === 'area' && alvo.area === '2*@nivel' && alvo.range === '1.5' && !alvo.isMelee
      && alvo.appliesEffects[0].fxType === 'light' && alvo.appliesEffects[0].fxValue === '10*@nivel',

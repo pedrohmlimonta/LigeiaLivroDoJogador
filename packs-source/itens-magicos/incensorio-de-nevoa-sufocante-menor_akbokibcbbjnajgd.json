@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Lento",
+            "label": "Incensório de Névoa Sufocante (Menor)",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "hWEHdAjclqtaFpkn",
+              "id": "a0FNXGXnYnvjmOH3",
               "label": "Incensório de Névoa Sufocante (Menor)",
               "menu": "ontoken",
               "macro": {

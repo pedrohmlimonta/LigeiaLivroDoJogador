@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Surdo (Percepção anula)",
+            "label": "Ensurdecer",
             "fxType": "condition",
             "fxTarget": "surdo",
             "fxValue": "0",

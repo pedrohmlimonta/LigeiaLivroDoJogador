@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Radiante: +2 de dano bruto de Radiante nos ataques com esta munição",
+            "label": "Flechas de Dano Radiante (Intermediário): +2 de dano bruto de Radiante nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

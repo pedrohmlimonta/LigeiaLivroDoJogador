@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Apotecários: 1D para identificar itens de noxia e manipular venenos",
+            "label": "Lentes dos Apotecários (Intermediário): 1D para identificar itens de noxia e manipular venenos",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

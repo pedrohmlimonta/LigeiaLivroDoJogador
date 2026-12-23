@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo necrótico (Vigor anula)",
+            "label": "Marca da Mácula (dano contínuo necrótico)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "UbN3Nugc0xaR4oDg",
+              "id": "PCY4WTXdqtSxV76g",
               "label": "Marca da Mácula",
               "menu": "ontoken",
               "macro": {
@@ -368,7 +368,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo necrótico (até uma magia cancelar)",
+            "label": "Marca da Mácula (dano contínuo necrótico)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -388,7 +388,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "sQi02AymrWFXsvES",
+              "id": "4Gs4Va3LOHzW5tV7",
               "label": "Marca da Mácula",
               "menu": "ontoken",
               "macro": {

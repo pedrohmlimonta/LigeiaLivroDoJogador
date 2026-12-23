@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Congelante: +3 de dano bruto de Frio nos ataques com esta munição",
+            "label": "Flechas de Dano Congelante (Maior): +3 de dano bruto de Frio nos ataques com esta munição",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

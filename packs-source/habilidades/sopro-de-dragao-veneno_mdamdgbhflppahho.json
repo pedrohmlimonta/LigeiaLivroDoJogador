@@ -242,7 +242,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Dano contínuo de veneno (Vigor anula)",
+            "label": "Sopro de Dragão [Veneno] (dano contínuo de veneno)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -262,7 +262,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "kGDGZ3bLw9SIJvUi",
+              "id": "5P18zYwvhDC7Z1ch",
               "label": "Sopro de Dragão [Veneno]",
               "menu": "ontoken",
               "macro": {

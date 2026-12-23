@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Usar Armas [Duas Mãos] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "af4czGgtuQpHnOsz",
+              "id": "DT6qNSe3y9VTaVSh",
               "label": "Usar Armas [Duas Mãos]",
               "menu": "ontoken",
               "macro": {

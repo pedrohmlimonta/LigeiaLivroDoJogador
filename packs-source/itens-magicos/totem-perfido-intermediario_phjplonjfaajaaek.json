@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Pérfido: +2 de dano bruto de Veneno nas magias de noxia com este foco",
+            "label": "Totem Pérfido (Intermediário): +2 de dano bruto de Veneno nas magias de noxia com este foco",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

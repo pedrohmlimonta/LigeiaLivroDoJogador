@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Pasmo até o fim da cena (Vigor anula)",
+            "label": "Efeito Colateral [iluzio]",
             "fxType": "condition",
             "fxTarget": "pasmo",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "GjY5nVTCCcp2bCmf",
+              "id": "1XlxBKT8q1lxwUTr",
               "label": "Efeito Colateral [iluzio]",
               "menu": "ontoken",
               "macro": {

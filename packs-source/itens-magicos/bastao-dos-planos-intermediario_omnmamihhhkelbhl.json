@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Planos: +2 em Conjuração (krucigon)",
+            "label": "Bastão dos Planos (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:krucigon",
             "fxValue": "2",

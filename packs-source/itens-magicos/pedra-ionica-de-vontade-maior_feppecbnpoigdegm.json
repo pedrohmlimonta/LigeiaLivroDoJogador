@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Vontade: +3 em rolagens de resistência a condições negativas mentais (com a pedra em órbita)",
+            "label": "Pedra Iônica de Vontade (Maior): +3 em rolagens de resistência a condições negativas mentais (com a pedra em órbita)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

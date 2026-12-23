@@ -159,7 +159,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Paradoxal: +2 em Conjuração (pluribus)",
+            "label": "Espelho Paradoxal (Intermediário)",
             "fxType": "bonus",
             "fxTarget": "conjuracao:pluribus",
             "fxValue": "2",

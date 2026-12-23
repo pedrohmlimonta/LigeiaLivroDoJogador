@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "Dano contínuo de Raio",
+            "label": "Bomba de Explosão Elétrica (Menor) (dano contínuo de raio)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -86,7 +86,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "RLvpL1BKfbrMKKq8",
+              "id": "vxL0qfg8mfx2o2IH",
               "label": "Bomba de Explosão Elétrica (Menor)",
               "menu": "ontoken",
               "macro": {
@@ -185,7 +185,7 @@
             "fxNature": "magical"
           },
           {
-            "label": "Paralisado",
+            "label": "Bomba de Explosão Elétrica (Menor)",
             "fxType": "condition",
             "fxTarget": "paralisado",
             "fxValue": "0",
@@ -205,7 +205,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "uwiZdMLbBaXp9IKF",
+              "id": "XoRYMBqT1u1COqdo",
               "label": "Bomba de Explosão Elétrica (Menor)",
               "menu": "ontoken",
               "macro": {

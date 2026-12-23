@@ -467,7 +467,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento Arcano (−1 PM por rodada)",
+            "label": "Espada Longa de Sangramento Arcano (Intermediário) (dano contínuo)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -695,7 +695,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento Arcano (−1 PM por rodada)",
+            "label": "Espada Longa de Sangramento Arcano (Intermediário) (dano contínuo)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

@@ -71,7 +71,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (1 rodada)",
+            "label": "Revelar Passado",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -91,7 +91,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "dzyRSR7TkLVkMlbO",
+              "id": "hCXCoyL97GJmxhWA",
               "label": "Revelar Passado",
               "menu": "ontoken",
               "macro": {
@@ -373,7 +373,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Atordoado (1 rodada — transe do Revelar Passado)",
+            "label": "Revelar Passado",
             "fxType": "condition",
             "fxTarget": "atordoado",
             "fxValue": "0",
@@ -393,7 +393,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "OOU7Q5VZOsfRJYXD",
+              "id": "EIMrIbiLmJumOKKP",
               "label": "Revelar Passado",
               "menu": "ontoken",
               "macro": {

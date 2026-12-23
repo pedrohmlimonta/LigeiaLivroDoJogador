@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Dano Radiante: +2 de dano bruto de Radiante nos ataques enquanto usa as braçadeiras",
+            "label": "Braçadeiras de Dano Radiante (Intermediário): +2 de dano bruto de Radiante nos ataques enquanto usa as braçadeiras",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

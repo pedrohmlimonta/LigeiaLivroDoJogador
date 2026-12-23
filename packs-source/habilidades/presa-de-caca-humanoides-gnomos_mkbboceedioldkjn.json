@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Sangramento (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Gnomos] (dano contínuo de corte)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -179,7 +179,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "YCavL7ghGeA5kNRb",
+              "id": "Z2FyEugWOgYH2Kgc",
               "label": "Presa de Caça [Humanoides — Gnomos]",
               "menu": "ontoken",
               "macro": {
@@ -461,7 +461,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Gnomos]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -481,7 +481,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "30JmUmeuA9mJ7U4n",
+              "id": "9ystcUuUBg3RWARk",
               "label": "Presa de Caça [Humanoides — Gnomos]",
               "menu": "ontoken",
               "macro": {
@@ -763,7 +763,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Vigor anula)",
+            "label": "Presa de Caça [Humanoides — Gnomos]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -783,7 +783,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "WAe1LxZvsqqzCC6I",
+              "id": "4nnPYWhJ7szLrH1I",
               "label": "Presa de Caça [Humanoides — Gnomos]",
               "menu": "ontoken",
               "macro": {

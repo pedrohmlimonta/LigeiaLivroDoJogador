@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Viagem): +metade do Nível de dano com Arcos",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "damage",
             "fxTarget": "arma:arcos",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Viagem): +1m de Deslocamento",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "stat",
             "fxTarget": "deslocamento",
             "fxValue": "1",
@@ -494,7 +494,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Viagem): +2m de Deslocamento",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "stat",
             "fxTarget": "deslocamento",
             "fxValue": "2",
@@ -706,7 +706,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Viagem): +3m de Deslocamento",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "stat",
             "fxTarget": "deslocamento",
             "fxValue": "3",
@@ -918,7 +918,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina da Viagem)",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -938,7 +938,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "rOo6E7lc4k9cxQ51",
+              "id": "B8m3RYbhupwbA7pg",
               "label": "Terceiro Aspecto [Viagem]",
               "menu": "ontoken",
               "macro": {
@@ -1037,7 +1037,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "+1 de Carga (Aura Divina da Viagem)",
+            "label": "Terceiro Aspecto [Viagem]: +1 de Carga (Aura Divina da Viagem)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1249,7 +1249,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina da Viagem)",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -1269,7 +1269,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "O9WM2dXf6EnZBK3z",
+              "id": "kEKd3fm9EYBcRCgr",
               "label": "Terceiro Aspecto [Viagem]",
               "menu": "ontoken",
               "macro": {
@@ -1368,7 +1368,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "+2 de Carga (Aura Divina da Viagem)",
+            "label": "Terceiro Aspecto [Viagem]: +2 de Carga (Aura Divina da Viagem)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1580,7 +1580,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina da Viagem)",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -1600,7 +1600,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "LYkqATtkPAF91DM6",
+              "id": "NHqJPqy0pRsW5vbx",
               "label": "Terceiro Aspecto [Viagem]",
               "menu": "ontoken",
               "macro": {
@@ -1699,7 +1699,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "+3 de Carga (Aura Divina da Viagem)",
+            "label": "Terceiro Aspecto [Viagem]: +3 de Carga (Aura Divina da Viagem)",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -1911,7 +1911,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Viagem): 1D em Mente",
+            "label": "Terceiro Aspecto [Viagem]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",

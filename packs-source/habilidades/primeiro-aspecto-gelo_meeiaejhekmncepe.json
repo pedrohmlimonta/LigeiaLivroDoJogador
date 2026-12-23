@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Gelo): +metade do Nível de dano com Arcos",
+            "label": "Primeiro Aspecto [Gelo]",
             "fxType": "damage",
             "fxTarget": "arma:arcos",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Gelo): 1 de frio e Lento em quem entra ou começa o turno nela",
+            "label": "Primeiro Aspecto [Gelo]: Aura Divina (Gelo): 1 de frio e Lento em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -405,7 +405,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Gelo): 2 de frio e Lento em quem entra ou começa o turno nela",
+            "label": "Primeiro Aspecto [Gelo]: Aura Divina (Gelo): 2 de frio e Lento em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -528,7 +528,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Gelo): 3 de frio e Lento em quem entra ou começa o turno nela",
+            "label": "Primeiro Aspecto [Gelo]: Aura Divina (Gelo): 3 de frio e Lento em quem entra ou começa o turno nela",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
@@ -651,7 +651,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina do Gelo)",
+            "label": "Primeiro Aspecto [Gelo]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -671,7 +671,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "ZvmZ3DsV2F694Dap",
+              "id": "xcjnVHhyGfN2e3pa",
               "label": "Primeiro Aspecto [Gelo]",
               "menu": "ontoken",
               "macro": {
@@ -953,7 +953,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina do Gelo)",
+            "label": "Primeiro Aspecto [Gelo]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -973,7 +973,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "GWZZmSl986bif8xW",
+              "id": "Wa5K8IxYUAmhaYsb",
               "label": "Primeiro Aspecto [Gelo]",
               "menu": "ontoken",
               "macro": {
@@ -1255,7 +1255,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Lento (Aura Divina do Gelo)",
+            "label": "Primeiro Aspecto [Gelo]",
             "fxType": "condition",
             "fxTarget": "lento",
             "fxValue": "0",
@@ -1275,7 +1275,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "5sOpYbkCl5QaIDci",
+              "id": "3UO5m5EPdCKRmoLm",
               "label": "Primeiro Aspecto [Gelo]",
               "menu": "ontoken",
               "macro": {
@@ -1557,7 +1557,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Gelo): 1D em Mente",
+            "label": "Primeiro Aspecto [Gelo]",
             "fxType": "dice",
             "fxTarget": "mente",
             "fxValue": "1",
@@ -1716,7 +1716,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (Forma Divina do Gelo)",
+            "label": "Primeiro Aspecto [Gelo]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -1736,7 +1736,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "38cnEAhJ4mhzwl3l",
+              "id": "5TBfT37iuk7R0UQA",
               "label": "Primeiro Aspecto [Gelo]",
               "menu": "ontoken",
               "macro": {
@@ -2018,7 +2018,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Imobilizado (nevasca)",
+            "label": "Primeiro Aspecto [Gelo]",
             "fxType": "condition",
             "fxTarget": "imobilizado",
             "fxValue": "0",
@@ -2038,7 +2038,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "Kx54r81nC2BiSeta",
+              "id": "R8I96oD1CfeM0Wu1",
               "label": "Primeiro Aspecto [Gelo]",
               "menu": "ontoken",
               "macro": {
@@ -2137,7 +2137,7 @@
             "fxNature": "natural"
           },
           {
-            "label": "Dano contínuo de frio (nevasca)",
+            "label": "Primeiro Aspecto [Gelo] (dano contínuo de frio)",
             "fxType": "condition",
             "fxTarget": "dano_continuo",
             "fxValue": "0",
@@ -2157,7 +2157,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "fs4wYISdQWKUkAdJ",
+              "id": "w4oyXCKOSWYnkTCZ",
               "label": "Primeiro Aspecto [Gelo]",
               "menu": "ontoken",
               "macro": {

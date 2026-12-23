@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Respirar na Água: respira na água",
+            "label": "Colar de Respirar na Água (Menor): respira na água",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",

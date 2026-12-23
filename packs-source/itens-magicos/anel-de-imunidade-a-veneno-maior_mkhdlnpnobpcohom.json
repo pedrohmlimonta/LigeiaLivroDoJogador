@@ -66,7 +66,7 @@
         },
         "appliesEffects": [
           {
-            "label": "✦ Imunidade a Veneno: imune a dano contínuo de Veneno",
+            "label": "Anel de Imunidade a Veneno (Maior)",
             "fxType": "immune",
             "fxTarget": "efeito:dano contínuo de Veneno",
             "fxValue": "1",
@@ -98,7 +98,7 @@
                 "type": "info",
                 "target": "all",
                 "value": "0",
-                "label": "✦ Imunidade a Veneno: ignora dano final de Veneno",
+                "label": "ignora dano final de Veneno",
                 "enabled": true,
                 "level": "all",
                 "damageType": "",

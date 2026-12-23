@@ -64,7 +64,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Cego (Percepção anula)",
+            "label": "Cegueira",
             "fxType": "condition",
             "fxTarget": "cego",
             "fxValue": "0",
@@ -84,7 +84,7 @@
             "fxFile": "",
             "fxScale": "1",
             "fxAaConfig": {
-              "id": "oHX1jJBr8DJNL0yv",
+              "id": "VomeYeaBxfsPt7gP",
               "label": "Cegueira",
               "menu": "ontoken",
               "macro": {

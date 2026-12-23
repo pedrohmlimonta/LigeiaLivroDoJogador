@@ -66,7 +66,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Tocha acesa (luz 5m)",
+            "label": "Tocha",
             "fxType": "light",
             "fxTarget": "torch",
             "fxValue": "5",
@@ -197,7 +197,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Tocha acesa no chão (luz 5m)",
+            "label": "Tocha",
             "fxType": "light",
             "fxTarget": "torch",
             "fxValue": "5",

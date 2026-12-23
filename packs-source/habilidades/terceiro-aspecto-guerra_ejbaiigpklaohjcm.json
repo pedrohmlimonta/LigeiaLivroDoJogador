@@ -159,7 +159,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Arma Divina (Guerra): +metade do Nível de dano com Machados",
+            "label": "Terceiro Aspecto [Guerra]",
             "fxType": "damage",
             "fxTarget": "arma:machados",
             "fxValue": "ceil(@nivel/2)",
@@ -282,7 +282,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Guerra): +1 nos ataques",
+            "label": "Terceiro Aspecto [Guerra]",
             "fxType": "bonus",
             "fxTarget": "attack",
             "fxValue": "1",
@@ -494,7 +494,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Guerra): +2 nos ataques",
+            "label": "Terceiro Aspecto [Guerra]",
             "fxType": "bonus",
             "fxTarget": "attack",
             "fxValue": "2",
@@ -706,7 +706,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Aura Divina (Guerra): +3 nos ataques",
+            "label": "Terceiro Aspecto [Guerra]",
             "fxType": "bonus",
             "fxTarget": "attack",
             "fxValue": "3",
@@ -918,7 +918,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Guerra): 1D em Força",
+            "label": "Terceiro Aspecto [Guerra]",
             "fxType": "dice",
             "fxTarget": "forca",
             "fxValue": "1",
@@ -1077,7 +1077,7 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Ira Divina (Guerra): 1D nos ataques por inimigo em combate nesta cena (até os PH gastos) — some os dados na rolagem",
+            "label": "Terceiro Aspecto [Guerra]: Ira Divina (Guerra): 1D nos ataques por inimigo em combate nesta cena (até os PH gastos) — some os dados na rolagem",
             "fxType": "bonus",
             "fxTarget": "all",
             "fxValue": "0",
