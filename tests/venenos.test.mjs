@@ -167,6 +167,12 @@ console.log('5) O equipamento');
   ok(lado.length === 2 && lado[0].label === '☠ Veneno de X · Lento' && lado[0].fxType === 'condition' && lado[0].fxTarget === 'lento' && lado[0].durationMode === 'permanent' && !lado[0].resist
      && lado[1].label === '☠ Veneno de X · Dano contínuo de ácido' && lado[1].fxTarget === 'dano_continuo' && lado[1].tickAmount === '1' && lado[1].tickType === 'acido',
      'ao lado do veneno na ficha: a condição de um degrau que já entrou (o sistema marca uma por efeito) e o dano contínuo de outro tipo — não a âncora, o texto nem o desligado');
+  const regravado = V.aoLadoDoVeneno({ label: '☠ Veneno de X', conditionId: 'dano_continuo', effects: [
+    { type: 'info', label: 'Dano contínuo de ácido (1 por turno)', enabled: true }, { type: 'info', label: 'Dano contínuo psíquico (1 por turno)' },
+    { type: 'info', label: 'Dano contínuo de nada (1 por turno)' }, { type: 'info', label: 'tosse' }] });
+  ok(regravado.map((x) => x.tickType).join() === 'acido,psiquico' && V.tipoDoContinuo({ type: 'info', damageType: 'fogo' }) === 'fogo'
+     && V.tipoDoContinuo({ type: 'condition', label: 'Dano contínuo de ácido' }) === null,
+     '…o dano contínuo regravado na janela de degraus do sistema (que não guarda o tipo de uma informação) é achado pelo nome');
   ok(V.rotuloDoVeneno('Veneno de Aranha') === '☠ Veneno de Aranha' && V.rotuloDoVeneno('Lótus Negra') === '☠ Veneno: Lótus Negra'
      && V.rotuloDoVeneno('Lótus Negra', 'Espada Longa') === '☠ Veneno: Lótus Negra (Espada Longa)' && V.rotuloDoVeneno('VENENO verde') === '☠ VENENO verde'
      && V.rotuloDoVeneno('') === '☠ Veneno',

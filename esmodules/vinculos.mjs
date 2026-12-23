@@ -12,7 +12,12 @@
  *
  * Continua um efeito à parte:
  *   - o que tem outra rolagem para sair, outra duração, outra sustentação ou
- *     outra classe (positivo/negativo, mágico/natural);
+ *     outra classe (positivo/negativo, mágico/natural) — menos o positivo e o
+ *     negativo da ação "em si mesmo" (pedido de 23/12, 16:17): o preço que a
+ *     habilidade cobra de quem a usa sai com ela — o −1D de Mente da Fúria,
+ *     a vulnerabilidade a fogo da Poção de Pele de Árvore. O principal é o
+ *     benefício (a não ser que haja condição), e um Restaurar não tira só o
+ *     preço;
  *   - tudo numa ação de "escolher na hora" (aplicar todos desligado): cada
  *     efeito ali é uma opção, não uma parte;
  *   - a SEGUNDA condição: o sistema marca uma condição por efeito — a que
@@ -20,7 +25,9 @@
  *   - o que não cabe num degrau: dano ou cura contínuos, barreira
  *     (sobrevida), itens concedidos, encantar, recuperar, empurrar, a luz, a
  *     visão, a emanação, o visual persistente, o efeito preso a uma ação de
- *     item;
+ *     item — e o bônus de DANO, cujo alvo (a tipagem da arma, o tipo de
+ *     criatura) o editor de degraus do sistema não tem como mostrar: ele vira
+ *     o principal, e os outros entram nele;
  *   - o valor em fórmula com @ quando a ação atinge OUTROS: o degrau é
  *     resolvido com as @variáveis de quem o CARREGA, e o efeito aplicado com
  *     as de quem o aplicou. Na ação "em si mesmo" os dois são a mesma
@@ -31,6 +38,10 @@
  * itens...), senão o primeiro. Ele fica no lugar, com o nome dele; cada
  * degrau guarda o nome do efeito que era. A marca de texto (um bônus 0, que
  * só diz o que acontece) entra como texto ("info").
+ *
+ * A SUSTENTAÇÃO cobra uma ação por rótulo: o que fica à parte numa ação
+ * sustentada (duas condições, outra resistência) leva o mesmo rótulo — os
+ * nomes juntos com " · " —, como antes; o que se vincula guarda o seu.
  *
  * Cada degrau que o vínculo cria leva a marca VINCULO no campo
  * `fromEscalation` — campo que o sistema só escreve quando o degrau ENTRA no
@@ -48,7 +59,7 @@ export const VINCULO = "vinculo";
 
 /** Os tipos que podem ir num degrau como o que são (um efeito comum dentro do principal). */
 export const TIPOS_DE_DEGRAU = Object.freeze(new Set([
-  "bonus", "dice", "rollDice", "attr", "stat", "set", "damage", "rd", "vuln", "reroll1", "reroll6", "crit", "fumble",
+  "bonus", "dice", "rollDice", "attr", "stat", "set", "rd", "vuln", "reroll1", "reroll6", "crit", "fumble",
   "autocrit", "immune", "action", "areaFilter", "size", "adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf",
 ]));
 /** Os que nunca entram num vínculo (não viram efeito na ficha, ou têm vida própria no sistema). */
@@ -74,16 +85,17 @@ export const soEmSiMesmo = (acao) => String(acao?.targetMode ?? "") === "self";
 
 /**
  * A rolagem que encerra o efeito e o tempo dele, a sustentação e a classe:
- * quem tem a mesma chave entra e sai junto.
+ * quem tem a mesma chave entra e sai junto. `emSi` (a ação "em si mesmo"):
+ * o positivo e o negativo andam juntos — o preço da habilidade.
  */
-export function chaveDoVinculo(ap) {
+export function chaveDoVinculo(ap, { emSi = false } = {}) {
   const r = !!ap?.resist;
   const modo = String(ap?.durationMode ?? "scene");
   return JSON.stringify([
     r, r ? String(ap.resistAttr || "vigor") : "", r ? !!ap.resistVsCast : false,
     r && !ap.resistVsCast ? String(ap.resistDc ?? "0").trim() : "", r ? !!ap.resistReroll : false,
     modo, SEM_CONTA.has(modo) ? "" : String(ap?.durationRounds ?? "1").trim(),
-    String(ap?.fxSustain || "none"), polaridade(ap?.fxPolarity), natureza(ap?.fxNature),
+    String(ap?.fxSustain || "none"), emSi ? "*" : polaridade(ap?.fxPolarity), natureza(ap?.fxNature),
   ]);
 }
 
@@ -93,6 +105,9 @@ export function podeHospedar(ap) {
   if (ap.fxEnchant || ap.fxLightArea) return false;
   // A barreira acaba quando a sobrevida acaba: levaria junto o que não é dela.
   if (!vazio(ap.grantTempHp)) return false;
+  // O que já tem degraus seus (o veneno, os postos à mão) fica como está: o
+  // veneno sai da arma pelo rótulo, e levaria junto o que entrasse nele.
+  if ((ap.escalation ?? []).some((d) => !ehVinculado(d))) return false;
   return true;
 }
 
@@ -167,7 +182,7 @@ export function vincularEfeitos(aps, { emSi = false } = {}) {
   const grupos = new Map();
   lista.forEach((ap, i) => {
     if (!podeHospedar(ap)) return;
-    const k = chaveDoVinculo(ap);
+    const k = chaveDoVinculo(ap, { emSi });
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(i);
   });
@@ -176,8 +191,11 @@ export function vincularEfeitos(aps, { emSi = false } = {}) {
   for (const idx of grupos.values()) {
     if (idx.length < 2) continue;
     const cabe = (i) => podeSerDegrau(lista[i], { emSi });
+    // Com o positivo e o negativo juntos (em si mesmo), o principal é o
+    // benefício: o efeito na ficha é a habilidade, e o preço vai dentro.
     const principal = idx.find((i) => lista[i].fxType === "condition")
       ?? idx.find((i) => !cabe(i))
+      ?? idx.find((i) => !ehMarca(lista[i]) && polaridade(lista[i].fxPolarity) === "positive")
       ?? idx.find((i) => !ehMarca(lista[i]))
       ?? idx[0];
     const juntos = idx.filter((i) => i !== principal && cabe(i));
@@ -208,12 +226,46 @@ export function desvincularEfeitos(aps) {
   return out;
 }
 
-/** As ações com os efeitos vinculados (a de "escolher na hora" fica como está). */
+/**
+ * Numa ação sustentada, o que ficou à parte leva o mesmo rótulo — os nomes
+ * juntos com " · ": a sustentação cobra uma ação por rótulo (dice.mjs do
+ * sistema), e a magia que põe Caído e Dano Contínuo de ácido é UMA
+ * sustentação. Mutação in-place; devolve a lista.
+ */
+export function juntarSustentados(aps) {
+  const sus = (aps ?? []).filter((ap) => ap && ap.fxSustain && ap.fxSustain !== "none");
+  if (sus.length < 2) return aps;
+  const junto = [...new Set(sus.map((ap) => String(ap.label ?? "")).filter(Boolean))].join(" · ");
+  for (const ap of sus) ap.label = junto;
+  return aps;
+}
+
+/**
+ * O caminho de volta do rótulo comum, para os itens de antes da 0.38.0 (que
+ * juntavam os nomes de TODOS os sustentados da ação, vinculados ou não): se
+ * todos têm o mesmo rótulo e ele se parte em um nome por efeito, cada um
+ * volta a ter o seu. Mutação in-place; devolve a lista.
+ */
+export function desjuntarSustentados(aps) {
+  const sus = (aps ?? []).filter((ap) => ap && ap.fxSustain && ap.fxSustain !== "none");
+  if (sus.length < 2) return aps;
+  const rotulo = String(sus[0].label ?? "");
+  if (!sus.every((ap) => String(ap.label ?? "") === rotulo)) return aps;
+  const partes = rotulo.split(" · ");
+  if (partes.length !== sus.length) return aps;
+  sus.forEach((ap, i) => { ap.label = partes[i]; });
+  return aps;
+}
+
+/** As ações com os efeitos vinculados (a de "escolher na hora" só tem os sustentados com o mesmo rótulo). */
 export function vincularAcoes(acoes) {
   return (acoes ?? []).map((a) => {
-    if (!a || a.applyAllEffects === false || (a.appliesEffects ?? []).length < 2) return a;
-    const fx = vincularEfeitos(a.appliesEffects, { emSi: soEmSiMesmo(a) });
-    return fx.length === a.appliesEffects.length ? a : { ...a, appliesEffects: fx };
+    if (!a || (a.appliesEffects ?? []).length < 2) return a;
+    const fx = a.applyAllEffects === false
+      ? a.appliesEffects.map(clonar)
+      : vincularEfeitos(a.appliesEffects, { emSi: soEmSiMesmo(a) });
+    juntarSustentados(fx);
+    return JSON.stringify(fx) === JSON.stringify(a.appliesEffects) ? a : { ...a, appliesEffects: fx };
   });
 }
 

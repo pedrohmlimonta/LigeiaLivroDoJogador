@@ -483,6 +483,20 @@ export const ehEfeitoDeVeneno = (ap) => ehRotuloDeVeneno(ap?.label)
   && (ap?.tickType === "veneno" || String(ap?.label).includes(SEPARADOR));
 
 /**
+ * O tipo do dano contínuo de um degrau: o damageType dele — ou, se ele foi
+ * regravado na janela de degraus do sistema (que não guarda o damageType de
+ * uma "informação"), o tipo pelo nome ("Dano contínuo de ácido (1 por
+ * turno)"). Null = não é dano contínuo.
+ */
+export function tipoDoContinuo(e) {
+  if (e?.type !== "info") return null;
+  if (e.damageType) return String(e.damageType);
+  const nome = String(e.label ?? "").replace(/\s*\(1 por turno\)\s*$/, "").trim();
+  if (!/^Dano contínuo /.test(nome)) return null;
+  return Object.keys(ROTULO_DO_DANO).find((t) => nomeDoEfeito({ tipo: "continuo", dano: t }) === nome) ?? null;
+}
+
+/**
  * O que vai AO LADO de um veneno na ficha, pelo que está dentro dele (os
  * degraus que já entraram): cada condição que não é a dele ("☠ Veneno de
  * Aranha · Lento") e cada dano contínuo de outro tipo, que fere 1 por turno
@@ -497,9 +511,10 @@ export function aoLadoDoVeneno(ae) {
         fxType: "condition", fxTarget: e.target, durationMode: "permanent", durationRounds: "1",
         fxPolarity: "negative", fxNature: "natural",
       }));
-    } else if (e.type === "info" && e.damageType) {
-      out.push(novoApplies(`${ae.label}${SEPARADOR}${nomeDoEfeito({ tipo: "continuo", dano: e.damageType })}`, {
-        fxType: "condition", fxTarget: "dano_continuo", tickAmount: "1", tickType: e.damageType,
+    } else if (tipoDoContinuo(e)) {
+      const tipo = tipoDoContinuo(e);
+      out.push(novoApplies(`${ae.label}${SEPARADOR}${nomeDoEfeito({ tipo: "continuo", dano: tipo })}`, {
+        fxType: "condition", fxTarget: "dano_continuo", tickAmount: "1", tickType: tipo,
         durationMode: "permanent", durationRounds: "1", fxPolarity: "negative", fxNature: "natural",
       }));
     }

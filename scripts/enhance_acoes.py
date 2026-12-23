@@ -1018,11 +1018,10 @@ def sustentar(acoes, custo):
         aps = a.get("appliesEffects") or []
         if not aps:
             continue
-        if len(aps) > 1:
-            rotulos = list(dict.fromkeys(ap.get("label", "") for ap in aps if ap.get("label")))
-            junto = " · ".join(rotulos)
-            for ap in aps:
-                ap["label"] = junto
+        # O rótulo comum (a sustentação cobra uma ação por rótulo) é posto
+        # depois, só no que ficar à parte depois do vínculo
+        # (scripts/vincular-compendio.mjs → vinculos.mjs, juntarSustentados):
+        # o que se vincula guarda o nome dele.
         for ap in aps:
             ap["fxSustain"] = custo
             ap["durationMode"] = "scene"

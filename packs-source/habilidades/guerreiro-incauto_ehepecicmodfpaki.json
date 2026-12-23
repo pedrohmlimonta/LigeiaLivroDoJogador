@@ -182,36 +182,26 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "negative",
-            "fxNature": "natural"
-          },
-          {
-            "label": "1D em ataques corpo a corpo",
-            "fxType": "rollDice",
-            "fxTarget": "attackMelee",
-            "fxValue": "1",
-            "fxAll": false,
-            "durationMode": "rounds",
-            "durationRounds": "1",
-            "resist": false,
-            "resistAttr": "vigor",
-            "resistVsCast": true,
-            "resistDc": "0",
-            "resistReroll": false,
-            "tickAmount": "0",
-            "tickType": "",
-            "tickResource": "hp",
-            "tickHealAmount": "0",
-            "tickHealResource": "hp",
-            "fxFile": "",
-            "fxScale": "1",
-            "fxAaConfig": null,
-            "fxAaName": "",
-            "fxAaPersist": true,
-            "fxEnchant": false,
-            "grantTempHp": "0",
-            "fxSustain": "none",
-            "fxPolarity": "positive",
-            "fxNature": "natural"
+            "fxNature": "natural",
+            "escalation": [
+              {
+                "type": "rollDice",
+                "target": "attackMelee",
+                "value": "1",
+                "label": "1D em ataques corpo a corpo",
+                "enabled": true,
+                "level": "all",
+                "damageType": "",
+                "rerollAll": false,
+                "vulnPercent": false,
+                "enchant": false,
+                "targetAction": "",
+                "polarity": "positive",
+                "nature": "natural",
+                "failure": "0",
+                "fromEscalation": "vinculo"
+              }
+            ]
           }
         ],
         "lineWidth": "1.5",
@@ -424,13 +414,32 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "negative",
-            "fxNature": "natural"
+            "fxNature": "natural",
+            "escalation": [
+              {
+                "type": "rollDice",
+                "target": "attackMelee",
+                "value": "1",
+                "label": "1D em ataques corpo a corpo",
+                "enabled": true,
+                "level": "all",
+                "damageType": "",
+                "rerollAll": false,
+                "vulnPercent": false,
+                "enchant": false,
+                "targetAction": "",
+                "polarity": "positive",
+                "nature": "natural",
+                "failure": "0",
+                "fromEscalation": "vinculo"
+              }
+            ]
           },
           {
-            "label": "1D em ataques corpo a corpo",
-            "fxType": "rollDice",
-            "fxTarget": "attackMelee",
-            "fxValue": "1",
+            "label": "+2 de dano nos ataques com arma",
+            "fxType": "damage",
+            "fxTarget": "arma",
+            "fxValue": "2",
             "fxAll": false,
             "durationMode": "rounds",
             "durationRounds": "1",
@@ -453,26 +462,7 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "positive",
-            "fxNature": "natural",
-            "escalation": [
-              {
-                "type": "damage",
-                "target": "arma",
-                "value": "2",
-                "label": "+2 de dano nos ataques com arma",
-                "enabled": true,
-                "level": "all",
-                "damageType": "arma",
-                "rerollAll": false,
-                "vulnPercent": false,
-                "enchant": false,
-                "targetAction": "",
-                "polarity": "positive",
-                "nature": "natural",
-                "failure": "0",
-                "fromEscalation": "vinculo"
-              }
-            ]
+            "fxNature": "natural"
           }
         ],
         "lineWidth": "1.5",

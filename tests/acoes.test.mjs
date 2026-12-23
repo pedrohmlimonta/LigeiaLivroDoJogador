@@ -79,9 +79,9 @@ let aura = doc('magias', 'Aura Arcana').system.actions[0];
 ok(aura.persistSustain === 'simple' && aura.persistRounds === '0', 'Aura Arcana (Sustentação — Ação Rápida): a emanação cobra a ação simples por turno, até o fim da cena');
 ok(doc('magias', 'Barreira Arcana').system.actions[0].persistSustain === 'standard', 'Barreira Arcana (Sustentável — Ação): ação padrão por turno');
 let escudo = doc('magias', 'Escudo Arcano').system.actions[0];
-ok(todos(escudo.appliesEffects).length === 2 && todos(escudo.appliesEffects).every((e) => e.fxSustain === 'simple')
-   && new Set(todos(escudo.appliesEffects).map((e) => e.label)).size === 1 && escudo.appliesEffects.length === 1,
-   'Escudo Arcano: os dois efeitos sustentados num efeito só (o outro no degrau 0): um vínculo, uma ação por turno');
+ok(todos(escudo.appliesEffects).length === 2 && todos(escudo.appliesEffects).every((e) => e.fxSustain === 'simple') && escudo.appliesEffects.length === 1
+   && escudo.appliesEffects[0].label === 'Escudo Arcano: +1 Bloqueio' && escudo.appliesEffects[0].escalation[0].label === 'Escudo Arcano: Bloqueio com Mente',
+   'Escudo Arcano: os dois efeitos sustentados num efeito só (o outro no degrau 0, cada um com o seu nome): um vínculo, uma ação por turno');
 const esc = doc('magias', 'Escuridão').system.actions[0];
 ok(esc.persistSustain === 'simple' && esc.appliesEffects.every((e) => e.fxSustain === 'none'),
    'Escuridão: a área é que sustenta (o Cego de quem entra não cria vínculos por disparo)');

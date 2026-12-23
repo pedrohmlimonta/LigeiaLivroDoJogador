@@ -497,10 +497,9 @@ export function sustentarAcoes(acoes, custo) {
     }
     const aps = a.appliesEffects ?? [];
     if (!aps.length) continue;
-    if (aps.length > 1) {
-      const junto = [...new Set(aps.map((e) => e.label).filter(Boolean))].join(" · ");
-      for (const e of aps) e.label = junto;
-    }
+    // O rótulo comum (a sustentação cobra uma ação por rótulo) é posto no
+    // fim, só no que ficar à parte depois do vínculo (vinculos.mjs,
+    // juntarSustentados): o que se vincula guarda o nome dele.
     for (const e of aps) { e.fxSustain = custo; e.durationMode = "scene"; }
   }
 }

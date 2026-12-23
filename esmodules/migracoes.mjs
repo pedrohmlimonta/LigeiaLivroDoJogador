@@ -149,6 +149,16 @@
  *           ganha a âncora e, ao lado, a condição que tinha tomado o lugar do
  *           Dano Contínuo. Uma vez só por coisa.
  *
+ *  0.38.0 — OS ITENS DO MUNDO VINCULADOS (pedido de 23/12, 16:17). Os itens
+ *           do módulo nas fichas e no mundo passam aos efeitos vinculados,
+ *           como os do compêndio (vinculos-mesa.mjs, acertarVinculos,
+ *           registrada aqui por registrarMigracaoDeItem): desvincula o que a
+ *           0.37.0 vinculou com as regras de antes, devolve a cada efeito
+ *           sustentado o nome dele e vincula de novo — agora com o preço da
+ *           habilidade em si mesmo junto do benefício e o bônus de dano como
+ *           principal. O Combater sem Armadura (A) ganha os tipos das três
+ *           Proteções. Uma vez só por item (flags.<módulo>.vinculos).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
