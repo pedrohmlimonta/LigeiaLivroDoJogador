@@ -15,24 +15,34 @@
  *      pelo preço da tabela;
  *   4. o MANUSEIO é a dificuldade base do tipo, +1 a cada 300 Vo do preço
  *      final;
- *   5. o EFEITO SECUNDÁRIO: o que acontece ao sofrer o dano e a cada falha no
- *      Vigor do fim do turno (a 1ª, a 2ª, a 3ª) — como os venenos da Lista
- *      de Venenos do guia: a aranha deixa lento, depois imobilizado, depois
- *      paralisado. Os efeitos ficam até o veneno ser anulado.
+ *   5. o EFEITO SECUNDÁRIO: o que acontece de imediato e a cada falha no
+ *      Vigor (a 1ª, a 2ª, a 3ª) — como os venenos da Lista de Venenos do
+ *      guia: a aranha deixa lento, depois imobilizado, depois paralisado. Os
+ *      efeitos ficam até o veneno ser anulado.
  *
- * Como o veneno age (as escolhas da mesa, 23/12): quem é contaminado rola
- * VIGOR contra a dificuldade do efeito; passou, nada acontece; falhou, sofre
- * o dano de veneno e o efeito começa. No fim de cada turno, Vigor de novo:
- * um sucesso anula o veneno, cada falha o faz avançar. Na arma, cada dose
- * vale um acerto (até 3 doses, por uma cena); aplicar cada dose pede
- * Agilidade contra o manuseio, e a falha perde a dose — no veneno de
- * contato, quem o manuseia ainda rola Vigor contra ele. O de contato e o de
+ * O VENENO É UM EFEITO DO SISTEMA (sistema de 23/12, com o escalonamento):
+ * a condição Dano Contínuo, o dano contínuo de veneno (o Dano do veneno, no
+ * começo de cada turno), a resistência por rodada (Vigor contra a
+ * dificuldade, logo depois do dano: passou, o veneno sai — e tudo o que ele
+ * causou) e os DEGRAUS do escalonamento — o que entra JUNTO com ele (o
+ * degrau 0, sistema de 23/12, 13:38: o que acontece de imediato) e o que
+ * entra na 1ª, na 2ª e na 3ª falha. Um efeito só na ficha. O sistema marca
+ * uma condição por efeito: a do veneno é o Dano Contínuo (a âncora no degrau
+ * 0 a segura), e a de um degrau ("Lento") a mesa marca num efeito ao lado,
+ * com o nome do veneno na frente ("☠ Veneno de Aranha · Lento"), que sai com
+ * ele (venenos-mesa.mjs). Quem é contaminado ainda rola Vigor ao ser
+ * atingido: passou, nada sofre (as escolhas da mesa, 23/12).
+ *
+ * Na arma, cada dose vale um acerto (até 3 doses, por uma cena); aplicar
+ * cada dose pede Agilidade contra o manuseio, e a falha perde a dose — no
+ * veneno de contato, quem o manuseia é contaminado. O de contato e o de
  * inalação podem ser arremessados (o frasco no alvo; a nuvem onde ele
  * quebra); o de ingestão vai na comida; o de ferimento, na arma ou na ferida.
  *
  * O veneno vira um EQUIPAMENTO (categoria "Veneno") com as doses, o preço,
  * a ficha no formato da Lista de Venenos e as ações. Quem age na mesa — a
- * arma envenenada, o Vigor, as falhas — é venenos-mesa.mjs.
+ * arma envenenada, a dose de cada acerto, o Vigor do acerto — é
+ * venenos-mesa.mjs.
  */
 
 import { novaAcao, novoApplies } from "./spellforge.mjs";
@@ -93,6 +103,14 @@ export const DOSES_MAX = 99;
 export const FALHAS = 3;
 
 /**
+ * O que o SISTEMA ainda não faz e a janela mostra travado (pedido de 23/12,
+ * 12:38): somar 2 na dificuldade a cada nova dose (a aranha) e, depois da
+ * última falha, o Vigor deixar de anular ("só sai com..."). Quando o sistema
+ * tiver as duas mecânicas, é ligar aqui.
+ */
+export const NO_SISTEMA = Object.freeze({ acumula: false, trava: false });
+
+/**
  * As condições que um veneno pode causar (as do sistema que fazem sentido
  * num veneno), na ordem da janela.
  */
@@ -130,7 +148,7 @@ export function estadoInicial(extra = {}) {
   return {
     nome: "", descricao: "", contaminacao: "ferimento",
     danoExtra: 0, dificuldadeExtra: 0,
-    // Ao sofrer o dano (de imediato) e na 1ª, 2ª e 3ª falha no Vigor do fim do turno.
+    // De imediato (ao ser envenenado) e na 1ª, 2ª e 3ª falha no Vigor do começo do turno.
     imediato: [], falhas: [[], [], []],
     acumula: false,
     // Depois da última falha, o Vigor não anula mais: só `cura` (a aranha: "uma magia composta por Restaurar").
@@ -160,8 +178,9 @@ export function acertarEstado(estado) {
   s.imediato = (Array.isArray(s.imediato) ? s.imediato : []).map(acertarEfeito).filter(Boolean);
   const falhas = Array.isArray(s.falhas) ? s.falhas : [];
   s.falhas = Array.from({ length: FALHAS }, (_, i) => (Array.isArray(falhas[i]) ? falhas[i] : []).map(acertarEfeito).filter(Boolean));
-  s.acumula = !!s.acumula;
-  s.trava = !!s.trava;
+  // Travadas enquanto o sistema não as tiver (NO_SISTEMA).
+  s.acumula = NO_SISTEMA.acumula && !!s.acumula;
+  s.trava = NO_SISTEMA.trava && !!s.trava;
   s.cura = String(s.cura ?? "");
   s.doses = entre(s.doses, 1, DOSES_MAX, 1);
   s.pagar = !!s.pagar;
@@ -239,16 +258,21 @@ export function nomeDoEfeito(e) {
 
 const ORDINAL = ["1ª", "2ª", "3ª", "4ª", "5ª"];
 
-/** O efeito secundário em prosa, como nos venenos da Lista de Venenos. */
+/**
+ * O efeito secundário em prosa, como nos venenos da Lista de Venenos — do
+ * jeito que o sistema o faz agir: o dano contínuo de veneno e o Vigor no
+ * começo de cada turno, com o que entra a cada falha.
+ */
 export function textoDoEfeito(estado) {
   const s = acertarEstado(estado);
   const cd = dificuldadeDoVeneno(s);
+  const dano = danoDoVeneno(s);
   const frases = [];
   const imediato = s.imediato.map(efeitoEmPalavras).filter(Boolean);
-  frases.push(`Quem é contaminado rola Vigor contra ${cd}: passando, nada sofre; falhando, sofre o dano do veneno`
+  frases.push(`Quem é contaminado rola Vigor contra ${cd}: passando, nada sofre; falhando, fica envenenado`
     + (imediato.length ? ` e, de imediato, ${lista(imediato)}.` : "."));
   const falhas = falhasUsadas(s.falhas);
-  let depois = `Depois, rola Vigor contra ${cd} no fim de cada turno: um sucesso anula o veneno`;
+  let depois = `Envenenado, sofre ${dano} de dano de veneno no começo de cada turno (dano contínuo) e, logo depois, rola Vigor contra ${cd}: um sucesso anula o veneno e tudo o que ele causou`;
   if (falhas.length) {
     const etapas = falhas.map((f, i) => {
       const o = f.map(efeitoEmPalavras).filter(Boolean);
@@ -300,7 +324,7 @@ export function fichaDoVeneno(estado) {
     p(`<strong>${c.nome}</strong>`),
     s.descricao.trim() ? p(`<em>${esc(s.descricao.trim())}</em>`) : "",
     "<h3>Dano</h3>",
-    p(`${dano} ${dano === 1 ? "Ponto" : "Pontos"} de Dano de Veneno.`),
+    p(`${dano} ${dano === 1 ? "Ponto" : "Pontos"} de Dano de Veneno, no começo de cada turno (dano contínuo).`),
     `<h3>Efeito (Dificuldade ${dificuldadeDoVeneno(s)}${s.acumula ? ` +${ACUMULO_POR_DOSE} a cada nova dose` : ""})</h3>`,
     p(esc(textoDoEfeito(s))),
     "<h3>Manuseio</h3>",
@@ -312,7 +336,7 @@ export function fichaDoVeneno(estado) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  A receita que viaja (a marca nas ações, a arma, o envenenado)      */
+/*  A receita que viaja (a ação, a arma, a migração)                   */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -349,53 +373,152 @@ export function lerReceita(r) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  A marca: o efeito que avisa a mesa que o veneno chegou             */
+/*  O efeito do sistema: o veneno no alvo                              */
 /* ------------------------------------------------------------------ */
 
 /**
- * O sistema aplica os efeitos de uma ação só em quem ela ACERTA. Uma ação
- * que leva veneno (o golpe da arma envenenada, o frasco, a comida) carrega
- * uma MARCA — um efeito "+1 nas rolagens do item ☠veneno|..." que nenhum item
- * tem, inofensivo — e, quando ela cai num alvo, a mesa (o Mestre) a tira e
- * faz o veneno agir nele (venenos-mesa.mjs). O alvo do efeito guarda de onde
- * veio o veneno — a arma (pela dose dela) ou a própria receita.
+ * O rótulo do veneno na ficha de quem ele pegou: "☠ Veneno de Aranha" — e,
+ * se o nome não diz "veneno", "☠ Veneno: Lótus Negra" (é pelo nome que a
+ * imunidade a efeitos de veneno o recusa, como a da Marca da Mácula). O da
+ * arma leva o nome dela: "☠ Veneno de Aranha (Adaga)" — é por ele que a mesa
+ * sabe de qual arma sai a dose de cada acerto.
  */
-export const PREFIXO_DA_MARCA = "item:☠veneno|";
-
-/** O alvo da marca: `item:☠veneno|<origem>|<instância>[|<receita>]`. */
-export function codigoDaMarca(origem, instancia = "", receita = null) {
-  return `${PREFIXO_DA_MARCA}${origem}|${instancia ?? ""}${receita ? `|${encodeURIComponent(JSON.stringify(receita))}` : ""}`;
+export function rotuloDoVeneno(nome, arma = "") {
+  const n = String(nome ?? "").trim() || "Veneno";
+  const base = semAcento(n).includes("veneno") ? `☠ ${n}` : `☠ Veneno: ${n}`;
+  const a = String(arma ?? "").trim();
+  return a ? `${base} (${a})` : base;
 }
-
-/** Lê o alvo de uma marca: { origem, instancia, receita } (ou null). */
-export function lerMarca(alvo) {
-  const t = String(alvo ?? "");
-  if (!t.startsWith(PREFIXO_DA_MARCA)) return null;
-  const [origem, instancia = "", ...resto] = t.slice(PREFIXO_DA_MARCA.length).split("|");
-  let receita = null;
-  if (resto.length) {
-    try { receita = lerReceita(JSON.parse(decodeURIComponent(resto.join("|")))); } catch (e) { receita = null; }
-  }
-  return origem ? { origem, instancia, receita } : null;
-}
-
-/** É uma marca de veneno (o efeito aplicável de uma ação)? */
-export const ehMarcaDeVeneno = (ap) => String(ap?.fxTarget ?? "").startsWith(PREFIXO_DA_MARCA);
-
-/** O rótulo da marca: "☠ Veneno: <nome>" (é por ele que a imunidade a "veneno" a recusa). */
-export const rotuloDaMarca = (nome) => `☠ Veneno: ${nome}`;
 
 /**
- * A marca, como efeito aplicável de uma ação. Dura um turno, por via das
- * dúvidas: a mesa a tira assim que a vê.
+ * A condição que o veneno causa (de imediato ou numa falha) é marcada na
+ * ficha num efeito AO LADO do veneno, com o nome dele na frente: "☠ Veneno de
+ * Aranha · Lento" (o sistema marca UMA condição por efeito, e a do veneno é
+ * o Dano Contínuo). Sai junto com ele.
  */
-export function marcaDoVeneno(receita, origem, instancia = "", { comReceita = true } = {}) {
-  return novoApplies(rotuloDaMarca(receita?.nome ?? "Veneno"), {
-    fxType: "bonus", fxTarget: codigoDaMarca(origem, instancia, comReceita ? receita : null), fxValue: "1",
-    durationMode: "turns", durationRounds: "1",
+export const SEPARADOR = " · ";
+export const ehRotuloDeVeneno = (label) => String(label ?? "").startsWith("☠ ");
+/** O efeito principal do veneno numa ficha (o dano contínuo de veneno com a resistência)? */
+export const ehVenenoNoAlvo = (ae) => ehRotuloDeVeneno(ae?.label) && !String(ae?.label).includes(SEPARADOR)
+  && ae?.tickDamage?.type === "veneno";
+/** Um efeito que acompanha um veneno ("☠ … · …")? */
+export const ehAcompanhante = (ae) => ehRotuloDeVeneno(ae?.label) && String(ae?.label).includes(SEPARADOR);
+/** O rótulo do veneno que um acompanhante segue. */
+export const principalDe = (label) => String(label ?? "").split(SEPARADOR)[0];
+
+/** Um efeito comum (o formato dos degraus do escalonamento, que são efeitos de item). */
+function efeitoComum(type, target, label, extra = {}) {
+  return { type, target, value: "0", label, enabled: true, level: "all", damageType: "", rerollAll: false,
+    vulnPercent: false, enchant: false, polarity: "negative", nature: "natural", fromEscalation: "", ...extra };
+}
+
+/**
+ * Um degrau do escalonamento: o efeito que entra na `falha`ª falha — ou, no
+ * degrau 0, junto com o veneno (o que acontece de imediato; sistema de 23/12,
+ * 13:38). A condição é a do sistema; o dano contínuo de outro tipo e o texto
+ * vão como "informação" — o dano contínuo leva o tipo, e a mesa põe ao lado o
+ * efeito que fere (os degraus do sistema não têm dano por turno).
+ */
+export function degrauDoVeneno(e, falha) {
+  const extra = { failure: String(falha) };
+  if (e?.tipo === "condicao") return efeitoComum("condition", e.id, CONDICAO_DO_VENENO[e.id] ?? e.id, extra);
+  if (e?.tipo === "continuo") return efeitoComum("info", "all", `${nomeDoEfeito(e)} (1 por turno)`, { ...extra, damageType: e.dano });
+  return efeitoComum("info", "all", String(e?.texto ?? "").trim(), extra);
+}
+
+/**
+ * A ÂNCORA: o Dano Contínuo como o primeiro degrau 0. O sistema marca, de
+ * cada efeito, a PRIMEIRA condição da lista dele — sem a âncora, a condição
+ * de um degrau ("Lento" de imediato, "Paralisado" na 3ª falha) tomaria o
+ * lugar do Dano Contínuo. Com ela, a condição do veneno fica, e a mesa marca
+ * as dos degraus ao lado (venenos-mesa.mjs).
+ */
+export const ROTULO_DA_ANCORA = "Dano Contínuo";
+export const ancoraDoVeneno = () => efeitoComum("condition", "dano_continuo", ROTULO_DA_ANCORA, { failure: "0" });
+export const ehAncora = (d) => d?.type === "condition" && d?.target === "dano_continuo" && (parseInt(d?.failure, 10) || 0) === 0;
+
+/**
+ * Os degraus do veneno: a âncora (havendo condição em algum degrau), o que
+ * entra de imediato (degrau 0) e o que entra em cada falha (a 1ª, a 2ª, a
+ * 3ª). `imediato: false` deixa de fora o de imediato (o envenenado da 0.34,
+ * que já o tem ao lado).
+ */
+export function degrausDoVeneno(receita, { imediato = true } = {}) {
+  const ja = imediato ? (receita?.imediato ?? []).map((e) => degrauDoVeneno(e, 0)) : [];
+  const depois = (receita?.falhas ?? []).flatMap((f, i) => (Array.isArray(f) ? f : []).map((e) => degrauDoVeneno(e, i + 1)));
+  const todos = [...ja, ...depois];
+  return todos.some((d) => d.type === "condition") ? [ancoraDoVeneno(), ...todos] : todos;
+}
+
+/**
+ * O EFEITO DO VENENO, como efeito aplicável de uma ação (o golpe da arma
+ * envenenada, o frasco, a nuvem, a comida, a ferida): a condição Dano
+ * Contínuo; o dano contínuo de veneno — o Dano do veneno no começo de cada
+ * turno; a resistência por rodada — Vigor contra a dificuldade, logo depois
+ * do dano (passou, ele sai, com tudo o que causou); e os degraus — o que
+ * entra junto com ele (o degrau 0) e a cada falha. Permanente: só sai
+ * anulado. Um efeito só: o que acontece de imediato vai dentro dele.
+ */
+export function efeitoDoVeneno(receita, { rotulo = null, visual = null } = {}) {
+  const r = lerReceita(receita) ?? receita;
+  return novoApplies(rotulo ?? rotuloDoVeneno(r?.nome), {
+    fxType: "condition", fxTarget: "dano_continuo", fxValue: "0",
+    durationMode: "permanent", durationRounds: "1",
+    resist: true, resistAttr: "vigor", resistVsCast: false, resistDc: String(r?.cd ?? DIFICULDADE_BASE), resistReroll: false,
+    tickAmount: String(r?.dano ?? 1), tickType: "veneno", tickResource: "hp",
+    escalation: degrausDoVeneno(r),
     fxPolarity: "negative", fxNature: "natural",
+    ...(visual ? { fxAaConfig: visual.fxAaConfig, fxAaName: visual.fxAaName } : {}),
   });
 }
+
+/** O veneno como efeitos aplicáveis de uma ação: um só, com o de imediato no degrau 0. */
+export function efeitosDoVeneno(receita, { rotulo = null, visual = null } = {}) {
+  const r = lerReceita(receita) ?? receita;
+  return [efeitoDoVeneno(r, { rotulo: rotulo ?? rotuloDoVeneno(r?.nome), visual })];
+}
+
+/** Um efeito aplicável do veneno numa ação (o principal — ou um que ia ao lado, na 0.36)? */
+export const ehEfeitoDeVeneno = (ap) => ehRotuloDeVeneno(ap?.label)
+  && (ap?.tickType === "veneno" || String(ap?.label).includes(SEPARADOR));
+
+/**
+ * O que vai AO LADO de um veneno na ficha, pelo que está dentro dele (os
+ * degraus que já entraram): cada condição que não é a dele ("☠ Veneno de
+ * Aranha · Lento") e cada dano contínuo de outro tipo, que fere 1 por turno
+ * ("☠ Lótus Negra · Dano contínuo psíquico"). Como efeitos aplicáveis.
+ */
+export function aoLadoDoVeneno(ae) {
+  const out = [];
+  for (const e of ae?.effects ?? []) {
+    if (!e || e.enabled === false) continue;
+    if (e.type === "condition" && e.target && e.target !== (ae.conditionId || "dano_continuo")) {
+      out.push(novoApplies(`${ae.label}${SEPARADOR}${CONDICAO_DO_VENENO[e.target] ?? e.label ?? e.target}`, {
+        fxType: "condition", fxTarget: e.target, durationMode: "permanent", durationRounds: "1",
+        fxPolarity: "negative", fxNature: "natural",
+      }));
+    } else if (e.type === "info" && e.damageType) {
+      out.push(novoApplies(`${ae.label}${SEPARADOR}${nomeDoEfeito({ tipo: "continuo", dano: e.damageType })}`, {
+        fxType: "condition", fxTarget: "dano_continuo", tickAmount: "1", tickType: e.damageType,
+        durationMode: "permanent", durationRounds: "1", fxPolarity: "negative", fxNature: "natural",
+      }));
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/*  A marca da 0.34.0 (só para reconhecer e trocar)                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Até a 0.34.0, a ação que levava veneno carregava uma MARCA ("+1 nas
+ * rolagens do item ☠veneno|...", inofensiva) que a mesa trocava pelo veneno.
+ * Desde a 0.36.0 a ação leva o próprio efeito do sistema; a marca só é
+ * reconhecida para ser trocada (venenos-mesa.mjs, a migração).
+ */
+export const PREFIXO_DA_MARCA = "item:☠veneno|";
+export const ehMarcaDeVeneno = (ap) => String(ap?.fxTarget ?? "").startsWith(PREFIXO_DA_MARCA);
 
 /* ------------------------------------------------------------------ */
 /*  As ações do equipamento                                            */
@@ -415,7 +538,7 @@ export const ROTULO_DO_USO = Object.freeze({
 /**
  * As ações do veneno: aplicar na arma (contato e ferimento) e o uso direto
  * de cada contaminação — o frasco, a nuvem, a comida, a ferida —, cada uma
- * com a marca que faz o veneno agir em quem ela alcançar.
+ * com o efeito do veneno (e o que vai ao lado dele) em quem ela alcançar.
  */
 export function acoesDoVeneno(estado) {
   const s = acertarEstado(estado);
@@ -428,29 +551,35 @@ export function acoesDoVeneno(estado) {
       canRoll: false, targetMode: "none", includeSelf: false, defenseAttr: "", actionCost: "none",
     }));
   }
-  const marca = (origem) => [marcaDoVeneno(r, origem)];
+  const marca = () => efeitosDoVeneno(r);
   if (c.uso === "frasco") {
     acoes.push(novaAcao(ROTULO_DO_USO.frasco, {
       canRoll: true, rollAttr: "agilidade", defenseAttr: "esquiva", targetMode: "target", includeSelf: false,
-      range: String(ALCANCE_DO_FRASCO), actionCost: "standard", appliesEffects: marca("frasco"),
+      range: String(ALCANCE_DO_FRASCO), actionCost: "standard", appliesEffects: marca(),
     }));
   } else if (c.uso === "nuvem") {
     acoes.push(novaAcao(ROTULO_DO_USO.nuvem, {
       canRoll: false, targetMode: "area", includeSelf: false, areaFilter: "all", defenseAttr: "",
-      range: String(ALCANCE_DO_FRASCO), area: String(RAIO_DA_NUVEM), actionCost: "standard", appliesEffects: marca("nuvem"),
+      range: String(ALCANCE_DO_FRASCO), area: String(RAIO_DA_NUVEM), actionCost: "standard", appliesEffects: marca(),
     }));
   } else if (c.uso === "comida") {
     acoes.push(novaAcao(ROTULO_DO_USO.comida, {
-      canRoll: false, targetMode: "target", includeSelf: false, defenseAttr: "", actionCost: "none", appliesEffects: marca("comida"),
+      canRoll: false, targetMode: "target", includeSelf: false, defenseAttr: "", actionCost: "none", appliesEffects: marca(),
     }));
   } else if (c.uso === "ferida") {
     acoes.push(novaAcao(ROTULO_DO_USO.ferida, {
       canRoll: false, targetMode: "target", includeSelf: false, defenseAttr: "", isMelee: true,
-      actionCost: "standard", appliesEffects: marca("ferida"),
+      actionCost: "standard", appliesEffects: marca(),
     }));
   }
   return acoes;
 }
+
+/**
+ * A versão do equipamento de veneno: 2 desde a 0.36.0 (o efeito do sistema
+ * nas ações); 3 desde a 0.37.0 (o de imediato no degrau 0, um efeito só).
+ */
+export const VERSAO_DO_VENENO = 3;
 
 /**
  * O EQUIPAMENTO do veneno (dados para criar na ficha): categoria "Veneno",
@@ -475,7 +604,9 @@ export function itemDoVeneno(estado) {
       actions: acoesDoVeneno(s),
     },
     // `consumivel`: o uso direto gasta uma dose (consumiveis.mjs).
-    flags: { [MODULE_ID]: { veneno: { ...s, receita: receitaDoVeneno(s), versao: 1 }, consumivel: true } },
+    // versao 3: o de imediato no degrau 0 (0.37.0); a 2, o efeito do sistema
+    // com o de imediato ao lado (0.36.0); a 1 levava a marca.
+    flags: { [MODULE_ID]: { veneno: { ...s, receita: receitaDoVeneno(s), versao: VERSAO_DO_VENENO }, consumivel: true } },
   };
   classificarItem(dados.system, "natural");
   return dados;

@@ -338,7 +338,7 @@ def validar_visao_luz_adj(v, onde, tp, t, valor, campos, pre):
                 v.err(onde, f"{nome(k)}={x!r} fora de {lo}–{hi}")
 
 
-def validar_efeito(v, onde, e, leveled):
+def validar_efeito(v, onde, e, leveled, degrau=False):
     v.choice(onde, "effect.type", e.get("type"), EFFECT_TYPES)
     v.choice(onde, "effect.polarity", e.get("polarity", "none"), POLARIDADES)
     v.choice(onde, "effect.nature", e.get("nature", "none"), NATUREZAS)
@@ -369,7 +369,9 @@ def validar_efeito(v, onde, e, leveled):
         dt = e.get("damageType", "")
         if dt not in DMG | {"", "all"}:
             v.err(onde, f"efeito {tp} com damageType {dt!r}")
-        if t not in ("all", ""):
+        # No degrau (sistema de 23/12), o tipo vai também no alvo — é como o
+        # sistema grava a RD de um efeito aplicado, e como a ficha a mostra.
+        if t not in ("all", "") and not (degrau and t == dt):
             v.err(onde, f"efeito {tp}: o tipo de dano vai em damageType, não em target ({t!r})")
     elif tp == "damage":
         if not _alvo_de_dano(t):
@@ -389,7 +391,7 @@ def validar_custo(v, onde, c):
     v.formula(onde, "cost.value", c.get("value"))
 
 
-def validar_aplicavel(v, onde, ap):
+def validar_aplicavel(v, onde, ap, em_si=False):
     v.choice(onde, "applies.fxType", ap.get("fxType"), APPLIES_TYPES)
     v.choice(onde, "applies.fxPolarity", ap.get("fxPolarity", "none"), POLARIDADES)
     v.choice(onde, "applies.fxNature", ap.get("fxNature", "none"), NATUREZAS)
@@ -434,10 +436,49 @@ def validar_aplicavel(v, onde, ap):
     if grants and tp != "granted" and not ap.get("label"):
         v.err(onde, "applies que concede itens sem rótulo")
     # Dano contínuo e cura contínua nunca passam de 1 por turno (regra da
-    # mesa): nem mais, nem fórmula.
+    # mesa): nem mais, nem fórmula. A exceção é o VENENO da Criação de
+    # Venenos (pedido de 23/12): o dano dele é o Dano do veneno a cada turno
+    # — um número inteiro, de veneno, no efeito "☠ …" com a resistência.
+    veneno = (str(ap.get("label", "")).startswith("☠ ") and ap.get("tickType") == "veneno"
+              and ap.get("resist") is True and ap.get("fxTarget") == "dano_continuo")
     for campo in ("tickAmount", "tickHealAmount"):
-        if str(ap.get(campo, "0")).strip() not in ("0", "1", ""):
+        valor = str(ap.get(campo, "0")).strip()
+        if campo == "tickAmount" and veneno:
+            if not re.fullmatch(r"[1-9]\d*", valor):
+                v.err(onde, f"applies.tickAmount={ap.get(campo)!r}: o dano do veneno é um número inteiro, 1 ou mais")
+            continue
+        if valor not in ("0", "1", ""):
             v.err(onde, f"applies.{campo}={ap.get(campo)!r}: contínuo é sempre 1 por turno (ou 0)")
+    # Sistema de 23/12: o ESCALONAMENTO — degraus que entram a cada falha na
+    # resistência. Cada um é um efeito comum, com a falha em que entra (1 ou
+    # mais) — ou 0 (sistema de 23/12, 13:38): entra JUNTO com o efeito, sem
+    # falha nenhuma; é o vínculo (vinculos.mjs) e o de imediato do veneno. Os
+    # que esperam uma falha só valem num efeito que pede resistência.
+    degraus = ap.get("escalation", [])
+    if not isinstance(degraus, list):
+        v.err(onde, "applies.escalation deveria ser lista")
+        degraus = []
+    esperam = [d for d in degraus if isinstance(d, dict) and str(d.get("failure", "")) not in ("0",)]
+    if esperam and not ap.get("resist"):
+        v.err(onde, "applies com degraus que esperam uma falha, sem resistência por rodada (só o degrau 0 vale sem ela)")
+    for j, d in enumerate(degraus):
+        if not isinstance(d, dict):
+            v.err(onde, f"escalation[{j}] deveria ser objeto")
+            continue
+        validar_efeito(v, f"{onde} escalation[{j}]", d, False, degrau=True)
+        if not re.fullmatch(r"0|[1-9]\d*", str(d.get("failure", ""))):
+            v.err(onde, f"escalation[{j}].failure={d.get('failure')!r}: a falha em que o degrau entra (0 = junto com o efeito; 1 ou mais)")
+        marca = str(d.get("fromEscalation", "") or "")
+        if marca not in ("", "vinculo"):
+            v.err(onde, f"escalation[{j}] já marcado como entrado (fromEscalation={marca!r}) numa ação")
+        if marca == "vinculo" and str(d.get("failure", "")) != "0":
+            v.err(onde, f"escalation[{j}]: o vinculado entra junto com o efeito (falha 0)")
+        # O degrau é resolvido com as @variáveis de quem o CARREGA: só na
+        # ação "em si mesmo" (quem aplica é quem carrega) a fórmula vale igual.
+        if "@" in str(d.get("value", "")) and not em_si:
+            v.err(onde, f"escalation[{j}].value={d.get('value')!r}: fórmula num degrau de ação que atinge outros (o degrau usa as @variáveis de quem o carrega)")
+        if d.get("type") == "condition" and not (str(ap.get("label", "")).startswith("☠ ") and ap.get("tickType") == "veneno"):
+            v.err(onde, f"escalation[{j}]: condição num degrau fora do veneno (o sistema marca uma condição por efeito: ela tomaria o lugar da principal)")
     if tp == "restore" and t not in RESTORE_TARGETS:
         v.err(onde, f"applies restore com alvo {t!r} (PV, PM, PH ou uma ação a devolver)")
     if tp == "restore" and (str(ap.get("tickHealAmount", "0")) not in ("0", "")):
@@ -708,7 +749,7 @@ def validar_acao(v, onde, a):
         if a.get("aaEnabled") is not True or not a.get("aaName"):
             v.err(onde, "ação com animação automática precisa de aaEnabled e aaName")
     for i, ap in enumerate(a.get("appliesEffects", [])):
-        validar_aplicavel(v, f"{onde} › aplica[{i}] {ap.get('label', '')[:30]}", ap)
+        validar_aplicavel(v, f"{onde} › aplica[{i}] {ap.get('label', '')[:30]}", ap, em_si=a.get("targetMode") == "self")
         if ap.get("fxAaConfig"):
             validar_animacao(v, f"{onde} › aplica[{i}] › visual", ap["fxAaConfig"], True)
             if not ap.get("fxAaName") or ap.get("fxAaPersist") is not True:

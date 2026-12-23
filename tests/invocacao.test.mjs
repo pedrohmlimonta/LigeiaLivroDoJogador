@@ -34,6 +34,9 @@ globalThis.ui = { notifications: { info(m) { avisos.push(['info', m]); }, warn(m
 globalThis.document = { createElement: () => ({ className: '', innerHTML: '' }) };
 
 const raiz = new URL('..', import.meta.url).pathname;
+// Os efeitos de uma ação com os vinculados no degrau 0 (vinculos.mjs) de volta à parte.
+const { desvincularEfeitos } = await import(new URL('../esmodules/vinculos.mjs', import.meta.url).href);
+const fxDe = (aps) => desvincularEfeitos(aps ?? []);
 const todos = [];
 for (const pack of fs.readdirSync(`${raiz}/packs-source`)) {
   for (const f of fs.readdirSync(`${raiz}/packs-source/${pack}`)) {
@@ -277,22 +280,22 @@ ok(a.summons.length === 1 && a.summons[0].actorName === 'Fera, Desafio até 2 �
    'Invocação Animal: a estatueta invoca a fera (marcador "Fera, Desafio até 2"), 1 PM');
 d = encantar('Elmo', 'Intermediário', ['forjuri-atencao']);
 a = d.system.actions.find((y) => y.label.startsWith('✦ Ativar'));
-ok(['indefeso', 'cego', 'surdo'].every((c) => a.appliesEffects.some((e) => e.fxType === 'immune' && e.fxTarget === `condicao:${c}` && e.fxValue === '1'))
-   && a.appliesEffects.some((e) => e.label === '✦ Atenção: imune a Cego'),
+ok(['indefeso', 'cego', 'surdo'].every((c) => fxDe(a.appliesEffects).some((e) => e.fxType === 'immune' && e.fxTarget === `condicao:${c}` && e.fxValue === '1'))
+   && fxDe(a.appliesEffects).some((e) => e.label === '✦ Atenção: imune a Cego'),
    'Atenção: imune a Indefeso, Cego e Surdo (ao ativar, até o fim da cena)');
 d = encantar('Elmo', 'Intermediário', ['forjuri-atencao'], { lendario: true });
 ok(['indefeso', 'cego', 'surdo'].every((c) => d.system.effects.some((e) => e.type === 'immune' && e.target === `condicao:${c}` && e.enabled)),
    'lendário: a imunidade fica nos efeitos do item, sempre ligada');
 d = encantar('Cinto', 'Intermediário', ['forjuri-rigidez']);
-ok(['caido', 'agarrado'].every((c) => d.system.actions[0].appliesEffects.some((e) => e.fxType === 'immune' && e.fxTarget === `condicao:${c}`)),
+ok(['caido', 'agarrado'].every((c) => fxDe(d.system.actions[0].appliesEffects).some((e) => e.fxType === 'immune' && e.fxTarget === `condicao:${c}`)),
    'Rigidez: não pode ser derrubado nem agarrado');
 d = encantar('Anel', 'Intermediário', ['ignis-imunidade-a-fogo']);
 a = d.system.actions[0];
-ok(a.appliesEffects.some((e) => e.fxType === 'immune' && e.fxTarget === 'efeito:dano contínuo de Fogo')
-   && a.appliesEffects.some((e) => /ignora dano final de Fogo/.test(e.label)),
+ok(fxDe(a.appliesEffects).some((e) => e.fxType === 'immune' && e.fxTarget === 'efeito:dano contínuo de Fogo')
+   && fxDe(a.appliesEffects).some((e) => /ignora dano final de Fogo/.test(e.label)),
    'Imunidade a Fogo: recusa o dano contínuo de fogo; o dano final fica como lembrete');
 d = encantar('Anel', 'Intermediário', ['mortis-imunidade-necrotica']);
-ok(['efeito:dano contínuo de Necrótico', 'efeito:dano contínuo necrótico'].every((t) => d.system.actions[0].appliesEffects.some((e) => e.fxTarget === t)),
+ok(['efeito:dano contínuo de Necrótico', 'efeito:dano contínuo necrótico'].every((t) => fxDe(d.system.actions[0].appliesEffects).some((e) => e.fxTarget === t)),
    'Imunidade Necrótica: "dano contínuo de Necrótico" e "dano contínuo necrótico"');
 ok(enc.descreverEfeito({ type: 'immune', target: 'condicao:pasmo' }) === 'imune a Pasmo'
    && enc.descreverEfeito({ type: 'immune', target: 'dano:fogo' }) === 'imune a dano de Fogo'

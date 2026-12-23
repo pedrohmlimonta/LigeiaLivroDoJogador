@@ -3,7 +3,9 @@
 //   - os venenos da Lista de Venenos do guia refeitos pelas regras;
 //   - o estado da janela (o que sai, o que impede salvar) e o efeito em palavras;
 //   - o equipamento: a ficha no formato do guia, as doses, o preço, as ações de cada contaminação
-//     (aplicar na arma, o frasco, a nuvem, a comida, a ferida) e a marca que leva o veneno;
+//     (aplicar na arma, o frasco, a nuvem, a comida, a ferida) e o EFEITO DO SISTEMA que leva o veneno
+//     (o dano contínuo de veneno, a resistência por rodada, o de imediato no degrau 0, os degraus de cada falha) e o que vai ao lado na ficha;
+//   - o +2 por dose e o "depois da última falha" travados (o sistema ainda não os tem);
 //   - as armas que aceitam cada veneno (o de ferimento só em corte ou perfuração);
 //   - todas as combinações no validador do módulo; as animações; salvar (pagando da bolsa); a janela.
 import fs from 'fs';
@@ -77,10 +79,11 @@ console.log('3) O estado da janela e o que impede salvar');
      && s.imediato.length === 2 && s.imediato[1].dano === 'veneno' && s.falhas.length === 3 && s.falhas[0][0].texto === 'tosse' && !s.falhas[1].length,
      'a contaminação que não existe volta a ferimento; os números ficam nos limites; a condição que não existe sai; o dano contínuo sem tipo é de veneno; três falhas');
   ok(V.problemasDoVeneno({}).some((p) => /nome/.test(p)) && V.problemasDoVeneno({ nome: 'X', imediato: [{ tipo: 'texto', texto: ' ' }] }).some((p) => /branco/.test(p))
-     && V.problemasDoVeneno({ nome: 'X', trava: true, cura: 'magia' }).some((p) => /alguma falha/.test(p))
-     && V.problemasDoVeneno({ nome: 'X', trava: true, falhas: [[{ tipo: 'condicao', id: 'lento' }]] }).some((p) => /tira o efeito/.test(p))
-     && !V.problemasDoVeneno(ARANHA).length,
-     'o que impede salvar: o nome, o efeito em branco, a trava sem falha nem o que a tira');
+     && !V.problemasDoVeneno({ nome: 'X', trava: true }).length && !V.problemasDoVeneno(ARANHA).length,
+     'o que impede salvar: o nome e o efeito em branco (a trava, travada, não pede nada)');
+  ok(V.NO_SISTEMA.acumula === false && V.NO_SISTEMA.trava === false && !V.acertarEstado(ARANHA).acumula && !V.acertarEstado(ARANHA).trava
+     && !V.receitaDoVeneno(ARANHA).acumula && !V.receitaDoVeneno(ARANHA).trava && !V.receitaDoVeneno(ARANHA).cura,
+     'o +2 por dose e o "depois da última falha" ficam travados até o sistema ter as mecânicas: o estado e a receita saem sem eles');
   ok(JSON.stringify(V.falhasUsadas([[{ tipo: 'texto', texto: 'a' }], [], []])) === '[[{"tipo":"texto","texto":"a"}]]'
      && V.falhasUsadas([[], [{ tipo: 'condicao', id: 'lento' }], []]).length === 2, 'as falhas vazias do fim não contam (as do meio, sim)');
 }
@@ -88,12 +91,13 @@ console.log('3) O estado da janela e o que impede salvar');
 console.log('4) O efeito em palavras');
 {
   const a = V.textoDoEfeito(ARANHA);
-  ok(/rola Vigor contra 10: passando, nada sofre; falhando, sofre o dano do veneno\./.test(a)
-     && /na 1ª falha, fica lento; na 2ª falha, fica imobilizado; na 3ª falha, fica paralisado — e, a partir daí, o efeito só sai com uma rolagem de Conjuração de uma magia composta por Restaurar\./.test(a)
-     && /Cada nova dose em quem já está envenenado soma 2 na dificuldade\./.test(a),
-     'a aranha: Vigor contra 10, as três falhas, a trava e o +2 por dose');
+  ok(/rola Vigor contra 10: passando, nada sofre; falhando, fica envenenado\./.test(a)
+     && /Envenenado, sofre 1 de dano de veneno no começo de cada turno \(dano contínuo\) e, logo depois, rola Vigor contra 10: um sucesso anula o veneno e tudo o que ele causou; na 1ª falha, fica lento; na 2ª falha, fica imobilizado; na 3ª falha, fica paralisado\./.test(a)
+     && !/só sai com/.test(a) && !/soma 2/.test(a),
+     'a aranha: Vigor contra 10 ao ser atingido; 1 de dano de veneno no começo de cada turno e o Vigor logo depois; as três falhas (sem a trava e o +2, travados)');
   const p = V.textoDoEfeito(PRESENTE);
-  ok(/de imediato, fica enfraquecido\./.test(p) && /na 1ª falha, fica inconsciente\./.test(p), 'o Presente: enfraquecido de imediato; na 1ª falha, inconsciente');
+  ok(/fica envenenado e, de imediato, fica enfraquecido\./.test(p) && /sofre 3 de dano de veneno/.test(p) && /na 1ª falha, fica inconsciente\./.test(p),
+     'o Presente: enfraquecido de imediato, 3 de dano por turno; na 1ª falha, inconsciente');
   ok(/sofre dano contínuo psíquico/.test(V.textoDoEfeito(LOTUS)) && /sofre dano contínuo de ácido/.test(V.textoDoEfeito(BILE))
      && /na 1ª falha, não distingue aliados de inimigos/.test(V.textoDoEfeito(LOTUS)),
      'o dano contínuo como no guia ("psíquico", "de ácido") e o efeito que só fica no texto');
@@ -107,11 +111,11 @@ console.log('5) O equipamento');
      && d.img === 'icons/svg/poison.svg' && d.system.notes === 'Veneno de ferimento · Dano 1 · Efeito (Dificuldade 10) · Manuseio 10',
      'um equipamento da categoria Veneno: 3 doses, 200 Vo cada (em ouro), o resumo nas notas');
   ok(d.flags[MOD].consumivel === true && d.flags[MOD].veneno.nome === 'Veneno de Aranha' && d.flags[MOD].veneno.receita.id === 'veneno de aranha'
-     && d.flags[MOD].veneno.receita.cd === 10 && d.flags[MOD].veneno.receita.acumula && d.flags[MOD].veneno.receita.trava,
-     '…a receita guardada (a janela e a mesa) e o uso direto gasta uma dose (consumível)');
+     && d.flags[MOD].veneno.receita.cd === 10 && !d.flags[MOD].veneno.receita.acumula && d.flags[MOD].veneno.versao === 3 && V.VERSAO_DO_VENENO === 3,
+     '…a receita guardada (a janela e a mesa), a versão 3 (um efeito só, com o de imediato no degrau 0) e o uso direto gasta uma dose (consumível)');
   const ficha = texto(d.system.description);
-  ok(/^Veneno de Aranha — 200 Vo Ferimento Uma ferida em contato/.test(ficha) && /Dano 1 Ponto de Dano de Veneno\./.test(ficha)
-     && /Efeito \(Dificuldade 10 \+2 a cada nova dose\)/.test(ficha) && /Manuseio Dificuldade 10/.test(ficha)
+  ok(/^Veneno de Aranha — 200 Vo Ferimento Uma ferida em contato/.test(ficha) && /Dano 1 Ponto de Dano de Veneno, no começo de cada turno \(dano contínuo\)\./.test(ficha)
+     && /Efeito \(Dificuldade 10\)/.test(ficha) && /Manuseio Dificuldade 10/.test(ficha)
      && /Uso Aplicado em armas de corte ou perfuração/.test(ficha) && /direto na ferida de uma criatura/.test(ficha),
      'a ficha no formato da Lista de Venenos: o nome e o preço, a contaminação, a descrição, o dano, o efeito, o manuseio — e o uso');
   const [aplicar, ferida] = d.system.actions;
@@ -119,22 +123,59 @@ console.log('5) O equipamento');
      && aplicar.label === 'Aplicar na arma (arma de corte ou perfuração; Agilidade contra 10 por dose; até 3 doses; dura a cena)',
      'o de ferimento: "Aplicar na arma (arma de corte ou perfuração; Agilidade contra 10 por dose...)"');
   ok(ferida.label === V.ROTULO_DO_USO.ferida && !ferida.canRoll && ferida.targetMode === 'target' && ferida.isMelee && /\(consumível\)$/.test(ferida.label)
-     && ferida.appliesEffects.length === 1 && V.ehMarcaDeVeneno(ferida.appliesEffects[0]) && ferida.appliesEffects[0].label === '☠ Veneno: Veneno de Aranha',
-     '…e "Na ferida" (toque, sem rolagem: a resistência é o Vigor de quem a recebe), com a marca do veneno');
-  const m = V.lerMarca(ferida.appliesEffects[0].fxTarget);
-  ok(m.origem === 'ferida' && m.receita.nome === 'Veneno de Aranha' && m.receita.falhas.length === 3 && m.receita.cura && ferida.appliesEffects[0].fxType === 'bonus'
-     && ferida.appliesEffects[0].fxValue === '1' && ferida.appliesEffects[0].durationMode === 'turns' && /^item:☠veneno\|ferida\|\|/.test(ferida.appliesEffects[0].fxTarget),
-     'a marca: um "+1 nas rolagens do item ☠veneno|..." (nenhum item tem esse nome), por um turno, com a receita dentro');
+     && ferida.appliesEffects.length === 1 && ferida.appliesEffects[0].label === '☠ Veneno de Aranha' && !V.ehMarcaDeVeneno(ferida.appliesEffects[0]),
+     '…e "Na ferida" (toque, sem rolagem: a resistência é o Vigor de quem a recebe), com o efeito do veneno');
+  const fx = ferida.appliesEffects[0];
+  ok(fx.fxType === 'condition' && fx.fxTarget === 'dano_continuo' && fx.tickAmount === '1' && fx.tickType === 'veneno' && fx.tickResource === 'hp'
+     && fx.resist === true && fx.resistAttr === 'vigor' && fx.resistVsCast === false && fx.resistDc === '10' && fx.resistReroll === false
+     && fx.durationMode === 'permanent' && fx.fxPolarity === 'negative' && fx.fxNature === 'natural',
+     'o EFEITO DO SISTEMA: a condição Dano Contínuo, o dano contínuo de veneno (o Dano, 1), a resistência por rodada (Vigor contra 10, a CD fixa), permanente — só sai anulado');
+  ok(JSON.stringify(fx.escalation.map((e) => [e.failure, e.type, e.target, e.label])) === JSON.stringify([['0', 'condition', 'dano_continuo', 'Dano Contínuo'], ['1', 'condition', 'lento', 'Lento'], ['2', 'condition', 'imobilizado', 'Imobilizado'], ['3', 'condition', 'paralisado', 'Paralisado']])
+     && fx.escalation.every((e) => e.enabled && e.value === '0' && e.fromEscalation === '' && e.polarity === 'negative' && e.nature === 'natural'),
+     '…e os DEGRAUS do escalonamento: Lento na 1ª falha, Imobilizado na 2ª, Paralisado na 3ª — com a âncora no degrau 0 (o Dano Contínuo, para a condição de um degrau não tomar o lugar dele)');
+  ok(V.ehAncora(fx.escalation[0]) && !V.ehAncora(fx.escalation[1]) && V.degrausDoVeneno({ falhas: [[{ tipo: 'texto', texto: 'tosse' }]] }).length === 1,
+     '…a âncora só entra quando algum degrau traz condição (o veneno só de texto e de dano não precisa dela)');
   const c = V.itemDoVeneno(BILE).system.actions;
   ok(c.length === 2 && /qualquer arma; Agilidade contra 21/.test(c[0].label) && c[1].label === V.ROTULO_DO_USO.frasco && c[1].canRoll
-     && c[1].rollAttr === 'agilidade' && c[1].defenseAttr === 'esquiva' && c[1].range === '10' && c[1].actionCost === 'standard' && V.lerMarca(c[1].appliesEffects[0].fxTarget).origem === 'frasco',
-     'o de contato: em qualquer arma, e o frasco arremessado (Agilidade contra a Esquiva, 10m)');
+     && c[1].rollAttr === 'agilidade' && c[1].defenseAttr === 'esquiva' && c[1].range === '10' && c[1].actionCost === 'standard'
+     && c[1].appliesEffects[0].label === '☠ Veneno: Bile de Verme Púrpura' && c[1].appliesEffects[0].tickAmount === '3' && c[1].appliesEffects[0].resistDc === '14',
+     'o de contato: em qualquer arma, e o frasco arremessado (Agilidade contra a Esquiva, 10m); o nome sem "veneno" ganha "Veneno:" (3 por turno, Vigor 14)');
+  const b = c[1].appliesEffects[0].escalation;
+  ok(c[1].appliesEffects.length === 1 && b.length === 2 && b[0].type === 'info' && b[0].label === 'Dano contínuo de ácido (1 por turno)' && b[0].damageType === 'acido' && b[0].failure === '1'
+     && b[1].damageType === 'corte' && b[1].failure === '2',
+     '…o dano contínuo de outro tipo num degrau vai como informação com o tipo (a mesa põe ao lado o que fere)');
   const l = V.itemDoVeneno(LOTUS).system.actions;
   ok(l.length === 1 && l[0].label === V.ROTULO_DO_USO.nuvem && l[0].targetMode === 'area' && l[0].area === '1.5' && !l[0].canRoll && l[0].areaFilter === 'all',
      'o de inalação: não vai em armas; o frasco vira uma nuvem de 1,5m (sem rolagem: cada um rola o Vigor)');
   const p = V.itemDoVeneno(PRESENTE).system.actions;
   ok(p.length === 1 && p[0].label === V.ROTULO_DO_USO.comida && p[0].targetMode === 'target' && !p[0].canRoll && p[0].actionCost === 'none',
      'o de ingestão: na comida ou na bebida de quem a ingerir');
+  const [pv] = p[0].appliesEffects;
+  ok(p[0].appliesEffects.length === 1 && pv.label === '☠ Veneno: Presente das Profundezas' && pv.tickAmount === '3' && pv.resistDc === '13'
+     && JSON.stringify(pv.escalation.map((e) => [e.failure, e.type, e.target])) === JSON.stringify([['0', 'condition', 'dano_continuo'], ['0', 'condition', 'enfraquecido'], ['1', 'condition', 'inconsciente']]),
+     'o que acontece de imediato entra DENTRO do veneno, no degrau 0 (sistema de 23/12, 13:38): um efeito só, com a âncora, o Enfraquecido de imediato e o Inconsciente na 1ª falha');
+  const x = V.efeitoDoVeneno({ nome: 'X', contaminacao: 'contato', imediato: [{ tipo: 'continuo', dano: 'acido' }, { tipo: 'texto', texto: 'tosse' }] });
+  ok(x.escalation.length === 2 && x.escalation.every((e) => e.failure === '0' && e.type === 'info')
+     && x.escalation[0].label === 'Dano contínuo de ácido (1 por turno)' && x.escalation[0].damageType === 'acido' && x.escalation[1].label === 'tosse'
+     && V.efeitosDoVeneno({ nome: 'X', contaminacao: 'contato', imediato: [{ tipo: 'texto', texto: 'tosse' }] }).length === 1,
+     '…o dano contínuo de outro tipo e o texto de imediato também (o dano, como informação com o tipo: a mesa põe ao lado o que fere)');
+  const ae = { label: '☠ Veneno de X', conditionId: 'dano_continuo', effects: [
+    { type: 'condition', target: 'dano_continuo', enabled: true, fromEscalation: '0' }, { type: 'condition', target: 'lento', enabled: true, fromEscalation: '0' },
+    { type: 'info', damageType: 'acido', enabled: true, fromEscalation: '1' }, { type: 'info', enabled: true, label: 'tosse' },
+    { type: 'condition', target: 'pasmo', enabled: false }] };
+  const lado = V.aoLadoDoVeneno(ae);
+  ok(lado.length === 2 && lado[0].label === '☠ Veneno de X · Lento' && lado[0].fxType === 'condition' && lado[0].fxTarget === 'lento' && lado[0].durationMode === 'permanent' && !lado[0].resist
+     && lado[1].label === '☠ Veneno de X · Dano contínuo de ácido' && lado[1].fxTarget === 'dano_continuo' && lado[1].tickAmount === '1' && lado[1].tickType === 'acido',
+     'ao lado do veneno na ficha: a condição de um degrau que já entrou (o sistema marca uma por efeito) e o dano contínuo de outro tipo — não a âncora, o texto nem o desligado');
+  ok(V.rotuloDoVeneno('Veneno de Aranha') === '☠ Veneno de Aranha' && V.rotuloDoVeneno('Lótus Negra') === '☠ Veneno: Lótus Negra'
+     && V.rotuloDoVeneno('Lótus Negra', 'Espada Longa') === '☠ Veneno: Lótus Negra (Espada Longa)' && V.rotuloDoVeneno('VENENO verde') === '☠ VENENO verde'
+     && V.rotuloDoVeneno('') === '☠ Veneno',
+     'o rótulo sempre diz "veneno" (a imunidade a efeitos de veneno, como a da Marca da Mácula, o recusa); o da arma leva o nome dela');
+  const noAlvo = { label: '☠ Veneno de Aranha', tickDamage: { type: 'veneno' } };
+  ok(V.ehVenenoNoAlvo(noAlvo) && !V.ehVenenoNoAlvo({ label: '☠ Veneno de Aranha · Lento', tickDamage: { type: 'veneno' } })
+     && !V.ehVenenoNoAlvo({ label: '☠ Veneno: X', tickDamage: { type: '' } }) && V.ehAcompanhante({ label: '☠ Veneno de Aranha · Lento' })
+     && V.principalDe('☠ Veneno de Aranha (Adaga) · Lento') === '☠ Veneno de Aranha (Adaga)',
+     'na ficha do alvo: o veneno (com o dano de veneno), o que vai ao lado dele e de qual veneno ele é');
   const r = V.receitaDoItem({ flags: { [MOD]: { veneno: { ...V.acertarEstado(LOTUS) } } } });
   ok(r.cd === 16 && r.dano === 4 && r.falhas.length === 2 && V.manuseioDoItem({ flags: { [MOD]: { veneno: LOTUS } } }) === 20 && V.receitaDoItem({}) === null,
      'a receita e o manuseio lidos do equipamento');
@@ -182,6 +223,32 @@ console.log('7) Todas as combinações no validador, com as animações');
   fs.rmSync(tmpd, { recursive: true, force: true });
   ok(cod === 0 && docs.length === 48, `${docs.length} venenos (cada contaminação, com e sem efeitos, acúmulo e trava): ${saida.trim().split('\n')[0]}`);
   if (cod) console.log(saida.split('\n').slice(0, 10).join('\n'));
+  // E o que ele recusa: o degrau que espera uma falha num efeito sem resistência, a condição num degrau fora do
+  // veneno (tomaria o lugar da principal), a fórmula num degrau de quem atinge outros, o vinculado fora do
+  // degrau 0, o contínuo de 2 fora do veneno, o veneno com dados.
+  const ruim = V.itemDoVeneno({ nome: 'Ruim', contaminacao: 'ingestao' });
+  ruim._id = 'venenoruim0000000';
+  const [ap] = ruim.system.actions[0].appliesEffects;
+  ruim.system.actions[0].appliesEffects.push({ ...ap, label: 'Queimadura', resist: false, tickType: 'fogo', tickAmount: '2',
+    escalation: [{ ...V.degrauDoVeneno({ tipo: 'condicao', id: 'lento' }, 1), failure: '0' }, V.degrauDoVeneno({ tipo: 'texto', texto: 'arde' }, 1),
+      { ...V.degrauDoVeneno({ tipo: 'texto', texto: 'x' }, 0), type: 'bonus', target: 'all', value: '@nivel' },
+      { ...V.degrauDoVeneno({ tipo: 'texto', texto: 'y' }, 2), fromEscalation: 'vinculo' }] });
+  ruim.system.actions[0].appliesEffects[0] = { ...ap, tickAmount: '1d4' };
+  const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'venenos-'));
+  fs.mkdirSync(path.join(tmp2, 'packs-source', 'equipamentos'), { recursive: true });
+  fs.writeFileSync(path.join(tmp2, 'packs-source', 'equipamentos', 'ruim.json'), JSON.stringify(ruim));
+  let s2 = '';
+  try { execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(path.join(raiz, 'scripts'))}); import validate; sys.exit(validate.main(${JSON.stringify(tmp2)}))`], { encoding: 'utf8' }); }
+  catch (err) { s2 = `${err.stdout}${err.stderr}`; }
+  fs.rmSync(tmp2, { recursive: true, force: true });
+  ok(/degraus que esperam uma falha, sem resistência/.test(s2) && /condição num degrau fora do veneno/.test(s2) && /fórmula num degrau de ação que atinge outros/.test(s2)
+     && /o vinculado entra junto com o efeito/.test(s2) && !/failure='0'/.test(s2)
+     && /tickAmount='2': contínuo é sempre 1/.test(s2) && /o dano do veneno é um número inteiro/.test(s2),
+     'o validador recusa o degrau que espera falha sem resistência, a condição num degrau fora do veneno, a fórmula num degrau de quem atinge outros, o vinculado fora do 0, o contínuo de 2 fora do veneno e o dano com dados — e aceita a falha 0');
+  const efs = docs.flatMap((d) => d.system.actions.flatMap((a) => a.appliesEffects ?? []));
+  ok(efs.filter((e) => e.tickType === 'veneno').every((e) => e.fxAaConfig?.metaData?.chave === 'static.conditions.poison.02.darkgreen' && e.fxAaConfig.primary.options.persistent)
+     && efs.filter((e) => e.fxTarget === 'lento').every((e) => e.fxAaConfig?.metaData?.chave === 'static.conditions.snowflakes.02.blue'),
+     'o veneno borbulha no envenenado enquanto age (o visual persistente do efeito), e o Lento ao lado tem o dele');
   const arremessos = docs.flatMap((d) => d.system.actions.filter((a) => /^Arremessar/.test(a.label)));
   ok(arremessos.length === 24 && arremessos.every((a) => A.acaoAnimada(a)), 'todo frasco arremessado tem a animação');
   ok(docs.every((d) => d.system.actions.filter((a) => !/^Arremessar/.test(a.label)).every((a) => !a.aaConfig)),
@@ -259,9 +326,12 @@ console.log('10) A janela');
      && /<select data-acrescentar="2">/.test(html) && /Na 3ª falha/.test(t) && !/data-acao="salvar" disabled/.test(html) && /Bile de Verme Púrpura — 2\.900 Vo/.test(t),
      'o desenho: a barra com o dano, a dificuldade, o manuseio e o preço; as três falhas; a ficha ao lado; pagar as 2 doses');
   app.definir('trava', true);
+  app.definir('acumula', true);
   html = (await app._renderHTML()).innerHTML;
-  ok(/data-campo="cura"/.test(html) && /data-acao="salvar" disabled/.test(html), 'a trava pede o que tira o efeito (e trava o salvar até lá)');
-  app.definir('cura', 'uma magia composta por Restaurar');
+  ok(!app.veneno.trava && !app.veneno.acumula && /data-campo="acumula" [^>]*disabled/.test(html) && /data-campo="trava" [^>]*disabled/.test(html)
+     && (html.match(/ainda não no sistema/g) ?? []).length === 2 && !/data-campo="cura"/.test(html) && !/data-acao="salvar" disabled/.test(html),
+     'as duas caixas aparecem travadas ("ainda não no sistema"): marcar não pega, e o salvar segue livre');
+  ok(/De imediato \(ao ser envenenado\)/.test(html) && /O veneno é um efeito do sistema/.test(html), 'os títulos e a dica do efeito do sistema');
   await app.salvar();
   ok(criados.length === 1 && criados[0].name === 'Bile de Verme Púrpura' && criados[0].system.qty === 2 && app.fechada
      && /Bile de Verme Púrpura \(2 doses\) em Equipamentos — 5\.800 Vo pagos da bolsa/.test(avisos.at(-1)[1]),

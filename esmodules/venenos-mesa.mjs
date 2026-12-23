@@ -1,73 +1,73 @@
 /**
- * LIGEIA — VENENOS NA MESA (pedido de 23/12)
+ * LIGEIA — VENENOS NA MESA (pedido de 23/12; refeito no sistema de 23/12, 12:38)
  * ===========================================================================
- * O que faz o veneno da Criação de Venenos agir (as regras ficam em
- * venenos-dados.mjs):
+ * O veneno da Criação de Venenos é um EFEITO DO SISTEMA (venenos-dados.mjs):
+ * a condição Dano Contínuo, o dano contínuo de veneno (o Dano do veneno, no
+ * começo de cada turno), a resistência por rodada (Vigor contra a
+ * dificuldade, logo depois do dano: passou, o veneno sai com tudo o que
+ * causou) e os degraus do escalonamento (o que entra a cada falha). Quem o
+ * aplica, o faz agir e o escalona é o sistema. Este arquivo cuida do resto:
  *
  * APLICAR NA ARMA — a ação do equipamento de veneno (o de contato e o de
  * ferimento) pergunta a arma e quantas doses; cada dose pede AGILIDADE
  * contra o manuseio (+1D com Lidar com Venenos); a falha perde a dose — e,
- * no veneno de contato, quem manuseia rola Vigor contra ele. As doses que
- * pegaram ficam na arma como um ENCANTAMENTO do sistema (a lista
- * "Encantamentos recebidos" da ficha da arma, com o ✕ para tirar): até 3
- * doses, um veneno por arma, até o fim da cena — o fim do próximo combate
- * de quem a carrega (ou do combate em que foi aplicado), ou uma hora no
- * relógio do mundo. Cada acerto da arma gasta uma dose.
+ * no veneno de contato, contamina quem manuseia. As doses que pegaram ficam
+ * na arma como um ENCANTAMENTO do sistema ("Encantamentos recebidos", com o
+ * ✕ para tirar) e os ataques dela ganham o efeito do veneno, com o nome da
+ * arma ("☠ Veneno de Aranha (Adaga)"): o sistema só o aplica em quem o
+ * ataque ACERTA. Até 3 doses, um veneno por arma, até o fim da cena — o fim
+ * do combate em que ela está (ou do próximo), ou uma hora no relógio do
+ * mundo.
  *
- * COMO O GOLPE LEVA O VENENO — os ataques da arma envenenada ganham uma
- * MARCA (venenos-dados.mjs), um efeito inofensivo que o sistema só aplica em
- * quem o ataque ACERTA. O Mestre (o cliente dele) vê a marca chegar, tira-a
- * e faz o veneno agir no atingido. O uso direto — o frasco arremessado, a
- * nuvem, a comida, a ferida — leva a mesma marca, com a receita dentro.
+ * O ACERTO (o Mestre vê o veneno chegar numa ficha) — gasta uma dose da
+ * arma que acertou; quem é imune a dano de veneno o perde na hora; e quem
+ * foi atingido rola VIGOR contra a dificuldade (+1D com a Resistência Anã ou
+ * a dos Pequeninos): passou, nada sofre — o veneno sai (as escolhas da mesa:
+ * "Vigor evita tudo"); falhou, fica envenenado, e daí em diante é o sistema.
  *
- * NO ALVO (as escolhas da mesa) — Vigor contra a dificuldade do efeito (+1D
- * com a Resistência Anã ou a dos Pequeninos): passou, nada acontece;
- * falhou, sofre o dano de veneno (com a imunidade, a RD e a vulnerabilidade
- * a veneno da ficha) e, se ele feriu, o efeito começa: o que acontece de
- * imediato e um efeito "☠ <veneno>" que fica na ficha até ser anulado. No
- * fim de cada turno dele (no combate; fora dele, o botão do cartão), Vigor
- * de novo: um sucesso ANULA o veneno (tudo o que ele causou sai junto);
- * cada falha o faz avançar (a 1ª, a 2ª, a 3ª falha da receita). Nova dose
- * do mesmo veneno em quem já está envenenado: o Vigor de novo, o dano de
- * novo e, se a receita diz, +2 na dificuldade. Tirar o efeito "☠ <veneno>"
- * da ficha (à mão, ou uma dissipação que alcance "veneno") tira tudo.
- *
- * As condições e o dano contínuo que o veneno causa são efeitos do sistema
- * (o dano contínuo, o sistema aplica no começo do turno), com os visuais do
- * módulo; o envenenado tem o visual do veneno no token enquanto ele age.
+ * O QUE VAI AO LADO (sistema de 23/12, 13:38) — o que acontece de imediato
+ * entra DENTRO do veneno, no degrau 0; o resto, a cada falha. O sistema marca
+ * uma condição por efeito (a do veneno: o Dano Contínuo, que a âncora do
+ * degrau 0 segura), então a condição de um degrau ganha um efeito ao lado
+ * que a marca ("☠ Veneno de Aranha · Lento"); e o dano contínuo de outro
+ * tipo (a Lótus Negra: "dano contínuo psíquico" na 2ª falha), um efeito ao
+ * lado que fere 1 por turno (os degraus não têm dano por turno). Saem quando
+ * o veneno sai (anulado, tirado à mão, dissipado).
  *
  * Quem grava nas fichas dos outros é o Mestre: sem Mestre na mesa, o veneno
- * não age.
+ * não age (o sistema também precisa dele para o dano e o Vigor do turno).
  */
 
 import {
-  ACUMULO_POR_DOSE, CONTAMINACOES, DOSES_NA_ARMA, ataquesQueAceitam, efeitoEmPalavras, ehAcaoDeAplicar, lerMarca,
-  lerReceita, manuseioDoItem, marcaDoVeneno, nomeDoEfeito, receitaDoItem, rotuloDaMarca,
+  CONTAMINACOES, DOSES_NA_ARMA, SEPARADOR, VERSAO_DO_VENENO, acertarEstado, ancoraDoVeneno, aoLadoDoVeneno, ataquesQueAceitam,
+  degrausDoVeneno, efeitosDoVeneno, ehAcaoDeAplicar, ehAcompanhante, ehAncora, ehMarcaDeVeneno, ehRotuloDeVeneno, ehVenenoNoAlvo,
+  itemDoVeneno, lerReceita, manuseioDoItem, principalDe, receitaDoItem, rotuloDoVeneno,
 } from "./venenos-dados.mjs";
-import { CANAL, enfileirar, souOMestre, tocarPlano, medidasDoToken, centroAtual } from "./armadilhas-mapa.mjs";
+import { enfileirar, souOMestre, tocarPlano, medidasDoToken, centroAtual } from "./armadilhas-mapa.mjs";
 import { doSistema } from "./barreiras.mjs";
-import {
-  VISUAIS_DO_VENENO, criarVerificador, existeNoSequencer, visualDoEnvenenado, visualPersistente,
-} from "./animacoes.mjs";
+import { VISUAIS_DO_VENENO, animarItem, criarVerificador, existeNoSequencer, visualPersistente } from "./animacoes.mjs";
 import { somDaAnimacao, sonsLigados, psfxPresente } from "./sons.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
-/** As gravações do próprio veneno: o gancho das animações e o daqui não mexem nelas. */
+/** As gravações do próprio veneno: o gancho das animações não mexe nelas. */
 const OPCAO = { ligeiaAnimacoes: true, ligeiaVeneno: true };
-/** Os tempos: a espera para a marca (o ataque termina de gravar) e quanto dura uma cena no relógio do mundo (s). */
-export const TEMPOS = { marca: 400, umaCena: 3600 };
+/**
+ * Os tempos: quanto dura uma cena no relógio do mundo (s) e por quanto
+ * tempo um veneno recém-chegado ainda é "novo" (ms; folga para o relógio de
+ * cada máquina).
+ */
+export const TEMPOS = { umaCena: 3600, recente: 10 * 60 * 1000 };
 export const COR_DO_VENENO = "#3d7a2a";
 /** O que dá +1D: manusear (Agilidade) e resistir (Vigor). */
 export const HABILIDADES_DE_MANUSEIO = [{ nome: "Lidar com Venenos" }];
 export const RESISTENCIAS_A_VENENO = [{ nome: "Resistência Anã" }, { nome: "Resistência dos Pequeninos" }];
-const ORDINAL = ["1ª", "2ª", "3ª", "4ª", "5ª"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const clonar = (x) => JSON.parse(JSON.stringify(x ?? null));
-const lista = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs.at(-1)}`);
 const dados = (doc) => (typeof doc?.toObject === "function" ? doc.toObject() : clonar(doc));
 const aviso = (msg, g = globalThis) => { g.ui?.notifications?.warn?.(msg); return null; };
+const inteiro = (v) => Math.max(0, Math.floor(Number(String(v ?? "0").replace(",", ".")) || 0));
 
 function novoId(g = globalThis) {
   try { const r = g.foundry?.utils?.randomID?.(16); if (r) return r; } catch (e) { /* abaixo */ }
@@ -80,14 +80,12 @@ const agoraNoMundo = (g = globalThis) => Number(g.game?.time?.worldTime) || 0;
 /*  As funções do sistema                                              */
 /* ------------------------------------------------------------------ */
 
-let SIS = { dice: null, effects: null, conds: null };
+let SIS = { dice: null, effects: null };
 /** Troca as funções do sistema (os testes). */
 export function usarSistema(sis) { SIS = { ...SIS, ...(sis ?? {}) }; return SIS; }
 export async function carregarSistema() {
-  const [dice, effects, conds] = await Promise.all([
-    doSistema("helpers/dice.mjs"), doSistema("helpers/effects.mjs"), doSistema("helpers/conditions.mjs"),
-  ]);
-  return usarSistema({ dice, effects, conds });
+  const [dice, effects] = await Promise.all([doSistema("helpers/dice.mjs"), doSistema("helpers/effects.mjs")]);
+  return usarSistema({ dice, effects });
 }
 
 /** A configuração "Animações automáticas nas magias criadas e nos itens encantados" está ligada? */
@@ -155,27 +153,19 @@ const comAjuda = (teste) => {
 
 const classeDoChat = (g) => g.ChatMessage ?? g.CONFIG?.ChatMessage?.documentClass ?? null;
 
-/** Um botão do cartão (o módulo o escuta em renderChatMessageHTML). */
-export function botao(acao, rotulo, dadosDoBotao = {}) {
-  const attrs = Object.entries(dadosDoBotao).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
-  return `<button type="button" data-ligeia-veneno="${esc(acao)}"${attrs} style="flex:1 1 auto; line-height:1.7; margin:0;">${esc(rotulo)}</button>`;
-}
-
-/** O cartão do veneno: o título, as linhas e os botões. */
-export function cartao({ titulo = "", linhas = [], botoes = [] } = {}) {
+/** O cartão do veneno: o título e as linhas. */
+export function cartao({ titulo = "", linhas = [] } = {}) {
   return `<div class="ligeia-veneno-cartao" style="border-left:3px solid ${COR_DO_VENENO}; padding:2px 0 2px 6px;">`
     + (titulo ? `<p style="margin:0 0 3px;"><strong>☠ ${esc(titulo)}</strong></p>` : "")
     + linhas.filter(Boolean).map((l) => `<p style="margin:2px 0;">${l}</p>`).join("")
-    + (botoes.length ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:5px;">${botoes.join("")}</div>` : "")
     + "</div>";
 }
 
-async function postar(html, { speaker = null, para = null } = {}, g = globalThis) {
+async function postar(html, { speaker = null } = {}, g = globalThis) {
   const CM = classeDoChat(g);
   if (!CM?.create) return null;
-  const data = { content: html, speaker: speaker ?? (CM.getSpeaker?.() ?? {}) };
-  if (para?.length) data.whisper = [...new Set(para)];
-  try { return await CM.create(data); } catch (e) { console.warn(`${MODULE_ID} | cartão do veneno:`, e); return null; }
+  try { return await CM.create({ content: html, speaker: speaker ?? (CM.getSpeaker?.() ?? {}) }); }
+  catch (e) { console.warn(`${MODULE_ID} | cartão do veneno:`, e); return null; }
 }
 
 /** Um cartão com a rolagem (o rótulo e o resultado como nas rolagens do sistema). */
@@ -230,11 +220,243 @@ export function tocarVeneno(momento, tokenDoc, g = globalThis) {
   return tocarPlano([passo], { soMestres: !!tokenDoc.hidden }, g);
 }
 
+/** O verificador do JB2A da mesa (os visuais persistentes dos efeitos). */
+function verificador() {
+  try { return criarVerificador(); } catch (e) { return null; }
+}
+
+/**
+ * O visual persistente de cada efeito do veneno (o veneno borbulhando no
+ * envenenado; a condição de cada um ao lado) — o mesmo que o item ganha
+ * pelas animações automáticas. Desligadas, nada. Mutação in-place.
+ */
+export function animarEfeitos(efeitos, receita, { existe = null } = {}, g = globalThis) {
+  if (!animacoesLigadas(g)) return efeitos;
+  const ex = existe ?? verificador();
+  for (const ap of efeitos ?? []) {
+    if (ap?.fxAaConfig && Object.keys(ap.fxAaConfig).length) continue;
+    const v = visualPersistente(ap, { ...(ex ? { existe: ex } : {}), label: receita?.nome ?? "", semente: `${receita?.id ?? ""}|${ap?.label ?? ""}` });
+    if (v) { ap.fxAaConfig = v.fxAaConfig; ap.fxAaName = v.fxAaName; ap.fxAaPersist = true; }
+  }
+  return efeitos;
+}
+
+/* ------------------------------------------------------------------ */
+/*  O EFEITO NA FICHA (no formato do sistema)                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * O degrau 0 entrando num efeito recém-posto, como o sistema faz no acerto
+ * (entrarEscalonados): cada degrau da falha 0 vai para a lista de efeitos,
+ * carimbado. Mutação in-place; devolve os nomes.
+ */
+export function entrarNoDegrauZero(ae) {
+  const entra = (ae?.escalation ?? []).filter((d) => d && d.enabled !== false && (parseInt(d.failure, 10) || 0) === 0);
+  if (!entra.length) return [];
+  if (typeof SIS.effects?.entrarEscalonados === "function") {
+    try { return SIS.effects.entrarEscalonados(ae, 0); } catch (e) { /* abaixo, à mão */ }
+  }
+  ae.effects = [...(ae.effects ?? []), ...entra.map((d) => ({ ...clonar(d), fromEscalation: "0" }))];
+  return entra.map((d) => d.label || d.type);
+}
+
+/**
+ * Um efeito aplicável (o da ação) como o sistema o grava na ficha de quem
+ * ele pega — o mesmo que a rolagem do sistema monta no acerto, com o degrau
+ * 0 já dentro. É o caminho do que o módulo põe direto numa ficha: o veneno
+ * de quem manuseia e falha, o que vai ao lado de um veneno.
+ */
+export function entradaDoSistema(ap, { fonte = null } = {}, g = globalThis) {
+  const cond = ap?.fxType === "condition" ? String(ap.fxTarget ?? "") : "";
+  const icone = (cond && g.CONFIG?.LIGEIA?.conditions?.[cond]?.icon) || "icons/svg/aura.svg";
+  const ae = {
+    granted: { itemIds: [], labels: [] },
+    label: ap?.label || "Efeito",
+    icon: icone,
+    effects: [],
+    escalation: clonar(ap?.escalation ?? []),
+    failures: 0,
+    conditionId: cond,
+    polarity: ap?.fxPolarity || "none",
+    nature: ap?.fxNature || "none",
+    disabled: false,
+    duration: { rounds: "0", remaining: 0, mode: ap?.durationMode || "scene", until: null },
+    endRoll: {
+      enabled: !!ap?.resist, attr: ap?.resistAttr || "vigor", dc: String(ap?.resistVsCast ? 0 : inteiro(ap?.resistDc)),
+      vsCast: !!ap?.resistVsCast, reroll: !!ap?.resistReroll, attackerUuid: fonte?.uuid ?? "", attackerAttr: "", attackerMelee: false,
+    },
+    tickDamage: { amount: String(inteiro(ap?.tickAmount)), type: ap?.tickType || "", resource: ap?.tickResource || "hp" },
+    tickHeal: { amount: String(inteiro(ap?.tickHealAmount)), resource: ap?.tickHealResource || "hp" },
+    tempHp: 0,
+    fxId: novoId(g),
+    appliedAt: Date.now(),
+    fxFile: ap?.fxFile || "", fxScale: ap?.fxScale || "1",
+    fxAaConfig: ap?.fxAaConfig ?? null, fxAaName: ap?.fxAaName || "", fxAaPersist: ap?.fxAaPersist !== false,
+    source: fonte?.name ?? "",
+  };
+  entrarNoDegrauZero(ae);
+  return ae;
+}
+
+const efeitosDe = (actor) => clonar(dados(actor)?.system?.appliedEffects ?? []) ?? [];
+
+/**
+ * As condições da ficha com os efeitos `ficam` (a de um efeito que sai fica
+ * se outro ainda a segura). O sistema faz o mesmo ao gravar; aqui vai junto,
+ * na mesma gravação.
+ */
+export function condicoesCom(actor, ficam, saem = []) {
+  const atual = new Set(dados(actor)?.system?.conditions ?? []);
+  const seguradas = new Set((ficam ?? []).filter((ae) => !ae?.disabled && ae?.conditionId).map((ae) => ae.conditionId));
+  for (const ae of saem) if (ae?.conditionId && !seguradas.has(ae.conditionId)) atual.delete(ae.conditionId);
+  for (const id of seguradas) atual.add(id);
+  return [...atual];
+}
+
+/**
+ * O veneno direto numa ficha (quem manuseia o de contato e falha): o efeito
+ * do veneno e o que vai ao lado, como o acerto da arma os poria.
+ */
+export async function aplicarNoAlvo(alvo, receita, { fonte = null, rotulo = null } = {}, g = globalThis) {
+  const r = lerReceita(receita);
+  if (!alvo || !r) return null;
+  const aps = animarEfeitos(efeitosDoVeneno(r, { rotulo: rotulo ?? rotuloDoVeneno(r.nome) }), r, {}, g);
+  const novos = aps.map((ap) => entradaDoSistema(ap, { fonte }, g));
+  const efeitos = [...efeitosDe(alvo), ...novos];
+  await alvo.update({ "system.appliedEffects": efeitos, "system.conditions": condicoesCom(alvo, efeitos) }, OPCAO);
+  return novos;
+}
+
+/**
+ * Os acompanhantes que sobram numa lista de efeitos: os "☠ … · …" de um
+ * veneno que já não está lá (com dois venenos iguais, os de um deles).
+ * @returns {Set<string>} os fxIds que saem
+ */
+export function acompanhantesQueSobram(efeitos) {
+  const venenos = new Map();
+  for (const ae of efeitos ?? []) if (ehRotuloDeVeneno(ae?.label) && !ehAcompanhante(ae)) venenos.set(ae.label, (venenos.get(ae.label) ?? 0) + 1);
+  const grupos = new Map();
+  for (const ae of efeitos ?? []) {
+    if (!ehAcompanhante(ae) || !ae?.fxId) continue;
+    const k = ae.label;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(ae);
+  }
+  const sai = new Set();
+  for (const [label, lista] of grupos) {
+    const cabem = venenos.get(principalDe(label)) ?? 0;
+    // Os mais antigos saem primeiro (o veneno anulado é o mais antigo).
+    const ordem = [...lista].sort((a, b) => (Number(a.appliedAt) || 0) - (Number(b.appliedAt) || 0));
+    for (const ae of ordem.slice(0, Math.max(0, ordem.length - cabem))) sai.add(ae.fxId);
+  }
+  return sai;
+}
+
+/** Tira efeitos de uma ficha (pelos fxIds), com o que sobrar ao lado deles. @returns {number} quantos saíram */
+export async function tirarEfeitos(actor, fxIds) {
+  const todos = efeitosDe(actor);
+  const sai = new Set(fxIds ?? []);
+  const primeiro = todos.filter((ae) => !sai.has(ae?.fxId));
+  for (const id of acompanhantesQueSobram(primeiro)) sai.add(id);
+  const ficam = todos.filter((ae) => !sai.has(ae?.fxId));
+  if (ficam.length === todos.length) return 0;
+  await actor.update({
+    "system.appliedEffects": ficam,
+    "system.conditions": condicoesCom(actor, ficam, todos.filter((ae) => sai.has(ae?.fxId))),
+  }, OPCAO);
+  return todos.length - ficam.length;
+}
+
+/* ------------------------------------------------------------------ */
+/*  O QUE VAI AO LADO (as condições dos degraus, o dano de outro tipo) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A âncora num veneno da ficha: o Dano Contínuo como a primeira condição da
+ * lista dele, para que a condição de um degrau não tome o lugar dele. O
+ * veneno da 0.36 (sem âncora) a ganha aqui — na lista dos degraus e na dos
+ * efeitos, como se tivesse entrado no acerto. Mutação in-place.
+ * @returns {boolean} mudou
+ */
+export function ancorarNoAlvo(ae) {
+  if (!ehVenenoNoAlvo(ae)) return false;
+  const esc = Array.isArray(ae.escalation) ? ae.escalation : [];
+  const conds = (ae.effects ?? []).filter((e) => e?.type === "condition");
+  if (!esc.some((d) => d?.type === "condition") && !conds.length) return false;
+  let mudou = false;
+  if (!esc.some(ehAncora)) { ae.escalation = [ancoraDoVeneno(), ...esc]; mudou = true; }
+  if (conds[0]?.target !== "dano_continuo") {
+    ae.effects = [{ ...ancoraDoVeneno(), fromEscalation: "0" }, ...(ae.effects ?? [])];
+    mudou = true;
+  }
+  if (ae.conditionId !== "dano_continuo") { ae.conditionId = "dano_continuo"; mudou = true; }
+  return mudou;
+}
+
+/**
+ * O que falta ao lado dos venenos de uma lista de efeitos: pelo rótulo, quantos
+ * de cada (dois venenos iguais, dois de cada). Os venenos em `pular` (os que
+ * acabaram de chegar e ainda vão rolar o Vigor) e os desligados ficam fora; a
+ * condição a que o alvo é imune também.
+ * @returns {Array<object>} os efeitos aplicáveis que faltam (um por entrada)
+ */
+export function oQueFaltaAoLado(efeitos, { pular = new Set(), imune = () => false } = {}) {
+  const querem = new Map();
+  for (const ae of efeitos ?? []) {
+    if (!ehVenenoNoAlvo(ae) || ae.disabled || pular.has(ae.fxId)) continue;
+    const vistas = new Set();
+    for (const ap of aoLadoDoVeneno(ae)) {
+      // A mesma condição duas vezes no mesmo veneno marca uma vez só.
+      if (ap.fxTarget !== "dano_continuo") {
+        if (vistas.has(ap.label)) continue;
+        vistas.add(ap.label);
+      }
+      const q = querem.get(ap.label) ?? { n: 0, ap };
+      q.n++;
+      querem.set(ap.label, q);
+    }
+  }
+  const tem = new Map();
+  for (const ae of efeitos ?? []) if (ehAcompanhante(ae)) tem.set(ae.label, (tem.get(ae.label) ?? 0) + 1);
+  const out = [];
+  for (const [label, { n, ap }] of querem) {
+    if (ap.fxTarget !== "dano_continuo" && imune(ap.fxTarget)) continue;
+    for (let i = tem.get(label) ?? 0; i < n; i++) out.push(clonar(ap));
+  }
+  return out;
+}
+
+/** Os venenos que acabaram de chegar e ainda vão rolar o Vigor (o que vai ao lado espera). */
+const PENDENTES = new Set();
+
+/** A imunidade a uma condição, pelo sistema (sem ele, ninguém é imune). */
+const imuneA = (actor) => (cond) => {
+  try { return !!SIS.effects?.immuneToCondition?.(actor, cond); } catch (e) { return false; }
+};
+
+/**
+ * Põe ao lado de cada veneno da ficha o que falta (a condição de um degrau, o
+ * dano contínuo de outro tipo) e a âncora no veneno que não a tem. Uma
+ * gravação só. @returns {Promise<number>} quantos efeitos entraram ao lado
+ */
+export async function porAoLado(actor, g = globalThis) {
+  const todos = efeitosDe(actor);
+  let ancorou = false;
+  for (const ae of todos) if (!PENDENTES.has(ae?.fxId) && ancorarNoAlvo(ae)) ancorou = true;
+  const faltam = oQueFaltaAoLado(todos, { pular: PENDENTES, imune: imuneA(actor) });
+  if (!ancorou && !faltam.length) return 0;
+  const novos = faltam.map((ap) => entradaDoSistema(
+    animarEfeitos([ap], { id: ap.label, nome: principalDe(ap.label) }, {}, g)[0], {}, g));
+  const efeitos = [...todos, ...novos];
+  await actor.update({ "system.appliedEffects": efeitos, "system.conditions": condicoesCom(actor, efeitos) }, OPCAO);
+  return novos.length;
+}
+
 /* ------------------------------------------------------------------ */
 /*  O VENENO NA ARMA                                                   */
 /* ------------------------------------------------------------------ */
 
-/** O veneno numa arma: { id, receita, doses, desde, combate, por } (ou null). */
+/** O veneno numa arma: { id, receita, doses, rotulo, desde, combate, por } (ou null). */
 export function venenoDaArma(item) {
   const v = item?.flags?.[MODULE_ID]?.venenoNaArma;
   return v && v.id && v.receita ? v : null;
@@ -245,23 +467,24 @@ const ehEncantamentoDeVeneno = (e) => String(e?.id ?? "").startsWith("lv-veneno-
 /** O rótulo do veneno na lista de encantamentos da arma. */
 export const rotuloNaArma = (receita, doses) => `☠ ${receita?.nome ?? "Veneno"} — ${doses} ${doses === 1 ? "dose" : "doses"}, até o fim da cena`;
 
-/** É uma marca de veneno de ARMA (na ação da arma)? */
-const ehMarcaDeArma = (ap) => String(ap?.fxTarget ?? "").startsWith("item:☠veneno|arma|");
+/** O efeito é do veneno desta arma (o principal ou um ao lado) — ou a marca da 0.34.0? */
+const ehDoVenenoDaArma = (ap, rotulo) => ehMarcaDeVeneno(ap)
+  || (!!rotulo && ehRotuloDeVeneno(ap?.label) && principalDe(ap.label) === rotulo);
 
-/** As ações da arma sem as marcas de veneno. */
-export function acoesSemMarca(acoes) {
+/** As ações da arma sem o veneno (o da arma, pelo rótulo; e a marca da 0.34.0). */
+export function acoesSemVeneno(acoes, rotulo = null) {
   return (acoes ?? []).map((a) => {
-    if (!(a?.appliesEffects ?? []).some(ehMarcaDeArma)) return a;
-    return { ...a, appliesEffects: a.appliesEffects.filter((ap) => !ehMarcaDeArma(ap)) };
+    if (!(a?.appliesEffects ?? []).some((ap) => ehDoVenenoDaArma(ap, rotulo))) return a;
+    return { ...a, appliesEffects: a.appliesEffects.filter((ap) => !ehDoVenenoDaArma(ap, rotulo)) };
   });
 }
 
-/** As ações da arma com a marca deste veneno nos ataques que o aceitam. */
-export function acoesComMarca(acoes, receita, instancia) {
-  const limpas = acoesSemMarca(acoes);
+/** As ações da arma com o efeito do veneno (e o que vai ao lado) nos ataques que o aceitam. */
+export function acoesComVeneno(acoes, receita, rotulo, opcoes = {}, g = globalThis) {
+  const limpas = acoesSemVeneno(acoes, rotulo);
   const aceitam = new Set(ataquesQueAceitam(limpas, receita.contaminacao));
   return limpas.map((a, i) => (aceitam.has(i)
-    ? { ...a, appliesEffects: [...(a.appliesEffects ?? []), marcaDoVeneno(receita, "arma", instancia, { comReceita: false })] }
+    ? { ...a, appliesEffects: [...(a.appliesEffects ?? []), ...animarEfeitos(efeitosDoVeneno(receita, { rotulo }), receita, opcoes, g)] }
     : a));
 }
 
@@ -283,30 +506,32 @@ export function armasQueAceitam(actor, receita) {
     .filter((x) => x.acoes.length);
 }
 
-/** Grava o veneno na arma: a marca nos ataques, o encantamento e a nota (as doses, desde quando). */
+/** Grava o veneno na arma: o efeito nos ataques, o encantamento e a nota (as doses, desde quando). */
 export async function gravarVenenoNaArma(arma, { receita, doses, instancia, por = "" }, g = globalThis) {
   const d = dados(arma);
-  const acoes = acoesComMarca(d?.system?.actions ?? [], receita, instancia);
+  const antes = venenoDaArma(arma);
+  const rotulo = rotuloDoVeneno(receita.nome, arma.name);
+  const acoes = acoesComVeneno(acoesSemVeneno(d?.system?.actions ?? [], antes?.rotulo ?? null), receita, rotulo, {}, g);
   const enc = (d?.system?.enchantments ?? []).filter((e) => !ehEncantamentoDeVeneno(e));
   enc.push({ id: idDoEncantamento(instancia), label: rotuloNaArma(receita, doses), effects: [], rounds: "0", remaining: 0,
     durMode: "scene", until: null, source: por, disabled: false });
-  const antes = venenoDaArma(arma);
   const nota = {
-    id: instancia, receita, doses,
+    id: instancia, receita, doses, rotulo,
     desde: antes?.id === instancia ? (antes.desde ?? agoraNoMundo(g)) : agoraNoMundo(g),
     combate: antes?.id === instancia ? (antes.combate ?? null) : (g.game?.combat?.started ? g.game.combat.id : null),
-    por,
+    por, versao: VERSAO_DO_VENENO,
   };
   await arma.update({ "system.actions": acoes, "system.enchantments": enc, [`flags.${MODULE_ID}.venenoNaArma`]: nota }, OPCAO);
   return nota;
 }
 
-/** Tira o veneno da arma: as marcas, o encantamento e a nota. */
+/** Tira o veneno da arma: o efeito dos ataques, o encantamento e a nota. */
 export async function tirarVenenoDaArma(arma) {
   const d = dados(arma);
   if (!d) return false;
+  const v = venenoDaArma(arma);
   await arma.update({
-    "system.actions": acoesSemMarca(d.system?.actions ?? []),
+    "system.actions": acoesSemVeneno(d.system?.actions ?? [], v?.rotulo ?? null),
     "system.enchantments": (d.system?.enchantments ?? []).filter((e) => !ehEncantamentoDeVeneno(e)),
     [`flags.${MODULE_ID}.-=venenoNaArma`]: null,
   }, OPCAO);
@@ -314,9 +539,9 @@ export async function tirarVenenoDaArma(arma) {
 }
 
 /** Um acerto gasta uma dose da arma. @returns {Promise<number|null>} quantas sobraram (null = não tinha) */
-export async function gastarDoseDaArma(arma, instancia) {
+export async function gastarDoseDaArma(arma) {
   const v = venenoDaArma(arma);
-  if (!v || v.id !== instancia || !(Number(v.doses) > 0)) return null;
+  if (!v || !(Number(v.doses) > 0)) return null;
   const resta = Number(v.doses) - 1;
   if (resta <= 0) {
     await tirarVenenoDaArma(arma);
@@ -357,7 +582,7 @@ export async function escolherArmaEDoses(actor, item, receita, opcoes, g = globa
   const padrao = Math.max(1, Math.min(qtd, DOSES_NA_ARMA - (livre?.doses ?? 0)));
   const r = await DialogV2.wait({
     window: { title: `${item.name} — aplicar na arma` },
-    content: `<p class="lig-hint">Aplicar exige uma cena. Cada dose pede Agilidade contra ${manuseioDoItem(item)}; a falha perde a dose${receita.contaminacao === "contato" ? " — e quem manuseia rola Vigor contra o veneno" : ""}. Até ${DOSES_NA_ARMA} doses por arma; o veneno fica até o fim da cena, e cada acerto gasta uma.</p>
+    content: `<p class="lig-hint">Aplicar exige uma cena. Cada dose pede Agilidade contra ${manuseioDoItem(item)}; a falha perde a dose${receita.contaminacao === "contato" ? " — e o veneno contamina quem o manuseia" : ""}. Até ${DOSES_NA_ARMA} doses por arma; o veneno fica até o fim da cena, e cada acerto gasta uma.</p>
       <label>Arma <select name="arma" style="width:100%">${linhas}</select></label>
       <label>Doses (tem ${qtd}) <input type="number" name="doses" min="1" max="${Math.min(qtd, DOSES_NA_ARMA)}" value="${padrao}"></label>`,
     buttons: [
@@ -372,7 +597,7 @@ export async function escolherArmaEDoses(actor, item, receita, opcoes, g = globa
 /**
  * APLICAR NA ARMA: a arma e as doses; Agilidade contra o manuseio por dose;
  * as que pegam vão para a arma, as que falham se perdem (e, no de contato,
- * expõem quem manuseia). As doses usadas saem do frasco.
+ * contaminam quem manuseia). As doses usadas saem do frasco.
  * @returns {Promise<{aplicadas: number, perdidas: number, doses: number, arma: object}|null>}
  */
 export async function aplicarNaArma(actor, item, { escolha = null, g = globalThis } = {}) {
@@ -427,263 +652,23 @@ export async function aplicarNaArma(actor, item, { escolha = null, g = globalThi
     `${esc(item.name)}: ${sobra ? `sobram ${sobra}` : "acabou (saiu da ficha)"}.`,
   ];
   await postar(cartao({ titulo: `${receita.nome} na arma`, linhas }), { speaker: classeDoChat(g)?.getSpeaker?.({ actor }) }, g);
-  // O de contato tocou quem o manuseava: o Mestre faz o veneno agir nele (uma vez por dose perdida).
+  // O de contato tocou quem o manuseava: o veneno vai para a ficha dele (uma vez por dose perdida); o Vigor vem a seguir.
   if (perdidas && receita.contaminacao === "contato") {
-    for (let i = 0; i < perdidas; i++) {
-      await pedirAoMestre({ tipo: "veneno-expor", alvo: actor.uuid, fonte: actor.uuid, receita }, g);
-    }
+    for (let i = 0; i < perdidas; i++) await aplicarNoAlvo(actor, receita, { fonte: actor }, g);
   }
   return { aplicadas, perdidas, doses: total, arma };
 }
 
 /* ------------------------------------------------------------------ */
-/*  O ENVENENADO                                                       */
+/*  O VENENO CHEGOU: a dose, a imunidade, o Vigor do acerto            */
 /* ------------------------------------------------------------------ */
 
-/** Os venenos que agem num ator: { [fxId do efeito "☠ <veneno>"]: { receita, cd, falhas, fxIds, fonte, travado } }. */
-export function estadosDe(actor) {
-  const v = actor?.flags?.[MODULE_ID]?.venenos;
-  return v && typeof v === "object" ? v : {};
-}
-const efeitosDe = (actor) => clonar(dados(actor)?.system?.appliedEffects ?? []) ?? [];
-const temEfeito = (actor, fxId) => efeitosDe(actor).some((ae) => ae?.fxId === fxId);
+/** Os venenos já vistos (pelo fxId) e quantas falhas cada um tinha. */
+const VISTOS = new Set();
+const FALHAS_VISTAS = new Map();
+/** Esquece o que viu (os testes). */
+export function esquecerVistos() { VISTOS.clear(); FALHAS_VISTAS.clear(); }
 
-/** O rótulo do efeito que segura o veneno na ficha do envenenado. */
-export function rotuloDoEstado(receita, cd, travado = false) {
-  return travado && receita?.cura ? `☠ ${receita.nome} — só sai com ${receita.cura}`
-    : `☠ ${receita?.nome ?? "Veneno"} — Vigor ${cd} no fim do turno`;
-}
-
-/** O mesmo veneno já agindo neste ator (pela chave do veneno). @returns {[string, object]|null} */
-export function estadoDoMesmo(actor, receitaId) {
-  for (const [id, e] of Object.entries(estadosDe(actor))) {
-    if (e?.receita?.id === receitaId && temEfeito(actor, id)) return [id, e];
-  }
-  return null;
-}
-
-/** Um efeito aplicado, no formato do sistema (permanente, sem rolagem de fim: quem rola é o módulo). */
-export function entradaAplicada({ label, icon = "icons/svg/poison.svg", conditionId = "", tick = "", fonte = null, visual = null }, g = globalThis) {
-  return {
-    label, icon, effects: [], conditionId, polarity: "negative", nature: "natural", disabled: false,
-    duration: { rounds: "0", remaining: 0, mode: "permanent", until: null },
-    endRoll: { enabled: false, attr: "vigor", dc: "", vsCast: false, reroll: false, attackerUuid: fonte?.uuid ?? "", attackerAttr: "", attackerMelee: false },
-    tickDamage: { amount: tick ? "1" : "", type: tick || "", resource: "hp" },
-    tickHeal: { amount: "", resource: "hp" },
-    tempHp: 0, fxId: novoId(g), appliedAt: Date.now(),
-    fxFile: "", fxScale: "1", fxAaConfig: visual?.fxAaConfig ?? null, fxAaName: visual?.fxAaName ?? "", fxAaPersist: true,
-    source: fonte?.name ?? "",
-    granted: { itemIds: [], labels: [] },
-  };
-}
-
-/** O efeito aplicado de um efeito do veneno (a condição, o dano contínuo, o texto). */
-export function entradaDoEfeito(receita, e, fonte, { existe = null, animar = true } = {}, g = globalThis) {
-  const nome = receita?.nome ?? "Veneno";
-  const label = `☠ ${nome}: ${nomeDoEfeito(e)}`;
-  const comVisual = (fx) => (animar ? visualPersistente(fx, { ...(existe ? { existe } : {}), label: nome, semente: `${nome}|${label}` }) : null);
-  if (e.tipo === "condicao") {
-    return entradaAplicada({ label, conditionId: e.id, icon: g.CONFIG?.LIGEIA?.conditions?.[e.id]?.icon ?? "icons/svg/poison.svg", fonte,
-      visual: comVisual({ fxType: "condition", fxTarget: e.id }) }, g);
-  }
-  if (e.tipo === "continuo") {
-    return entradaAplicada({ label, conditionId: "dano_continuo", tick: e.dano, icon: g.CONFIG?.LIGEIA?.conditions?.dano_continuo?.icon ?? "icons/svg/blood.svg",
-      fonte, visual: comVisual({ fxType: "condition", fxTarget: "dano_continuo", tickType: e.dano }) }, g);
-  }
-  return entradaAplicada({ label, fonte }, g);
-}
-
-/** As condições da ficha depois de entrar `novas` e sair `saem` (a condição que outro efeito ainda segura fica). */
-export function condicoesDepois(actor, efeitosQueFicam, novas = [], saem = []) {
-  const atual = new Set(dados(actor)?.system?.conditions ?? []);
-  for (const e of novas) if (e?.conditionId) atual.add(e.conditionId);
-  const seguradas = new Set(efeitosQueFicam.filter((ae) => !ae?.disabled && ae?.conditionId).map((ae) => ae.conditionId));
-  for (const e of saem) if (e?.conditionId && !seguradas.has(e.conditionId)) atual.delete(e.conditionId);
-  return [...atual];
-}
-
-/** O verificador do JB2A da mesa (os visuais dos efeitos). */
-function verificador() {
-  try { return criarVerificador(); } catch (e) { return null; }
-}
-
-/** O veneno começa: o efeito "☠ <veneno>" (com o visual do veneno) e o que acontece de imediato. */
-export async function criarEstado(alvo, receita, { fonte = null, cd = receita.cd } = {}, g = globalThis) {
-  const animar = animacoesLigadas(g);
-  const existe = animar ? verificador() : null;
-  const estado = entradaAplicada({
-    label: rotuloDoEstado(receita, cd), fonte,
-    visual: animar ? visualDoEnvenenado({ ...(existe ? { existe } : {}), label: receita.nome, semente: receita.id }) : null,
-  }, g);
-  const imediatas = receita.imediato.map((e) => entradaDoEfeito(receita, e, fonte, { existe, animar }, g));
-  const efeitos = [...efeitosDe(alvo), estado, ...imediatas];
-  await alvo.update({
-    "system.appliedEffects": efeitos,
-    "system.conditions": condicoesDepois(alvo, efeitos, imediatas),
-    [`flags.${MODULE_ID}.venenos.${estado.fxId}`]: {
-      receita, cd, falhas: 0, fxIds: imediatas.map((x) => x.fxId), travado: false,
-      fonte: { uuid: fonte?.uuid ?? "", nome: fonte?.name ?? "" }, desde: agoraNoMundo(g),
-    },
-  }, OPCAO);
-  return { id: estado.fxId, imediatas };
-}
-
-/** Tira o veneno da ficha: o efeito dele e tudo o que ele causou. */
-export async function anularVeneno(alvo, estadoId) {
-  const e = estadosDe(alvo)[estadoId];
-  const sai = new Set([estadoId, ...(e?.fxIds ?? [])]);
-  const todos = efeitosDe(alvo);
-  const saem = todos.filter((ae) => sai.has(ae?.fxId));
-  const ficam = todos.filter((ae) => !sai.has(ae?.fxId));
-  await alvo.update({
-    "system.appliedEffects": ficam,
-    "system.conditions": condicoesDepois(alvo, ficam, [], saem),
-    [`flags.${MODULE_ID}.venenos.-=${estadoId}`]: null,
-  }, OPCAO);
-  return saem.length;
-}
-
-/** Os venenos cujo efeito "☠ <veneno>" saiu da ficha (à mão, por uma dissipação). */
-export function estadosOrfaos(actor) {
-  const ids = new Set(efeitosDe(actor).map((ae) => ae?.fxId));
-  return Object.keys(estadosDe(actor)).filter((id) => !ids.has(id));
-}
-
-/** O dano de veneno com a RD, a vulnerabilidade e o Intangível do alvo. */
-export function danoNoAlvo(alvo, n) {
-  const rd = Number(SIS.dice?.damageReductionFor?.(alvo, "veneno")) || 0;
-  const vuln = SIS.dice?.damageVulnerabilityFor?.(alvo, "veneno") ?? { flat: 0, mult: 1 };
-  const meio = Number(SIS.conds?.conditionModifiers?.(alvo)?.damageTakenMult ?? 1) || 1;
-  const valor = Math.max(0, Math.floor(((Number(n) || 0) - rd + (Number(vuln.flat) || 0)) * (Number(vuln.mult) || 1) * meio));
-  return { valor, rd, meio: meio !== 1 };
-}
-
-const VIA = { arma: "o golpe", frasco: "o frasco", nuvem: "a nuvem", comida: "a comida", ferida: "a ferida", manuseio: "o manuseio" };
-
-/**
- * O VENENO NO ALVO: Vigor contra a dificuldade (a do veneno, ou a que ele já
- * tem, se for nova dose); falhou, o dano de veneno e o efeito.
- * @returns {Promise<"imune"|"resistiu"|"sem-dano"|"pegou"|"nova-dose"|null>}
- */
-export async function entregarVeneno(alvo, receita, { fonte = null, origem = "arma", arma = null } = {}, g = globalThis) {
-  receita = lerReceita(receita);
-  if (!alvo || !receita) return null;
-  if (!SIS.dice) await carregarSistema();
-  const nome = receita.nome;
-  const tokenDoc = tokenDe(alvo);
-  if (origem === "frasco") tocarVeneno("respingo", tokenDoc, g);
-  const via = origem === "arma" && arma?.name ? `o golpe de ${arma.name}` : (VIA[origem] ?? "o veneno");
-  const speaker = classeDoChat(g)?.getSpeaker?.({ actor: alvo });
-  if (SIS.effects?.immuneToDamage?.(alvo, "veneno")) {
-    await postar(cartao({ titulo: nome, linhas: [`<b>${esc(alvo.name)}</b> é imune a veneno: ${esc(via)} não faz nada.`] }), { speaker }, g);
-    return "imune";
-  }
-  const motivo = SIS.effects?.immunityReasonFor?.(alvo, { label: rotuloDaMarca(nome) });
-  if (motivo) {
-    await postar(cartao({ titulo: nome, linhas: [`<b>${esc(alvo.name)}</b>: sem efeito (${esc(motivo)}).`] }), { speaker }, g);
-    return "imune";
-  }
-  const mesmo = estadoDoMesmo(alvo, receita.id);
-  const cd = mesmo ? Number(mesmo[1].cd) || receita.cd : receita.cd;
-  const teste = await rolarAtributo(alvo, "vigor", cd, RESISTENCIAS_A_VENENO, g);
-  if (!teste) return null;
-  const rotulo = `Vigor contra ${nome} (${cd})${mesmo ? " — nova dose" : ""}`;
-  if (teste.sucesso) {
-    await postarRolagem(alvo, teste, rotulo, cartao({ linhas: [`Resistiu: ${esc(via)} não o envenena.${comAjuda(teste)}`] }), g);
-    return "resistiu";
-  }
-  const dano = danoNoAlvo(alvo, receita.dano);
-  if (dano.valor <= 0) {
-    await postarRolagem(alvo, teste, rotulo, cartao({ linhas: [`Falhou, mas o veneno não o feriu${dano.rd ? ` (RD ${dano.rd} contra veneno)` : ""}: sem efeito.`] }), g);
-    return "sem-dano";
-  }
-  await SIS.dice?.applyDamageToActor?.(alvo, dano.valor, "hp");
-  tocarVeneno("pegou", tokenDoc, g);
-  const linhas = [`Sofre <b>${dano.valor}</b> de dano de veneno${dano.rd ? ` (RD ${dano.rd})` : ""}${dano.meio ? " (metade: Intangível)" : ""}.${comAjuda(teste)}`];
-  let estadoId;
-  if (mesmo) {
-    estadoId = mesmo[0];
-    const nova = receita.acumula ? cd + ACUMULO_POR_DOSE : cd;
-    if (nova !== cd) await atualizarEstado(alvo, estadoId, { cd: nova });
-    linhas.push(receita.acumula ? `Nova dose: a dificuldade do veneno sobe para <b>${nova}</b>.` : "Nova dose: o veneno continua agindo.");
-  } else {
-    const r = await criarEstado(alvo, receita, { fonte, cd }, g);
-    estadoId = r.id;
-    const imediato = receita.imediato.map(efeitoEmPalavras).filter(Boolean);
-    if (imediato.length) linhas.push(`De imediato, ${esc(lista(imediato))}.`);
-    linhas.push(receita.falhas.length
-      ? `No fim de cada turno, Vigor contra ${cd}: um sucesso anula o veneno; a cada falha, ele avança.`
-      : `No fim de cada turno, Vigor contra ${cd}: um sucesso anula o veneno.`);
-  }
-  await postarRolagem(alvo, teste, rotulo, cartao({ linhas, botoes: [botaoDeFimDoTurno(alvo, estadoId)] }), g);
-  return mesmo ? "nova-dose" : "pegou";
-}
-
-const botaoDeFimDoTurno = (alvo, estadoId) => botao("fim-do-turno", "Vigor contra o veneno (fim do turno)", { ator: alvo?.uuid ?? "", estado: estadoId });
-
-/** Muda o que se sabe de um veneno agindo (a dificuldade, as falhas, a trava) — e o rótulo do efeito. */
-export async function atualizarEstado(alvo, estadoId, mudanca) {
-  const e = { ...estadosDe(alvo)[estadoId], ...mudanca };
-  const efeitos = efeitosDe(alvo).map((ae) => (ae?.fxId === estadoId ? { ...ae, label: rotuloDoEstado(e.receita, e.cd, e.travado) } : ae));
-  await alvo.update({ "system.appliedEffects": efeitos, [`flags.${MODULE_ID}.venenos.${estadoId}`]: e }, OPCAO);
-  return e;
-}
-
-/**
- * O FIM DO TURNO de quem está envenenado: Vigor contra a dificuldade; um
- * sucesso anula o veneno; uma falha o faz avançar (o que a receita diz para
- * aquela falha). Depois da última falha, com a trava, o Vigor não anula mais.
- * @returns {Promise<"anulou"|"falhou"|"travado"|null>}
- */
-export async function fimDoTurno(alvo, estadoId, g = globalThis) {
-  const estado = estadosDe(alvo)[estadoId];
-  if (!estado) return null;
-  if (!temEfeito(alvo, estadoId)) { await anularVeneno(alvo, estadoId); return null; }
-  if (estado.travado) return "travado";
-  const receita = lerReceita(estado.receita);
-  if (!receita) return null;
-  if (!SIS.dice) await carregarSistema();
-  const cd = Number(estado.cd) || receita.cd;
-  const teste = await rolarAtributo(alvo, "vigor", cd, RESISTENCIAS_A_VENENO, g);
-  if (!teste) return null;
-  const rotulo = `Vigor contra ${receita.nome} (${cd}) — fim do turno`;
-  if (teste.sucesso) {
-    await anularVeneno(alvo, estadoId);
-    await postarRolagem(alvo, teste, rotulo, cartao({ linhas: [`Anulou o veneno: ${esc(receita.nome)} e o que ele causava saem.${comAjuda(teste)}`] }), g);
-    return "anulou";
-  }
-  const falhas = (Number(estado.falhas) || 0) + 1;
-  const etapa = receita.falhas[falhas - 1] ?? [];
-  const animar = animacoesLigadas(g);
-  const existe = animar && etapa.length ? verificador() : null;
-  const fonte = estado.fonte?.uuid || estado.fonte?.nome ? { uuid: estado.fonte.uuid, name: estado.fonte.nome } : null;
-  const novas = etapa.map((e) => entradaDoEfeito(receita, e, fonte, { existe, animar }, g));
-  const travado = !!(receita.trava && falhas >= receita.falhas.length);
-  const e = { ...estado, cd, falhas, fxIds: [...(estado.fxIds ?? []), ...novas.map((x) => x.fxId)], travado };
-  const efeitos = [...efeitosDe(alvo).map((ae) => (ae?.fxId === estadoId ? { ...ae, label: rotuloDoEstado(receita, cd, travado) } : ae)), ...novas];
-  await alvo.update({
-    "system.appliedEffects": efeitos,
-    "system.conditions": condicoesDepois(alvo, efeitos, novas),
-    [`flags.${MODULE_ID}.venenos.${estadoId}`]: e,
-  }, OPCAO);
-  if (novas.length) tocarVeneno("pegou", tokenDe(alvo), g);
-  const oque = etapa.map(efeitoEmPalavras).filter(Boolean);
-  const linhas = [oque.length ? `${ORDINAL[falhas - 1] ?? `${falhas}ª`} falha: ${esc(lista(oque))}.` : "Falhou: o veneno continua agindo."];
-  if (travado) linhas.push(`A partir daqui, o efeito só sai com ${esc(receita.cura)}.`);
-  await postarRolagem(alvo, teste, rotulo, cartao({ linhas, botoes: travado ? [] : [botaoDeFimDoTurno(alvo, estadoId)] }), g);
-  return travado ? "travado" : "falhou";
-}
-
-/* ------------------------------------------------------------------ */
-/*  A marca chegando (o Mestre)                                        */
-/* ------------------------------------------------------------------ */
-
-/** As marcas de veneno nos efeitos de um ator: { ae, marca }. */
-export function marcasEm(actor) {
-  return efeitosDe(actor).map((ae) => ({ ae, marca: lerMarca(ae?.effects?.[0]?.target) })).filter((x) => x.marca && x.ae?.fxId);
-}
-
-const VISTAS = new Set();
 const mudou = (changes, caminho) => {
   if (!changes) return false;
   if (Object.prototype.hasOwnProperty.call(changes, caminho)) return true;
@@ -691,32 +676,64 @@ const mudou = (changes, caminho) => {
   for (const p of caminho.split(".")) { if (!o || typeof o !== "object" || !(p in o)) return false; o = o[p]; }
   return true;
 };
+/** Chegou agora (o sistema carimba a chegada; sem o carimbo, é de antes). */
+const recente = (ae) => Number(ae?.appliedAt) > 0 && Math.abs(Date.now() - Number(ae.appliedAt)) <= TEMPOS.recente;
+
+/** Marca como vistos os venenos que já estão numa ficha (o que chegou antes de o Mestre abrir o mundo). */
+export function jaVistos(actor) {
+  for (const ae of efeitosDe(actor)) {
+    if (!ehVenenoNoAlvo(ae) || !ae.fxId) continue;
+    VISTOS.add(ae.fxId);
+    FALHAS_VISTAS.set(ae.fxId, Number(ae.failures) || 0);
+  }
+}
 
 /**
- * updateActor (o Mestre): a marca chegou — o ataque acertou alguém com
- * veneno. Espera o ataque terminar de gravar e faz o veneno agir. E o
- * envenenado cujo efeito "☠ <veneno>" alguém tirou perde o resto dele.
- * @returns {number} quantas marcas ficaram para depois (os testes)
+ * updateActor (o Mestre): um veneno chegou (o acerto da arma, o frasco, a
+ * comida, quem manuseou), um escalonou, ou um saiu deixando o que ia ao lado
+ * dele. Cada um entra na fila do Mestre.
+ * @returns {{novos: number, escalaram: number, sobras: number}}
  */
 export function aoAtualizarAtor(actor, changes, options, userId, g = globalThis) {
+  const out = { novos: 0, escalaram: 0, sobras: 0, aoLado: 0 };
   try {
-    if (!souOMestre(g) || !mudou(changes, "system.appliedEffects")) return 0;
-    let n = 0;
-    for (const { ae } of marcasEm(actor)) {
-      if (VISTAS.has(ae.fxId)) continue;
-      VISTAS.add(ae.fxId);
-      n++;
-      const fxId = ae.fxId;
-      setTimeout(() => enfileirar(() => processarMarca(actor, fxId, g)), TEMPOS.marca);
+    if (!souOMestre(g) || !mudou(changes, "system.appliedEffects")) return out;
+    const efeitos = efeitosDe(actor);
+    for (const ae of efeitos) {
+      if (!ehVenenoNoAlvo(ae) || !ae.fxId) continue;
+      const falhas = Number(ae.failures) || 0;
+      if (!VISTOS.has(ae.fxId)) {
+        VISTOS.add(ae.fxId);
+        FALHAS_VISTAS.set(ae.fxId, falhas);
+        if (!recente(ae) || falhas > 0) continue;
+        out.novos++;
+        const fxId = ae.fxId;
+        // O que vai ao lado dele espera o Vigor do acerto.
+        PENDENTES.add(fxId);
+        enfileirar(() => venenoChegou(actor, fxId, g));
+        continue;
+      }
+      const antes = FALHAS_VISTAS.get(ae.fxId) ?? 0;
+      if (falhas > antes) {
+        FALHAS_VISTAS.set(ae.fxId, falhas);
+        out.escalaram++;
+        const fxId = ae.fxId;
+        enfileirar(() => venenoEscalonou(actor, fxId, antes, falhas, g));
+      }
     }
-    if (!options?.ligeiaVeneno) {
-      for (const id of estadosOrfaos(actor)) enfileirar(() => anularVeneno(actor, id));
+    if (acompanhantesQueSobram(efeitos).size) {
+      out.sobras++;
+      enfileirar(() => tirarEfeitos(actor, []));
+    } else if (!out.escalaram && (oQueFaltaAoLado(efeitos, { pular: PENDENTES, imune: imuneA(actor) }).length
+      || efeitos.some((ae) => !PENDENTES.has(ae?.fxId) && ancorarNoAlvo(clonar(ae))))) {
+      // Um degrau posto à mão na ficha, o veneno da 0.36 sem a âncora...
+      out.aoLado++;
+      enfileirar(() => porAoLado(actor, g));
     }
-    return n;
   } catch (e) {
-    console.warn(`${MODULE_ID} | veneno (marca):`, e);
-    return 0;
+    console.warn(`${MODULE_ID} | veneno:`, e);
   }
+  return out;
 }
 
 /** O ator de um uuid (o de um token também). */
@@ -727,62 +744,86 @@ async function atorDe(uuid, g = globalThis) {
   return d?.actor && d.documentName !== "Actor" ? d.actor : d;
 }
 
+const armasEnvenenadas = (actor) => Array.from(actor?.items ?? []).filter((it) => venenoDaArma(it));
+
 /**
- * A marca no alvo: tira-a e faz o veneno agir — o da arma (gastando a dose
- * dela) ou o que a marca traz (o frasco, a nuvem, a comida, a ferida).
+ * O veneno chegou numa ficha: gasta a dose da arma que acertou (a do rótulo:
+ * "☠ … (Adaga)"); quem é imune a dano de veneno o perde; e o atingido rola
+ * Vigor contra a dificuldade — passou, ele sai (com o que veio dentro dele);
+ * falhou, fica envenenado, e a condição do que entrou de imediato ganha o
+ * efeito ao lado que a marca.
+ * @returns {Promise<string|null>} "imune" | "resistiu" | "pegou" (null = já não estava lá)
  */
-export async function processarMarca(actor, fxId, g = globalThis) {
-  const efeitos = efeitosDe(actor);
-  const ae = efeitos.find((x) => x?.fxId === fxId);
+export async function venenoChegou(actor, fxId, g = globalThis) {
+  try {
+    const r = await oVigorDoAcerto(actor, fxId, g);
+    PENDENTES.delete(fxId);
+    if (r === "pegou") await porAoLado(actor, g);
+    return r;
+  } finally {
+    PENDENTES.delete(fxId);
+  }
+}
+
+async function oVigorDoAcerto(actor, fxId, g = globalThis) {
+  const ae = efeitosDe(actor).find((x) => x?.fxId === fxId);
   if (!ae) return null;
-  const marca = lerMarca(ae.effects?.[0]?.target);
-  if (!marca) return null;
-  await actor.update({ "system.appliedEffects": efeitos.filter((x) => x?.fxId !== fxId) }, OPCAO);
   const fonte = await atorDe(ae.endRoll?.attackerUuid, g);
-  let receita = marca.receita;
-  let arma = null;
-  if (marca.origem === "arma") {
-    arma = Array.from(fonte?.items ?? []).find((it) => venenoDaArma(it)?.id === marca.instancia) ?? null;
-    const v = venenoDaArma(arma);
-    if (!v || !(Number(v.doses) > 0)) return null;
-    receita = lerReceita(v.receita);
-    const resta = await gastarDoseDaArma(arma, marca.instancia);
+  const arma = armasEnvenenadas(fonte).find((it) => venenoDaArma(it)?.rotulo === ae.label) ?? null;
+  // O nome do veneno (o da arma vem da receita dela; o rótulo tem o nome da arma).
+  const nome = (arma && venenoDaArma(arma)?.receita?.nome) || ae.label.replace(/^☠ (Veneno: )?/, "");
+  if (arma) {
+    const resta = await gastarDoseDaArma(arma);
     if (resta === 0) {
-      await postar(cartao({ titulo: receita?.nome ?? "Veneno", linhas: [`O veneno de <b>${esc(arma.name)}</b> acabou.`] }),
+      await postar(cartao({ titulo: nome, linhas: [`O veneno de <b>${esc(arma.name)}</b> acabou.`] }),
         { speaker: classeDoChat(g)?.getSpeaker?.({ actor: fonte }) }, g);
     }
   }
-  if (!receita) return null;
-  return entregarVeneno(actor, receita, { fonte, origem: marca.origem, arma }, g);
-}
-
-/* ------------------------------------------------------------------ */
-/*  O tempo: o fim do turno, o fim da cena                             */
-/* ------------------------------------------------------------------ */
-
-const ULTIMO = new Map();
-
-/** updateCombat (o Mestre): acabou o turno de alguém — os venenos dele rolam o Vigor. */
-export function aoMudarTurno(combat, changed, options, userId, g = globalThis) {
-  try {
-    if (!souOMestre(g) || !changed || (!("turn" in changed) && !("round" in changed))) return 0;
-    const porToken = (tokenId) => (tokenId ? Array.from(combat?.combatants ?? []).find((c) => c?.tokenId === tokenId)?.id : null);
-    const anterior = combat?.previous?.combatantId ?? porToken(combat?.previous?.tokenId) ?? ULTIMO.get(combat?.id) ?? null;
-    ULTIMO.set(combat?.id, combat?.combatant?.id ?? null);
-    const c = anterior ? (combat?.combatants?.get?.(anterior) ?? null) : null;
-    const actor = c?.actor;
-    if (!actor) return 0;
-    let n = 0;
-    for (const id of Object.keys(estadosDe(actor))) {
-      enfileirar(() => fimDoTurno(actor, id, g));
-      n++;
-    }
-    return n;
-  } catch (e) {
-    console.warn(`${MODULE_ID} | veneno (turno):`, e);
-    return 0;
+  const speaker = classeDoChat(g)?.getSpeaker?.({ actor });
+  if (SIS.effects?.immuneToDamage?.(actor, "veneno")) {
+    await tirarEfeitos(actor, [fxId]);
+    await postar(cartao({ titulo: nome, linhas: [`<b>${esc(actor.name)}</b> é imune a veneno: nada sofre.`] }), { speaker }, g);
+    return "imune";
   }
+  const cd = inteiro(ae.endRoll?.dc);
+  const teste = await rolarAtributo(actor, "vigor", cd, RESISTENCIAS_A_VENENO, g);
+  if (teste?.sucesso) {
+    await tirarEfeitos(actor, [fxId]);
+    await postarRolagem(actor, teste, `Vigor contra ${nome} (${cd})`,
+      cartao({ linhas: [`Resistiu: o veneno não pega.${comAjuda(teste)}`] }), g);
+    return "resistiu";
+  }
+  const dano = inteiro(ae.tickDamage?.amount);
+  const linhas = [
+    `${teste ? "Falhou: " : ""}<b>${esc(actor.name)}</b> está envenenado — ${dano} de dano de veneno no começo de cada turno; logo depois, Vigor contra ${cd} (um sucesso anula o veneno e tudo o que ele causou).${comAjuda(teste)}`,
+  ];
+  if (teste) await postarRolagem(actor, teste, `Vigor contra ${nome} (${cd})`, cartao({ linhas }), g);
+  else await postar(cartao({ titulo: nome, linhas }), { speaker }, g);
+  tocarVeneno("pegou", tokenDe(actor), g);
+  return "pegou";
 }
+
+/**
+ * O veneno escalonou (o sistema pôs o degrau da falha): a animação de novo
+ * e, ao lado dele, o que o degrau pede — a condição (o sistema marca uma por
+ * efeito) e o dano contínuo de outro tipo, que fere 1 por turno. Saem junto
+ * com o veneno.
+ * @returns {Promise<number>} quantos efeitos entraram ao lado
+ */
+export async function venenoEscalonou(actor, fxId, antes, depois, g = globalThis) {
+  const ae = efeitosDe(actor).find((x) => x?.fxId === fxId);
+  if (!ae) return 0;
+  const entraram = (ae.effects ?? []).filter((e) => {
+    const f = Number(e?.fromEscalation);
+    return f > antes && f <= depois;
+  });
+  if (entraram.length) tocarVeneno("pegou", tokenDe(actor), g);
+  return porAoLado(actor, g);
+}
+
+/* ------------------------------------------------------------------ */
+/*  O tempo: o fim da cena                                             */
+/* ------------------------------------------------------------------ */
 
 /** Tira o veneno das armas que ele não alcança mais (o fim da cena), com o cartão. */
 async function secar(armas, motivo, g = globalThis) {
@@ -795,8 +836,6 @@ async function secar(armas, motivo, g = globalThis) {
   }
   return armas.length;
 }
-
-const armasEnvenenadas = (actor) => Array.from(actor?.items ?? []).filter((it) => venenoDaArma(it));
 
 /** deleteCombat (o Mestre): acabou a cena — as armas de quem lutou perdem o veneno. */
 export function aoApagarCombate(combat, options, userId, g = globalThis) {
@@ -825,7 +864,7 @@ export function aoPassarOTempo(worldTime, delta, g = globalThis) {
 
 /**
  * updateItem (quem gravou): o ✕ do encantamento na ficha da arma — o veneno
- * sai junto (as marcas dos ataques e a nota).
+ * sai junto (o efeito dos ataques e a nota).
  */
 export function aoAtualizarItem(item, changes, options, userId, g = globalThis) {
   try {
@@ -843,62 +882,135 @@ export function aoAtualizarItem(item, changes, options, userId, g = globalThis) 
 }
 
 /* ------------------------------------------------------------------ */
-/*  O socket e os botões                                               */
+/*  A 0.34.0 → 0.36.0 → 0.37.0: o efeito do sistema, depois um só     */
 /* ------------------------------------------------------------------ */
 
-/** Pede ao Mestre (ou faz aqui, se este cliente é o dele). */
-export async function pedirAoMestre(pedido, g = globalThis) {
-  const gm = g.game?.users?.activeGM;
-  if (!gm) return aviso("O veneno precisa do Mestre na mesa.", g);
-  const msg = { ...pedido, para: gm.id, de: g.game.user.id };
-  if (gm.id === g.game.user.id) return enfileirar(() => atender(msg, g));
-  g.game.socket?.emit?.(CANAL, msg);
-  return true;
+/**
+ * O equipamento de veneno de antes (a marca da 0.34; o veneno com o de
+ * imediato ao lado, da 0.36): as ações e a ficha refeitas pela receita — um
+ * efeito só, com o de imediato no degrau 0. O nome, as doses, a imagem e o
+ * preço ficam. Null = nada a mudar.
+ */
+export function acertarItemDeVeneno(dadosDoItem, g = globalThis) {
+  const v = dadosDoItem?.flags?.[MODULE_ID]?.veneno;
+  if (!v || Number(v.versao) >= VERSAO_DO_VENENO) return null;
+  const novo = itemDoVeneno({ ...acertarEstado(v), nome: v.nome || dadosDoItem.name || "Veneno" });
+  try { if (animacoesLigadas(g)) animarItem(novo); } catch (e) { /* sem animação */ }
+  return {
+    "system.actions": novo.system.actions,
+    "system.description": novo.system.description,
+    "system.notes": novo.system.notes,
+    [`flags.${MODULE_ID}.veneno`]: novo.flags[MODULE_ID].veneno,
+  };
 }
 
-/** O que chega pelo socket: só o Mestre a quem foi mandado atende (e só os pedidos do veneno). */
-export function receber(msg, g = globalThis) {
-  if (!msg || msg.para !== g.game?.user?.id || !String(msg.tipo ?? "").startsWith("veneno-")) return null;
-  return enfileirar(() => atender(msg, g));
+/**
+ * A arma de antes (a marca nos ataques; o veneno e o de imediato ao lado): o
+ * efeito do veneno, um só, no lugar deles. Null = nada a mudar.
+ */
+export function acertarArmaEnvenenada(dadosDaArma, g = globalThis) {
+  const v = dadosDaArma?.flags?.[MODULE_ID]?.venenoNaArma;
+  if (!v?.receita || Number(v.versao) >= VERSAO_DO_VENENO) return null;
+  const receita = lerReceita(v.receita);
+  if (!receita) return null;
+  const rotulo = rotuloDoVeneno(receita.nome, dadosDaArma.name);
+  return {
+    "system.actions": acoesComVeneno(acoesSemVeneno(dadosDaArma.system?.actions ?? [], v.rotulo ?? null), receita, rotulo, {}, g),
+    [`flags.${MODULE_ID}.venenoNaArma`]: { ...v, receita, rotulo, versao: VERSAO_DO_VENENO },
+  };
 }
 
-export async function atender(msg, g = globalThis) {
-  if (msg?.tipo === "veneno-expor") {
-    const alvo = await atorDe(msg.alvo, g);
-    const fonte = await atorDe(msg.fonte, g);
-    return entregarVeneno(alvo, msg.receita, { fonte, origem: "manuseio" }, g);
-  }
-  if (msg?.tipo === "veneno-fim-do-turno") {
-    const alvo = await atorDe(msg.ator, g);
-    return alvo ? fimDoTurno(alvo, msg.estado, g) : null;
-  }
-  return null;
-}
-
-/** O botão "Vigor contra o veneno (fim do turno)": quem é dono do envenenado (ou o Mestre). */
-export async function aoClicarNoBotao(btn, g = globalThis) {
-  const d = btn?.dataset ?? {};
-  if (d.ligeiaVeneno !== "fim-do-turno") return null;
-  const alvo = await atorDe(d.ator, g);
-  if (!alvo) return aviso("Esse envenenado não está mais aqui.", g);
-  if (!g.game?.user?.isGM && !alvo.isOwner) return aviso("Só o Mestre ou quem controla o envenenado rola isto.", g);
-  if (!estadosDe(alvo)[d.estado]) return aviso("Esse veneno não age mais.", g);
-  return pedirAoMestre({ tipo: "veneno-fim-do-turno", ator: d.ator, estado: d.estado }, g);
-}
-
-/** Liga os botões de um cartão do chat (renderChatMessageHTML). */
-export function ligarCartao(message, html, g = globalThis) {
-  const el = html?.querySelectorAll ? html : (html?.[0] ?? null);
-  if (!el?.querySelectorAll) return;
-  for (const b of el.querySelectorAll("[data-ligeia-veneno]")) {
-    if (b.dataset?.ligado) continue;
-    if (b.dataset) b.dataset.ligado = "1";
-    b.addEventListener("click", (ev) => {
-      ev.preventDefault?.();
-      ev.stopPropagation?.();
-      aoClicarNoBotao(b, g).catch?.((e) => console.warn(`${MODULE_ID} | botão do veneno:`, e));
+/**
+ * Quem estava envenenado na 0.34.0 (o efeito "☠ <veneno> — Vigor N no fim do
+ * turno", o que ele causou e a nota do módulo) passa a ter o efeito do
+ * sistema: o dano contínuo, a resistência por rodada e os degraus, com as
+ * falhas que já teve; o que ele já causou fica ao lado dele. A nota sai.
+ * @returns {object|null} a atualização da ficha
+ */
+export function acertarEnvenenado(dadosDoAtor, g = globalThis) {
+  const estados = dadosDoAtor?.flags?.[MODULE_ID]?.venenos;
+  if (!estados || typeof estados !== "object" || !Object.keys(estados).length) return null;
+  const efeitos = clonar(dadosDoAtor?.system?.appliedEffects ?? []);
+  const up = {};
+  for (const [id, e] of Object.entries(estados)) {
+    up[`flags.${MODULE_ID}.venenos.-=${id}`] = null;
+    const receita = lerReceita(e?.receita);
+    const ae = efeitos.find((x) => x?.fxId === id);
+    if (!receita || !ae) continue;
+    const rotulo = rotuloDoVeneno(receita.nome);
+    Object.assign(ae, {
+      label: rotulo,
+      icon: g.CONFIG?.LIGEIA?.conditions?.dano_continuo?.icon ?? ae.icon ?? "icons/svg/blood.svg",
+      conditionId: "dano_continuo",
+      // O de imediato já está ao lado dele (a 0.34 o pôs à parte).
+      escalation: degrausDoVeneno(receita, { imediato: false }),
+      failures: Math.max(0, Number(e.falhas) || 0),
+      endRoll: { ...(ae.endRoll ?? {}), enabled: true, attr: "vigor", dc: String(inteiro(e.cd) || receita.cd), vsCast: false, reroll: false },
+      tickDamage: { amount: String(receita.dano), type: "veneno", resource: "hp" },
+      duration: { rounds: "0", remaining: 0, mode: "permanent", until: null },
     });
+    ancorarNoAlvo(ae);
+    for (const outro of efeitos) {
+      if (!(e.fxIds ?? []).includes(outro?.fxId)) continue;
+      const parte = String(outro.label ?? "").split(": ").slice(1).join(": ") || "efeito";
+      outro.label = `${rotulo}${SEPARADOR}${parte}`;
+    }
   }
+  const atual = new Set(dadosDoAtor?.system?.conditions ?? []);
+  for (const ae of efeitos) if (!ae?.disabled && ae?.conditionId) atual.add(ae.conditionId);
+  return { ...up, "system.appliedEffects": efeitos, "system.conditions": [...atual] };
+}
+
+/** Os atores do mundo e os dos tokens sem vínculo, em todas as cenas. */
+function todosOsAtores(g = globalThis) {
+  const out = new Set(Array.from(g.game?.actors ?? []));
+  for (const cena of Array.from(g.game?.scenes ?? [])) {
+    for (const t of Array.from(cena?.tokens ?? [])) if (t?.actor && !t.actorLink) out.add(t.actor);
+  }
+  return [...out];
+}
+
+/**
+ * A migração (o Mestre, ao abrir o mundo): os equipamentos de veneno, as
+ * armas envenenadas e os envenenados de antes passam para o efeito do
+ * sistema — um só, com o de imediato no degrau 0 (0.37.0) —, também nos
+ * tokens sem vínculo. Uma vez só por coisa (a versão fica gravada; o
+ * envenenado perde a nota). E quem já estava envenenado na 0.36 ganha a
+ * âncora no veneno e, ao lado, a condição de um degrau que tinha tomado o
+ * lugar do Dano Contínuo.
+ * @returns {Promise<{itens: number, armas: number, envenenados: number, aoLado: number}>}
+ */
+export async function migrarVenenos(g = globalThis) {
+  const out = { itens: 0, armas: 0, envenenados: 0, aoLado: 0 };
+  if (!souOMestre(g)) return out;
+  const itens = [...Array.from(g.game?.items ?? [])];
+  const atores = todosOsAtores(g);
+  for (const a of atores) itens.push(...Array.from(a?.items ?? []));
+  for (const it of itens) {
+    try {
+      const d = dados(it);
+      const up = acertarItemDeVeneno(d, g) ?? acertarArmaEnvenenada(d, g);
+      if (!up) continue;
+      await it.update(up, OPCAO);
+      if (d?.flags?.[MODULE_ID]?.veneno) out.itens++;
+      else out.armas++;
+    } catch (e) { console.warn(`${MODULE_ID} | migração do veneno (${it?.name}):`, e); }
+  }
+  for (const a of atores) {
+    try {
+      const up = acertarEnvenenado(dados(a), g);
+      if (up) {
+        await a.update(up, OPCAO);
+        out.envenenados++;
+      }
+      if (efeitosDe(a).some((ae) => ehVenenoNoAlvo(ae))) out.aoLado += await porAoLado(a, g);
+    } catch (e) { console.warn(`${MODULE_ID} | migração do veneno (${a?.name}):`, e); }
+  }
+  const total = out.itens + out.armas + out.envenenados;
+  if (total) {
+    g.ui?.notifications?.info?.(`Livro do Jogador: o veneno agora é um efeito só do sistema — ${out.itens} veneno(s), ${out.armas} arma(s) envenenada(s) e ${out.envenenados} envenenado(s) passaram para ele (o dano contínuo de veneno, o Vigor no começo do turno, o de imediato no degrau 0 e o escalonamento).`);
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -930,21 +1042,20 @@ export function ligarNaFicha(app, html, g = globalThis) {
 
 globalThis.Hooks?.on?.("renderActorSheetV2", (app, html) => ligarNaFicha(app, html));
 globalThis.Hooks?.on?.("renderActorSheet", (app, html) => ligarNaFicha(app, html));
-globalThis.Hooks?.on?.("renderChatMessageHTML", (message, html) => ligarCartao(message, html));
 globalThis.Hooks?.on?.("updateActor", (actor, changes, options, userId) => aoAtualizarAtor(actor, changes, options, userId));
 globalThis.Hooks?.on?.("updateItem", (item, changes, options, userId) => aoAtualizarItem(item, changes, options, userId));
-globalThis.Hooks?.on?.("updateCombat", (combat, changed, options, userId) => aoMudarTurno(combat, changed, options, userId));
 globalThis.Hooks?.on?.("deleteCombat", (combat, options, userId) => aoApagarCombate(combat, options, userId));
 globalThis.Hooks?.on?.("updateWorldTime", (worldTime, delta) => aoPassarOTempo(worldTime, delta));
 globalThis.Hooks?.once?.("ready", async () => {
   await carregarSistema();
-  globalThis.game?.socket?.on?.(CANAL, (msg) => receber(msg));
+  // O que já estava nas fichas antes de o Mestre abrir o mundo não "chega" de novo.
+  for (const a of todosOsAtores()) jaVistos(a);
+  migrarVenenos().catch((e) => console.error(`${MODULE_ID} | migração dos venenos:`, e));
   const mod = globalThis.game?.modules?.get?.(MODULE_ID);
   if (mod) {
     mod.api = Object.assign(mod.api ?? {}, {
       aplicarVenenoNaArma: aplicarNaArma,
-      envenenar: (alvo, receita, opcoes = {}) => entregarVeneno(alvo, receita, opcoes),
-      rolarVenenoNoFimDoTurno: fimDoTurno,
+      envenenar: (alvo, receita, opcoes = {}) => aplicarNoAlvo(alvo, receita, opcoes),
     });
   }
 });

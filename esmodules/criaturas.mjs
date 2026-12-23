@@ -49,6 +49,7 @@ import { familiasUnicas, NIVEIS, NOME_DO_NIVEL, niveisDe, nivelDaCompraPara } fr
 import { daFamilia, familiaDaChave, subgrupoDe } from "./chaves.mjs";
 import { classificarItem } from "./classes.mjs";
 import { animarItem } from "./animacoes.mjs";
+import { vincularItem } from "./vinculos.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 /** Os passos da janela. */
@@ -671,6 +672,9 @@ export function montarCriatura(estado, cat, actor = null) {
   const dasPalavras = new Set([...contaDasHabilidades(estado, cat).linhas.map((c) => palavraDaHabilidade(c.hab.name)).filter(Boolean), ...palavras]);
   const magias = magiasDasPalavras(dasPalavras, cat.magias ?? [], daFicha);
   for (const m of magias) itens.push(dadosParaCriar(m));
+  // Efeitos vinculados: o que uma ação aplica de uma vez e acaba de uma vez
+  // vira um efeito só no alvo (vinculos.mjs; os do compêndio já vêm assim).
+  for (const d of itens) vincularItem(d);
   return { atualizacao, itens, magias, linha: l, recursos: recursosDaCriatura(estado, cat) };
 }
 

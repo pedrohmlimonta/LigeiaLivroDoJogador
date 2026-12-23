@@ -130,6 +130,25 @@
  *           com o texto antigo, que diz a mesma coisa. "Colocar no mapa" já
  *           põe o retângulo encaixado na grade.
  *
+ *  0.36.0 — O VENENO COMO EFEITO DO SISTEMA (pedido de 23/12, 12:38). O
+ *           equipamento de veneno troca a marca pelo efeito do sistema (o
+ *           dano contínuo de veneno, a resistência por rodada, os degraus);
+ *           a arma envenenada também; e quem estava envenenado passa a ter
+ *           o efeito do sistema, com as falhas que já teve. Mora em
+ *           venenos-mesa.mjs (migrarVenenos), porque passa também pelos
+ *           tokens sem vínculo. Uma vez só por coisa.
+ *
+ *  0.37.0 — EFEITOS VINCULADOS E O VENENO NUM EFEITO SÓ (pedido de 23/12,
+ *           13:38: o degrau 0 do sistema). O compêndio, a Criação de Magias,
+ *           o Encantamento, a Criação de Criatura e as Armadilhas gravam
+ *           vinculado (vinculos.mjs) — SEM migração dos itens que já estão
+ *           nas fichas: continuam funcionando como antes, e arrastar de novo
+ *           do compêndio os traz vinculados. O veneno (venenos-mesa.mjs,
+ *           migrarVenenos): o equipamento e a arma envenenada da 0.36 viram
+ *           um efeito só, com o de imediato no degrau 0; o envenenado da 0.36
+ *           ganha a âncora e, ao lado, a condição que tinha tomado o lugar do
+ *           Dano Contínuo. Uma vez só por coisa.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

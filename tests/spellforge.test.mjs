@@ -41,6 +41,9 @@ const todas = fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(`${dir}/
     toObject() { return JSON.parse(JSON.stringify({ _id: raw._id, name: raw.name, type: 'magia', img: raw.img, system: raw.system, flags: {} })); } }));
 globalThis.game = { packs: new Map([['ligeia-livro-do-jogador.magias', { getDocuments: async () => todas }]]), items: [] };
 const mod = await import(new URL('../esmodules/spellforge.mjs', import.meta.url).href);
+// Os efeitos de uma ação com os vinculados no degrau 0 (vinculos.mjs) de volta à parte.
+const { desvincularEfeitos } = await import(new URL('../esmodules/vinculos.mjs', import.meta.url).href);
+const todos = (aps) => desvincularEfeitos(aps ?? []);
 const dnh = await import('../esmodules/dano-na-hora.mjs');
 const load=(p)=>{ const f=fs.readdirSync(dir).find(x=>x.startsWith(p));
   const raw=JSON.parse(fs.readFileSync(`${dir}/${f}`,'utf8'));
@@ -79,8 +82,10 @@ ok(d.system.actions.some(x=>x.appliesEffects?.some(e=>e.fxType==='bonus' && e.ti
 
 console.log('4) Armadura Arcana Intermediária — Proteção 2 gratuita');
 d = await criar(load('armadura-arcana'), 'Intermediária', 'forjuri','energio','', M.energio[0], null);
-const rds = d.system.actions[0].appliesEffects.filter(x=>x.fxType==='rd').map(x=>x.fxValue);
+const rds = todos(d.system.actions[0].appliesEffects).filter(x=>x.fxType==='rd').map(x=>x.fxValue);
 ok(rds.every(v=>v==='2') && rds.length===3, `RD = ${rds.join('/')}`);
+ok(d.system.actions[0].appliesEffects.length === 1 && d.system.actions[0].appliesEffects[0].escalation.map((x) => `${x.type}:${x.damageType}:${x.value}:${x.failure}`).join() === 'rd:perfuracao:2:0,rd:concussao:2:0',
+   'um efeito só no alvo: a Proteção de corte, com a de perfuração e a de concussão no degrau 0 (entram e saem juntas)');
 
 console.log('5) Causar Medo (área "Nível") + Ampliada — área dobrada');
 d = await criar(load('causar-medo'), 'Intermediária', 'carmo','majesto','', M.majesto[0], null);
@@ -269,12 +274,12 @@ ok(a.damageResource === 'mp' && a.extraDamage.some((x) => x.type === 'fogo' && x
 
 console.log('12) Escudo Arcano: +1 no Bloqueio e Bloqueio com Mente');
 b = load('escudo-arcano');
-const efs = b.system.actions[0].appliesEffects;
+const efs = todos(b.system.actions[0].appliesEffects);
 ok(efs.some((x) => x.fxType === 'bonus' && x.fxTarget === 'bloqueio' && x.fxValue === '1'), '+1 nas rolagens de Bloqueio');
 ok(efs.some((x) => x.fxType === 'set' && x.fxTarget === 'bloqueio' && x.fxValue === '@mente' && x.durationMode === 'scene'),
    'Definir valor: Bloqueio = @mente (usa Mente em vez de Força)');
 d = await criar(b, 'Intermediária', 'forjuri', 'energio', '', M.energio[0], null);
-ok(d.system.actions[0].appliesEffects.some((x) => x.fxType === 'set' && x.fxValue === '@mente'),
+ok(todos(d.system.actions[0].appliesEffects).some((x) => x.fxType === 'set' && x.fxValue === '@mente') && d.system.actions[0].appliesEffects.length === 1,
    'a magia criada a partir do Escudo Arcano mantém o Bloqueio com Mente');
 
 console.log('13) Metamagias em cadeia (sistema build 27): a principal cobra a mana, o resto dispara sozinho');
@@ -813,7 +818,7 @@ console.log('20) O valor dos aprimoramentos gratuitos: qualquer um, do da base a
   x = await cria('encantar-objeto', 'Maior', ['forjuri', 'forjuri', 'forjuri'], []);
   ok(x.system.actions[0].appliesEffects.some((y) => y.fxType === 'bonus' && y.fxValue === '3') && /— \+3;/.test(x.system.actions[0].label), 'Encantar Objeto Maior: +3 (o rótulo, que dizia +1, diz +3)');
   x = await cria('armadura-arcana', 'Maior', ['forjuri', 'forjuri', 'forjuri'], [], { valoresDosAprimoramentos: { rd: 2 } });
-  const rd = x.system.actions[0].appliesEffects.filter((y) => y.fxType === 'rd');
+  const rd = todos(x.system.actions[0].appliesEffects).filter((y) => y.fxType === 'rd');
   ok(rd.length === 3 && rd.every((y) => y.fxValue === '2') && /Proteção 2/.test(x.system.actions[0].label), 'Armadura Arcana Maior com Proteção 2 (e o rótulo diz 2)');
   x = await cria('esfera-ignea', 'Maior', ['ignis', 'ignis', 'ignis'], [ard(), ard()], { semAprimoramentos: ['Dano: Fogo +3 (apenas Círculo Maior)'], valoresDosAprimoramentos: { dano: 2 } });
   ok(danoDe(x) === '2', 'o valor escolhido vale mais que o desmarcado do jeito antigo');

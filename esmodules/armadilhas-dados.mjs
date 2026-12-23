@@ -30,6 +30,7 @@
 
 import { novaAcao, novoApplies } from "./spellforge.mjs";
 import { classificarItem } from "./classes.mjs";
+import { vincularItem } from "./vinculos.mjs";
 import { MECANISMOS_DE_ARMADILHA } from "./animacoes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
@@ -617,5 +618,7 @@ export function itemDaArmadilha(estado) {
     flags: { [MODULE_ID]: { armadilha: { ...s, versao: 1 } } },
   };
   classificarItem(dados.system, t.natureza);
-  return dados;
+  // Efeitos vinculados: o que o ataque aplica de uma vez e acaba de uma vez
+  // (Caído e −2 nas defesas, que saem na mesma rolagem) vira um efeito só.
+  return vincularItem(dados);
 }

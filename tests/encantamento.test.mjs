@@ -26,6 +26,9 @@ globalThis.game = { user: { isGM: false }, packs: new Map(), items: [] };
 
 const raiz = new URL('..', import.meta.url).pathname;
 const mod = await import(new URL('../esmodules/encantamento.mjs', import.meta.url).href);
+// Os efeitos de uma ação com os vinculados no degrau 0 (vinculos.mjs) de volta à parte.
+const { desvincularEfeitos } = await import(new URL('../esmodules/vinculos.mjs', import.meta.url).href);
+const todos = (aps) => desvincularEfeitos(aps ?? []);
 const { normalizarAutoRefs: normRefs, lerRef: lerRefE } = await import(new URL('../esmodules/referencias.mjs', import.meta.url).href);
 // A ação que outra do item dispara em cadeia (a "em você") não cobra mana: a principal já cobrou.
 const disparadaNo = (doc, a) => doc.system.actions.some((x) => (x.chainActions ?? []).some((c) => lerRefE(c.ref).indice === doc.system.actions.indexOf(a)));
@@ -207,9 +210,12 @@ ok(ativacoes.length === 3 && soFogoA?.costMp === '3' && soFogoA.appliesEffects.l
    'uma ativação por constante, com a mana dela: Proteção Contra Fogo 3 PM, Contra Frio 3 PM');
 ok(ativar && ativar.costMp === '6' && ativar.targetMode === 'self' && !ativar.canRoll && /\(6 PM, até o fim da cena\)$/.test(ativar.label),
    'e "✦ Ativar todas", em você, com a soma: 6 PM');
-ok(ativar.appliesEffects.some((e) => e.fxType === 'rd' && e.fxTarget === 'fogo' && e.fxValue === '3' && e.durationMode === 'scene')
-   && ativar.appliesEffects.some((e) => e.fxType === 'rd' && e.fxTarget === 'frio' && e.fxValue === '3'),
+ok(todos(ativar.appliesEffects).some((e) => e.fxType === 'rd' && e.fxTarget === 'fogo' && e.fxValue === '3' && e.durationMode === 'scene')
+   && todos(ativar.appliesEffects).some((e) => e.fxType === 'rd' && e.fxTarget === 'frio' && e.fxValue === '3' && e.durationMode === 'scene'),
    'Proteção 3 contra Fogo e Frio até o fim da cena');
+ok(ativar.appliesEffects.length === 1 && ativar.appliesEffects[0].escalation.length === 1
+   && ativar.appliesEffects[0].escalation[0].type === 'rd' && ativar.appliesEffects[0].escalation[0].damageType === 'frio',
+   '…num efeito só na ficha: a Proteção contra Fogo, com a contra Frio no degrau 0 (vinculadas: entram e saem juntas)');
 ok(d.system.effects.length === base.system.effects.length, 'a armadura comum (RD física, penalidades) não muda nem cobra mana');
 const cour = d.system.actions.find((a) => a.label.startsWith('✦ Couraça'));
 ok(cour && cour.costMp === '3' && cour.appliesEffects[0].fxType === 'rd' && cour.appliesEffects[0].fxValue === '3',

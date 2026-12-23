@@ -19,6 +19,9 @@ const doc = (p, nome) => {
   return d;
 };
 const acao = (d, re) => d.system.actions.find((a) => re.test(a.label));
+// Os efeitos de uma ação com os vinculados no degrau 0 (vinculos.mjs) de volta à parte.
+const { desvincularEfeitos } = await import(new URL('../esmodules/vinculos.mjs', import.meta.url).href);
+const todos = (aps) => desvincularEfeitos(aps ?? []);
 const magias = PACKS.magias.map((raw) => ({ ...raw, id: raw._id, toObject() { return JSON.parse(JSON.stringify(raw)); } }));
 globalThis.game = { packs: new Map([[`${MOD}.magias`, { getDocuments: async () => magias }]]), items: [], actors: [] };
 
@@ -76,9 +79,9 @@ let aura = doc('magias', 'Aura Arcana').system.actions[0];
 ok(aura.persistSustain === 'simple' && aura.persistRounds === '0', 'Aura Arcana (Sustentação — Ação Rápida): a emanação cobra a ação simples por turno, até o fim da cena');
 ok(doc('magias', 'Barreira Arcana').system.actions[0].persistSustain === 'standard', 'Barreira Arcana (Sustentável — Ação): ação padrão por turno');
 let escudo = doc('magias', 'Escudo Arcano').system.actions[0];
-ok(escudo.appliesEffects.length === 2 && escudo.appliesEffects.every((e) => e.fxSustain === 'simple')
-   && new Set(escudo.appliesEffects.map((e) => e.label)).size === 1,
-   'Escudo Arcano: os dois efeitos sustentados com o MESMO rótulo (um vínculo só, uma ação por turno)');
+ok(todos(escudo.appliesEffects).length === 2 && todos(escudo.appliesEffects).every((e) => e.fxSustain === 'simple')
+   && new Set(todos(escudo.appliesEffects).map((e) => e.label)).size === 1 && escudo.appliesEffects.length === 1,
+   'Escudo Arcano: os dois efeitos sustentados num efeito só (o outro no degrau 0): um vínculo, uma ação por turno');
 const esc = doc('magias', 'Escuridão').system.actions[0];
 ok(esc.persistSustain === 'simple' && esc.appliesEffects.every((e) => e.fxSustain === 'none'),
    'Escuridão: a área é que sustenta (o Cego de quem entra não cria vínculos por disparo)');
@@ -216,7 +219,7 @@ ok(mov.actionCost === 'free' && mov.appliesEffects[0].fxType === 'action' && mov
    && mov.appliesEffects[0].durationMode === 'turns' && mov.appliesEffects[0].durationRounds === '1' && eco.acoesNaHora === undefined,
    'Movimento Rápido: ação livre, +1 movimento NESTE TURNO (sistema de 14/12: acaba quando a vez passa; o build 32 já dá a ação na hora)');
 d = encantar(sint('Anel de Prata', 'Joia'), 'Intermediário', ['saeculorum-aceleracao']);
-const acel = d.system.actions[0].appliesEffects;
+const acel = todos(d.system.actions[0].appliesEffects);
 ok(acel.length === 4 && ['standard', 'movement', 'simple'].every((t) => acel.some((e) => e.fxTarget === `acao:${t}` && e.durationMode === 'turns' && e.fxValue === '1'))
    && acel.some((e) => e.fxTarget === 'acao:reaction' && e.durationMode === 'rounds' && e.durationRounds === '1'),
    'Aceleração: um turno adicional — +1 padrão, +1 movimento e +1 rápida neste turno, e +1 reação nesta rodada (a reação acontece no turno dos outros)');
@@ -224,7 +227,7 @@ const reflexos = encantar(sint('Cinto', 'Cinto'), 'Intermediário', ['saeculorum
 ok(reflexos.fxTarget === 'acao:reaction' && reflexos.durationMode === 'rounds' && /nesta rodada/.test(reflexos.label),
    'Reflexos Rápidos: a reação a mais vale a rodada (é no turno dos outros que ela se usa)');
 d = encantar(sint('Bomba Alquímica', 'Suprimento'), 'Menor', ['saeculorum-letargia-temporal']);
-ok(d.system.actions.some((x) => (x.appliesEffects ?? []).some((e) => e.fxType === 'action' && e.fxTarget === 'acao:reaction' && e.fxValue === '-1' && e.resist && e.resistAttr === 'forca')),
+ok(d.system.actions.some((x) => todos(x.appliesEffects).some((e) => e.fxType === 'action' && e.fxTarget === 'acao:reaction' && e.fxValue === '-1' && e.resist && e.resistAttr === 'forca')),
    'Letargia Temporal: "incapazes de fazer reações" é −1 reação por rodada (Força anula), não só um lembrete');
 const rapidez = P('saeculorum-rapidez');
 d = enc.construirEncantamento(sint('Poção', 'Suprimento'), { escolhas: [{ prop: rapidez, palavra: 'saeculorum', variante: rapidez.variantes[1] }] }, { animar: false });

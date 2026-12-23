@@ -28,6 +28,9 @@ const magias = todos.filter((x) => x.pack === 'magias').map((x) => x.doc)
 globalThis.game = { packs: new Map([['ligeia-livro-do-jogador.magias', { getDocuments: async () => magias }]]), items: [], actors: [] };
 
 const sf = await import(new URL('../esmodules/spellforge.mjs', import.meta.url).href);
+// Os efeitos de uma ação com os vinculados no degrau 0 (vinculos.mjs) de volta à parte.
+const { desvincularEfeitos } = await import(new URL('../esmodules/vinculos.mjs', import.meta.url).href);
+const fxDe = (aps) => desvincularEfeitos(aps ?? []);
 const mig = await import(new URL('../esmodules/migracoes.mjs', import.meta.url).href);
 
 let falhas = 0;
@@ -35,7 +38,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✓ ' : '  ✗ ') + msg); if 
 /** Todas as ações de um documento, com as das habilidades-chave de uma vocação. */
 const acoesDe = (d) => [...(d.system?.actions ?? []), ...(d.system?.keySkills ?? []).flatMap((k) => k.system?.actions ?? [])];
 /** Os efeitos aplicados de todo o compêndio (com o documento e a ação). */
-const efeitos = todos.flatMap(({ pack, doc: d }) => acoesDe(d).flatMap((a) => (a.appliesEffects ?? []).map((e) => ({ pack, d, a, e }))));
+const efeitos = todos.flatMap(({ pack, doc: d }) => acoesDe(d).flatMap((a) => fxDe(a.appliesEffects).map((e) => ({ pack, d, a, e }))));
 const umTurno = (e) => e.durationMode === 'turns' && String(e.durationRounds) === '1';
 const umaRodada = (e) => e.durationMode === 'rounds' && String(e.durationRounds) === '1';
 
@@ -74,7 +77,7 @@ console.log('2) Ações a mais: as do turno duram o turno; a reação, a rodada'
 const impulso = efeitos.filter((x) => /^Impulso de Combate: \+1 ação padrão/.test(x.e.label));
 ok(impulso.length === 10 && impulso.every((x) => x.e.fxType === 'action' && x.e.fxTarget === 'acao:standard' && umTurno(x.e) && /neste turno/.test(x.e.label)),
    'Impulso de Combate (habilidade e chave do Guerreiro): cada ataque extra é +1 ação padrão neste turno');
-const itemFx = (nome) => doc('itens-magicos', nome).system.actions.flatMap((a) => a.appliesEffects ?? []).filter((e) => e.fxType === 'action');
+const itemFx = (nome) => doc('itens-magicos', nome).system.actions.flatMap((a) => fxDe(a.appliesEffects)).filter((e) => e.fxType === 'action');
 const veloz = itemFx('Arco Longo Veloz (Intermediário)');
 ok(veloz.length === 1 && veloz[0].fxTarget === 'acao:standard' && umTurno(veloz[0]), 'Veloz: o ataque adicional — +1 ação padrão neste turno');
 const botas = itemFx('Botas de Movimento Rápido (Intermediário)');
@@ -88,7 +91,7 @@ ok(anel.length === 4 && ['standard', 'movement', 'simple'].every((t) => anel.som
 const rapidez = itemFx('Poção de Rapidez (Ação)');
 ok(rapidez.length === 1 && rapidez[0].durationMode === 'scene', 'Rapidez: +1 ação por turno, até o fim da cena (não muda)');
 const vel = doc('magias', 'Velocidade').system.actions[0].appliesEffects[0];
-const lent = doc('magias', 'Lentidão').system.actions[0].appliesEffects.find((e) => e.fxType === 'action');
+const lent = fxDe(doc('magias', 'Lentidão').system.actions[0].appliesEffects).find((e) => e.fxType === 'action');
 ok(vel.fxTarget === 'acao:movement' && vel.durationMode === 'scene' && lent.fxTarget === 'acao:reaction' && lent.fxValue === '-1',
    'Velocidade (+1 movimento por turno) e Lentidão (sem reações) continuam "Ações por rodada" pela cena');
 const replicar = doc('magias', 'Replicar').system.actions[0];

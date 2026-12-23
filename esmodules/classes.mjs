@@ -14,6 +14,8 @@
  * Este arquivo não depende do Foundry (testes em Node).
  */
 
+import { ehVinculado, aplicavelDe } from "./vinculos.mjs";
+
 /** Condições do sistema que ajudam quem as tem. */
 export const COND_POSITIVAS = new Set(["cobertura_parcial", "cobertura_completa", "intangivel", "invisivel",
   "oculto", "vendo_invisivel", "vendo_oculto"]);
@@ -164,8 +166,12 @@ export function classificarItem(sys, natureza = "magical") {
     a.transformDurationMode ??= "rounds";
     for (const x of a.summons ?? []) x.durationMode ??= "rounds";
     const aps = a.appliesEffects ?? [];
+    // Os irmãos de cada um incluem os que estão vinculados no degrau 0
+    // (vinculos.mjs): o tamanho do Diminuir acompanha o 1D de Agilidade que
+    // entra junto com ele, vinculado ou não.
+    const irmaos = [...aps, ...aps.flatMap((ap) => (ap?.escalation ?? []).filter(ehVinculado).map((d) => aplicavelDe(d, ap)))];
     for (const ap of aps) {
-      if (!POLARIDADES.has(ap.fxPolarity)) ap.fxPolarity = polaridadeAplicavel(ap, a, aps);
+      if (!POLARIDADES.has(ap.fxPolarity)) ap.fxPolarity = polaridadeAplicavel(ap, a, irmaos);
       if (!NATUREZAS.has(ap.fxNature)) ap.fxNature = natureza;
     }
     for (const r of a.removesEffects ?? []) {

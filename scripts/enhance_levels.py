@@ -312,9 +312,18 @@ def _gerar_acoes_ativacao(doc):
                 continue
             if _ORD.get(e.get("level", "all"), 0) > _ORD[lv]:
                 continue
+            # Na Proteção e na vulnerabilidade, o tipo de dano do efeito
+            # passivo mora em damageType; no aplicável, mora no alvo (é de
+            # lá que o sistema o tira ao aplicar). Sem isto, a RD de corte,
+            # a de perfuração e a de concussão do Combater sem Armadura
+            # viravam três RDs contra TODO dano.
+            alvo = e["target"]
+            if e["type"] in ("rd", "vuln") and e.get("damageType"):
+                alvo = e["damageType"]
+            todos = e.get("vulnPercent", False) if e["type"] == "vuln" else e.get("rerollAll", False)
             fx.append(applies(e.get("label") or f"{doc['name']} ({lv})",
-                              fx_type=e["type"], fx_target=e["target"],
-                              fx_value=e["value"], fx_all=e.get("rerollAll", False),
+                              fx_type=e["type"], fx_target=alvo,
+                              fx_value=e["value"], fx_all=todos,
                               duration_mode="scene", conditional=e.get("conditional")))
         if not fx:
             continue

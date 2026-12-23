@@ -52,7 +52,10 @@ const pecsDe = (nome, ...res) => sf.parsePeculiaridades(base(nome)).filter((p) =
 const criar = (nome, tier, res = [], extra = {}) => sf.construirMagia({ base: base(nome), tier, nome: '', palavra1: base(nome).system.wordId,
   pecs: pecsDe(nome, ...res), ajuste: 0, ...extra }, { animar: false });
 const receita = (d) => d.flags['ligeia-livro-do-jogador'].receita;
-const efeitos = (d) => d.system.actions.flatMap((a) => a.appliesEffects ?? []);
+// Os efeitos com os vinculados no degrau 0 (vinculos.mjs) de volta à parte, na ordem: o principal, os dele.
+const { desvincularEfeitos } = await import(new URL('../esmodules/vinculos.mjs', import.meta.url).href);
+const todos = (aps) => desvincularEfeitos(aps ?? []);
+const efeitos = (d) => d.system.actions.flatMap((a) => todos(a.appliesEffects));
 const ORDEM = ['Menor', 'Intermediária', 'Maior'];
 
 console.log('1) Cobertura: toda peculiaridade das 73 magias tem regra, e as que mudam a magia mudam');
@@ -230,12 +233,13 @@ d = await criar('Tempestade Mental', 'Menor', [/cai no chão/]);
 ok(efeitos(d).some((e) => e.fxTarget === 'caido'), 'Tempestade Mental: o alvo cai no chão');
 d = await criar('Força da Natureza', 'Menor', [/afeta você/]);
 ok(d.system.actions[0].persistAffectsSelf && d.system.actions[0].range === '1', 'Força da Natureza: o terreno afeta você (e a emanação é em volta de você)');
-const porAcao = (d) => d.system.actions.map((x) => (x.appliesEffects ?? []).map((e) => e.fxValue).join()).join('|');
+const porAcao = (d) => d.system.actions.map((x) => todos(x.appliesEffects).map((e) => e.fxValue).join()).join('|');
 d = await criar('Aumentar', 'Maior', [/3 categorias/]);
 ok(porAcao(d) === '3,2,2|3,2,2' && /involuntário — Conjuração vs Vigor, Vigor anula \(toque — 2D em Força, 2D em Vigor; \+3 categorias/.test(d.system.actions[1].label),
    'Aumentar: +3 categorias, 2D em Força e Vigor — também na ação do alvo involuntário (Vigor anula)');
 d = await criar('Diminuir', 'Intermediária', [/2 categorias/]);
-ok(porAcao(d) === '-2,1|-2,1' && d.system.actions[1].appliesEffects[1].label === 'Diminuído: 1D Agilidade (2D para se esconder) (Vigor anula)',
+ok(porAcao(d) === '-2,1|-2,1' && todos(d.system.actions[1].appliesEffects)[1].label === 'Diminuído: 1D Agilidade (2D para se esconder) (Vigor anula)'
+   && d.system.actions.every((x) => x.appliesEffects.length === 1),
    'Diminuir: −2 categorias, 1D em Agilidade (2D para se esconder) — nas duas ações');
 
 console.log('6) As registradas (✎): só o bônus e a anotação');

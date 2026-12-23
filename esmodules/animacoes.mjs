@@ -34,6 +34,10 @@
  */
 
 import { somDaAnimacao, somAA, marcaDoSom } from "./sons.mjs";
+import { desvincularEfeitos } from "./vinculos.mjs";
+
+/** Os efeitos que a ação aplica, com os vinculados no degrau 0 (vinculos.mjs) à parte: a animação decide igual, vinculado ou não. */
+const efeitosDaAcao = (a) => desvincularEfeitos(a?.appliesEffects ?? []);
 
 export const MODULE_ID = "ligeia-livro-do-jogador";
 /** Versão do formato de animação do Automated Animations (v8). */
@@ -992,7 +996,7 @@ function naturezaDe(a, forma) {
     const r = a.healResource;
     return { tipo: "beneficio", beneficio: r === "hpTemp" ? "sobrevida" : r === "mp" ? "pm" : "cura" };
   }
-  const aps = a.appliesEffects ?? [];
+  const aps = efeitosDaAcao(a);
   if (aps.some(efeitoNegativo)) return { tipo: "ofensiva" };
   // Devolver uma ação gasta (a Replicar: a criatura repete a ação) não é cura
   // nem restauração: quem descreve é a palavra (o tempo, o espaço).
@@ -1885,9 +1889,9 @@ export function visualDeAreaDaArmadilha(a, receita = null, { existe = chaveSegur
 /*                                                                      */
 /*  As ações do equipamento de veneno: o frasco arremessado (o de       */
 /*  contato voa até o alvo; o de inalação voa até onde quebra e vira    */
-/*  uma nuvem do tamanho da área). O resto — a aplicação na arma, o     */
-/*  veneno pegando em quem falhou no Vigor, o visual enquanto ele age —  */
-/*  quem toca é venenos-mesa.mjs, com as listas daqui.                  */
+/*  uma nuvem do tamanho da área). O visual enquanto ele age é o do     */
+/*  próprio efeito (o dano contínuo de veneno, persistente). A aplicação */
+/*  na arma e o veneno pegando, quem toca é venenos-mesa.mjs.           */
 /* ------------------------------------------------------------------ */
 
 /** O item é um veneno (o equipamento de categoria "Veneno", ou o da Criação de Venenos)? */

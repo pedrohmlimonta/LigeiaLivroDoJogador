@@ -173,6 +173,21 @@ def gerar_itens_magicos():
     subprocess.run([node, os.path.join(ROOT, "scripts", "itens-magicos.mjs")], check=True)
 
 
+def vincular_compendio():
+    """Efeitos vinculados (pedido de 23/12): o que uma ação aplica de uma vez
+    e acaba de uma vez vira UM efeito, com os outros no degrau 0 do
+    escalonamento (Node; esmodules/vinculos.mjs, as mesmas regras da Criação
+    de Magias). Depois das animações e dos itens mágicos, antes de validar."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        print("AVISO — Node.js não encontrado: os efeitos do compêndio não foram vinculados "
+              "(scripts/vincular-compendio.mjs).")
+        return
+    subprocess.run([node, os.path.join(ROOT, "scripts", "vincular-compendio.mjs")], check=True)
+
+
 def resolver_concessoes():
     """Os itens que os efeitos aplicados CONCEDEM (sistema build 38): cada
     referência (grant() em builders.py) aponta para um item dos compêndios
@@ -279,6 +294,8 @@ def main():
     animar_magias()
     # Itens mágicos prontos (um por grau de cada propriedade do livro).
     gerar_itens_magicos()
+    # Efeitos vinculados: um efeito com os outros no degrau 0.
+    vincular_compendio()
     # Confere cada documento contra o schema do sistema (choices, tipos,
     # fórmulas) — o build falha se algo seria recusado pelo Foundry.
     import validate

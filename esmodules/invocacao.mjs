@@ -108,6 +108,10 @@ export function encaixarNosMarcadores(antes, depois) {
     // ficha tem o mesmo nome.
     for (const e of acao.appliesEffects ?? []) {
       if (requisito && String(e?.fxTarget ?? "") === `item:${requisito}`) e.fxTarget = `item:${novas[k].itemName}`;
+      // …e o que entra junto com ele, vinculado no degrau 0 (vinculos.mjs).
+      for (const d of e?.escalation ?? []) {
+        if (requisito && String(d?.target ?? "") === `item:${requisito}`) d.target = `item:${novas[k].itemName}`;
+      }
     }
     // Sem marcador sobrando, a ação deixa de pedir o equipamento no nome.
     if (!novas.some((x) => ehMarcadorDeItem(x) && x.enabled !== false)) {

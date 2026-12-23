@@ -1342,35 +1342,6 @@
         "showInSheet": false,
         "appliesEffects": [
           {
-            "label": "Forma Divina (Segredos): 1D em Agilidade",
-            "fxType": "dice",
-            "fxTarget": "agilidade",
-            "fxValue": "1",
-            "fxAll": false,
-            "durationMode": "scene",
-            "durationRounds": "1",
-            "resist": false,
-            "resistAttr": "vigor",
-            "resistVsCast": true,
-            "resistDc": "0",
-            "resistReroll": false,
-            "tickAmount": "0",
-            "tickType": "",
-            "tickResource": "hp",
-            "tickHealAmount": "0",
-            "tickHealResource": "hp",
-            "fxFile": "",
-            "fxScale": "1",
-            "fxAaConfig": null,
-            "fxAaName": "",
-            "fxAaPersist": true,
-            "fxEnchant": false,
-            "grantTempHp": "0",
-            "fxSustain": "none",
-            "fxPolarity": "positive",
-            "fxNature": "natural"
-          },
-          {
             "label": "Intangível (Forma Divina dos Segredos)",
             "fxType": "condition",
             "fxTarget": "intangivel",
@@ -1397,7 +1368,26 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "positive",
-            "fxNature": "natural"
+            "fxNature": "natural",
+            "escalation": [
+              {
+                "type": "dice",
+                "target": "agilidade",
+                "value": "1",
+                "label": "Forma Divina (Segredos): 1D em Agilidade",
+                "enabled": true,
+                "level": "all",
+                "damageType": "",
+                "rerollAll": false,
+                "vulnPercent": false,
+                "enchant": false,
+                "targetAction": "",
+                "polarity": "positive",
+                "nature": "natural",
+                "failure": "0",
+                "fromEscalation": "vinculo"
+              }
+            ]
           }
         ],
         "lineWidth": "1.5",

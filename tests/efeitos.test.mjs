@@ -54,7 +54,10 @@ const doc = (p, nome) => {
   return d;
 };
 const acao = (d, re) => d.system.actions.find((a) => re.test(a.label));
-const aplica = (d) => d.system.actions.flatMap((a) => a.appliesEffects ?? []);
+// Os efeitos que cada ação aplica, com os vinculados no degrau 0 (vinculos.mjs) de volta à parte.
+const { desvincularEfeitos } = await import(new URL('../esmodules/vinculos.mjs', import.meta.url).href);
+const todos = (aps) => desvincularEfeitos(aps ?? []);
+const aplica = (d) => d.system.actions.flatMap((a) => todos(a.appliesEffects));
 
 const comoDoc = (raw) => ({ id: raw._id, name: raw.name, type: 'magia', system: raw.system,
   toObject() { return JSON.parse(JSON.stringify({ _id: raw._id, name: raw.name, type: 'magia', img: raw.img, system: raw.system, flags: {} })); } });
@@ -122,7 +125,7 @@ console.log('2) Compêndio: todo efeito classificado, e com o critério de sempr
 let semClasse = [], magiaNatural = [], condErrada = [], totalFx = 0;
 const percorrer = (onde, tipo, s) => {
   for (const a of s.actions ?? []) {
-    for (const e of a.appliesEffects ?? []) {
+    for (const e of todos(a.appliesEffects)) {
       totalFx++;
       if (!['magical', 'natural'].includes(e.fxNature) || (!['positive', 'negative'].includes(e.fxPolarity) && e.fxType !== 'areaFilter')) semClasse.push(`${onde}: ${e.label}`);
       if (tipo === 'magia' && e.fxNature !== 'magical') magiaNatural.push(`${onde}: ${e.label}`);
@@ -220,7 +223,7 @@ ok(fd && fd.enabled !== false && fd.type === 'bonus' && fd.target === 'attack' &
 const rf = doc('habilidades', 'Reação Furiosa').system;
 const rfCond = rf.effects.find((e) => e.conditional?.enabled);
 ok(rfCond?.type === 'crit' && rfCond.level === 'A' && cumpre(rfCond.conditional, ficha(4, 20)) && !cumpre(rfCond.conditional, ficha(9, 20))
-   && acao(doc('habilidades', 'Reação Furiosa'), /Avançado/).appliesEffects.some((e) => e.conditional?.enabled && e.fxType === 'crit'),
+   && todos(acao(doc('habilidades', 'Reação Furiosa'), /Avançado/).appliesEffects).some((e) => e.conditional?.enabled && e.fxType === 'crit'),
    'Reação Furiosa (A): crítico 10-12 só com PV ≤ Nível — no item e na ação');
 const just = doc('habilidades', 'Juramento [Justiça]').system.effects.find((e) => e.conditional?.enabled);
 ok(just && just.enabled === false && just.value === 'ceil(@nivel/2)' && just.conditional.percent && just.conditional.op === 'lte',
@@ -436,10 +439,14 @@ ok(tp[2].canRoll && tp[2].rollAttr === 'conjuracao' && tp[2].defenseAttr === 'vi
    'num alvo involuntário: Conjuração contra o Vigor dele, sem CD fixa — só quem falha é teleportado (1 PM, movimento)');
 for (const [nome, n] of [['Aumentar', 3], ['Diminuir', 2]]) {
   const [vol, inv] = doc('magias', nome).system.actions;
-  ok(!vol.canRoll && vol.appliesEffects.every((e) => !e.resist && e.fxPolarity === 'positive')
-     && inv.canRoll && inv.defenseAttr === 'vigor' && inv.appliesEffects.length === n
-     && inv.appliesEffects.every((e) => e.resist && e.resistAttr === 'vigor' && e.resistVsCast && /\(Vigor anula\)$/.test(e.label) && e.fxPolarity === 'negative'),
+  ok(!vol.canRoll && todos(vol.appliesEffects).every((e) => !e.resist && e.fxPolarity === 'positive')
+     && inv.canRoll && inv.defenseAttr === 'vigor' && todos(inv.appliesEffects).length === n
+     && todos(inv.appliesEffects).every((e) => e.resist && e.resistAttr === 'vigor' && e.resistVsCast && /\(Vigor anula\)$/.test(e.label) && e.fxPolarity === 'negative'),
      `${nome}: no alvo que aceita, como antes; no involuntário, Conjuração contra Vigor e cada efeito com Vigor anula — negativo para ele (Restaurar o encerra)`);
+  ok(inv.appliesEffects.length === 1 && inv.appliesEffects[0].fxType === 'size' && inv.appliesEffects[0].escalation.length === n - 1
+     && inv.appliesEffects[0].escalation.every((d) => d.failure === '0' && d.fromEscalation === 'vinculo' && d.polarity === 'negative')
+     && vol.appliesEffects.length === 1,
+     `${nome}: um efeito só no alvo (o tamanho, com os dados no degrau 0) — uma rolagem de Vigor encerra tudo`);
 }
 ok(cls.polaridadeAplicavel({ fxType: 'dice', fxTarget: 'forca', fxValue: '1', resist: true }) === 'negative',
    'regra da classe: o que o alvo resiste ("X anula") atrapalha quem recebe');
@@ -618,7 +625,7 @@ console.log('12) Sistema 0.2.0: adjacência, luz e visão no compêndio e nos it
      'Táticas de Grupo: +1 nas defesas (B) e nos ataques (A) POR ALIADO ADJACENTE — o sistema conta na hora, sem ligar nada');
   const aos = tat.system.actions.filter((a) => /aliados adjacentes/.test(a.label));
   ok(aos.length === 2 && aos.every((a) => a.targetMode === 'aura' && a.areaFilter === 'allies' && !a.includeSelf && a.actionCost === 'none')
-     && aos[1].appliesEffects.map((e) => e.fxTarget).join() === 'defense,attack',
+     && todos(aos[1].appliesEffects).map((e) => e.fxTarget).join() === 'defense,attack' && aos[1].appliesEffects.length === 1,
      '…e os aliados colados em você recebem o +1 deles pela ação (aura, só aliados)');
   const horda = doc('habilidades', 'Enfrentar a Horda');
   ok(efs(horda) === 'adjEnemiesSelf:attackMelee:1:1:E,bonus:attackMelee:-1::E',

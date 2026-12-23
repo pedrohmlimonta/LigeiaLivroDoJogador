@@ -34,6 +34,7 @@ import { margemDoEmpurrao, ehAcaoDeBarreira, acompanhantesDaBarreira, vemComABar
 // A conta do empurrar para fora com a Dimensional (os testes a usam daqui).
 export { margemDoEmpurrao };
 import { classificarItem, regraDeAnular, rola, polaridadeAplicavel, conjura, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
+import { vincularItem, desvincularItem } from "./vinculos.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const PACK_MAGIAS = `${MODULE_ID}.magias`;
@@ -4002,7 +4003,10 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const efetivo = T.efetivo;
   const { palavras: W, metas: M, escolhas: E } = palavrasDaReceita(state, circ);
   const palavra1 = W[0];
-  const data = base.toObject();
+  // A magia do compêndio vem com os efeitos VINCULADOS (um efeito com os
+  // outros no degrau 0, vinculos.mjs): desvincula para as metamagias e as
+  // peculiaridades mexerem em cada um, e vincula de novo no fim.
+  const data = desvincularItem(base.toObject());
   const idDaBase = data._id ?? base.id ?? "";
   delete data._id;
   data.name = nome || `${base.name} (${tier})`;
@@ -4562,6 +4566,11 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`.replace(
   // positivo ou negativo pelo que faz — é o que Cancelar Magia, Restaurar e o
   // Rompimento leem para anular. O que já veio classificado fica.
   classificarItem(data.system, "magical");
+  // EFEITOS VINCULADOS (sistema de 23/12, 13:38): o que uma ação aplica de
+  // uma vez e acaba de uma vez — a mesma rolagem para se livrar, a mesma
+  // duração — vira um efeito só no alvo, com os outros no degrau 0. Depois
+  // da classe, que entra na conta (positivo e negativo não se misturam).
+  vincularItem(data);
   return data;
 }
 

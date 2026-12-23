@@ -20,7 +20,7 @@
  */
 
 import {
-  ACUMULO_POR_DOSE, CONDICOES_DO_VENENO, CONTAMINACOES, DIFICULDADE_BASE, DOSES_MAX, FALHAS, PASSOS_MAX, TIPOS_DE_CONTINUO,
+  ACUMULO_POR_DOSE, CONDICOES_DO_VENENO, CONTAMINACOES, DIFICULDADE_BASE, DOSES_MAX, FALHAS, NO_SISTEMA, PASSOS_MAX, TIPOS_DE_CONTINUO,
   acertarEstado, danoDoVeneno, dificuldadeDoVeneno, estadoInicial, fichaDoVeneno, itemDoVeneno, manuseioDoVeneno,
   precoDoVeneno, problemasDoVeneno,
 } from "./venenos-dados.mjs";
@@ -81,7 +81,7 @@ const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2 ?? cl
 
 /** As listas de efeitos da janela: "imediato" e as falhas ("0", "1", "2"). */
 const LISTAS = ["imediato", ...Array.from({ length: FALHAS }, (_, i) => String(i))];
-const TITULO_DA_LISTA = { imediato: "Ao sofrer o dano (de imediato)", 0: "Na 1ª falha", 1: "Na 2ª falha", 2: "Na 3ª falha" };
+const TITULO_DA_LISTA = { imediato: "De imediato (ao ser envenenado)", 0: "Na 1ª falha", 1: "Na 2ª falha", 2: "Na 3ª falha" };
 
 export class CriacaoVenenoApp extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -231,27 +231,27 @@ export class CriacaoVenenoApp extends ApplicationV2 {
     </fieldset>`);
     partes.push(`<fieldset><legend>2 · Dano causado</legend>
       ${this.#passo("danoExtra", `<b>${danoDoVeneno(s)}</b> de veneno`, s.danoExtra)}
-      <p class="cr-dica">Sempre de veneno. ${c.nome}: ${c.dano} de base; cada ponto a mais custa ${vo(c.passoDano)}.</p>
+      <p class="cr-dica">Sempre de veneno, no começo de cada turno do envenenado (o dano contínuo do efeito). ${c.nome}: ${c.dano} de base; cada ponto a mais custa ${vo(c.passoDano)}.</p>
     </fieldset>`);
     partes.push(`<fieldset><legend>3 · Dificuldade do efeito</legend>
       ${this.#passo("dificuldadeExtra", `<b>${dificuldadeDoVeneno(s)}</b>`, s.dificuldadeExtra)}
-      <p class="cr-dica">A do Vigor para não sofrer o veneno e para anulá-lo no fim de cada turno. ${DIFICULDADE_BASE} de base; cada ponto a mais custa ${vo(c.passoDificuldade)}.</p>
+      <p class="cr-dica">A do Vigor para não sofrer o veneno ao ser atingido e a da resistência do efeito, no começo de cada turno, logo depois do dano. ${DIFICULDADE_BASE} de base; cada ponto a mais custa ${vo(c.passoDificuldade)}.</p>
     </fieldset>`);
     partes.push(`<fieldset><legend>4 · Efeito secundário</legend>
-      <p class="cr-dica">Quem falha no Vigor sofre o dano e o efeito começa; no fim de cada turno, Vigor de novo: um sucesso anula o veneno, cada falha o faz avançar. Os efeitos ficam até ele ser anulado (como a aranha: lento, depois imobilizado, depois paralisado).</p>
+      <p class="cr-dica">O veneno é um efeito do sistema: quem falha no Vigor ao ser atingido fica com o dano contínuo de veneno e, no começo de cada turno, logo depois do dano, rola Vigor de novo — um sucesso anula o veneno e tudo o que ele causou; cada falha escalona, e entram os efeitos daquela falha (como a aranha: lento, depois imobilizado, depois paralisado). O que acontece de imediato entra junto, dentro do mesmo efeito (o degrau 0 do escalonamento), e sai com ele; a condição de um degrau é marcada num efeito ao lado (“☠ Veneno de Aranha · Lento”), porque o sistema marca uma condição por efeito.</p>
       ${LISTAS.map((nome) => this.#listaDeEfeitos(nome)).join("")}
       <div class="vn-linha">
-        <label><input type="checkbox" data-campo="acumula" ${s.acumula ? "checked" : ""}> Cada nova dose em quem já está envenenado soma ${ACUMULO_POR_DOSE} na dificuldade</label>
+        <label class="${NO_SISTEMA.acumula ? "" : "vn-travada"}" title="${NO_SISTEMA.acumula ? "" : "O sistema ainda não tem esta mecânica: fica travada até ele ter."}"><input type="checkbox" data-campo="acumula" ${s.acumula ? "checked" : ""} ${NO_SISTEMA.acumula ? "" : "disabled"}> Cada nova dose em quem já está envenenado soma ${ACUMULO_POR_DOSE} na dificuldade${NO_SISTEMA.acumula ? "" : " <small>(ainda não no sistema)</small>"}</label>
       </div>
       <div class="vn-linha">
-        <label><input type="checkbox" data-campo="trava" ${s.trava ? "checked" : ""}> Depois da última falha, o Vigor não anula mais: só sai com</label>
+        <label class="${NO_SISTEMA.trava ? "" : "vn-travada"}" title="${NO_SISTEMA.trava ? "" : "O sistema ainda não tem esta mecânica: fica travada até ele ter."}"><input type="checkbox" data-campo="trava" ${s.trava ? "checked" : ""} ${NO_SISTEMA.trava ? "" : "disabled"}> Depois da última falha, o Vigor não anula mais${NO_SISTEMA.trava ? ": só sai com" : " <small>(ainda não no sistema)</small>"}</label>
         ${s.trava ? `<input type="text" class="vn-texto" data-campo="cura" value="${esc(s.cura)}" placeholder="uma rolagem de Conjuração de uma magia composta por Restaurar">` : ""}
       </div>
     </fieldset>`);
     partes.push(`<fieldset><legend>5 · Doses</legend>
       <div class="vn-linha"><label>Fazer <input type="number" class="vn-num" min="1" max="${DOSES_MAX}" data-campo="doses" value="${s.doses}"> dose(s)</label>
         <span>${vo(precoDoVeneno(s))} cada · ${vo(precoDoVeneno(s) * s.doses)} ao todo</span></div>
-      <p class="cr-dica">${c.arma ? `Aplicar na arma: Agilidade contra ${manuseioDoVeneno(s)} por dose (a falha perde a dose${s.contaminacao === "contato" ? " — e quem manuseia rola Vigor contra o veneno" : ""}); até 3 doses, por uma cena; cada acerto gasta uma. ` : ""}${c.uso === "frasco" || c.uso === "nuvem" ? "Cada frasco arremessado gasta uma dose." : c.uso === "comida" ? "Cada comida ou bebida envenenada gasta uma dose." : "Cada ferida envenenada gasta uma dose."}</p>
+      <p class="cr-dica">${c.arma ? `Aplicar na arma: Agilidade contra ${manuseioDoVeneno(s)} por dose (a falha perde a dose${s.contaminacao === "contato" ? " — e o veneno contamina quem o manuseia" : ""}); até 3 doses, por uma cena; cada acerto gasta uma. ` : ""}${c.uso === "frasco" || c.uso === "nuvem" ? "Cada frasco arremessado gasta uma dose." : c.uso === "comida" ? "Cada comida ou bebida envenenada gasta uma dose." : "Cada ferida envenenada gasta uma dose."}</p>
     </fieldset>`);
     return partes.join("");
   }
@@ -327,6 +327,7 @@ const ESTILO_VENENO = `<style>
   .ligeia-veneno .vn-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; padding: 8px 12px; }
   .ligeia-veneno .vn-form, .ligeia-veneno .vn-ficha { min-height: 0; overflow-y: auto; }
   .ligeia-veneno .vn-form fieldset { margin-bottom: 8px; }
+  .ligeia-veneno .vn-travada { opacity: .55; cursor: not-allowed; }
   .ligeia-veneno .vn-form input[type=text], .ligeia-veneno .vn-form textarea { width: 100%; }
   .ligeia-veneno .vn-form textarea { margin-top: 4px; resize: vertical; }
   .ligeia-veneno .vn-opcoes { display: flex; gap: 14px; flex-wrap: wrap; }

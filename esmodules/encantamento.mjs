@@ -57,6 +57,7 @@ import { novaAcao, novoApplies, novaInvocacao, custoEscolhido, DTYPES, ATTRS, TR
          custoDaConjuracao } from "./spellforge.mjs";
 import { acoesDisparadas, normalizarAutoRefs, novoIdDocumento, lerRef, refAcao } from "./referencias.mjs";
 import { classificarItem, regraDeAnular, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
+import { vincularItem, desvincularItem, desvincularEfeitos } from "./vinculos.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -1008,6 +1009,11 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
     name: data.name,
     system: { actions: clone(sys.actions), effects: clone(sys.effects), description: sys.description ?? "", price: sys.price ?? "", cost: custoDoItem(sys) },
   };
+  // EFEITOS VINCULADOS (vinculos.mjs): o item do compêndio vem com um efeito
+  // e os outros no degrau 0 — desvinculado aqui, para as propriedades
+  // mexerem em cada um (e para as versões ✦ dos ataques), e vinculado de
+  // novo no fim. O "antes" guarda o item como ele veio.
+  desvincularItem(data);
   // CLASSE DOS EFEITOS (29/11): o que o item já fazia antes do encantamento
   // é NATURAL (a espada, a armadura) — e as versões ✦ dos ataques copiam
   // isso; o que as propriedades acrescentam é MÁGICO (no fim). Valores já
@@ -1214,6 +1220,8 @@ export function construirEncantamento(dados, { nivel = null, escolhas, lendario 
   if (animar) animarItemEncantado(data, { existe: existe ?? criarVerificador() });
   for (const a of sys.actions) delete a._palavra;
   classificarItem(sys, "magical");
+  // O que cada ação aplica de uma vez e acaba de uma vez: um efeito só no alvo.
+  vincularItem(data);
   return data;
 }
 
@@ -1450,7 +1458,8 @@ export function resumoDaAcao(a) {
   if (String(a.heal ?? "").trim()) {
     p.push(`recupera ${formulaLegivel(a.heal)} ${ROTULO_RECURSO[a.healResource ?? "hp"] ?? "PV"}${a.scalingHeal ? " (+1 a cada 2 acima)" : ""}`);
   }
-  const efeitos = (a.appliesEffects ?? []).map((e) => {
+  // Os vinculados no degrau 0 (vinculos.mjs) também, cada um com o nome dele.
+  const efeitos = desvincularEfeitos(a.appliesEffects ?? []).map((e) => {
     const dur = e.fxType === "restore" ? "na hora"
       : e.durationMode === "rounds" ? `${formulaLegivel(e.durationRounds)} rodada(s)`
         : e.durationMode === "turns" ? `${formulaLegivel(e.durationRounds)} turno(s)` : "até o fim da cena";
@@ -1673,6 +1682,8 @@ export function construirItemConjurador(dados, { magia, lendario = false, pergam
     id: novoId(), tipo: "magia", nivel, pm: pmDaMagia, lendario, pergaminho: ehPergaminho, palavras,
     magia: retrato, propriedades: [], preco, antes, gatilhos: true,
   }];
+  // A magia já vem vinculada; o resto do item também passa a vir.
+  vincularItem(data);
   return data;
 }
 
