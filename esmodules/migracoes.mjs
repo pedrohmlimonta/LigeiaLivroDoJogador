@@ -123,6 +123,13 @@
  *           armadilhas-mapa.mjs, depois da 0.32.0, na mesma gravação. Uma vez
  *           só por armadilha.
  *
+ *  0.35.0 — O RETÂNGULO E O DESAFIO ATÉ 21 (pedido de 23/12). Sem migração:
+ *           a receita lê a "linha" de antes como retângulo (as mesmas
+ *           medidas, a mesma linha do sistema) e o Desafio acima de 21 como
+ *           21 (a mesma linha 21+ da tabela); a ficha salva antes continua
+ *           com o texto antigo, que diz a mesma coisa. "Colocar no mapa" já
+ *           põe o retângulo encaixado na grade.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

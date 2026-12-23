@@ -1,6 +1,6 @@
 // Testes das ARMADILHAS NO MAPA (pedido de 23/12): node tests/armadilhas-mapa.test.mjs
 //   - a ação "Colocar no mapa" no equipamento e o ataque sem área até o fim da cena;
-//   - o que a área guarda, a forma (área, linha, um espaço), as casas do token;
+//   - o que a área guarda, a forma (círculo, retângulo, um espaço), as casas do token;
 //   - o caminho: onde entra, a casa antes e a casa em cima; o movimento cortado;
 //   - o papel de quem entra (o lado de quem armou, "Apenas Inimigos", quem já sabe);
 //   - as habilidades que somam +1D (sem contar duas vezes a que já está ligada);
@@ -8,9 +8,11 @@
 //     percebeu (não pisa), não percebeu (o passo e o ataque), quem já sabe, empurrão, teleporte,
 //     o que o corte não pegou, a ação contínua no começo do turno, desligada;
 //   - desarmar (perto, a ação padrão em combate — sem XP), revelar, ligar, tirar; colocar no mapa
-//     (escondida pelo Mestre, à vista pelo jogador, a linha); o clique na ficha; a migração da 0.31.0;
+//     (escondida pelo Mestre, à vista pelo jogador, o retângulo); o clique na ficha; a migração da 0.31.0;
 //   - a animação do que ela faz, no lugar certo (pedido de 23/12): o plano (o que voa, o que enche a
-//     área, a runa, o chão), o som, quem vê, a puxada e o "Sem animação"; a migração da 0.33.0.
+//     área, a runa, o chão), o som, quem vê, a puxada e o "Sem animação"; a migração da 0.33.0;
+//   - o retângulo (pedido de 23/12): largura × comprimento, encaixado na grade (os cantos nos
+//     vértices), girado de 90 em 90° (ou livre com o Shift), e a animação de área cobrindo-o.
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) }, applications: { api: { ApplicationV2: class {} } } };
 globalThis.Hooks = { on() {}, once() {} };
@@ -256,7 +258,8 @@ console.log('1) O equipamento: Colocar no mapa e o ataque de uma vez só');
      && /^Colocar no mapa \(3m de raio; quem entra rola Percepção contra 10\)$/.test(lancas.system.actions.at(-1).label),
      'a contínua em área: o ataque é uma rolagem só; a área que fica é a do Colocar no mapa (3m de raio, Perceber 10)');
   const pend = T.itemDaArmadilha({ nome: 'Pêndulos', tipo: 'mecanica', desafio: 15, dano: 'corte', alcance: 'area', forma: 'linha', tamanho: '9', largura: '1,5' });
-  ok(/^Colocar no mapa \(linha de 9m e 1,5m de largura; quem entra rola Percepção contra 15\)$/.test(pend.system.actions.at(-1).label), '…a linha diz o tamanho dela');
+  ok(/^Colocar no mapa \(retângulo de 1,5m × 9m; quem entra rola Percepção contra 15\)$/.test(pend.system.actions.at(-1).label),
+     '…o retângulo diz o tamanho dele (largura × comprimento; a "linha" de antes vira retângulo)');
 }
 
 console.log('2) O que fica no mapa: a armadilha, a forma, as casas do token');
@@ -272,8 +275,9 @@ console.log('2) O que fica no mapa: a armadilha, a forma, as casas do token');
   const f1 = M.formaDaArmadilha(BOCA, 1.5);
   const f2 = M.formaDaArmadilha({ ...BOCA, alcance: 'area', tamanho: '3' });
   const f3 = M.formaDaArmadilha({ ...BOCA, alcance: 'area', forma: 'linha', tamanho: '9', largura: '1,5' });
-  ok(f1.t === 'circle' && f1.distance === 0.75 && f1.umEspaco && f2.t === 'circle' && f2.distance === 3 && f3.t === 'ray' && f3.distance === 9 && f3.width === 1.5,
-     'a forma: um espaço (meia casa de raio), o círculo da área, a linha');
+  ok(f1.t === 'circle' && f1.distance === 0.75 && f1.umEspaco && f2.t === 'circle' && f2.distance === 3
+     && f3.t === 'ray' && f3.distance === 9 && f3.width === 1.5 && f3.retangulo,
+     'a forma: um espaço (meia casa de raio), o círculo da área, o retângulo (a linha do sistema: comprimento e largura)');
   const c1 = M.celulasDoToken({ x: 50, y: 50 }, 1, 1, 100);
   const c2 = M.celulasDoToken({ x: 100, y: 100 }, 2, 2, 100);
   ok(c1.length === 1 && c1[0].x === 50 && c2.length === 4 && c2.some((p) => p.x === 50 && p.y === 50) && c2.some((p) => p.x === 150 && p.y === 150),
@@ -591,7 +595,7 @@ console.log('12) Os botões do Mestre: revelar, ligar, tirar; o socket');
      'um pedido de "entrou" de quem não move aquele token: ignorado');
 }
 
-console.log('13) Colocar no mapa: escondida (Mestre), à vista (jogador), a linha');
+console.log('13) Colocar no mapa: escondida (Mestre), à vista (jogador), o retângulo');
 {
   const C12 = novaCena('C12');
   const handlers = {};
@@ -625,17 +629,36 @@ console.log('13) Colocar no mapa: escondida (Mestre), à vista (jogador), a linh
      && !mensagens.at(-1).whisper && /Bia armou a armadilha/.test(texto(mensagens.at(-1).content)) && /data-ligeia-armadilha="tirar"/.test(mensagens.at(-1).content),
      'o jogador põe: à vista (é dele e do grupo), pelo sistema; o cartão à vista, com "tirar do mapa"');
   game.user = gm;
-  // A linha: um clique na origem, outro na direção.
-  const itemL = { ...itemBoca, uuid: 'Actor.covil.Item.pend', flags: { [MOD]: { armadilha: { ...BOCA, nome: 'Pêndulos', alcance: 'area', forma: 'linha', tamanho: '9', largura: '1,5' } } } };
+  // O retângulo: segue o mouse encaixado na grade; o primeiro clique o fixa; o mouse o gira; o segundo confirma.
+  const itemL = { ...itemBoca, uuid: 'Actor.covil.Item.pend', flags: { [MOD]: { armadilha: { ...BOCA, nome: 'Pêndulos', alcance: 'area', forma: 'retangulo', tamanho: '9', largura: '1,5' } } } };
   const p3 = M.colocarNoMapa(covil, itemL);
-  handlers.mousedown({ getLocalPosition: () => ({ x: 120, y: 120 }), stopPropagation() {} });
-  ok(/gire a linha/.test(avisos.at(-1)[1]), 'a linha: o primeiro clique fixa a origem');
-  handlers.mousemove({ getLocalPosition: () => ({ x: 150, y: 500 }) });
-  handlers.mousedown({ getLocalPosition: () => ({ x: 150, y: 500 }), stopPropagation() {} });
+  ok(/Clique onde fica o retângulo da armadilha — ele se encaixa nas casas/.test(avisos.at(-1)[1]), 'o retângulo: como pôr');
+  const pv = PreviaFalsa.ultima;
+  handlers.mousemove({ getLocalPosition: () => ({ x: 420, y: 420 }) });
+  ok(pv.geo.t === 'ray' && pv.geo.x === 100 && pv.geo.y === 450 && pv.geo.direction === 0 && pv.geo.width === 1.5 && pv.geo.distance === 9,
+     '…a prévia segue o mouse encaixada na grade: deitado, de 100 a 700 na fileira de 400 a 500 (6 casas inteiras, não 5 e duas metades)');
+  handlers.mousedown({ getLocalPosition: () => ({ x: 420, y: 420 }), stopPropagation() {} });
+  ok(/gire o retângulo com o mouse — de 90 em 90°; com o Shift, livre/.test(avisos.at(-1)[1]) && !C12.criadas.some((r) => r.geo.t === 'ray'),
+     '…o primeiro clique o fixa (e ainda não põe)');
+  const pausa = () => new Promise((r) => setTimeout(r, 25));
+  await pausa();
+  handlers.mousemove({ getLocalPosition: () => ({ x: 430, y: 900 }) });
+  ok(pv.geo.direction === 90 && pv.geo.x === 450 && pv.geo.y === 100, '…o mouse para baixo o põe em pé (a coluna de 400 a 500, de 100 a 700)');
+  await pausa();
+  handlers.mousemove({ getLocalPosition: () => ({ x: 700, y: 690 }), shiftKey: true });
+  ok(pv.geo.direction === 45 && Math.abs(pv.geo.x - (450 - Math.SQRT1_2 * 300)) < 0.01 && Math.abs(pv.geo.y - (450 - Math.SQRT1_2 * 300)) < 0.01,
+     '…com o Shift, livre (de 15 em 15°): o centro no centro da casa');
+  await pausa();
+  handlers.mousemove({ getLocalPosition: () => ({ x: 700, y: 690 }) });
+  ok(pv.geo.direction === 0 && pv.geo.x === 100 && pv.geo.y === 450, '…sem o Shift, de volta à grade (o mouse à direita: deitado)');
+  handlers.mousedown({ getLocalPosition: () => ({ x: 430, y: 900 }), stopPropagation() {} });
   await p3;
   const rl = C12.criadas.at(-1);
-  ok(rl.geo.t === 'ray' && rl.geo.x === 150 && rl.geo.y === 150 && Math.round(rl.geo.direction) === 90 && rl.geo.distance === 9 && rl.geo.width === 1.5,
-     '…o segundo, a direção (9m por 1,5m, para baixo)');
+  ok(rl.geo.t === 'ray' && rl.geo.x === 450 && rl.geo.y === 100 && rl.geo.direction === 90 && rl.geo.distance === 9 && rl.geo.width === 1.5,
+     '…o segundo clique confirma, no ângulo do clique: a linha do sistema, da borda de cima (450, 100) para baixo, 9m por 1,5m');
+  const dentroDoRet = (x, y) => pontoNaArea(rl, { x, y });
+  ok([150, 250, 350, 450, 550, 650].every((y) => dentroDoRet(450, y)) && !dentroDoRet(450, 50) && !dentroDoRet(450, 750) && !dentroDoRet(350, 350) && !dentroDoRet(550, 350),
+     '…pega as 6 casas da coluna e nenhuma vizinha');
   const p4 = M.colocarNoMapa(covil, itemBoca);
   view.oncontextmenu({ preventDefault() {} });
   ok(await p4 === null && C12.criadas.length === 2, 'o botão direito desiste');
@@ -875,6 +898,61 @@ console.log('18) A linha no V14: a origem certa (a region-polígono)');
   sis.geometriaDe = (doc) => doc.flags['ligeia-rpg'].geo;
   ok(M.pontoNaArmadilha(circ, { x: 350, y: 50 }) && !M.pontoNaArmadilha(circ, { x: 450, y: 50 }), 'o círculo vai pela conta do sistema');
   M.usarSistema({ areas: AREAS });
+}
+
+console.log('19) O retângulo: encaixado na grade, girado, e a animação cobrindo-o');
+{
+  const R = (pt, o) => M.retanguloNaGrade(pt, o);
+  let r = R({ x: 420, y: 420 }, { comprimento: 9, largura: 1.5, direcao: 0 });
+  ok(r.centro.x === 400 && r.centro.y === 450 && r.x === 100 && r.y === 450 && r.direcao === 0,
+     '1,5m × 9m deitado: os cantos nos vértices (100,400)–(700,500); a origem da linha no meio do lado esquerdo');
+  r = R({ x: 420, y: 420 }, { comprimento: 9, largura: 1.5, direcao: 90 });
+  ok(r.centro.x === 450 && r.centro.y === 400 && r.x === 450 && r.y === 100, '…em pé: (400,100)–(500,700), a origem em cima');
+  r = R({ x: 420, y: 420 }, { comprimento: 6, largura: 3, direcao: 180 });
+  ok(r.centro.x === 400 && r.centro.y === 400 && r.x === 600 && r.y === 400, '3m × 6m virado para a esquerda: 4 × 2 casas, (200,300)–(600,500)');
+  r = R({ x: 420, y: 420 }, { comprimento: 3, largura: 3, direcao: 270 });
+  ok(r.centro.x === 400 && r.centro.y === 400 && r.x === 400 && r.y === 500, '3m × 3m: um quadrado de 2 × 2 casas');
+  r = R({ x: 420, y: 420 }, { comprimento: 9, largura: 1.5, direcao: 30 });
+  ok(r.centro.x === 450 && r.centro.y === 450 && r.direcao === 30, 'girado fora da grade: o centro no centro da casa');
+  r = R({ x: 420, y: 420 }, { comprimento: 9, largura: 1.5, direcao: 0, grade: 'livre' });
+  ok(r.centro.x === 420 && r.centro.y === 420 && r.x === 120, 'sem grade: onde o mouse está');
+  r = R({ x: 420, y: 420 }, { comprimento: 9, largura: 1.5, direcao: 90, grade: 'centro', centroDaCasa: () => ({ x: 433, y: 410 }) });
+  ok(r.centro.x === 433 && r.centro.y === 410, 'na grade hexagonal: o centro no centro do hexágono (o encaixe do Foundry)');
+  r = R({ x: 420, y: 420 }, { comprimento: 9, largura: 1.5, direcao: 0, vertice: (p) => ({ x: Math.round(p.x / 100) * 100 + 7, y: Math.round(p.y / 100) * 100 + 7 }) });
+  ok(r.centro.x === 407 && r.centro.y === 457, 'o vértice vem do encaixe do Foundry quando ele existe (a grade deslocada)');
+  r = R({ x: 420, y: 420 }, { comprimento: 18, largura: 6, direcao: 0, gs: 50, gd: 3 });
+  ok(r.centro.x === 400 && r.centro.y === 400 && r.x === 250, 'outra grade (50px, 3m): 6m × 18m são 2 × 6 casas de 50px');
+  ok([0, 44, 46, 91, 179, -91, 300, 359].map((d) => M.direcaoEncaixada(d)).join() === '0,0,90,90,180,270,270,0'
+     && [40, 52, -10, 7].map((d) => M.direcaoEncaixada(d, true)).join() === '45,45,345,0',
+     'a direção: de 90 em 90°, ou de 15 em 15° com o Shift');
+  let t = M.ladrilhosDoRetangulo({ t: 'ray', x: 100, y: 450, distance: 9, width: 1.5, direction: 0 });
+  ok(t.pontos.length === 6 && t.casas === 1 && t.pontos.map((p) => p.x).join() === '150,250,350,450,550,650' && t.pontos.every((p) => p.y === 450),
+     'a animação no corredor de 1,5m × 9m: seis quadrados de uma casa, um em cada');
+  t = M.ladrilhosDoRetangulo({ t: 'ray', x: 100, y: 450, distance: 3, width: 6, direction: 0 });
+  ok(t.pontos.length === 2 && t.casas === 2 && t.pontos.map((p) => `${p.x},${p.y}`).join(' ') === '200,350 200,550',
+     '…no largo e curto (6m × 3m), a fila vai pela largura');
+  t = M.ladrilhosDoRetangulo({ t: 'ray', x: 0, y: 50, distance: 30, width: 1.5, direction: 0 });
+  ok(t.pontos.length === 8 && t.pontos[0].x === 50 && t.pontos.at(-1).x === 1950, '…no comprido demais, até 8, de uma ponta à outra');
+  t = M.ladrilhosDoRetangulo({ t: 'ray', x: 450, y: 100, distance: 4.5, width: 3, direction: 90 });
+  ok(t.pontos.length === 2 && t.pontos.every((p) => Math.abs(p.x - 450) < 1e-9) && Math.round(t.pontos[0].y) === 200 && Math.round(t.pontos[1].y) === 300 && t.casas === 2,
+     '…em pé, de 3m × 4,5m: dois de 2 casas, que se cruzam no meio');
+  const V = { x: 350, y: 450 };
+  const geo = { t: 'ray', x: 100, y: 450, distance: 9, width: 1.5, direction: 0 };
+  let p = M.planoDaAnimacao({ mecanismo: 'esporos', vitima: V, geo, existe: () => true });
+  const nuvens = p.filter((x) => x.chave === 'static.spell.sleep.01.yellow');
+  ok(nuvens.length === 6 && nuvens.every((x) => x.casas === 1) && nuvens.slice(0, 5).every((x) => !x.espera) && nuvens[5].espera === -700
+     && nuvens.map((x) => x.em.x).join() === '150,250,350,450,550,650' && p.at(-1).em.x === 350 && p.at(-1).casas === 1.2,
+     'os esporos enchem o retângulo inteiro (seis nuvens juntas), e depois o golpe no atingido');
+  p = M.planoDaAnimacao({ mecanismo: 'gelo', vitima: V, geo: { ...geo, width: 3 }, existe: () => true });
+  ok(p.every((x) => x.em.x === 350), '…o que sai do chão continua no atingido');
+  p = M.planoDaAnimacao({ mecanismo: 'runa', dano: 'fogo', vitima: V, geo: { ...geo, width: 3 }, existe: () => true });
+  ok(p[0].em.x === 400 && p[0].em.y === 450 && p[0].casas === 2 && p[0].abaixo, 'a runa acende no centro do retângulo (do lado menor, 2 casas)');
+  p = M.planoDaAnimacao({ mecanismo: 'dardos', vitima: V, geo, existe: () => true });
+  ok(p[0].de.x === 100 && p[0].de.y === 450, 'os dardos saem da borda de onde a linha parte');
+  const antes = tocadas.length;
+  M.tocarPlano(M.planoDaAnimacao({ mecanismo: 'gas', vitima: V, geo, existe: () => true }));
+  const efs = tocadas.at(-1)?.efeitos ?? [];
+  ok(tocadas.length === antes + 1 && efs.filter((e) => e.casas === 1 && e.gridUnits).length >= 6, '…e o Sequencer recebe cada nuvem do tamanho da casa');
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

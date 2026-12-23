@@ -28,7 +28,7 @@
  */
 
 import {
-  DESAFIO_MAX, DESAFIO_MIN, EFEITO, ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
+  DESAFIO_MAX, DESAFIO_MIN, EFEITO, FORMAS_DA_AREA, ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
   acertarEstado, ataqueDaArmadilha, custoDoPreparo, danoDaArmadilha, efeitosDoTipo, estadoInicial,
   faixaDoAtaque, fichaDaArmadilha, itemDaArmadilha, linhaDoDesafio, problemasDaArmadilha,
   rotuloDaDificuldade, tempoDePreparo,
@@ -296,12 +296,16 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
         <label><input type="radio" name="ar-alcance" data-campo="alcance" value="area" ${s.alcance === "area" ? "checked" : ""}> Uma área</label>
       </div>
       ${s.alcance === "area" ? `<div class="ar-linha">
-        <label>Forma ${sel("forma", [["circulo", "Círculo"], ["linha", "Linha"]], s.forma)}</label>
-        <label>${s.forma === "linha" ? "Comprimento" : "Raio"} <input type="text" class="ar-num" data-campo="tamanho" value="${esc(s.tamanho)}"> m</label>
-        ${s.forma === "linha" ? `<label>Largura <input type="text" class="ar-num" data-campo="largura" value="${esc(s.largura)}"> m</label>` : ""}
+        <label>Forma ${sel("forma", Object.entries(FORMAS_DA_AREA), s.forma)}</label>
+        ${s.forma === "retangulo"
+          ? `<label>Largura <input type="text" class="ar-num" data-campo="largura" value="${esc(s.largura)}"> m</label>
+        <label>Comprimento <input type="text" class="ar-num" data-campo="tamanho" value="${esc(s.tamanho)}"> m</label>`
+          : `<label>Raio <input type="text" class="ar-num" data-campo="tamanho" value="${esc(s.tamanho)}"> m</label>`}
         ${s.tipo === "magica" ? `<label><input type="checkbox" data-campo="soInimigos" ${s.soInimigos ? "checked" : ""}> Só inimigos</label>` : ""}
       </div>
-      <p class="cr-dica">Em "Colocar no mapa", a armadilha fica com esta área; usado pela ficha, o ataque põe a área onde você clicar — sem limite de distância de quem a tem.</p>` : ""}
+      <p class="cr-dica">${s.forma === "retangulo"
+        ? "O retângulo é a linha do sistema: com 1,5m de largura, uma linha (os pêndulos, um corredor de lâminas); mais largo, um piso inteiro. Em \"Colocar no mapa\", ele se encaixa nas casas da grade e gira de 90 em 90° (com o Shift, livre)"
+        : "Em \"Colocar no mapa\", a armadilha fica com esta área"}; usado pela ficha, o ataque põe a área onde você clicar — sem limite de distância de quem a tem.</p>` : ""}
     </fieldset>`);
     partes.push(this.#animacao());
     partes.push(`<fieldset><legend>7 · Condições e efeitos <small>(opcional)</small></legend>

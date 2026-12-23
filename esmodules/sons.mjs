@@ -203,6 +203,8 @@ export const SOM_POR_ANIMACAO = {
   "range.generic.energystrand": "filamentos",
   "range.generic.iceshard": "raioDeGelo",
   "range.generic.poison": "respingoAcido",
+  // O frasco de veneno (pedido de 23/12): o glóbulo que voa e o respingo.
+  "range.weapon.flask": "respingoAcido",
   "range.spell.chainlightning": "relampago",
   "range.spell.disintegrate": { som: "feixe", porElemento: { acido: "respingoAcido", veneno: "respingoAcido", necrotico: "rajadaMistica" } },
   "range.spell.eldritchblast": "rajadaMistica",
@@ -262,6 +264,8 @@ export const SOM_POR_ANIMACAO = {
   "static.lightning.staticelectricity": "toqueChocante",
   "static.lightning.strike": "impactoRaio",
   "static.liquid.splash": { som: ESTATICO_ACIDO, porCor: { "01.blue": "conjurarAgua" } },
+  "static.liquid.blob": ESTATICO_ACIDO,
+  "static.shrapnel.flask": ESTATICO_ACIDO,
   "static.magicsign.abjuration": "circuloAbjuracao",
   "static.magicsign.conjuration": "circuloConjuracao",
   "static.magicsign.divination": "circuloAdivinhacao",
@@ -329,6 +333,7 @@ export const SOM_POR_ANIMACAO = {
   // O chão que racha: o gelo soa gelo; a terra que cede (o fosso), terra.
   "static.impact.groundcrack": { som: "conoGelido", porCor: { "01.white": "conjurarTerra", "01.orange": "conjurarTerra" } },
   "templatefx.circle.poison": "nevoaToxica",
+  "templatefx.circle.fogcloud": "nevoaToxica",
   "templatefx.circle.runes": "runaAdivinhacao",
   "templatefx.circle.explosion": { som: "explosao", porCor: { "01.blue": "impactoArcano" } },
   "templatefx.circle.shatter": "trovao",

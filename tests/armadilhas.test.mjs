@@ -44,6 +44,8 @@ console.log('1) As tabelas do guia');
   ok(l(1).unica.alvo === 3 && l(1).unica.area === 2 && l(1).continua.alvo === 1 && l(1).continua.area === 0
      && l(12).unica.alvo === 6 && l(12).continua.area === 3 && l(25).unica.alvo === 7 && l(25).continua.alvo === 5,
      '…e o dano da ação única e da contínua, em alvo e em área');
+  ok(T.DESAFIO_MIN === 1 && T.DESAFIO_MAX === 21 && T.desafioValido(30) === 21 && T.desafioValido(0) === 1 && T.acertarEstado({ desafio: 25 }).desafio === 21,
+     'o Desafio vai de 1 a 21 (a tabela do guia para na linha 21+): o de 25 de antes vira 21');
   ok(T.faixaDoAtaque(1).join() === '3,4,5' && T.faixaDoAtaque(8).join() === '9,10' && T.faixaDoAtaque(17).join() === '14,15' && T.faixaDoAtaque(25).join() === '16',
      'a rolagem de ataque é uma faixa: 3–5, 9–10, 14–15, 16');
   const sug = [[1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 8], [7, 9], [8, 9], [9, 10], [10, 10], [11, 11], [12, 11], [13, 12],
@@ -126,10 +128,14 @@ console.log('4) O estado da janela');
   ok(s.prepararAttr === '' && s.desarmarAttr === '', 'a ameaça natural não prepara; desarma com Mente ou Agilidade');
   ok(T.problemasDaArmadilha({}).includes('Dê um nome à armadilha.')
      && T.problemasDaArmadilha({ nome: 'X', alcance: 'area', tamanho: '0' }).some((p) => /raio da área/.test(p))
-     && T.problemasDaArmadilha({ nome: 'X', alcance: 'area', forma: 'linha', tamanho: '6', largura: '' }).some((p) => /largura/.test(p))
+     && T.problemasDaArmadilha({ nome: 'X', alcance: 'area', forma: 'retangulo', tamanho: '6', largura: '' }).some((p) => /largura do retângulo/.test(p))
+     && T.problemasDaArmadilha({ nome: 'X', alcance: 'area', forma: 'retangulo', tamanho: '', largura: '3' }).some((p) => /comprimento do retângulo/.test(p))
      && T.problemasDaArmadilha({ nome: 'X', interacoes: [{ texto: ' ' }] }).some((p) => /interação/.test(p))
      && T.problemasDaArmadilha({ nome: 'X' }).length === 0,
-     'o que impede salvar: o nome, o tamanho da área, a largura da linha, a interação em branco');
+     'o que impede salvar: o nome, o tamanho da área, a largura e o comprimento do retângulo, a interação em branco');
+  ok(T.acertarEstado({ forma: 'linha' }).forma === 'retangulo' && T.acertarEstado({ forma: 'retangulo' }).forma === 'retangulo'
+     && T.acertarEstado({ forma: 'cone' }).forma === 'circulo' && T.FORMAS_DA_AREA.circulo === 'Círculo' && T.FORMAS_DA_AREA.retangulo === 'Retângulo',
+     'as formas: círculo ou retângulo — a "linha" de antes da 0.35.0 (comprimento e largura) é lida como retângulo');
 }
 
 console.log('5) O equipamento');
@@ -183,10 +189,14 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
      'as penalidades (−2 nas defesas) e as condições viram efeitos; a que dura além da cena não tem rolagem para anular');
   ok(/aciona um alarme/.test(texto(x.system.description)) && x.system.actions[1].costMp === '5' && /Mente contra 13/.test(x.system.actions[1].label),
      'o efeito sem mecânica (o alarme) fica no texto; a mágica prepara com Mente e gasta os 5 PMs');
-  x = T.itemDaArmadilha({ nome: 'Pêndulos', tipo: 'mecanica', desafio: 15, dano: 'corte', frequencia: 'continua', alcance: 'area', forma: 'linha', tamanho: '9', largura: '1,5' });
+  x = T.itemDaArmadilha({ nome: 'Pêndulos', tipo: 'mecanica', desafio: 15, dano: 'corte', frequencia: 'continua', alcance: 'area', forma: 'retangulo', tamanho: '9', largura: '1,5' });
   a = x.system.actions[0];
-  ok(a.targetMode === 'lineCustom' && a.area === '9' && a.lineWidth === '1.5' && /linha de 9m e 1,5m de largura/.test(a.label),
-     'a linha: posta onde a armadilha está (linha livre), com o comprimento e a largura');
+  ok(a.targetMode === 'lineCustom' && a.area === '9' && a.lineWidth === '1.5' && /: retângulo de 1,5m × 9m, Ataque \+13 \(Esquiva\), Corte \+3 — a cada rodada$/.test(a.label)
+     && /retângulo de 1,5m × 9m, Ataque \+13/.test(texto(x.system.description)),
+     'o retângulo: a linha personalizada do sistema (o comprimento no raio da área, a largura na da linha); na ficha, largura × comprimento');
+  x = T.itemDaArmadilha({ nome: 'Piso', tipo: 'mecanica', desafio: 5, dano: 'perfuracao', alcance: 'area', forma: 'linha', tamanho: '6', largura: '3' });
+  ok(x.system.actions[0].targetMode === 'lineCustom' && x.system.actions[0].lineWidth === '3' && x.flags['ligeia-livro-do-jogador'].armadilha.forma === 'retangulo'
+     && /retângulo de 3m × 6m/.test(x.system.actions[0].label), '…e a receita antiga ("linha") sai como retângulo');
   x = T.itemDaArmadilha({ nome: 'Alarme', tipo: 'mecanica', desafio: 2, dano: '', efeitos: [{ id: 'alarme' }] });
   a = x.system.actions[0];
   ok(a.damage === '' && a.damageType === '' && /sem dano/.test(a.label), 'sem dano: o ataque só aplica o que tiver');
@@ -202,10 +212,10 @@ console.log('6) Todas as combinações no validador, com a animação do ataque'
   let n = 0;
   for (const tipo of Object.keys(T.TIPOS)) {
     for (const frequencia of ['unica', 'continua']) {
-      for (const [alcance, forma] of [['alvo', 'circulo'], ['area', 'circulo'], ['area', 'linha']]) {
+      for (const [alcance, forma] of [['alvo', 'circulo'], ['area', 'circulo'], ['area', 'retangulo']]) {
         for (const dano of [...T.TIPOS[tipo].danos, '']) {
           const efeitos = T.efeitosDoTipo(tipo).map((e, i) => ({ id: e.id, anula: e.anula, duradouro: i % 3 === 0, quantos: 2 }));
-          const d = T.itemDaArmadilha({ nome: `T${n}`, tipo, desafio: (n % 30) + 1, frequencia, alcance, forma, tamanho: '3', dano, efeitos,
+          const d = T.itemDaArmadilha({ nome: `T${n}`, tipo, desafio: (n % 21) + 1, frequencia, alcance, forma, tamanho: '3', largura: n % 2 ? '1,5' : '4.5', dano, efeitos,
             perceberExtras: [{ texto: 'o painel', cd: 12 }], interacoes: [{ atributo: 'forca', texto: 'quebrar' }] });
           A.animarItem(d, { existe: A.chaveSegura });
           d._id = `armadilha${String(n++).padStart(7, '0')}`;
@@ -352,6 +362,21 @@ console.log('9) A janela');
   app.definir('alcance', 'area'); app.definir('tamanho', '3');
   ok(app.armadilha.perceberExtras.length === 0 && app.armadilha.alcance === 'area', '…e tirar');
   let html = (await app._renderHTML()).innerHTML;
+  const opcoesDaForma = (h) => [...h.matchAll(/<select data-campo="forma"[^>]*>([\s\S]*?)<\/select>/g)].map((m) => m[1].replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')).join();
+  ok(/\|Círculo\|Retângulo\|/.test(opcoesDaForma(html)) && /Raio <input[^>]*data-campo="tamanho"/.test(html) && !/data-campo="largura"/.test(html),
+     'a área: Círculo ou Retângulo; no círculo, o raio');
+  app.definir('forma', 'retangulo');
+  let h2 = (await app._renderHTML()).innerHTML;
+  ok(/Largura <input[^>]*data-campo="largura"[\s\S]*Comprimento <input[^>]*data-campo="tamanho"/.test(h2) && /se encaixa nas casas da grade e gira de 90 em 90°/.test(h2)
+     && /Ataque \(Reação - Ação Única - Área\)/.test(h2) && /retângulo de 1,5m × 3m/.test(h2.replace(/<[^>]+>/g, ' ')),
+     '…no retângulo, a largura e o comprimento (a ficha diz "retângulo de 1,5m × 3m") e como ele vai para o mapa');
+  app.definir('forma', 'circulo');
+  for (let i = 0; i < 30; i++) app.mudarDesafio(1);
+  h2 = (await app._renderHTML()).innerHTML;
+  ok(app.armadilha.desafio === 21 && /data-campo="desafio" min="1" max="21"/.test(h2) && /data-acao="desafio" data-valor="1" disabled/.test(h2),
+     'o Desafio para no 21 (o + trava)');
+  for (let i = 0; i < 18; i++) app.mudarDesafio(-1);
+  html = (await app._renderHTML()).innerHTML;
   ok(/<b>Desafio 3<\/b><\/span>/.test(html) && !/XP/.test(html) && /data-acao="salvar"/.test(html) && !/data-acao="salvar" disabled/.test(html)
      && /Pagar o material da bolsa \(50 Vo\)/.test(html) && /Ataque \+5 \(Esquiva\), Perfuração \+2/.test(html.replace(/<[^>]+>/g, ' ')),
      'o desenho: a barra com o Desafio (sem XP), a ficha ao lado, salvar liberado, pagar o material');

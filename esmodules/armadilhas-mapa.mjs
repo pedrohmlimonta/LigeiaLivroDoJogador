@@ -145,13 +145,94 @@ export function dadosDaArmadilhaNoMapa(receita, { itemUuid = null, donoUuid = nu
 /**
  * A forma da armadilha no mapa, na linguagem das áreas do sistema (metros):
  * a área dela, ou UM ESPAÇO na de alvo (um círculo de meia casa, que só
- * pega quem está naquela casa).
+ * pega quem está naquela casa). O retângulo é a linha do sistema ("ray":
+ * o comprimento na distância, a largura na largura).
  */
 export function formaDaArmadilha(receita, gridDistancia = 1.5) {
   const s = acertarEstado(receita);
   if (s.alcance !== "area") return { t: "circle", distance: (num(gridDistancia) || 1.5) / 2, umEspaco: true };
-  if (s.forma === "linha") return { t: "ray", distance: num(s.tamanho), width: num(s.largura) || 1.5 };
+  if (s.forma === "retangulo") return { t: "ray", distance: num(s.tamanho), width: num(s.largura) || 1.5, retangulo: true };
   return { t: "circle", distance: num(s.tamanho) };
+}
+
+/**
+ * A direção do retângulo enquanto gira: de 90 em 90° (deitado ou em pé,
+ * encaixado na grade) ou, com o Shift, de 15 em 15°. Em graus, de 0 a 359.
+ */
+export function direcaoEncaixada(graus, livre = false) {
+  const passo = livre ? 15 : 90;
+  const d = Math.round((Number(graus) || 0) / passo) * passo;
+  return ((d % 360) + 360) % 360;
+}
+
+/**
+ * O RETÂNGULO no mapa, encaixado na grade: o centro dele segue o ponto e,
+ * deitado ou em pé (0°, 90°, 180°, 270°), os cantos caem nos vértices das
+ * casas — o de 1,5m × 9m cobre 6 casas inteiras, e não 5 e duas metades
+ * (como a linha do sistema, que parte do centro de uma casa). Girado em
+ * outro ângulo, o centro fica no centro da casa. Devolve o centro e a
+ * ORIGEM da linha do sistema (o meio do lado de onde ela parte), que é com
+ * o que a area é feita.
+ *   comprimento, largura   em metros
+ *   gs, gd                 a casa em pixels e em metros
+ *   grade                  "quadrada" (os cantos nos vértices), "centro" (a hexagonal:
+ *                          o centro no centro da casa) ou "livre" (sem grade)
+ *   vertice, centroDaCasa  o encaixe da grade do Foundry (sem eles, a conta à mão)
+ */
+export function retanguloNaGrade(ponto, { comprimento, largura, direcao = 0, gs = 100, gd = 1.5, grade = "quadrada",
+                                           vertice = null, centroDaCasa = null } = {}) {
+  const casa = Number(gs) || 100;
+  const metro = Number(gd) || 1.5;
+  const L = (num(comprimento) / metro) * casa;
+  const W = ((num(largura) || metro) / metro) * casa;
+  const dir = ((Number(direcao) % 360) + 360) % 360;
+  const deitado = Math.abs(dir / 90 - Math.round(dir / 90)) < 1e-9;
+  const q = Math.round(dir / 90) % 4;
+  const cos = deitado ? [1, 0, -1, 0][q] : Math.cos((dir * Math.PI) / 180);
+  const sin = deitado ? [0, 1, 0, -1][q] : Math.sin((dir * Math.PI) / 180);
+  const p = { x: Number(ponto?.x) || 0, y: Number(ponto?.y) || 0 };
+  let centro;
+  if (grade === "livre") {
+    centro = p;
+  } else if (deitado && grade === "quadrada") {
+    const ex = Math.abs(cos) * L + Math.abs(sin) * W;
+    const ey = Math.abs(sin) * L + Math.abs(cos) * W;
+    const canto = { x: p.x - ex / 2, y: p.y - ey / 2 };
+    const v = (typeof vertice === "function" && vertice(canto)) || { x: Math.round(canto.x / casa) * casa, y: Math.round(canto.y / casa) * casa };
+    centro = { x: v.x + ex / 2, y: v.y + ey / 2 };
+  } else {
+    centro = (typeof centroDaCasa === "function" && centroDaCasa(p))
+      || { x: (Math.floor(p.x / casa) + 0.5) * casa, y: (Math.floor(p.y / casa) + 0.5) * casa };
+  }
+  return { centro, x: centro.x - (cos * L) / 2, y: centro.y - (sin * L) / 2, direcao: dir };
+}
+
+/**
+ * Onde a animação de área toca num retângulo: quadrados do lado menor dele,
+ * em fila pelo lado maior, de uma ponta à outra (até `max`) — a nuvem de um
+ * corredor de 1,5m × 9m são seis nuvens de uma casa, e não uma esticada.
+ * `geo` é a linha do sistema (origem, direção, distância e largura em metros).
+ */
+export function ladrilhosDoRetangulo(geo, { gridPx = 100, gridM = 1.5, max = 8 } = {}) {
+  const casa = Number(gridPx) || 100;
+  const metro = Number(gridM) || 1.5;
+  const L = (num(geo?.distance) / metro) * casa;
+  const W = ((num(geo?.width) || metro) / metro) * casa;
+  if (!(L > 0)) return null;
+  const r = ((Number(geo?.direction) || 0) * Math.PI) / 180;
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  const centro = { x: Number(geo.x) + (cos * L) / 2, y: Number(geo.y) + (sin * L) / 2 };
+  const lado = Math.min(L, W);
+  const longo = Math.max(L, W);
+  const eixo = L >= W ? { x: cos, y: sin } : { x: -sin, y: cos };
+  const n = Math.max(1, Math.min(Number(max) || 8, Math.ceil(longo / lado - 1e-6)));
+  const passo = n > 1 ? (longo - lado) / (n - 1) : 0;
+  const pontos = Array.from({ length: n }, (_, i) => ({
+    x: centro.x + eixo.x * (i - (n - 1) / 2) * passo,
+    y: centro.y + eixo.y * (i - (n - 1) / 2) * passo,
+  }));
+  return { centro, pontos, casas: lado / casa, menor: lado / casa, maior: longo / casa };
 }
 
 /** As casas que um token ocupa, pelo centro dele (o centro de cada casa). */
@@ -913,7 +994,9 @@ export function planoDaAnimacao({ mecanismo, dano = "", vitima, geo = null, orig
   const add = (k, resto) => { if (k) passos.push({ chave: k, arquivo: `autoanimations.${k}`, ...resto }); };
   const noAtingido = (k, escala, resto = {}) => add(k, { em: { x: vitima.x, y: vitima.y }, casas: escala * escalaToken, ...resto });
   const circulo = !!geo && (geo.t ?? "circle") === "circle" && Number(geo.distance) > 0 && Number.isFinite(Number(geo.x));
-  const centro = circulo ? { x: Number(geo.x), y: Number(geo.y) } : null;
+  const ret = !circulo && !!geo && (geo.t === "ray" || geo.t === "line") && Number.isFinite(Number(geo.x))
+    ? ladrilhosDoRetangulo(geo, { gridPx, gridM }) : null;
+  const centro = circulo ? { x: Number(geo.x), y: Number(geo.y) } : ret?.centro ?? null;
   const casas = circulo ? Math.max(1, (2 * Number(geo.distance)) / (Number(gridM) || 1.5)) : 2;
   switch (m.onde) {
     case "projetil":
@@ -924,14 +1007,22 @@ export function planoDaAnimacao({ mecanismo, dano = "", vitima, geo = null, orig
       if (circulo) {
         add(pegar("chao"), { em: centro, casas, abaixo: true });
         add(pegar("area") ?? pegar("alvo"), { em: centro, casas, espera: -700 });
+      } else if (ret) {
+        // O retângulo inteiro: a mesma animação em cada quadrado da fila, juntas.
+        const chao = pegar("chao");
+        const nuvem = pegar("area") ?? pegar("alvo");
+        for (const pt of ret.pontos) add(chao, { em: pt, casas: ret.casas, abaixo: true });
+        ret.pontos.forEach((pt, i) => add(nuvem, { em: pt, casas: ret.casas, ...(i === ret.pontos.length - 1 ? { espera: -700 } : {}) }));
       } else {
         noAtingido(pegar("area") ?? pegar("alvo"), 2, { espera: -700 });
       }
       noAtingido(pegar("alvo"), 1.2);
       break;
     case "runa": {
-      // O símbolo no centro do círculo (do tamanho dele, até 3 casas); na linha, debaixo do atingido.
-      add(pegar("runa"), { em: centro ?? { x: vitima.x, y: vitima.y }, casas: circulo ? Math.min(casas, 3) : 1.5 * escalaToken,
+      // O símbolo no centro do círculo (do tamanho dele, até 3 casas) ou do
+      // retângulo (do lado menor, até 3); sem a área, debaixo do atingido.
+      add(pegar("runa"), { em: centro ?? { x: vitima.x, y: vitima.y },
+                           casas: circulo ? Math.min(casas, 3) : ret ? Math.min(Math.max(ret.menor, 1), 3) : 1.5 * escalaToken,
                            abaixo: true, espera: -900 });
       noAtingido(pegar("alvo"), 1.4);
       break;
@@ -1364,10 +1455,13 @@ export async function criarAreaDaArmadilha(scene, geo, arm, g = globalThis) {
 }
 
 /**
- * Escolher o lugar no mapa, com a prévia do sistema: o círculo segue o
- * mouse (encaixado no centro da casa) e o clique confirma; a linha, um
- * clique na origem e outro na direção. O botão direito desiste.
- * @returns {Promise<{x, y, direcao}|null>}
+ * Escolher o lugar no mapa, com a prévia do sistema. O CÍRCULO segue o
+ * mouse (encaixado no centro da casa) e o clique confirma. O RETÂNGULO
+ * segue o mouse encaixado na grade (os cantos nos vértices das casas); o
+ * primeiro clique o fixa, o mouse o gira em volta dele — de 90 em 90°, ou
+ * de 15 em 15° com o Shift — e o segundo clique confirma. O botão direito
+ * desiste.
+ * @returns {Promise<{x, y, direcao}|null>} (no retângulo, x e y são a origem da linha do sistema)
  */
 export function escolherLugar(forma, g = globalThis) {
   const canvas = g.canvas;
@@ -1376,28 +1470,54 @@ export function escolherLugar(forma, g = globalThis) {
     aviso("Não consegui abrir a escolha do lugar no mapa (o sistema mudou?).", g);
     return Promise.resolve(null);
   }
-  const linha = forma.t === "ray";
+  const retangulo = forma.t === "ray";
   const centroDaTela = (() => {
     try { const p = canvas.stage.pivot; return { x: p.x, y: p.y }; } catch (e) { return { x: 0, y: 0 }; }
   })();
-  let origem = { ...centroDaTela };
+  const M = g.CONST?.GRID_SNAPPING_MODES;
+  const grade = canvas.grid;
+  const semGrade = !grade || !!grade.isGridless;
+  const encaixar = (pt, modo) => {
+    try {
+      return !semGrade && modo != null && typeof grade.getSnappedPoint === "function" ? grade.getSnappedPoint({ x: pt.x, y: pt.y }, { mode: modo }) : null;
+    } catch (e) { return null; }
+  };
+  const encaixe = (pt) => encaixar(pt, M?.CENTER) ?? pt;
+  // Só a grade quadrada tem vértices onde os cantos do retângulo caem.
+  const quadrada = !semGrade && (grade.isSquare ?? (grade.type == null || grade.type === 1));
+  const gs = Number(grade?.size) || Number(canvas.scene?.grid?.size) || 100;
+  const gd = Number(grade?.distance) || Number(canvas.scene?.grid?.distance) || 1.5;
+  const noRetangulo = (pt, dir) => retanguloNaGrade(pt, {
+    comprimento: forma.distance, largura: forma.width, direcao: dir, gs, gd,
+    grade: semGrade ? "livre" : quadrada ? "quadrada" : "centro",
+    vertice: (p) => encaixar(p, M?.VERTEX), centroDaCasa: (p) => encaixar(p, M?.CENTER),
+  });
   let direcao = 0;
-  const geo = () => (linha
+  let ancora = null;
+  let lugar = retangulo ? noRetangulo(centroDaTela, direcao) : null;
+  let origem = retangulo ? { x: lugar.x, y: lugar.y } : { ...centroDaTela };
+  const geo = () => (retangulo
     ? { t: "ray", x: origem.x, y: origem.y, distance: forma.distance, width: forma.width, direction: direcao }
     : { t: "circle", x: origem.x, y: origem.y, distance: forma.distance });
   const previa = new Previa(geo(), { preenchimento: COR, borda: "#ffffff" });
   previa.desenhar();
   const camada = previa.camada;
-  const encaixe = (pt) => {
-    try {
-      const M = g.CONST?.GRID_SNAPPING_MODES;
-      return canvas.grid?.getSnappedPoint && M ? canvas.grid.getSnappedPoint({ x: pt.x, y: pt.y }, { mode: M.CENTER }) : pt;
-    } catch (e) { return pt; }
-  };
-  const ponto = (ev) => {
+  const pontoDo = (ev) => {
     if (camada && typeof ev?.getLocalPosition === "function") return ev.getLocalPosition(camada);
     if (camada && ev?.data?.getLocalPosition) return ev.data.getLocalPosition(camada);
-    return origem;
+    return ancora ?? origem;
+  };
+  const comShift = (ev) => !!(ev?.shiftKey ?? ev?.data?.originalEvent?.shiftKey ?? ev?.nativeEvent?.shiftKey)
+    || !!g.game?.keyboard?.isModifierActive?.("Shift");
+  // O retângulo: a direção pelo mouse (em volta do primeiro clique) e o lugar encaixado de novo.
+  const girarPara = (p, ev) => {
+    if (p.x === ancora.x && p.y === ancora.y) return;
+    direcao = direcaoEncaixada((Math.atan2(p.y - ancora.y, p.x - ancora.x) * 180) / Math.PI, comShift(ev));
+    lugar = noRetangulo(ancora, direcao);
+  };
+  const mostrar = () => {
+    if (retangulo) { origem = { x: lugar.x, y: lugar.y }; previa.girar(direcao); }
+    previa.mover(origem.x, origem.y);
   };
   return new Promise((resolve) => {
     let fase = "lugar";
@@ -1417,28 +1537,38 @@ export function escolherLugar(forma, g = globalThis) {
       const agora = Date.now();
       if (agora - ultimo < 20) return;
       ultimo = agora;
-      const p = ponto(ev);
-      if (fase === "lugar") { origem = encaixe(p); previa.mover(origem.x, origem.y); }
-      else if (p.x !== origem.x || p.y !== origem.y) { direcao = (Math.atan2(p.y - origem.y, p.x - origem.x) * 180) / Math.PI; previa.girar(direcao); }
+      const p = pontoDo(ev);
+      if (!retangulo) origem = encaixe(p);
+      else if (fase === "lugar") lugar = noRetangulo(p, direcao);
+      else girarPara(p, ev);
+      mostrar();
     };
     const clicar = (ev) => {
       if (fim) return;
       ev?.stopPropagation?.();
-      if (fase === "lugar") {
-        origem = encaixe(ponto(ev));
-        previa.mover(origem.x, origem.y);
-        if (linha) {
-          fase = "direcao";
-          g.ui?.notifications?.info?.("Agora gire a linha e clique para confirmar (botão direito desiste).");
-          return;
-        }
+      const p = pontoDo(ev);
+      if (!retangulo) {
+        origem = encaixe(p);
+        mostrar();
+        acabar({ x: origem.x, y: origem.y, direcao: 0 });
+        return;
       }
-      acabar({ x: origem.x, y: origem.y, direcao });
+      if (fase === "lugar") {
+        ancora = { x: p.x, y: p.y };
+        lugar = noRetangulo(ancora, direcao);
+        mostrar();
+        fase = "girar";
+        g.ui?.notifications?.info?.("Agora gire o retângulo com o mouse — de 90 em 90°; com o Shift, livre — e clique para confirmar (botão direito desiste).");
+        return;
+      }
+      girarPara(p, ev);
+      mostrar();
+      acabar({ x: lugar.x, y: lugar.y, direcao });
     };
     canvas.stage.on("mousemove", mover);
     canvas.stage.on("mousedown", clicar);
     if (canvas.app?.view) canvas.app.view.oncontextmenu = (ev) => { ev?.preventDefault?.(); acabar(null); };
-    g.ui?.notifications?.info?.(linha ? "Clique onde a linha da armadilha começa (botão direito desiste)."
+    g.ui?.notifications?.info?.(retangulo ? "Clique onde fica o retângulo da armadilha — ele se encaixa nas casas; depois você o gira (botão direito desiste)."
       : "Clique onde fica a armadilha (botão direito desiste).");
   });
 }

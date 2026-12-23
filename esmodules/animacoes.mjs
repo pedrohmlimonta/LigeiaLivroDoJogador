@@ -552,7 +552,7 @@ export const SEGURAS = new Set([
   "range.spell.magicmissile.01.purple", "range.spell.rayoffrost.01.blue", "range.spell.scorchingray.01.orange",
   "range.spell.witchbolt.01.blue", "range.weapon.arrow.physical.blue", "range.weapon.arrow.regular.regular",
   "range.weapon.bolt.physical.orange", "range.weapon.bullet.1.orange", "range.weapon.bullet.2.orange",
-  "range.weapon.dagger.01.white", "static.chains.standard.loop.red",
+  "range.weapon.dagger.01.white", "range.weapon.flask.01.orange", "static.chains.standard.loop.red",
   "static.conditions.crackedshield.02.purple", "static.conditions.dizzystars.01.blueorange",
   "static.conditions.drop.02.red", "static.conditions.fear.01.darkpurple", "static.conditions.heart.01.pink",
   "static.conditions.heart.02.pink", "static.conditions.horror.01.purple",
@@ -584,17 +584,18 @@ export const SEGURAS = new Set([
   "static.nature.feathers.outburst.textured", "static.particles.inwardstars.01.greenyellow",
   "static.plants.ring.complete.greenyellow", "static.shieldfx.earth.01.orange",
   "static.shieldfx.fire.01.orange", "static.shieldspell.complete.01.blue", "static.shieldspell.loop.01.blue",
-  "static.spell.antilifeshell.01.blue", "static.spell.armsofhadar.01.darkpurple",
-  "static.spell.bardicinspiration.inspire.greenorange", "static.spell.bless.intro.yellow",
-  "static.spell.calllightning.01.blue", "static.spell.cloudofdaggers.01.blue",
-  "static.spell.curewounds.01.blue", "static.spell.darkness.01.black", "static.spell.detectmagic.01.blue",
-  "static.spell.divinesmite.source.yellowblue", "static.spell.divinesmite.target.yellowblue",
-  "static.spell.entangle.01.brown", "static.spell.entangle.01.green", "static.spell.fireball.explode.orange",
-  "static.spell.fogcloud.01.white", "static.spell.generichealing.01.green",
-  "static.spell.generichealing.01.yellow", "static.spell.generichealing.02.greenorange",
-  "static.spell.huntersmark.eye.green", "static.spell.mistystep.01.blue", "static.spell.mistystep.02.blue",
-  "static.spell.sacredflame.target.yellow", "static.spell.shatter.01.blue", "static.spell.sleep.01.pink",
-  "static.spell.sleep.symbol.pink", "static.spell.sleetstorm.01.blue", "static.spell.sneakattack.01.darkgreen",
+  "static.shrapnel.flask.01.white", "static.spell.antilifeshell.01.blue",
+  "static.spell.armsofhadar.01.darkpurple", "static.spell.bardicinspiration.inspire.greenorange",
+  "static.spell.bless.intro.yellow", "static.spell.calllightning.01.blue",
+  "static.spell.cloudofdaggers.01.blue", "static.spell.curewounds.01.blue", "static.spell.darkness.01.black",
+  "static.spell.detectmagic.01.blue", "static.spell.divinesmite.source.yellowblue",
+  "static.spell.divinesmite.target.yellowblue", "static.spell.entangle.01.brown",
+  "static.spell.entangle.01.green", "static.spell.fireball.explode.orange", "static.spell.fogcloud.01.white",
+  "static.spell.generichealing.01.green", "static.spell.generichealing.01.yellow",
+  "static.spell.generichealing.02.greenorange", "static.spell.huntersmark.eye.green",
+  "static.spell.mistystep.01.blue", "static.spell.mistystep.02.blue", "static.spell.sacredflame.target.yellow",
+  "static.spell.shatter.01.blue", "static.spell.sleep.01.pink", "static.spell.sleep.symbol.pink",
+  "static.spell.sleetstorm.01.blue", "static.spell.sneakattack.01.darkgreen",
   "static.spell.spiritguardians.01.yellowblue", "static.spell.thunderwave.center.blue",
   "static.spell.thunderwave.mid.blue", "static.spell.tollthedead.complete.green",
   "static.spell.tollthedead.shockwave.green", "static.spell.web.01.white",
@@ -1879,14 +1880,97 @@ export function visualDeAreaDaArmadilha(a, receita = null, { existe = chaveSegur
   return out;
 }
 
+/* ------------------------------------------------------------------ */
+/*  VENENOS (Criação de Venenos, pedido de 23/12)                       */
+/*                                                                      */
+/*  As ações do equipamento de veneno: o frasco arremessado (o de       */
+/*  contato voa até o alvo; o de inalação voa até onde quebra e vira    */
+/*  uma nuvem do tamanho da área). O resto — a aplicação na arma, o     */
+/*  veneno pegando em quem falhou no Vigor, o visual enquanto ele age —  */
+/*  quem toca é venenos-mesa.mjs, com as listas daqui.                  */
+/* ------------------------------------------------------------------ */
+
+/** O item é um veneno (o equipamento de categoria "Veneno", ou o da Criação de Venenos)? */
+export const ehVeneno = (data) => data?.type === "equipamento"
+  && (!!data?.flags?.[MODULE_ID]?.veneno || /^veneno\b/i.test(String(data?.system?.category ?? "").trim()));
+
+/**
+ * As animações do veneno, em cada momento:
+ *   frasco     o frasco que voa (do arremessador ao alvo, ou ao centro da nuvem)
+ *   respingo   o frasco quebrando em quem ele acertou
+ *   nuvem      a nuvem da inalação, do tamanho da área
+ *   aplicar    o veneno escorrendo na arma, em quem o aplica
+ *   pegou      o veneno pegando em quem falhou no Vigor
+ *   envenenado o visual no token enquanto o veneno age
+ */
+export const VISUAIS_DO_VENENO = {
+  frasco: ["range.weapon.flask.03.green", "range.generic.poison.01.greenyellow", "range.weapon.flask.01.orange"],
+  respingo: ["static.liquid.splash.01.green", "static.shrapnel.flask.01.white"],
+  nuvem: ["templatefx.circle.fogcloud.02.green", "templatefx.circle.poison.01.darkgreen"],
+  aplicar: ["static.conditions.drop.02.green", "static.liquid.blob.01.green", "static.generic.ui.poison.darkgreen"],
+  pegou: ["static.impact.poison.01.green", "static.conditions.poison.03.darkgreen"],
+  envenenado: ["static.conditions.poison.01.darkgreen", "static.conditions.poison.02.darkgreen"],
+};
+
+/** O visual de uma ação do veneno: o frasco do arremesso (o resto não tem animação própria). */
+export function visualDoVeneno(a) {
+  const r = String(a?.label ?? "");
+  if (!/^Arremessar o frasco/.test(r)) return null;
+  if (a.targetMode === "area") return { nome: "Nuvem de veneno", lista: VISUAIS_DO_VENENO.nuvem, playOn: "default", size: 1, ctx: { som: "nevoaToxica" } };
+  return { nome: "Frasco de veneno", lista: VISUAIS_DO_VENENO.frasco, playOn: "default", size: 1, ctx: { som: "respingoAcido" } };
+}
+
+/** O visual de área da nuvem: o frasco voa até o centro e a nuvem enche a área. */
+export function visualDeAreaDoVeneno(a, { existe = chaveSegura } = {}) {
+  if (a?.targetMode !== "area" || !/^Arremessar o frasco/.test(String(a.label ?? ""))) return null;
+  const impacto = escolher(VISUAIS_DO_VENENO.nuvem, existe);
+  if (!impacto) return null;
+  const out = { forma: "circulo", impacto };
+  const projetil = escolher(VISUAIS_DO_VENENO.frasco, existe);
+  if (projetil) out.projetil = projetil;
+  return out;
+}
+
+/**
+ * O visual PERSISTENTE de um efeito que o módulo grava direto numa ficha
+ * (a condição que o veneno causa, o dano contínuo): o mesmo que a ação
+ * daria a ele. `e` como um efeito aplicável ({fxType: "condition", fxTarget,
+ * tickType}). Null = sem visual.
+ * @returns {{fxAaConfig: object, fxAaName: string}|null}
+ */
+export function visualPersistente(e, { existe = chaveSegura, label = "", semente = "" } = {}) {
+  const v = visualDoEfeito(e);
+  const chave = v && escolher(v.lista, existe);
+  if (!chave) return null;
+  return {
+    fxAaConfig: entradaAA({ chave, playOn: "default", size: 1, persistent: true, label, nome: v.nome, semente: `${semente}|${chave}`,
+                            som: somDaAnimacao(chave, { ...(v.ctx ?? {}), persistente: true }) }),
+    fxAaName: `${v.nome} (automática)`,
+  };
+}
+
+/** O visual do envenenado: o veneno agindo no token, enquanto não for anulado. */
+export function visualDoEnvenenado({ existe = chaveSegura, label = "", semente = "" } = {}) {
+  const chave = escolher(VISUAIS_DO_VENENO.envenenado, existe);
+  if (!chave) return null;
+  return {
+    fxAaConfig: entradaAA({ chave, playOn: "default", size: 1, persistent: true, label, nome: "Envenenado", semente: `${semente}|${chave}`,
+                            som: somDaAnimacao(chave, { persistente: true }) }),
+    fxAaName: "Envenenado (automática)",
+  };
+}
+
 /**
  * Põe animações automáticas em qualquer item do Ligeia: magia, arma,
- * habilidade, traço, complicação, armadilha... (dados do item, mutação
- * in-place).
+ * habilidade, traço, complicação, armadilha, veneno... (dados do item,
+ * mutação in-place).
  * @returns {{acoes: number, efeitos: number}}
  */
 export function animarItem(data, { existe = chaveSegura } = {}) {
   if (data?.type === "magia") return animarMagia(data, { existe });
+  if (ehVeneno(data)) {
+    return animarAcoes(data, (a) => visualDoVeneno(a), { existe, base: data?.name ?? "", areaDe: (a) => visualDeAreaDoVeneno(a, { existe }) });
+  }
   if (ehArmadilha(data)) {
     // A da Criação de Armadilhas traz a receita; a feita à mão, o nome e a descrição.
     const receita = data?.flags?.[MODULE_ID]?.armadilha
@@ -2024,6 +2108,8 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
   // O visual de área (pedido de 20/12) e a cúpula da barreira.
   for (const V of Object.values(AREA_POR_ELEMENTO)) listas.push(V.projetil, V.impacto, V.chao, V.aura, V.cone, V.linha);
   listas.push(CUPULA_DA_BARREIRA.chaves);
+  // Os venenos (pedido de 23/12).
+  listas.push(...Object.values(VISUAIS_DO_VENENO));
   // As armadilhas: o que cada uma faz (pedidos de 22/12 e de 23/12).
   for (const M of Object.values(MECANISMOS_DE_ARMADILHA)) {
     for (const parte of ["alvo", "projetil", "area", "chao", "runa", "extra", "mapa"]) if (M[parte]) listas.push(M[parte]);

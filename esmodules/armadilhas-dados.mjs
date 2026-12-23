@@ -62,9 +62,19 @@ export const CUSTOS = Object.freeze([
   { de: 14, ate: 16, vo: 7500, pm: 7 }, { de: 17, ate: 20, vo: 12000, pm: 8 }, { de: 21, ate: Infinity, vo: 20000, pm: 9 },
 ]);
 
-/** O Desafio vai de 1 a 30 na janela (de 21 em diante, a mesma linha: 21+). */
+/** O Desafio vai de 1 a 21 na janela: a tabela do guia para na linha 21+ (pedido de 23/12). */
 export const DESAFIO_MIN = 1;
-export const DESAFIO_MAX = 30;
+export const DESAFIO_MAX = 21;
+
+/**
+ * As formas da área: o CÍRCULO (o raio) e o RETÂNGULO (largura ×
+ * comprimento — a linha personalizada do sistema, que, com 1,5m de largura,
+ * é uma linha e, mais larga, um piso ou um corredor). Até a 0.34.0 o
+ * retângulo se chamava "linha" (comprimento e largura): a receita antiga é
+ * lida como retângulo.
+ */
+export const FORMAS_DA_AREA = Object.freeze({ circulo: "Círculo", retangulo: "Retângulo" });
+export const formaValida = (f) => (f === "retangulo" || f === "linha" ? "retangulo" : "circulo");
 
 export const ROTULO_DO_DANO = Object.freeze({
   acido: "Ácido", concussao: "Concussão", corte: "Corte", energia: "Energia", fogo: "Fogo", frio: "Frio",
@@ -299,7 +309,7 @@ export function acertarEstado(estado) {
   if (!t.defesas.includes(s.defesa)) s.defesa = t.defesas[0];
   if (s.defesa2 && (!t.defesas.includes(s.defesa2) || s.defesa2 === s.defesa)) s.defesa2 = "";
   s.alcance = s.alcance === "area" ? "area" : "alvo";
-  s.forma = s.forma === "linha" ? "linha" : "circulo";
+  s.forma = formaValida(s.forma);
   if (tipo !== "magica") s.soInimigos = false;
   const permitidos = new Set(efeitosDoTipo(tipo).map((e) => e.id));
   s.efeitos = (s.efeitos ?? []).filter((e) => permitidos.has(e?.id)).map((e) => ({
@@ -329,8 +339,8 @@ export function problemasDaArmadilha(estado) {
   const s = acertarEstado(estado);
   const p = [];
   if (!String(s.nome ?? "").trim()) p.push("Dê um nome à armadilha.");
-  if (s.alcance === "area" && !(Number(String(s.tamanho).replace(",", ".")) > 0)) p.push(s.forma === "linha" ? "Diga o comprimento da linha (em metros)." : "Diga o raio da área (em metros).");
-  if (s.alcance === "area" && s.forma === "linha" && !(Number(String(s.largura).replace(",", ".")) > 0)) p.push("Diga a largura da linha (em metros).");
+  if (s.alcance === "area" && s.forma === "retangulo" && !(Number(String(s.largura).replace(",", ".")) > 0)) p.push("Diga a largura do retângulo (em metros).");
+  if (s.alcance === "area" && !(Number(String(s.tamanho).replace(",", ".")) > 0)) p.push(s.forma === "retangulo" ? "Diga o comprimento do retângulo (em metros)." : "Diga o raio da área (em metros).");
   for (const x of s.interacoes) if (!x.texto.trim()) p.push("Descreva cada interação (ou tire a que ficou em branco).");
   for (const x of s.perceberExtras) if (!x.texto.trim()) p.push("Descreva o que mais se percebe (ou tire a linha em branco).");
   return [...new Set(p)];
@@ -348,8 +358,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 /** As defesas da armadilha em palavras ("Esquiva ou Bloqueio"). */
 export const defesasEmPalavras = (s) => [s.defesa, s.defesa2].filter(Boolean).map((d) => ROTULO_DA_DEFESA[d]).join(" ou ");
 
-/** A área em palavras ("1,5m de raio", "linha de 6m e 1,5m de largura"). */
-export const areaEmPalavras = (s) => (s.forma === "linha" ? `linha de ${metros(s.tamanho)}m e ${metros(s.largura)}m de largura` : `${metros(s.tamanho)}m de raio`);
+/** A área em palavras ("1,5m de raio", "retângulo de 3m × 6m" — largura × comprimento). */
+export const areaEmPalavras = (s) => (formaValida(s.forma) === "retangulo"
+  ? `retângulo de ${metros(s.largura)}m × ${metros(s.tamanho)}m` : `${metros(s.tamanho)}m de raio`);
 
 /** O cabeçalho do ataque, como na Lista de Armadilhas: "Reação - Ação Única - Alvo". */
 export const cabecalhoDoAtaque = (s) => `Reação - ${s.frequencia === "continua" ? "Ação Contínua" : "Ação Única"} - ${s.alcance === "area" ? "Área" : "Alvo"}`;
@@ -544,12 +555,13 @@ export function acoesDaArmadilha(estado) {
   const custo = custoDoPreparo(s.desafio);
   const area = s.alcance === "area";
   const continua = s.frequencia === "continua";
-  const modo = !area ? "target" : s.forma === "linha" ? "lineCustom" : "area";
+  // O retângulo é a linha personalizada do sistema: o comprimento no raio da área, a largura na da linha.
+  const modo = !area ? "target" : s.forma === "retangulo" ? "lineCustom" : "area";
   const ataque = novaAcao(`Ataque da armadilha (${cabecalhoDoAtaque(s)}): ${linhaDoAtaque(s)}${continua ? " — a cada rodada" : ""}`, {
     canRoll: true, rollAttr: "nenhum", rollBonus: String(ataqueDaArmadilha(s)), rollDice: "0",
     targetMode: modo, includeSelf: false, areaFilter: s.soInimigos ? "enemies" : "all",
     range: area ? "0" : "", area: area ? String(Number(String(s.tamanho).replace(",", ".")) || 0) : "",
-    lineWidth: area && s.forma === "linha" ? String(Number(String(s.largura).replace(",", ".")) || 1.5) : "1.5",
+    lineWidth: area && s.forma === "retangulo" ? String(Number(String(s.largura).replace(",", ".")) || 1.5) : "1.5",
     defenseAttr: s.defesa, defenseAttr2: s.defesa2 || "",
     damage: s.dano ? String(danoDaArmadilha(s)) : "", damageType: s.dano || "", scalingDamage: false,
     appliesEffects: efeitosDoAtaque(s),
