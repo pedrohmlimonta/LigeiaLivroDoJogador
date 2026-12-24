@@ -167,9 +167,9 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
   ok(des.vsDifficulty && des.fixedDifficulty === '8' && des.rollAttr === 'agilidade' && des.actionCost === 'standard' && d.system.actions.length === 4,
      'desarmar: Agilidade contra 8');
   const col = d.system.actions[3];
-  ok(T.ehAcaoDeColocar(col) && col.label === 'Colocar no mapa (um espaço; plantar: Agilidade contra 9 — na falha, à vista de todos; quem entra rola Percepção contra 9)'
+  ok(T.ehAcaoDeColocar(col) && col.label === 'Colocar no mapa (um espaço; plantar: Agilidade contra 8 — na falha, à vista de todos; quem entra rola Percepção contra 9)'
      && !col.canRoll && col.targetMode === 'none',
-     'colocar no mapa (pedido de 23/12): por último, um espaço; plantar com Agilidade contra 9 (24/12), quem entra rola Percepção contra 9');
+     'colocar no mapa (pedido de 23/12): por último, um espaço; plantar com Agilidade contra 8 (24/12: 9 − 2, +1 do Agarrado), quem entra rola Percepção contra 9');
   const ficha = texto(d.system.description);
   ok(/^Mecânica — Preço 50 Vo — Peso 0 Dois arcos de metal dentados, presos a uma mola\. Boca de Lobo — Desafio 1 Perceber/.test(ficha)
      && /Perceber Resultado 9 - O personagem encontra a armadilha\./.test(ficha)
@@ -185,7 +185,7 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
     efeitos: [{ id: 'menos_defesas', quantos: 2, anula: 'mente' }, { id: 'alarme' }, { id: 'cego', duradouro: true }] });
   let a = x.system.actions[0];
   ok(a.targetMode === 'area' && a.area === '3' && a.range === '0' && a.areaFilter === 'enemies' && !a.persistArea && /3m de raio, Apenas Inimigos/.test(a.label)
-     && x.system.actions.at(-1).label === 'Colocar no mapa (3m de raio; plantar: Mente contra 14 — na falha, à vista de todos; quem entra rola Percepção contra 12)',
+     && x.system.actions.at(-1).label === 'Colocar no mapa (3m de raio; plantar: Mente contra 19 — na falha, à vista de todos; quem entra rola Percepção contra 12)',
      'contínua em área: o ataque é uma rolagem só (3m, sem limite de distância, só nos inimigos); quem fica no mapa é o Colocar no mapa');
   ok(a.appliesEffects.length === 2 && a.appliesEffects[0].fxType === 'bonus' && a.appliesEffects[0].fxTarget === 'defense' && a.appliesEffects[0].fxValue === '-2'
      && a.appliesEffects[0].fxNature === 'magical' && a.appliesEffects[1].fxTarget === 'cego' && a.appliesEffects[1].durationMode === 'permanent' && !a.appliesEffects[1].resist
@@ -228,12 +228,29 @@ console.log('5b) Plantar e perceber: a área e as defesas (pedidos de 24/12)');
   ok(T.dificuldadeDePerceber(BOCA) === 9 && T.dificuldadeDePerceber(RUNA) === 10 && T.dificuldadeDePerceber(CIR('3')) === 9 && T.dificuldadeDePerceber(RET('1,5', '9')) === 11
      && T.dificuldadeDePerceber({ ...BOCA, alcance: 'area', forma: 'retangulo', largura: '6', tamanho: '9' }) === 1 && T.dificuldadeDePerceber({ ...BOCA, alcance: 'area', tamanho: '30' }) === 1,
      'perceber: a do Desafio, −1 por passo (a Runa de 3m de raio: 10 − 1 = 9; o retângulo de 13,5 m² no Desafio 10: 13 − 2); não cai abaixo de 1');
-  ok(T.dificuldadeDePlantar(BOCA) === 9 && T.dificuldadeDePlantar({ ...BOCA, defesa2: 'bloqueio' }) === 8 && T.dificuldadeDePlantar(RUNA) === 10 && T.dificuldadeDePlantar(CIR('6')) === 12
-     && T.dificuldadeDePlantar(RET('1,5', '9', { desafio: 15, defesa2: 'bloqueio' })) === 16 && T.dificuldadeDePlantar({ ...RUNA, tipo: 'natural' }) === null,
-     'plantar: a de Perceber do Desafio, +1 por passo, −1 com duas defesas (os pêndulos de 1,5×9m, Desafio 15: 15 + 2 − 1 = 16); a ameaça natural ninguém planta');
-  ok(T.contaDoPlantar(CIR('3', { defesa2: 'vigor' })) === 'a de Perceber do Desafio (10), +1 pela área (3m de raio), −1 pelas duas defesas'
-     && T.contaDoPlantar(RET('1,5', '9')) === 'a de Perceber do Desafio (13), +2 pela área (13,5 m²)'
-     && T.contaDoPlantar(BOCA) === 'a de Perceber do Desafio (9)' && T.contaDoPlantar({ ...RUNA, tipo: 'natural' }) === ''
+  ok(T.PLANTAR_ABAIXO_DE_PERCEBER === 2 && T.dificuldadeDePlantar({ ...BOCA, efeitos: [] }) === 7 && T.dificuldadeDePlantar({ ...BOCA, efeitos: [], desafio: 21 }) === 15
+     && T.dificuldadeDePlantar(BOCA) === 8 && T.dificuldadeDePlantar({ ...BOCA, defesa2: 'bloqueio' }) === 7 && T.dificuldadeDePlantar(RUNA) === 8 && T.dificuldadeDePlantar(CIR('6')) === 10
+     && T.dificuldadeDePlantar(RET('1,5', '9', { desafio: 15, defesa2: 'bloqueio' })) === 14 && T.dificuldadeDePlantar({ ...RUNA, tipo: 'natural' }) === null,
+     'plantar (01:49): 2 abaixo da de Perceber do Desafio — 7 no Desafio 1, 15 no 21 —, +1 por passo, + as condições (a Boca de Lobo: 7 + 1 do Agarrado), −1 com duas defesas (os pêndulos de 1,5×9m, Desafio 15: 13 + 2 − 1 = 14); a ameaça natural ninguém planta');
+  const P = T.PESO_NO_PLANTAR;
+  ok(T.EFEITOS.every((e) => P[e.id] > 0) && Object.keys(P).length === 28
+     && ['lento', 'surdo', 'abalado', 'agarrado', 'imobilizado', 'dano_continuo', 'alarme', 'obstaculos', 'ilusao'].every((k) => P[k] === 1)
+     && ['caido', 'enfraquecido', 'exausto', 'pasmo', 'anula_magia', 'corrupcao', 'cura_inimigos'].every((k) => P[k] === 2)
+     && ['cego', 'enfeiticado', 'invoca', 'teleporta'].every((k) => P[k] === 3) && ['atordoado', 'paralisado', 'copia'].every((k) => P[k] === 4)
+     && ['dominado', 'inconsciente', 'transforma'].every((k) => P[k] === 5),
+     'cada condição e efeito pesa pelo quão forte é: +1 (Lento, Surdo, Abalado...) a +5 (Inconsciente, Dominado, Transforma) — os 28');
+  ok(T.pesoDoEfeitoNoPlantar({ id: 'inconsciente' }) === 5 && T.pesoDoEfeitoNoPlantar({ id: 'lento', duradouro: true }) === 2
+     && T.pesoDoEfeitoNoPlantar({ id: 'menos_defesas', quantos: 3 }) === 3 && T.pesoDoEfeitoNoPlantar({ id: 'menos_ataque', quantos: 2, duradouro: true }) === 3
+     && T.pesoDoEfeitoNoPlantar({ id: 'nada' }) === 0,
+     'o que dura além da cena pesa +1 a mais; as penalidades pesam por ponto (−3 nas defesas: +3)');
+  const GAS = { nome: 'Gás do Sono', tipo: 'magica', desafio: 9, dano: 'veneno', alcance: 'area', tamanho: '3', defesa: 'vigor', defesa2: 'mente',
+    efeitos: [{ id: 'inconsciente', anula: 'vigor' }, { id: 'lento', anula: 'vigor', duradouro: true }, { id: 'menos_defesas', quantos: 2, anula: 'mente' }] };
+  ok(T.pesoDosEfeitosNoPlantar(GAS) === 9 && T.dificuldadeDePlantar(GAS) === 19 && T.dificuldadeDePerceber(GAS) === 11
+     && T.contaDoPlantar(GAS) === 'a de Perceber do Desafio menos 2 (10), +1 pela área (3m de raio), +9 pelas condições e efeitos (Inconsciente +5, Lento além da cena +2, −2 nas defesas +2), −1 pelas duas defesas',
+     'o Gás do Sono (Desafio 9, 3m de raio, duas defesas): 10 + 1 + 9 (Inconsciente 5, Lento além da cena 2, −2 nas defesas 2) − 1 = 19 para plantar; as condições não mexem na de perceber (11)');
+  ok(T.contaDoPlantar(CIR('3', { defesa2: 'vigor' })) === 'a de Perceber do Desafio menos 2 (8), +1 pela área (3m de raio), −1 pelas duas defesas'
+     && T.contaDoPlantar(RET('1,5', '9')) === 'a de Perceber do Desafio menos 2 (11), +2 pela área (13,5 m²)'
+     && T.contaDoPlantar(BOCA) === 'a de Perceber do Desafio menos 2 (7), +1 pelas condições e efeitos (Agarrado +1)' && T.contaDoPlantar({ ...RUNA, tipo: 'natural' }) === ''
      && T.contaDoPerceber(CIR('4,5')) === 'a do Desafio (10), −1 pela área (4,5m de raio)' && T.contaDoPerceber(BOCA) === 'a do Desafio (9)'
      && T.contaDoPerceber({ ...BOCA, alcance: 'area', tamanho: '30' }) === 'a do Desafio (9), −8 pela área (30m de raio); não fica abaixo de 1',
      'de onde saem as duas, em palavras (o raio no círculo, os m² no retângulo)');
@@ -245,16 +262,17 @@ console.log('5b) Plantar e perceber: a área e as defesas (pedidos de 24/12)');
   const f = texto(d.system.description);
   ok(/Perceber Resultado 9 - O personagem encontra a armadilha\. Resultado 11 - O brilho fraco\./.test(f)
      && /Percepção \(Normal - 9\), Ação: Notar a runa apagada no chão\./.test(f)
-     && /Plantar no mapa: rolagem de Mente contra 10 — a de Perceber do Desafio \(10\), \+1 pela área \(3m de raio\), −1 pelas duas defesas; valem Lidar com Armadilhas e Conhecimento \[Arcano\]\. Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes\./.test(f)
+     && /Plantar no mapa: rolagem de Mente contra 8 — a de Perceber do Desafio menos 2 \(8\), \+1 pela área \(3m de raio\), −1 pelas duas defesas; valem Lidar com Armadilhas e Conhecimento \[Arcano\]\. Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes\./.test(f)
      && /\(rolagem de Percepção; a área — 3m de raio — tira 1 da dificuldade\)\. Desarmar/.test(f),
      'na ficha: Perceber 9 (o que mais se nota, sem dificuldade escrita, nasce 2 acima: 11), o que se faz contra Perceber, o parágrafo de plantar e a nota da área');
-  ok(d.system.actions.at(-1).label === 'Colocar no mapa (3m de raio; plantar: Mente contra 10 — na falha, à vista de todos; quem entra rola Percepção contra 9)',
+  ok(d.system.actions.at(-1).label === 'Colocar no mapa (3m de raio; plantar: Mente contra 8 — na falha, à vista de todos; quem entra rola Percepção contra 9)',
      '"Colocar no mapa" diz a rolagem de plantar e a Percepção de quem entra');
   const nat = T.itemDaArmadilha({ nome: 'Musgo', tipo: 'natural', desafio: 7, dano: 'veneno', alcance: 'area', tamanho: '3' });
   ok(!/Plantar no mapa/.test(nat.system.description) && /Resultado 10 - O personagem encontra a ameaça\./.test(nat.system.description)
      && nat.system.actions.at(-1).label === 'Colocar no mapa (3m de raio; quem entra rola Percepção contra 10)',
      'a ameaça natural: sem plantar (vai sem rolagem); os 3m de raio tiram 1 da dificuldade de perceber (11 → 10)');
-  // As fichas que a 0.43.0 (sem plantar) e a 0.44.0 (a área nos m², um passo a cada 3 m²) gravavam, passadas às regras de agora.
+  // As fichas que a 0.43.0 (sem plantar), a 0.44.0 (a área nos m², um passo a cada 3 m²) e a 0.45.0 (plantar a partir da de
+  // Perceber, sem as condições) gravavam, passadas às regras de agora.
   const V43 = {
    "runa": {
     "receita": {
@@ -342,7 +360,64 @@ console.log('5b) Plantar e perceber: a área e as defesas (pedidos de 24/12)');
     "colocar": "Colocar no mapa (retângulo de 1,5m × 9m; plantar: Agilidade contra 19 — na falha, à vista de todos; quem entra rola Percepção contra 11)"
    }
   };
-  for (const [ver, V] of [['0.43.0', V43], ['0.44.0', V44]]) {
+  const V45 = {
+   "boca": {
+    "receita": {
+     "nome": "Boca de Lobo",
+     "tipo": "mecanica",
+     "desafio": 1,
+     "dano": "perfuracao",
+     "efeitos": [
+      {
+       "id": "agarrado",
+       "anula": "forca"
+      }
+     ],
+     "descricao": "Dois arcos de metal dentados.",
+     "interacoes": [
+      {
+       "atributo": "forca",
+       "dificuldade": "interagir",
+       "tempo": "acao",
+       "texto": "Remover a haste."
+      }
+     ]
+    },
+    "description": "<p><strong>Mecânica</strong> — Preço 50 Vo — Peso 1</p>\n<p><em>Dois arcos de metal dentados.</em></p>\n<p><strong>Boca de Lobo</strong> — Desafio 1</p>\n<h3>Perceber</h3>\n<p>Resultado 9 - O personagem encontra a armadilha.</p>\n<h3>Ataque (Reação - Ação Única - Alvo)</h3>\n<p>Ataque +3 (Esquiva), Perfuração +3</p>\n<h3>Interagir</h3>\n<p>Agilidade (Fácil - 8), Ação: Desarmar a armadilha.</p>\n<p>Agilidade (Fácil - 8), De uma rodada a uma cena: Armar a armadilha.</p>\n<p>Força (Normal - 10), Ação: Remover a haste.</p>\n<h3>Efeito</h3>\n<p>O alvo atingido fica agarrado até o fim da cena (Força anula).</p>\n<h3>Gatilho</h3>\n<p>Entrar no espaço ocupado pela armadilha.</p>\n<h3>Preparação</h3>\n<p>Leva de uma rodada a uma cena. Rolagem de Agilidade contra 8; valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras). A cada falha, o armadilheiro perde de uma rodada até uma hora. Material: 50 Vo.</p>\n<p>Plantar no mapa: rolagem de Agilidade contra 9 — a de Perceber do Desafio (9); valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras). Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes.</p>\n<p><em>Perceber: valem Alerta (A), Lidar com Armadilhas e Explorador [Subterrâneos] (masmorras) (rolagem de Percepção). Desarmar: valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras).</em></p>",
+    "colocar": "Colocar no mapa (um espaço; plantar: Agilidade contra 9 — na falha, à vista de todos; quem entra rola Percepção contra 9)"
+   },
+   "gas": {
+    "receita": {
+     "nome": "Gás do Sono",
+     "tipo": "magica",
+     "desafio": 9,
+     "dano": "veneno",
+     "alcance": "area",
+     "tamanho": "3",
+     "defesa": "vigor",
+     "defesa2": "mente",
+     "efeitos": [
+      {
+       "id": "inconsciente",
+       "anula": "vigor"
+      },
+      {
+       "id": "lento",
+       "anula": "vigor",
+       "duradouro": true
+      },
+      {
+       "id": "menos_defesas",
+       "quantos": 2,
+       "anula": "mente"
+      }
+     ]
+    },
+    "description": "<p><strong>Mágica</strong> — Preço 1.500 Vo — Peso 1</p>\n<p><strong>Gás do Sono</strong> — Desafio 9</p>\n<h3>Perceber</h3>\n<p>Resultado 11 - O personagem encontra a armadilha.</p>\n<h3>Ataque (Reação - Ação Única - Área)</h3>\n<p>3m de raio, Ataque +10 (Vigor ou Mente), Veneno +4</p>\n<h3>Interagir</h3>\n<p>Mente (Difícil - 12), Ação: Desarmar a armadilha.</p>\n<p>Mente (Difícil - 12), De uma cena a uma hora: Armar a armadilha.</p>\n<h3>Efeito</h3>\n<p>O alvo atingido fica inconsciente até o fim da cena (Vigor anula), fica lento além da cena — só cuidados médicos ou uma magia o anulam e sofre −2 nas defesas até o fim da cena (Mente anula).</p>\n<h3>Gatilho</h3>\n<p>Entrar no espaço ocupado pela armadilha.</p>\n<h3>Preparação</h3>\n<p>Leva de uma cena a uma hora. Rolagem de Mente contra 12; valem Lidar com Armadilhas e Conhecimento [Arcano]. A cada falha, o armadilheiro perde de uma rodada até uma hora. Material: 1.500 Vo; 4 PMs a cada preparo.</p>\n<p>Plantar no mapa: rolagem de Mente contra 12 — a de Perceber do Desafio (12), +1 pela área (3m de raio), −1 pelas duas defesas; valem Lidar com Armadilhas e Conhecimento [Arcano]. Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes.</p>\n<p><em>Perceber: valem Alerta (A), Lidar com Armadilhas e Conhecimento [Arcano] (rolagem de Percepção; a área — 3m de raio — tira 1 da dificuldade). Desarmar: valem Lidar com Armadilhas e Conhecimento [Arcano].</em></p>",
+    "colocar": "Colocar no mapa (3m de raio; plantar: Mente contra 12 — na falha, à vista de todos; quem entra rola Percepção contra 11)"
+   }
+  };
+  for (const [ver, V] of [['0.43.0', V43], ['0.44.0', V44], ['0.45.0', V45]]) {
     for (const v of Object.values(V)) {
       const nova = T.itemDaArmadilha(v.receita);
       ok(T.fichaComAsRegrasDePlantar(v.description, v.receita) === nova.system.description
@@ -542,11 +617,13 @@ console.log('9) A janela');
   ok(/<b>Perceber<\/b> 8 · <b>Plantar<\/b> 10 · <b>Desarmar<\/b> 8/.test(html)
      && /No círculo, a cada 3m inteiros de raio, \+1 para plantar e −1 para perceber: 3m de raio — \+1 para plantar e −1 para perceber\./.test(t3)
      && /Preparar e plantar com/.test(html) && /Plantar no mapa : Agilidade contra 10 \(Normal\)/.test(t3)
-     && /A dificuldade de plantar é a de Perceber do Desafio \(9\), \+1 pela área \(3m de raio\)\. Quem tem a armadilha rola ao pô-la no mapa \(o Mestre também\)/.test(t3)
+     && /A dificuldade de plantar é a de Perceber do Desafio menos 2 \(7\), \+1 pela área \(3m de raio\), \+2 pelas condições e efeitos \(Agarrado além da cena \+2\)\. Quem tem a armadilha rola ao pô-la no mapa \(o Mestre também\)/.test(t3)
+     && /Agarrado<small class="ar-peso"[^>]*>\+1<\/small>/.test(html) && /Inconsciente<small class="ar-peso"[^>]*>\+5<\/small>/.test(html)
+     && /\+2 para plantar \(além da cena\)/.test(html) && /Agora: \+2 para plantar\./.test(t3) && /de \+1 \(Lento, Surdo, Abalado\.\.\.\) a \+5 \(Inconsciente, Dominado\.\.\.\)/.test(t3)
      && /Resultado 8: encontra a armadilha — a do Desafio \(9\), −1 pela área \(3m de raio\)\./.test(t3)
      && /Com uma segunda defesa, plantá-la fica mais fácil \(−1\)\./.test(t3) && /<option value="perceber"[^>]*>Perceber \(8\)<\/option>/.test(html)
      && /rolando Agilidade contra 10 para plantá-la; na falha, ela fica à vista de todos/.test(t3),
-     'plantar e perceber na janela: a barra (Perceber 8, Plantar 10), a conta do raio (3m: +1 e −1), a de plantar na preparação, a de perceber, a dica das duas defesas');
+     'plantar e perceber na janela: a barra (Perceber 8, Plantar 10 = 7 + 1 do raio + 2 do Agarrado além da cena), a conta do raio, o peso de cada condição (+1 o Agarrado, +5 o Inconsciente; o escolhido, +2 além da cena), a de perceber, a dica das duas defesas');
   app.definir('defesa2', 'bloqueio');
   let h3 = (await app._renderHTML()).innerHTML;
   ok(/<b>Plantar<\/b> 9/.test(h3) && /Com duas defesas, plantá-la fica mais fácil: −1\./.test(h3) && /−1 pelas duas defesas/.test(h3),
@@ -569,8 +646,9 @@ console.log('9) A janela');
      'um alvo: um espaço, as duas ficam na de Perceber do Desafio (9)');
   app.definir('tipo', 'natural');
   h3 = (await app._renderHTML()).innerHTML;
-  ok(!/<b>Plantar<\/b>/.test(h3) && /a ameaça natural vai sem rolagem/.test(h3) && /na área, −1 para perceber a cada 3m de raio no círculo/.test(h3),
-     'a ameaça natural: sem plantar (a área só mexe na de perceber)');
+  ok(!/<b>Plantar<\/b>/.test(h3) && /a ameaça natural vai sem rolagem/.test(h3) && /na área, −1 para perceber a cada 3m de raio no círculo/.test(h3)
+     && !/class="ar-peso/.test(h3) && !/para plantar\./.test(h3.replace(/<[^>]+>/g, ' ')),
+     'a ameaça natural: sem plantar (a área só mexe na de perceber; as condições não pesam)');
   app.definir('tipo', 'mecanica');
   app.definir('alcance', 'area');
   ok(/<select data-campo="animacao">/.test(html) && /<option value="" selected>Automática — Fosso ou piso falso \(a queda\) \(pelo nome e pela descrição\)<\/option>/.test(html)

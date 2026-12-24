@@ -196,6 +196,12 @@
  *           armadilhas — as da 0.43.0 e as da 0.44.0 —: no círculo, um passo
  *           a cada 3m de raio; no retângulo, a cada 6 m².
  *
+ *  0.46.0 — PLANTAR A PARTIR DE 7 E O PESO DAS CONDIÇÕES (pedido de 24/12,
+ *           01:49). A mesma migração (marca 0.46.0) passa de novo pelas
+ *           armadilhas — as da 0.43.0, da 0.44.0 e da 0.45.0 —: plantar parte
+ *           de 2 abaixo da de Perceber, e cada condição e efeito soma pelo
+ *           quão forte é (+1 a +5; além da cena, +1 a mais).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

@@ -15,10 +15,12 @@
  *
  * No equipamento, "Colocar no mapa" a põe na cena: quem entra rola Percepção
  * (armadilhas-mapa.mjs, pedido de 23/12). Para pô-la, quem a tem rola para
- * PLANTÁ-LA (pedidos de 24/12): a dificuldade parte da de Perceber do
- * Desafio; a área soma 1 nela e tira 1 da de perceber a cada 3m de raio (no
- * círculo) ou a cada 6 m² (no retângulo); duas defesas tiram 1 dela. A
- * janela mostra as duas e de onde elas saem.
+ * PLANTÁ-LA (pedidos de 24/12): a dificuldade parte de 2 abaixo da de
+ * Perceber do Desafio (7 no Desafio 1–3); a área soma 1 nela e tira 1 da de
+ * perceber a cada 3m de raio (no círculo) ou a cada 6 m² (no retângulo);
+ * cada condição e efeito soma pelo quão forte é (+1 a +5; além da cena, +1
+ * a mais); duas defesas tiram 1 dela. A janela mostra as duas, de onde elas
+ * saem e o peso de cada condição.
  *
  * Salvar cria o equipamento (categoria "Armadilha") com as animações padrão
  * do módulo — se a configuração "Animações automáticas nas magias criadas e
@@ -32,11 +34,12 @@
  */
 
 import {
-  DESAFIO_MAX, DESAFIO_MIN, DUAS_DEFESAS_NO_PLANTAR, EFEITO, FORMAS_DA_AREA, METROS_DE_RAIO_POR_PASSO, METROS_QUADRADOS_POR_PASSO,
-  ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
+  ALEM_DA_CENA_NO_PLANTAR, DESAFIO_MAX, DESAFIO_MIN, DUAS_DEFESAS_NO_PLANTAR, EFEITO, FORMAS_DA_AREA, METROS_DE_RAIO_POR_PASSO,
+  METROS_QUADRADOS_POR_PASSO, PESO_NO_PLANTAR, ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
   acertarEstado, ataqueDaArmadilha, contaDoPerceber, contaDoPlantar, custoDoPreparo, danoDaArmadilha,
   dificuldadeDePerceber, dificuldadeDePlantar, efeitosDoTipo, estadoInicial, faixaDoAtaque, fichaDaArmadilha, itemDaArmadilha,
-  linhaDoDesafio, medidaDaArea, passosDaArea, problemasDaArmadilha, rotuloDaDificuldade, tempoDePreparo,
+  linhaDoDesafio, medidaDaArea, passosDaArea, pesoDoEfeitoNoPlantar, pesoDosEfeitosNoPlantar, problemasDaArmadilha, rotuloDaDificuldade,
+  tempoDePreparo,
 } from "./armadilhas-dados.mjs";
 import { ESTILO } from "./criacao.mjs";
 import { animarItem, criarVerificador, MECANISMOS_DE_ARMADILHA, ORDEM_DOS_MECANISMOS, sugestaoDeMecanismo } from "./animacoes.mjs";
@@ -321,6 +324,8 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     partes.push(`<fieldset><legend>7 · Condições e efeitos <small>(opcional)</small></legend>
       <p class="cr-dica">Valem nos alvos que a armadilha acerta e duram até o fim da cena; um atributo os anula — ou duram além da cena, e só cuidados médicos ou magia os anulam.
       ${s.tipo === "magica" ? "" : "Os marcados com ¹ no guia são só das mágicas."}</p>
+      ${t.preparar ? `<p class="cr-dica ar-peso-dica">Cada um pesa na dificuldade de plantar, pelo quão forte é — de +1 (Lento, Surdo, Abalado...) a +5 (Inconsciente, Dominado...); as penalidades, por ponto; o que dura além da cena, +${ALEM_DA_CENA_NO_PLANTAR} a mais.${
+        s.efeitos.length ? ` <b>Agora: +${pesoDosEfeitosNoPlantar(s)} para plantar.</b>` : ""}</p>` : ""}
       <div class="ar-efeitos">${efeitosDoTipo(s.tipo).map((def) => this.#efeito(def)).join("")}</div>
     </fieldset>`);
     partes.push(`<fieldset><legend>8 e 9 · Preparação e custo</legend>
@@ -404,9 +409,11 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
   #efeito(def) {
     const s = this.armadilha;
     const sel = s.efeitos.find((e) => e.id === def.id);
-    const marca = `<label class="ar-efeito-nome"><input type="checkbox" data-efeito="${def.id}" ${sel ? "checked" : ""}> ${esc(def.nome)}${def.magica ? "¹" : ""}</label>`;
-    if (!sel) return `<div class="ar-efeito">${marca}</div>`;
     const t = TIPOS[s.tipo];
+    // O peso na dificuldade de plantar (01:49): o da tabela; nas penalidades, por ponto.
+    const peso = t.preparar ? `<small class="ar-peso" title="na dificuldade de plantar">+${PESO_NO_PLANTAR[def.id] ?? 1}${def.cada ? " cada" : ""}</small>` : "";
+    const marca = `<label class="ar-efeito-nome"><input type="checkbox" data-efeito="${def.id}" ${sel ? "checked" : ""}> ${esc(def.nome)}${def.magica ? "¹" : ""}${peso}</label>`;
+    if (!sel) return `<div class="ar-efeito">${marca}</div>`;
     const detalhes = [];
     if (def.cond || def.bonus) {
       detalhes.push(`<label>anula <select data-efeito-campo="${def.id}" data-sub="anula">${opcoes([["", def.ateSeLevantar ? "— (até se levantar)" : "—"], ...Object.entries(ROTULO_DO_ATRIBUTO)], sel.anula)}</select></label>`);
@@ -417,6 +424,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     }
     detalhes.push(`<label title="Dura além da cena: só cuidados médicos ou uma magia específica o anulam"><input type="checkbox" data-efeito-campo="${def.id}" data-sub="duradouro" ${sel.duradouro ? "checked" : ""}> além da cena</label>`);
     if (!def.cond && !def.bonus) detalhes.push(`<small class="cr-dica">fica no texto da armadilha</small>`);
+    if (t.preparar) detalhes.push(`<small class="ar-peso-total">+${pesoDoEfeitoNoPlantar(sel)} para plantar${sel.duradouro ? " (além da cena)" : ""}</small>`);
     return `<div class="ar-efeito marcado">${marca}<div class="ar-efeito-det">${detalhes.join("")}</div></div>`;
   }
 
@@ -484,6 +492,7 @@ const ESTILO_ARMADILHA = `<style>
   .ligeia-armadilha .ar-efeito.marcado { border-color: var(--color-border-light-primary, #8886); background: rgba(200,140,0,0.08); grid-column: span 2; }
   .ligeia-armadilha .ar-efeito-nome { display: flex; align-items: center; gap: 4px; }
   .ligeia-armadilha .ar-efeito-nome small { opacity: 0.7; margin-left: auto; }
+  .ligeia-armadilha .ar-efeito-det .ar-peso-total { margin-left: auto; font-weight: bold; opacity: 0.85; }
   .ligeia-armadilha .ar-efeito-det { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 2px 22px; font-size: 0.92em; }
   .ligeia-armadilha .ar-efeito-det label { display: flex; align-items: center; gap: 4px; }
   .ligeia-armadilha .ar-efeito-det select { width: auto; }

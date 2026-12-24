@@ -12,11 +12,12 @@
  * Posta pelo Mestre, fica ESCONDIDA dos jogadores; posta por um jogador,
  * fica à vista (é dele e do grupo).
  *
- * PLANTAR (pedidos de 24/12, 01:03 a 01:32) — escolhido o lugar, quem a põe
+ * PLANTAR (pedidos de 24/12, 01:03 a 01:49) — escolhido o lugar, quem a põe
  * rola o atributo de preparar da armadilha (com +1D por habilidade de
- * preparar do guia) contra a dificuldade de PLANTAR: a de Perceber do
- * Desafio, +1 a cada 3m de raio (no círculo) ou a cada 6 m² (no
- * retângulo), −1 com duas defesas. Todos rolam — o Mestre também, com a
+ * preparar do guia) contra a dificuldade de PLANTAR: 2 abaixo da de
+ * Perceber do Desafio, +1 a cada 3m de raio (no círculo) ou a cada 6 m² (no
+ * retângulo), + cada condição e efeito pelo quão forte é, −1 com duas
+ * defesas. Todos rolam — o Mestre também, com a
  * ficha que tem a armadilha; a ameaça natural vai sem rolar (ninguém a
  * planta).
  *   – deu certo: como acima (do Mestre, escondida; do jogador, à vista dele);
@@ -1784,23 +1785,25 @@ registrarMigracaoDeItem({
 });
 
 /* ------------------------------------------------------------------ */
-/*  As armadilhas de antes da 0.45.0: plantar e a área                  */
+/*  As armadilhas de antes da 0.46.0: plantar, a área e as condições    */
 /* ------------------------------------------------------------------ */
 
-/** A marca de quem já tem a regra de plantar de agora (a 0.44.0 marcava "0.44.0": essas passam de novo). */
-export const VERSAO_ARMADILHAS_PLANTAR = "0.45.0";
+/** A marca de quem já tem a regra de plantar de agora (as marcadas "0.44.0" ou "0.45.0" passam de novo). */
+export const VERSAO_ARMADILHAS_PLANTAR = "0.46.0";
 
 /**
- * A armadilha de antes da 0.45.0 (pedidos de 24/12) — a da 0.43.0, sem
- * plantar, e a da 0.44.0, com a área nos m² de verdade (um passo a cada
- * 3 m²): "Colocar no mapa" passa a dizer a rolagem de plantar e a Percepção
- * com a área de agora (no círculo, o raio; no retângulo, a cada 6 m²) — o
- * rótulo, no mesmo lugar da lista, se ainda for o de uma delas; o resto da
- * ação fica —; a ficha, a dificuldade de Perceber com a área, a nota da área
- * e o parágrafo de plantar — só onde o texto ainda é o que elas escreviam
- * (fichaComAsRegrasDePlantar). A regra vale mesmo sem a migração: "Colocar
- * no mapa" lê a receita. Uma vez só. Null = nada a mudar (a armadilha nova
- * já sai assim).
+ * A armadilha de antes da 0.46.0 (pedidos de 24/12) — a da 0.43.0, sem
+ * plantar; a da 0.44.0, com a área nos m² de verdade (um passo a cada
+ * 3 m²); a da 0.45.0, com plantar a partir da de Perceber e sem as
+ * condições: "Colocar no mapa" passa a dizer a rolagem de plantar de agora
+ * (2 abaixo da de Perceber, a área — o raio no círculo, a cada 6 m² no
+ * retângulo —, as condições pelo peso delas, as duas defesas) e a Percepção
+ * com a área — o rótulo, no mesmo lugar da lista, se ainda for o de uma
+ * delas; o resto da ação fica —; a ficha, a dificuldade de Perceber com a
+ * área, a nota da área e o parágrafo de plantar — só onde o texto ainda é o
+ * que elas escreviam (fichaComAsRegrasDePlantar). A regra vale mesmo sem a
+ * migração: "Colocar no mapa" lê a receita. Uma vez só. Null = nada a mudar
+ * (a armadilha nova já sai assim).
  */
 export function acertarArmadilhaPlantar(dados) {
   const receita = dados?.flags?.[MODULE_ID]?.armadilha;
@@ -1825,7 +1828,7 @@ export function acertarArmadilhaPlantar(dados) {
 
 registrarMigracaoDeItem({
   acertar: (dados) => acertarArmadilhaPlantar(dados),
-  aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas passaram a rolar para plantar no mapa (a dificuldade de Perceber, +1 a cada 3m de raio no círculo ou a cada 6 m² no retângulo, −1 com duas defesas; na falha, ela fica à vista de todos) — e a área tira o mesmo da dificuldade de Perceber.`,
+  aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas passaram a rolar para plantar no mapa (2 abaixo da dificuldade de Perceber, +1 a cada 3m de raio no círculo ou a cada 6 m² no retângulo, + cada condição pelo quão forte é, −1 com duas defesas; na falha, ela fica à vista de todos) — e a área tira 1 da dificuldade de Perceber pelos mesmos passos.`,
 });
 
 /* ------------------------------------------------------------------ */
