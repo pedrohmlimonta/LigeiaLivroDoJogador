@@ -39,8 +39,10 @@
  * ameaça natural ninguém planta: vai sem rolagem. Desde 01:49, a de plantar
  * parte de 2 ABAIXO da de Perceber do Desafio (7 no Desafio 1–3), e cada
  * CONDIÇÃO E EFEITO soma, pelo quão forte é (como o preço dos efeitos do
- * veneno): +1 (Lento, Surdo, Abalado...) a +5 (Inconsciente, Dominado,
- * Transforma); o que dura além da cena, +1 a mais.
+ * veneno): +1 (Lento, Surdo, Abalado...) a +5 (Dominado, Transforma) — e o
+ * Inconsciente, +10 (02:17); o que dura além da cena, +1 a mais. O DANO se
+ * escolhe (02:15): de 1 até o da tabela, ou sem dano; cada ponto a menos
+ * tira 1 da de plantar (sem dano, o da tabela inteiro).
  */
 
 import { novaAcao, novoApplies } from "./spellforge.mjs";
@@ -254,12 +256,26 @@ export function ataqueDaArmadilha(estado) {
   return escolhido != null && faixaDoAtaque(estado?.desafio).includes(escolhido) ? escolhido : ataquePadrao(estado?.desafio);
 }
 
-/** O dano da armadilha pela tabela (0 sem dano): ação única ou contínua, alvo ou área. */
+/** O dano da TABELA no Desafio (mesmo sem dano escolhido): ação única ou contínua, alvo ou área. */
+export function danoDaTabela(estado) {
+  const l = linhaDoDesafio(estado?.desafio);
+  return l[estado?.frequencia === "continua" ? "continua" : "unica"][estado?.alcance === "area" ? "area" : "alvo"];
+}
+
+/**
+ * O dano da armadilha (0 sem dano): o ESCOLHIDO (pedido de 24/12, 02:15) —
+ * de 1 até o da tabela; acima dele, ou sem escolha, o da tabela. Cada ponto
+ * a menos tira 1 da dificuldade de plantar; sem dano, o da tabela inteiro.
+ */
 export function danoDaArmadilha(estado) {
   if (!estado?.dano) return 0;
-  const l = linhaDoDesafio(estado.desafio);
-  return l[estado.frequencia === "continua" ? "continua" : "unica"][estado.alcance === "area" ? "area" : "alvo"];
+  const tabela = danoDaTabela(estado);
+  const v = danoEscolhido(estado.danoValor);
+  return v == null || v >= tabela ? tabela : Math.max(1, v);
 }
+
+/** O dano escolhido, como número (null = nenhum: o da tabela). O inteiro() leria null e "" como 0. */
+function danoEscolhido(v) { return v == null || v === "" ? null : inteiro(v, null); }
 
 /** O custo de preparo do Desafio: { vo, pm } (os PMs só valem nas mágicas). */
 export function custoDoPreparo(d) {
@@ -320,8 +336,12 @@ export const PESO_NO_PLANTAR = Object.freeze({
   caido: 2, enfraquecido: 2, exausto: 2, pasmo: 2, anula_magia: 2, corrupcao: 2, cura_inimigos: 2,
   cego: 3, enfeiticado: 3, invoca: 3, teleporta: 3,
   atordoado: 4, paralisado: 4, copia: 4,
-  dominado: 5, inconsciente: 5, transforma: 5,
+  dominado: 5, transforma: 5,
+  // O Inconsciente, sozinho: +10 (pedido de 24/12, 02:17; na 0.46.0, +5).
+  inconsciente: 10,
 });
+/** Os pesos da 0.46.0 (o Inconsciente com +5): a migração precisa deles para achar o que ela escreveu. */
+const PESO_DA_046 = Object.freeze({ ...PESO_NO_PLANTAR, inconsciente: 5 });
 /** O que dura além da cena: +1 a mais. */
 export const ALEM_DA_CENA_NO_PLANTAR = 1;
 
@@ -338,14 +358,16 @@ function areaDe(s) {
 export const metrosQuadrados = (a) => String(Number((Number(a) || 0).toFixed(2))).replace(".", ",");
 
 /** O peso de um efeito escolhido: o dele (por ponto, nas penalidades), +1 se dura além da cena. */
-function pesoDe(sel) {
+function pesoDe(sel, pesos = PESO_NO_PLANTAR) {
   const def = EFEITO[sel?.id];
   if (!def) return 0;
   const pontos = def.cada ? Math.max(1, inteiro(sel.quantos, 1)) : 1;
-  return (PESO_NO_PLANTAR[sel.id] ?? 1) * pontos + (sel.duradouro ? ALEM_DA_CENA_NO_PLANTAR : 0);
+  return (pesos[sel.id] ?? 1) * pontos + (sel.duradouro ? ALEM_DA_CENA_NO_PLANTAR : 0);
 }
 /** Quanto as condições e os efeitos somam (estado acertado). */
-function pesoDosEfeitos(s) { return (s.efeitos ?? []).reduce((t, e) => t + pesoDe(e), 0); }
+function pesoDosEfeitos(s, pesos = PESO_NO_PLANTAR) { return (s.efeitos ?? []).reduce((t, e) => t + pesoDe(e, pesos), 0); }
+/** Quanto de dano ela deixa de causar (o da tabela menos o escolhido; sem dano, o da tabela inteiro). */
+function danoAMenos(s) { return Math.max(0, danoDaTabela(s) - danoDaArmadilha(s)); }
 /** O nome do efeito na conta: "Inconsciente", "−2 nas defesas", "Lento além da cena". */
 function nomeNaConta(sel) {
   const def = EFEITO[sel.id];
@@ -361,16 +383,18 @@ const medidaAtual = (s) => (formaValida(s.forma) === "retangulo" ? `${metrosQuad
 
 /**
  * As regras de plantar. A de AGORA: a de Perceber do Desafio menos 2, a área
- * (o raio no círculo, a cada 6 m² no retângulo), as condições e os efeitos e
- * as duas defesas. As de antes — que a migração precisa para achar o que
- * cada versão escreveu —: a da 0.45.0 (a de Perceber, sem os 2 a menos e
- * sem as condições) e a da 0.44.0 (além disso, a área nos m² de verdade, um
- * passo a cada 3 m²).
+ * (o raio no círculo, a cada 6 m² no retângulo), as condições e os efeitos
+ * (o Inconsciente com +10), o dano a menos e as duas defesas. As de antes —
+ * que a migração precisa para achar o que cada versão escreveu —: a da
+ * 0.46.0 (sem o dano a menos; o Inconsciente com +5), a da 0.45.0 (a de
+ * Perceber, sem os 2 a menos e sem as condições) e a da 0.44.0 (além disso,
+ * a área nos m² de verdade, um passo a cada 3 m²).
  */
 const REGRAS_DE_PLANTAR = Object.freeze({
-  atual: { passos: passosAtuais, medida: medidaAtual, abaixo: PLANTAR_ABAIXO_DE_PERCEBER, efeitos: true },
-  "0.45.0": { passos: passosAtuais, medida: medidaAtual, abaixo: 0, efeitos: false },
-  "0.44.0": { passos: (s) => Math.floor(areaDe(s) / 3 + 1e-9), medida: (s) => `${metrosQuadrados(areaDe(s))} m²`, abaixo: 0, efeitos: false },
+  atual: { passos: passosAtuais, medida: medidaAtual, abaixo: PLANTAR_ABAIXO_DE_PERCEBER, pesos: PESO_NO_PLANTAR, dano: true },
+  "0.46.0": { passos: passosAtuais, medida: medidaAtual, abaixo: PLANTAR_ABAIXO_DE_PERCEBER, pesos: PESO_DA_046, dano: false },
+  "0.45.0": { passos: passosAtuais, medida: medidaAtual, abaixo: 0, pesos: null, dano: false },
+  "0.44.0": { passos: (s) => Math.floor(areaDe(s) / 3 + 1e-9), medida: (s) => `${metrosQuadrados(areaDe(s))} m²`, abaixo: 0, pesos: null, dano: false },
 });
 const ATUAL = REGRAS_DE_PLANTAR.atual;
 
@@ -378,11 +402,15 @@ const ATUAL = REGRAS_DE_PLANTAR.atual;
 function passosDe(s, r = ATUAL) { return r.passos(s); }
 /** A dificuldade de perceber: a do Desafio, −1 por passo da área (no mínimo 1). As condições não mexem nela. */
 function perceberDe(s, r = ATUAL) { return Math.max(PERCEBER_MIN, linhaDoDesafio(s.desafio).perceber - passosDe(s, r)); }
-/** A de plantar: a de Perceber do Desafio menos 2, +1 por passo da área, + as condições, −1 com duas defesas (null: a ameaça natural ninguém planta). */
+/**
+ * A de plantar: a de Perceber do Desafio menos 2, +1 por passo da área, + as
+ * condições, − o dano a menos, −1 com duas defesas (null: a ameaça natural
+ * ninguém planta). Nunca abaixo de 1.
+ */
 function plantarDe(s, r = ATUAL) {
   if (!TIPOS[s.tipo]?.preparar) return null;
-  return Math.max(1, linhaDoDesafio(s.desafio).perceber - r.abaixo + passosDe(s, r) + (r.efeitos ? pesoDosEfeitos(s) : 0)
-    - (s.defesa2 ? DUAS_DEFESAS_NO_PLANTAR : 0));
+  return Math.max(1, linhaDoDesafio(s.desafio).perceber - r.abaixo + passosDe(s, r) + (r.pesos ? pesoDosEfeitos(s, r.pesos) : 0)
+    - (r.dano ? danoAMenos(s) : 0) - (s.defesa2 ? DUAS_DEFESAS_NO_PLANTAR : 0));
 }
 
 /** A área da armadilha em m² (a de alvo: um espaço, 2,25 m²). */
@@ -399,12 +427,14 @@ export const dificuldadeDePlantar = (estado) => plantarDe(acertarEstado(estado))
 export const pesoDoEfeitoNoPlantar = (sel) => pesoDe(sel);
 /** Quanto as condições e os efeitos da armadilha somam na dificuldade de plantar. */
 export const pesoDosEfeitosNoPlantar = (estado) => pesoDosEfeitos(acertarEstado(estado));
+/** Quanto o dano a menos tira da dificuldade de plantar (o da tabela menos o escolhido; sem dano, o da tabela). */
+export const danoAMenosNoPlantar = (estado) => danoAMenos(acertarEstado(estado));
 
 /**
  * De onde sai a de plantar (estado acertado): "a de Perceber do Desafio
- * menos 2 (7), +1 pela área (3m de raio), +6 pelas condições e efeitos
- * (Inconsciente +5, Lento +1), −1 pelas duas defesas" — nas regras de
- * antes, como elas escreviam.
+ * menos 2 (7), +1 pela área (3m de raio), +11 pelas condições e efeitos
+ * (Inconsciente +10, Lento +1), −5 pelo dano menor (+1 em vez de +6), −1
+ * pelas duas defesas" — nas regras de antes, como elas escreviam.
  */
 function contaDoPlantarDe(s, r = ATUAL) {
   if (plantarDe(s, r) == null) return "";
@@ -412,8 +442,16 @@ function contaDoPlantarDe(s, r = ATUAL) {
   const partes = [r.abaixo ? `a de Perceber do Desafio menos ${r.abaixo} (${b - r.abaixo})` : `a de Perceber do Desafio (${b})`];
   const n = passosDe(s, r);
   if (n) partes.push(`+${n} pela área (${r.medida(s)})`);
-  const ef = r.efeitos ? pesoDosEfeitos(s) : 0;
-  if (ef) partes.push(`+${ef} pelas condições e efeitos (${s.efeitos.filter((e) => pesoDe(e)).map((e) => `${nomeNaConta(e)} +${pesoDe(e)}`).join(", ")})`);
+  const ef = r.pesos ? pesoDosEfeitos(s, r.pesos) : 0;
+  if (ef) {
+    partes.push(`+${ef} pelas condições e efeitos (${s.efeitos.filter((e) => pesoDe(e, r.pesos))
+      .map((e) => `${nomeNaConta(e)} +${pesoDe(e, r.pesos)}`).join(", ")})`);
+  }
+  const menos = r.dano ? danoAMenos(s) : 0;
+  if (menos) {
+    partes.push(s.dano ? `−${menos} pelo dano menor (+${danoDaArmadilha(s)} em vez de +${danoDaTabela(s)})`
+      : `−${menos} por não causar dano (a tabela daria +${danoDaTabela(s)})`);
+  }
   if (s.defesa2) partes.push(`−${DUAS_DEFESAS_NO_PLANTAR} pelas duas defesas`);
   return partes.join(", ");
 }
@@ -438,7 +476,7 @@ export function contaDoPerceber(estado) {
 export function estadoInicial(extra = {}) {
   return {
     nome: "", descricao: "", tipo: "mecanica", desafio: 1, ataque: null,
-    frequencia: "unica", defesa: "esquiva", defesa2: "", dano: "perfuracao",
+    frequencia: "unica", defesa: "esquiva", defesa2: "", dano: "perfuracao", danoValor: null,
     alcance: "alvo", forma: "circulo", tamanho: "1.5", largura: "1.5", soInimigos: false,
     efeitos: [], desarmarAttr: "", prepararAttr: "",
     perceberExtras: [], interacoes: [],
@@ -468,6 +506,9 @@ export function acertarEstado(estado) {
   if (s.defesa2 && (!t.defesas.includes(s.defesa2) || s.defesa2 === s.defesa)) s.defesa2 = "";
   s.alcance = s.alcance === "area" ? "area" : "alvo";
   s.forma = formaValida(s.forma);
+  // O dano escolhido (02:15): de 1 até o da tabela; o da tabela (ou sem dano) fica null — e segue o Desafio.
+  const escolhido = s.dano ? danoEscolhido(s.danoValor) : null;
+  s.danoValor = escolhido == null || escolhido >= danoDaTabela(s) ? null : Math.max(1, escolhido);
   if (tipo !== "magica") s.soInimigos = false;
   const permitidos = new Set(efeitosDoTipo(tipo).map((e) => e.id));
   s.efeitos = (s.efeitos ?? []).filter((e) => permitidos.has(e?.id)).map((e) => ({
@@ -659,8 +700,9 @@ function notaDasHabilidades(s, r = ATUAL) {
 /**
  * A ficha salva antes com as regras de plantar de agora (a migração,
  * armadilhas-mapa.mjs) — a da 0.43.0 (sem plantar), a da 0.44.0 (a área
- * nos m² de verdade, um passo a cada 3 m²) e a da 0.45.0 (plantar a partir
- * da de Perceber, sem as condições): a dificuldade de Perceber com a área —
+ * nos m² de verdade, um passo a cada 3 m²), a da 0.45.0 (plantar a partir
+ * da de Perceber, sem as condições) e a da 0.46.0 (sem o dano a menos; o
+ * Inconsciente com +5): a dificuldade de Perceber com a área —
  * na linha da armadilha e no que se faz contra ela —, a nota da área e o
  * parágrafo de plantar depois do de preparar. Troca só o que achar como
  * aquelas versões escreviam: o que foi mudado à mão fica.
@@ -684,7 +726,7 @@ export function fichaComAsRegrasDePlantar(html, estado) {
   const nota = notaDasHabilidades(s);
   for (const antes of [notaDasHabilidades(s, r44), notaDasHabilidades(s, null)]) if (antes !== nota) out = out.replace(antes, nota);
   const plantar = paragrafoDePlantar(s);
-  for (const r of [r44, REGRAS_DE_PLANTAR["0.45.0"]]) {
+  for (const r of [r44, REGRAS_DE_PLANTAR["0.45.0"], REGRAS_DE_PLANTAR["0.46.0"]]) {
     const antes = paragrafoDePlantar(s, r);
     if (plantar && antes && antes !== plantar) out = out.replace(antes, plantar);
   }
@@ -763,14 +805,15 @@ export function acaoDeColocar(estado) {
 
 /**
  * Os rótulos que as versões de antes davam ao "Colocar no mapa" — o da
- * 0.43.0 (sem plantar), o da 0.44.0 (a área nos m², um passo a cada 3 m²) e
- * o da 0.45.0 (sem as condições): a migração só troca o que ainda é um deles.
+ * 0.43.0 (sem plantar), o da 0.44.0 (a área nos m², um passo a cada 3 m²),
+ * o da 0.45.0 (sem as condições) e o da 0.46.0 (sem o dano a menos; o
+ * Inconsciente com +5): a migração só troca o que ainda é um deles.
  */
 export function rotulosAntigosDoColocar(estado) {
   const s = acertarEstado(estado);
   const onde = s.alcance === "area" ? areaEmPalavras(s) : "um espaço";
   return [`${ROTULO_COLOCAR} (${onde}; quem entra rola Percepção contra ${linhaDoDesafio(s.desafio).perceber})`,
-    rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.44.0"]), rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.45.0"])];
+    rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.44.0"]), rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.45.0"]), rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.46.0"])];
 }
 
 /**

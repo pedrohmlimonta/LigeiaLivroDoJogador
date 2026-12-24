@@ -18,9 +18,11 @@
  * PLANTÁ-LA (pedidos de 24/12): a dificuldade parte de 2 abaixo da de
  * Perceber do Desafio (7 no Desafio 1–3); a área soma 1 nela e tira 1 da de
  * perceber a cada 3m de raio (no círculo) ou a cada 6 m² (no retângulo);
- * cada condição e efeito soma pelo quão forte é (+1 a +5; além da cena, +1
- * a mais); duas defesas tiram 1 dela. A janela mostra as duas, de onde elas
- * saem e o peso de cada condição.
+ * cada condição e efeito soma pelo quão forte é (+1 a +5, o Inconsciente
+ * +10; além da cena, +1 a mais); o dano escolhido abaixo do da tabela tira 1
+ * por ponto (sem dano, o da tabela inteiro); duas defesas tiram 1 dela. A
+ * janela mostra as duas, de onde elas saem, o peso de cada condição e o do
+ * dano.
  *
  * Salvar cria o equipamento (categoria "Armadilha") com as animações padrão
  * do módulo — se a configuração "Animações automáticas nas magias criadas e
@@ -36,7 +38,7 @@
 import {
   ALEM_DA_CENA_NO_PLANTAR, DESAFIO_MAX, DESAFIO_MIN, DUAS_DEFESAS_NO_PLANTAR, EFEITO, FORMAS_DA_AREA, METROS_DE_RAIO_POR_PASSO,
   METROS_QUADRADOS_POR_PASSO, PESO_NO_PLANTAR, ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
-  acertarEstado, ataqueDaArmadilha, contaDoPerceber, contaDoPlantar, custoDoPreparo, danoDaArmadilha,
+  acertarEstado, ataqueDaArmadilha, contaDoPerceber, contaDoPlantar, custoDoPreparo, danoAMenosNoPlantar, danoDaArmadilha, danoDaTabela,
   dificuldadeDePerceber, dificuldadeDePlantar, efeitosDoTipo, estadoInicial, faixaDoAtaque, fichaDaArmadilha, itemDaArmadilha,
   linhaDoDesafio, medidaDaArea, passosDaArea, pesoDoEfeitoNoPlantar, pesoDosEfeitosNoPlantar, problemasDaArmadilha, rotuloDaDificuldade,
   tempoDePreparo,
@@ -295,12 +297,20 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
         !t.preparar ? "" : s.defesa2 ? ` Com duas defesas, plantá-la fica mais fácil: −${DUAS_DEFESAS_NO_PLANTAR}.`
           : ` Com uma segunda defesa, plantá-la fica mais fácil (−${DUAS_DEFESAS_NO_PLANTAR}).`}</p>
     </fieldset>`);
+    // O dano se escolhe (24/12, 02:15): de 1 até o da tabela; cada ponto a menos tira 1 da dificuldade de plantar.
+    const tabela = danoDaTabela(s);
+    const valores = Array.from({ length: tabela }, (_, i) => tabela - i).map((v) => [v === tabela ? "" : String(v),
+      `+${v}${v === tabela ? " (o da tabela)" : t.preparar ? ` (−${tabela - v} para plantar)` : ""}`]);
+    const menos = danoAMenosNoPlantar(s);
     partes.push(`<fieldset><legend>5 · Dano</legend>
       <div class="ar-linha">
         <label>Tipo ${sel("dano", [...t.danos.map((d) => [d, ROTULO_DO_DANO[d]]), ["", "Sem dano"]], s.dano)}</label>
-        <span>${s.dano ? `${ROTULO_DO_DANO[s.dano]} +${danoDaArmadilha(s)}` : "sem dano"}</span>
+        ${s.dano && tabela > 1 ? `<label>Dano ${sel("danoValor", valores, s.danoValor == null ? "" : String(s.danoValor))}</label>`
+          : `<span>${s.dano ? `${ROTULO_DO_DANO[s.dano]} +${danoDaArmadilha(s)}` : "sem dano"}</span>`}
       </div>
-      <p class="cr-dica">Na tabela: ação única ${l.unica.alvo} (alvo) / ${l.unica.area} (área); ação contínua ${l.continua.alvo} (alvo) / ${l.continua.area} (área).</p>
+      <p class="cr-dica">Na tabela: ação única ${l.unica.alvo} (alvo) / ${l.unica.area} (área); ação contínua ${l.continua.alvo} (alvo) / ${l.continua.area} (área).${
+        t.preparar ? ` O dano se escolhe, de 1 até o da tabela (+${tabela}): cada ponto a menos tira 1 da dificuldade de plantar; sem dano, −${tabela}.${
+          menos ? ` <b>Agora: −${menos} para plantar.</b>` : ""}` : " O dano se escolhe, de 1 até o da tabela."}</p>
     </fieldset>`);
     partes.push(`<fieldset><legend>6 · Área de ação</legend>
       <div class="ar-opcoes">
@@ -324,7 +334,7 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     partes.push(`<fieldset><legend>7 · Condições e efeitos <small>(opcional)</small></legend>
       <p class="cr-dica">Valem nos alvos que a armadilha acerta e duram até o fim da cena; um atributo os anula — ou duram além da cena, e só cuidados médicos ou magia os anulam.
       ${s.tipo === "magica" ? "" : "Os marcados com ¹ no guia são só das mágicas."}</p>
-      ${t.preparar ? `<p class="cr-dica ar-peso-dica">Cada um pesa na dificuldade de plantar, pelo quão forte é — de +1 (Lento, Surdo, Abalado...) a +5 (Inconsciente, Dominado...); as penalidades, por ponto; o que dura além da cena, +${ALEM_DA_CENA_NO_PLANTAR} a mais.${
+      ${t.preparar ? `<p class="cr-dica ar-peso-dica">Cada um pesa na dificuldade de plantar, pelo quão forte é — de +1 (Lento, Surdo, Abalado...) a +5 (Dominado, Transforma...), e o Inconsciente, +${PESO_NO_PLANTAR.inconsciente}; as penalidades, por ponto; o que dura além da cena, +${ALEM_DA_CENA_NO_PLANTAR} a mais.${
         s.efeitos.length ? ` <b>Agora: +${pesoDosEfeitosNoPlantar(s)} para plantar.</b>` : ""}</p>` : ""}
       <div class="ar-efeitos">${efeitosDoTipo(s.tipo).map((def) => this.#efeito(def)).join("")}</div>
     </fieldset>`);

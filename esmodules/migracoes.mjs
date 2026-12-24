@@ -202,6 +202,12 @@
  *           de 2 abaixo da de Perceber, e cada condição e efeito soma pelo
  *           quão forte é (+1 a +5; além da cena, +1 a mais).
  *
+ *  0.47.0 — O DANO ESCOLHIDO E O INCONSCIENTE +10 (pedido de 24/12, 02:15 e
+ *           02:17). A mesma migração (marca 0.47.0): as armadilhas sem dano
+ *           descem o dano da tabela na dificuldade de plantar; o Inconsciente
+ *           passa a pesar +10. As com dano ficam como estão (não tinham dano
+ *           escolhido: é o da tabela).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
