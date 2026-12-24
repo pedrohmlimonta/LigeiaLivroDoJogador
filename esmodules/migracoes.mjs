@@ -182,6 +182,15 @@
  *           (fxEnchantDamage no efeito que encanta) — encantamentos-mesa.mjs,
  *           acertarMarcasNasAcoes, registrada aqui por registrarMigracaoDeItem.
  *
+ *  0.44.0 — PLANTAR A ARMADILHA E A ÁREA (pedidos de 24/12, 01:03 a 01:05).
+ *           As armadilhas das fichas: "Colocar no mapa" com a rolagem de
+ *           plantar e a Percepção com a área no rótulo; a ficha com a
+ *           dificuldade de Perceber menos a área e o parágrafo de plantar
+ *           (armadilhas-mapa.mjs, acertarArmadilhaPlantar). As migrações de
+ *           fora passam a ver a descrição umas das outras (a 0.33.0 tira o
+ *           XP, a 0.44.0 escreve por cima disso). Uma vez só por armadilha;
+ *           as que já estão no mapa ficam como foram postas.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -840,6 +849,23 @@ async function definicoesDoCompendio(packs) {
 }
 
 /**
+ * Os dados com as mudanças "system.<campo>" de uma atualização: a migração
+ * de fora seguinte vê o que a de antes mudou (a 0.44.0 das armadilhas, a
+ * descrição sem o XP que a 0.33.0 acabou de tirar).
+ */
+export function comMudancasNoSystem(dados, upd) {
+  const system = { ...(dados?.system ?? {}) };
+  let mudou = false;
+  for (const [k, v] of Object.entries(upd ?? {})) {
+    const m = /^system\.([^.]+)$/.exec(k);
+    if (!m) continue;
+    system[m[1]] = v;
+    mudou = true;
+  }
+  return mudou ? { ...dados, system } : dados;
+}
+
+/**
  * Passa as migrações pelos itens do mundo e das fichas (só o Mestre ativo).
  * @returns {Promise<number>} quantos itens mudaram
  */
@@ -907,16 +933,18 @@ export async function migrarMundo(g = globalThis.game) {
     // E o visual de área nas animações automáticas, por cima de tudo.
     const acoesUltimas = areas?.["system.actions"] ?? acoesFinais;
     const visuais = acertarVisuais(acoesUltimas ? { ...dados, system: { ...dados.system, actions: acoesUltimas } } : dados);
-    // As de outros arquivos (as armadilhas no mapa), por cima de tudo.
-    let acoesDeFora = visuais?.["system.actions"] ?? acoesUltimas;
+    // As de outros arquivos (as armadilhas no mapa), por cima de tudo — cada
+    // uma vê o que as de antes mudaram no system (as ações, a descrição...).
+    const acoesDeFora = visuais?.["system.actions"] ?? acoesUltimas;
+    let atual = acoesDeFora ? { ...dados, system: { ...dados.system, actions: acoesDeFora } } : dados;
     const deFora = [];
     for (const m of DE_FORA) {
       let r = null;
-      try { r = m.acertar(acoesDeFora ? { ...dados, system: { ...dados.system, actions: acoesDeFora } } : dados); }
+      try { r = m.acertar(atual); }
       catch (e) { console.warn("Ligeia — Livro do Jogador | migração:", e); }
       if (!r) continue;
       deFora.push([m, r]);
-      acoesDeFora = r["system.actions"] ?? acoesDeFora;
+      atual = comMudancasNoSystem(atual, r);
     }
     if (!cd && !listas && !preco && !subgrupos && !colateral && !sons && !turnos && !conjuracao && !carreira && !areas && !visuais && !deFora.length) continue;
     try {

@@ -12,6 +12,19 @@
  * Posta pelo Mestre, fica ESCONDIDA dos jogadores; posta por um jogador,
  * fica à vista (é dele e do grupo).
  *
+ * PLANTAR (pedidos de 24/12, 01:03 a 01:05) — escolhido o lugar, quem a põe
+ * rola o atributo de preparar da armadilha (com +1D por habilidade de
+ * preparar do guia) contra a dificuldade de PLANTAR: a de Perceber do
+ * Desafio, +1 a cada 3 m² de área, −1 com duas defesas. Todos rolam — o
+ * Mestre também, com a ficha que tem a armadilha; a ameaça natural vai sem
+ * rolar (ninguém a planta).
+ *   – deu certo: como acima (do Mestre, escondida; do jogador, à vista dele);
+ *   – falhou: ela vai para o mapa À VISTA DE TODOS — revelada para os
+ *     jogadores, e quem entra (de qualquer lado) para antes, sem rolar.
+ *     Esconder pelo cartão do Mestre tira isso.
+ * A Percepção de quem entra é contra a dificuldade de PERCEBER da armadilha:
+ * a do Desafio, −1 a cada 3 m² (no mínimo 1).
+ *
  * QUEM ENTRA — o gatilho do guia: "entrar no espaço ocupado pela armadilha".
  *   · quem armou e os aliados dele (o lado de quem armou: os monstros do
  *     covil, o grupo do personagem que a montou) passam sem disparar — eles
@@ -60,8 +73,9 @@
  * liga ou desliga e tira do mapa.
  */
 
-import { PERICIAS, ROTULO_DO_ATRIBUTO, acaoDeColocar, acertarEstado, atributosDeDesarmar, ehAcaoDeColocar,
-  ehAtaqueDaArmadilha, linhaDoDesafio, rotuloDaDificuldade } from "./armadilhas-dados.mjs";
+import { PERICIAS, ROTULO_DO_ATRIBUTO, acaoDeColocar, acertarEstado, atributosDeDesarmar, dificuldadeDePerceber,
+  dificuldadeDePlantar, ehAcaoDeColocar, ehAtaqueDaArmadilha, fichaComAsRegrasDePlantar, linhaDoDesafio, rotuloDaDificuldade,
+  rotuloDoColocarDa043 } from "./armadilhas-dados.mjs";
 import { doSistema } from "./barreiras.mjs";
 import { existeNoSequencer, semAnimacao, ehSilencio, animacaoAutomatica, animarItem, criarVerificador, silencio,
   NOME_DO_SILENCIO, MECANISMOS_DE_ARMADILHA, chavesDoMecanismo, mecanismoDaArmadilha } from "./animacoes.mjs";
@@ -122,9 +136,13 @@ export function armadilhaDe(area) {
 
 /**
  * O que a área guarda da armadilha: o necessário para perceber, desarmar e
- * disparar sem abrir o item — e quem já sabe dela.
+ * disparar sem abrir o item — e quem já sabe dela. `perceber` é a da
+ * armadilha (o Desafio, menos a área); `plantar`, a dificuldade com que foi
+ * plantada (null: a ameaça natural); `aVistaDeTodos`, plantada mal (24/12):
+ * quem entra, de qualquer lado, já sabe dela.
  */
-export function dadosDaArmadilhaNoMapa(receita, { itemUuid = null, donoUuid = null, autor = null, escondida = true, doMestre = true } = {}) {
+export function dadosDaArmadilhaNoMapa(receita, { itemUuid = null, donoUuid = null, autor = null, escondida = true, doMestre = true,
+  aVistaDeTodos = false } = {}) {
   const s = acertarEstado(receita);
   const l = linhaDoDesafio(s.desafio);
   return {
@@ -132,11 +150,11 @@ export function dadosDaArmadilhaNoMapa(receita, { itemUuid = null, donoUuid = nu
     nome: String(s.nome ?? "").trim() || "Armadilha",
     tipo: s.tipo, frequencia: s.frequencia, alcance: s.alcance, forma: s.forma,
     desafio: s.desafio, dano: s.dano, mecanismo: mecanismoDaArmadilha(s),
-    perceber: l.perceber, desarmar: l.desarmar, atributos: atributosDeDesarmar(s),
+    perceber: dificuldadeDePerceber(s), plantar: dificuldadeDePlantar(s), desarmar: l.desarmar, atributos: atributosDeDesarmar(s),
     extras: (s.perceberExtras ?? []).filter((x) => String(x.texto ?? "").trim()).map((x) => ({ cd: x.cd, texto: String(x.texto).trim() })),
     soInimigos: !!s.soInimigos,
     itemUuid, donoUuid, autor, doMestre: !!doMestre,
-    escondida: !!escondida, desligada: false,
+    escondida: !!escondida && !aVistaDeTodos, desligada: false, aVistaDeTodos: !!aVistaDeTodos,
     // Quem já sabe dela: percebeu (rolou e achou) ou foi pego por ela.
     percebeu: [], pegos: [],
   };
@@ -342,7 +360,8 @@ export function waypointsAte(waypoints, antes, origem = null) {
  *  "imune"    — o lado de quem armou numa mágica "Apenas Inimigos": nem
  *               empurrado ele dispara;
  *  "conhece"  — já percebeu ou já foi pego — ou é personagem de jogador e a
- *               armadilha está à vista dos jogadores (revelada): para antes,
+ *               armadilha está à vista dos jogadores (revelada) — ou ela foi
+ *               plantada mal e está à vista de todos (24/12): para antes,
  *               sem rolar;
  *  "estranho" — rola Percepção.
  */
@@ -352,6 +371,7 @@ export function papelNaArmadilha(arm, uuid, { ehDono = false, ehAliado = false, 
   if (mesmoLado && arm?.tipo !== "natural") return "lado";
   if (uuid && ((arm?.percebeu ?? []).includes(uuid) || (arm?.pegos ?? []).includes(uuid))) return "conhece";
   if (deJogador && visivel) return "conhece";
+  if (arm?.aVistaDeTodos) return "conhece";
   return "estranho";
 }
 
@@ -1173,10 +1193,11 @@ export function estaEscondida(area, g = globalThis) {
   return !!armadilhaDe(area)?.escondida;
 }
 
-/** Revela (ou esconde) a armadilha dos jogadores. */
+/** Revela (ou esconde) a armadilha dos jogadores. Esconder tira também o "à vista de todos" da plantada mal. */
 export async function revelarArea(area, sim = true, g = globalThis) {
   if (!area?.update) return false;
   const upd = { [`flags.${MODULE_ID}.armadilha.escondida`]: !sim };
+  if (!sim && armadilhaDe(area)?.aVistaDeTodos) upd[`flags.${MODULE_ID}.armadilha.aVistaDeTodos`] = false;
   const V = g.CONST?.REGION_VISIBILITY ?? {};
   if (area.documentName === "Region") upd.visibility = sim ? (V.ALWAYS ?? 2) : (V.GAMEMASTER ?? 1);
   else upd.hidden = !sim;
@@ -1573,26 +1594,47 @@ export function escolherLugar(forma, g = globalThis) {
   });
 }
 
-/** O cartão de quando a armadilha vai para o mapa. */
-async function avisarColocada(area, arm, scene, g = globalThis) {
+/**
+ * O cartão de quando a armadilha vai para o mapa — com a rolagem de plantar,
+ * se houve (`plantio`: { actor, teste, rotulo }). A escondida e a do Mestre
+ * vão só para os Mestres (com os botões dele); a do jogador, à vista.
+ */
+async function avisarColocada(area, arm, scene, g = globalThis, plantio = null) {
   const ids = { cena: scene.id, area: area.id };
-  if (arm.escondida) {
-    return postar(cartao({
-      titulo: `${arm.nome} — no mapa, escondida dos jogadores`,
-      linhas: [esc(resumoParaOMestre(arm)),
-        "Quem entra rola Percepção: quem percebe para antes; quem não percebe pisa nela e sofre o ataque. Quem a armou e os aliados dele passam sem disparar."
-          + (arm.frequencia === "continua" ? " Quem for pego e continuar dentro é atacado de novo no começo de cada turno." : "")],
+  const doMestre = !!arm.doMestre;
+  const quem = esc(plantio?.actor?.name ?? g.game?.user?.name ?? "");
+  const comoFoi = !plantio ? ""
+    : arm.aVistaDeTodos
+      ? `<strong>${quem}</strong> não conseguiu esconder a armadilha: ela ficou <strong>à vista de todos</strong> — quem passa a vê e para antes, sem rolar Percepção.${habilidadesEmTexto(plantio.teste)}`
+      : `<strong>${quem}</strong> plantou a armadilha${arm.escondida ? " — escondida dos jogadores" : ""}.${habilidadesEmTexto(plantio.teste)}`;
+  const regras = "Quem entra rola Percepção: quem percebe para antes; quem não percebe pisa nela e sofre o ataque. Quem a armou e os aliados dele passam sem disparar."
+    + (arm.frequencia === "continua" ? " Quem for pego e continuar dentro é atacado de novo no começo de cada turno." : "");
+  const corpo = doMestre
+    ? {
+      titulo: `${arm.nome} — no mapa, ${arm.escondida ? "escondida dos jogadores" : "à vista de todos"}`,
+      linhas: [comoFoi, esc(resumoParaOMestre(arm)), arm.aVistaDeTodos ? "" : regras],
       botoes: [botao("revelar", "👁 Revelar/esconder", ids), botao("ligar", "⏻ Ligar/desligar", ids), botao("tirar", "✖ Tirar do mapa", ids)],
-    }), { alias: arm.nome, para: mestres(g) }, g);
+    }
+    : {
+      titulo: `${arm.nome} — no mapa`,
+      linhas: [plantio ? comoFoi : `${quem} armou a armadilha.`, esc(resumoParaOMestre(arm))],
+      botoes: [botao("tirar", "✖ Tirar do mapa", ids)],
+    };
+  if (plantio?.teste) {
+    // A rolagem de quem plantou: a do Mestre (ou a de uma ficha que rola escondido) só os Mestres veem.
+    const oculta = doMestre || !plantio.actor?.hasPlayerOwner || !!plantio.actor?.system?.rollHidden;
+    return postarRolagem(plantio.actor, plantio.teste, plantio.rotulo, cartao(corpo), { oculta }, g);
   }
-  return postar(cartao({
-    titulo: `${arm.nome} — no mapa`,
-    linhas: [`${esc(g.game?.user?.name ?? "")} armou a armadilha. ${esc(resumoParaOMestre(arm))}`],
-    botoes: [botao("tirar", "✖ Tirar do mapa", ids)],
-  }), { alias: arm.nome }, g);
+  return postar(cartao(corpo), { alias: arm.nome, para: doMestre ? mestres(g) : null }, g);
 }
 
-/** COLOCAR NO MAPA: escolher o lugar e criar a área com a armadilha. */
+/**
+ * COLOCAR NO MAPA: escolher o lugar, rolar para plantar (24/12) e criar a
+ * área com a armadilha. A rolagem é de quem tem a armadilha (a ficha da
+ * ação): o atributo de preparar, com +1D por habilidade de preparar do guia,
+ * contra a dificuldade de plantar. Na falha, ela vai à vista de todos. A
+ * ameaça natural vai sem rolar.
+ */
 export async function colocarNoMapa(actor, item, g = globalThis) {
   const receita = item?.flags?.[MODULE_ID]?.armadilha;
   if (!receita) { aviso("Este equipamento não é uma armadilha da Criação de Armadilhas.", g); return null; }
@@ -1601,17 +1643,29 @@ export async function colocarNoMapa(actor, item, g = globalThis) {
   if (!SIS.areas) await carregarSistema();
   const forma = formaDaArmadilha(receita, scene.grid?.distance ?? g.canvas?.grid?.distance);
   if (!(forma.distance > 0)) { aviso("A armadilha não tem tamanho de área.", g); return null; }
+  const quem = actor ?? item.actor ?? item.parent ?? null;
+  const s = acertarEstado(receita);
+  const cd = dificuldadeDePlantar(s);
+  if (cd != null && !quem) { aviso("Plantar a armadilha pede a ficha de quem a tem (abra-a e use \"Colocar no mapa\" de lá).", g); return null; }
   const lugar = await escolherLugar(forma, g);
   if (!lugar) return null;
+  let plantio = null;
+  if (cd != null) {
+    const teste = await rolarTeste(quem, s.prepararAttr, cd, PERICIAS[s.tipo]?.preparar ?? [], g);
+    if (!teste) { aviso("Não consegui rolar para plantar a armadilha (o sistema mudou?): ela não foi para o mapa.", g); return null; }
+    plantio = { actor: quem, teste, rotulo: `Plantar (${ROTULO_DO_ATRIBUTO[s.prepararAttr] ?? s.prepararAttr}) — ${s.nome.trim() || "Armadilha"}` };
+  }
   const doMestre = !!g.game?.user?.isGM;
+  const aVistaDeTodos = !!plantio && !plantio.teste.sucesso;
   const arm = dadosDaArmadilhaNoMapa(receita, {
-    itemUuid: item.uuid ?? null, donoUuid: actor?.uuid ?? item.parent?.uuid ?? null, autor: g.game?.user?.id ?? null,
-    escondida: doMestre, doMestre,
+    itemUuid: item.uuid ?? null, donoUuid: quem?.uuid ?? null, autor: g.game?.user?.id ?? null,
+    escondida: doMestre && !aVistaDeTodos, doMestre, aVistaDeTodos,
   });
   const area = await criarAreaDaArmadilha(scene, { t: forma.t, x: lugar.x, y: lugar.y, distance: forma.distance,
     direction: lugar.direcao ?? 0, width: forma.width ?? 0 }, arm, g);
   if (!area?.id) { aviso("Não consegui pôr a armadilha no mapa.", g); return null; }
-  await avisarColocada(area, arm, scene, g);
+  await avisarColocada(area, arm, scene, g, plantio);
+  if (aVistaDeTodos) aviso(`${arm.nome}: a rolagem de plantar falhou (contra ${cd}) — ela ficou à vista de todos.`, g);
   return area;
 }
 
@@ -1726,6 +1780,48 @@ export function acertarArmadilhaSemXP(dados, { existe = null } = {}) {
 registrarMigracaoDeItem({
   acertar: (dados) => acertarArmadilhaSemXP(dados),
   aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas ficaram sem o XP do guia e ganharam a animação do que fazem (as mandíbulas, os dardos, o gás...). A animação que você puxou ficou.`,
+});
+
+/* ------------------------------------------------------------------ */
+/*  As armadilhas de antes da 0.44.0: plantar e a área                  */
+/* ------------------------------------------------------------------ */
+
+export const VERSAO_ARMADILHAS_PLANTAR = "0.44.0";
+
+/**
+ * A armadilha de antes da 0.44.0 (pedidos de 24/12): "Colocar no mapa" passa
+ * a dizer a rolagem de plantar e a Percepção com a área (o rótulo, no mesmo
+ * lugar da lista, se ainda for o da 0.43.0; o resto da ação fica); a ficha,
+ * a dificuldade de Perceber com a área, a nota da área e o parágrafo de
+ * plantar — só onde o texto ainda é o que a 0.43.0 escrevia
+ * (fichaComAsRegrasDePlantar). A regra vale mesmo sem a migração: "Colocar
+ * no mapa" lê a receita. Uma vez só. Null = nada a mudar (a armadilha nova
+ * já sai assim).
+ */
+export function acertarArmadilhaPlantar(dados) {
+  const receita = dados?.flags?.[MODULE_ID]?.armadilha;
+  if (dados?.type !== "equipamento" || !receita || typeof receita !== "object") return null;
+  if (dados?.flags?.[MODULE_ID]?.armadilhaPlantar === VERSAO_ARMADILHAS_PLANTAR) return null;
+  const up = {};
+  const acoes = dados.system?.actions ?? [];
+  const i = acoes.findIndex(ehAcaoDeColocar);
+  const rotulo = acaoDeColocar(receita).label;
+  if (i >= 0 && acoes[i].label === rotuloDoColocarDa043(receita) && acoes[i].label !== rotulo) {
+    const novas = JSON.parse(JSON.stringify(acoes));
+    novas[i].label = rotulo;
+    up["system.actions"] = novas;
+  }
+  const antes = String(dados.system?.description ?? "");
+  const depois = fichaComAsRegrasDePlantar(antes, receita);
+  if (depois !== antes) up["system.description"] = depois;
+  if (!Object.keys(up).length) return null;
+  up[`flags.${MODULE_ID}.armadilhaPlantar`] = VERSAO_ARMADILHAS_PLANTAR;
+  return up;
+}
+
+registrarMigracaoDeItem({
+  acertar: (dados) => acertarArmadilhaPlantar(dados),
+  aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas passaram a rolar para plantar no mapa (a dificuldade de Perceber, +1 a cada 3 m² de área, −1 com duas defesas; na falha, ela fica à vista de todos) — e a área tira 1 da dificuldade de Perceber a cada 3 m².`,
 });
 
 /* ------------------------------------------------------------------ */

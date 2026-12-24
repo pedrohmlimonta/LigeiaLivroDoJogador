@@ -26,6 +26,15 @@
  * as ações: o ataque da armadilha (o bônus fixo, sem atributo de quem a
  * tem), preparar (armar), desarmar e colocar no mapa (pedido de 23/12: a
  * armadilha fica no mapa e quem entra rola Percepção — armadilhas-mapa.mjs).
+ *
+ * PLANTAR (pedidos de 24/12, 01:03 a 01:05): pôr a armadilha no mapa pede
+ * uma rolagem — o atributo de preparar, com as mesmas habilidades — contra
+ * uma dificuldade fixa que parte da de PERCEBER do Desafio (o que é difícil
+ * de achar é difícil de esconder). A ÁREA mexe nas duas, em sentidos
+ * opostos: a cada 3 m² inteiros, +1 para plantar e −1 para perceber (grande,
+ * é mais difícil de esconder e mais fácil de notar). DUAS DEFESAS tiram 1 da
+ * de plantar. Na falha, ela vai para o mapa À VISTA DE TODOS
+ * (armadilhas-mapa.mjs). A ameaça natural ninguém planta: vai sem rolagem.
  */
 
 import { novaAcao, novoApplies } from "./spellforge.mjs";
@@ -179,13 +188,16 @@ export const EFEITO = Object.freeze(Object.fromEntries(EFEITOS.map((e) => [e.id,
  * da armadilha; estes, os das habilidades do compêndio.
  */
 export const PERICIAS = Object.freeze({
+  // Plantar (24/12) vale as mesmas de preparar: quem sabe armar sabe esconder.
   mecanica: {
     perceber: [{ nome: "Alerta", nivel: "A" }, { nome: "Lidar com Armadilhas" }, { nome: "Explorador [Subterrâneos]" }],
     desarmar: [{ nome: "Lidar com Armadilhas" }, { nome: "Ofícios" }, { nome: "Explorador [Subterrâneos]" }],
+    preparar: [{ nome: "Lidar com Armadilhas" }, { nome: "Ofícios" }, { nome: "Explorador [Subterrâneos]" }],
   },
   magica: {
     perceber: [{ nome: "Alerta", nivel: "A" }, { nome: "Lidar com Armadilhas" }, { nome: "Conhecimento [Arcano]" }],
     desarmar: [{ nome: "Lidar com Armadilhas" }, { nome: "Conhecimento [Arcano]" }],
+    preparar: [{ nome: "Lidar com Armadilhas" }, { nome: "Conhecimento [Arcano]" }],
   },
   natural: {
     perceber: [{ nome: "Alerta", nivel: "A" }, { nome: "Lidar com Armadilhas" }, { nome: "Sobrevivência" }, { nome: "Conhecimento [Natureza]" }],
@@ -274,6 +286,70 @@ export function rotuloDaDificuldade(cd) {
 export const efeitosDoTipo = (tipo) => EFEITOS.filter((e) => !e.magica || tipo === "magica");
 
 /* ------------------------------------------------------------------ */
+/*  Plantar e perceber: a área e as defesas (pedido de 24/12)          */
+/* ------------------------------------------------------------------ */
+
+/** O lado de um espaço (a armadilha de alvo ocupa um: 1,5m × 1,5m = 2,25 m²). */
+export const METROS_POR_ESPACO = 1.5;
+/** A cada 3 m² inteiros de área: +1 para plantar e −1 para perceber (01:04). */
+export const METROS_QUADRADOS_POR_PASSO = 3;
+/** Duas defesas em vez de uma: a dificuldade de plantar cai 1 (01:05). */
+export const DUAS_DEFESAS_NO_PLANTAR = 1;
+/** A dificuldade de perceber não cai abaixo de 1. */
+export const PERCEBER_MIN = 1;
+
+const numero = (v) => Math.max(0, Number(String(v ?? "").replace(",", ".")) || 0);
+
+/** A área em m² (estado já acertado): o círculo (π r²), o retângulo (largura × comprimento) ou um espaço. */
+function areaDe(s) {
+  if (s.alcance !== "area") return METROS_POR_ESPACO ** 2;
+  if (formaValida(s.forma) === "retangulo") return numero(s.largura) * numero(s.tamanho);
+  return Math.PI * numero(s.tamanho) ** 2;
+}
+/** Quantos 3 m² inteiros a área tem (o 1e-9 segura o 1,5 × 2 que dá 2,9999...). */
+function passosDe(s) { return Math.floor(areaDe(s) / METROS_QUADRADOS_POR_PASSO + 1e-9); }
+/** A dificuldade de perceber: a do Desafio, −1 a cada 3 m² (no mínimo 1). */
+function perceberDe(s) { return Math.max(PERCEBER_MIN, linhaDoDesafio(s.desafio).perceber - passosDe(s)); }
+/** A de plantar: a de perceber do Desafio, +1 a cada 3 m², −1 com duas defesas (null: a ameaça natural ninguém planta). */
+function plantarDe(s) {
+  if (!TIPOS[s.tipo]?.preparar) return null;
+  return Math.max(1, linhaDoDesafio(s.desafio).perceber + passosDe(s) - (s.defesa2 ? DUAS_DEFESAS_NO_PLANTAR : 0));
+}
+
+/** A área da armadilha em m² (a de alvo: um espaço, 2,25 m²). */
+export const areaEmMetrosQuadrados = (estado) => areaDe(acertarEstado(estado));
+/** Quantos passos de 3 m² a área dá (0 num espaço; 2 no círculo de 1,5m de raio; 3 no retângulo de 1,5m × 6m). */
+export const passosDaArea = (estado) => passosDe(acertarEstado(estado));
+/** A dificuldade de PERCEBER a armadilha: a do Desafio, menos a área. */
+export const dificuldadeDePerceber = (estado) => perceberDe(acertarEstado(estado));
+/** A dificuldade de PLANTAR a armadilha no mapa (null na ameaça natural). */
+export const dificuldadeDePlantar = (estado) => plantarDe(acertarEstado(estado));
+
+/** Os m² em palavras: "2,25", "7,07", "9", "13,5". */
+export const metrosQuadrados = (a) => String(Number((Number(a) || 0).toFixed(2))).replace(".", ",");
+
+/** De onde sai a de plantar: "a de Perceber do Desafio (9), +2 pela área (7,07 m²), −1 pelas duas defesas". */
+export function contaDoPlantar(estado) {
+  const s = acertarEstado(estado);
+  if (plantarDe(s) == null) return "";
+  const partes = [`a de Perceber do Desafio (${linhaDoDesafio(s.desafio).perceber})`];
+  const n = passosDe(s);
+  if (n) partes.push(`+${n} pela área (${metrosQuadrados(areaDe(s))} m²)`);
+  if (s.defesa2) partes.push(`−${DUAS_DEFESAS_NO_PLANTAR} pelas duas defesas`);
+  return partes.join(", ");
+}
+
+/** De onde sai a de perceber: "a do Desafio (9), −2 pela área (7,07 m²)" — ou só "a do Desafio (9)". */
+export function contaDoPerceber(estado) {
+  const s = acertarEstado(estado);
+  const n = passosDe(s);
+  const base = `a do Desafio (${linhaDoDesafio(s.desafio).perceber})`;
+  if (!n) return base;
+  const tirou = linhaDoDesafio(s.desafio).perceber - perceberDe(s);
+  return `${base}, −${tirou} pela área (${metrosQuadrados(areaDe(s))} m²)${tirou < n ? `; não fica abaixo de ${PERCEBER_MIN}` : ""}`;
+}
+
+/* ------------------------------------------------------------------ */
 /*  O estado da janela                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -321,7 +397,7 @@ export function acertarEstado(estado) {
   if (!t.desarmar.atributos.includes(s.desarmarAttr)) s.desarmarAttr = "";
   if (!t.preparar) s.prepararAttr = "";
   else if (!ROTULO_DO_ATRIBUTO[s.prepararAttr]) s.prepararAttr = t.preparar.atributo;
-  s.perceberExtras = (s.perceberExtras ?? []).map((p) => ({ texto: String(p?.texto ?? ""), cd: Math.max(1, inteiro(p?.cd, linhaDoDesafio(s.desafio).perceber + 2)) }));
+  s.perceberExtras = (s.perceberExtras ?? []).map((p) => ({ texto: String(p?.texto ?? ""), cd: Math.max(1, inteiro(p?.cd, perceberDe(s) + 2)) }));
   s.interacoes = (s.interacoes ?? []).map((x) => ({
     atributo: ROTULO_DO_ATRIBUTO[x?.atributo] ? x.atributo : "agilidade",
     dificuldade: ["interagir", "desarmar", "perceber", "facil"].includes(x?.dificuldade) ? x.dificuldade : "interagir",
@@ -406,22 +482,24 @@ export function atributosDeDesarmar(estado) {
   return s.desarmarAttr ? [s.desarmarAttr] : [...t.desarmar.atributos];
 }
 
-/** As linhas de Perceber: a armadilha e o que mais se nota. */
+/** O texto da primeira linha de Perceber (a migração da 0.44.0 a procura assim). */
+const ACHAR = (s) => (s.tipo === "natural" ? "O personagem encontra a ameaça." : "O personagem encontra a armadilha.");
+
+/** As linhas de Perceber: a armadilha (a dificuldade do Desafio, menos a área) e o que mais se nota. */
 export function linhasDePerceber(estado) {
   const s = acertarEstado(estado);
-  const l = linhaDoDesafio(s.desafio);
   return [
-    { cd: l.perceber, texto: s.tipo === "natural" ? "O personagem encontra a ameaça." : "O personagem encontra a armadilha." },
+    { cd: perceberDe(s), texto: ACHAR(s) },
     ...s.perceberExtras.map((x) => ({ cd: x.cd, texto: x.texto.trim() })),
   ];
 }
 
-/** As linhas de Interagir: desarmar, armar e as que você acrescentou. */
+/** As linhas de Interagir: desarmar, armar e as que você acrescentou ("perceber" é a da armadilha, com a área). */
 export function linhasDeInteragir(estado) {
   const s = acertarEstado(estado);
   const l = linhaDoDesafio(s.desafio);
   const t = TIPOS[s.tipo];
-  const cdDe = { interagir: l.interagir, desarmar: l.desarmar, perceber: l.perceber, facil: 8 };
+  const cdDe = { interagir: l.interagir, desarmar: l.desarmar, perceber: perceberDe(s), facil: 8 };
   const out = atributosDeDesarmar(s).map((attr) => ({
     atributo: attr, cd: l.desarmar, tempo: "Ação",
     texto: s.tipo === "natural" ? "Remover ou neutralizar a ameaça sem acioná-la." : "Desarmar a armadilha.",
@@ -474,9 +552,53 @@ export function fichaDaArmadilha(estado) {
         + `valem ${lista(t.preparar.habilidades)}. A cada falha, o armadilheiro perde de uma rodada até uma hora. `
         + `Material: ${custo.vo.toLocaleString("pt-BR")} Vo${t.preparar.pm ? `; ${custo.pm} PM${custo.pm > 1 ? "s" : ""} a cada preparo` : ""}.`)
       : p("Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente onde se encontram."),
-    p(`<em>Perceber: valem ${lista(t.perceber)} (rolagem de Percepção). Desarmar: valem ${lista(t.desarmar.habilidades)}.</em>`),
+    paragrafoDePlantar(s),
+    notaDasHabilidades(s),
   ];
   return partes.filter(Boolean).join("\n");
+}
+
+/** PLANTAR NO MAPA na ficha (24/12): a rolagem, de onde sai a dificuldade e o que a falha faz ("" na ameaça natural). */
+function paragrafoDePlantar(s) {
+  const t = TIPOS[s.tipo];
+  const cd = plantarDe(s);
+  if (!t.preparar || cd == null) return "";
+  return `<p>Plantar no mapa: rolagem de ${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${cd} — ${contaDoPlantar(s)}; `
+    + `valem ${lista(t.preparar.habilidades)}. Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes.</p>`;
+}
+
+/** A nota do fim da ficha: as habilidades de perceber e de desarmar — e o quanto a área tira de Perceber. */
+function notaDasHabilidades(s, { comArea = true } = {}) {
+  const t = TIPOS[s.tipo];
+  const area = comArea && passosDe(s)
+    ? `; a área — ${metrosQuadrados(areaDe(s))} m² — tira ${linhaDoDesafio(s.desafio).perceber - perceberDe(s)} da dificuldade` : "";
+  return `<p><em>Perceber: valem ${lista(t.perceber)} (rolagem de Percepção${area}). Desarmar: valem ${lista(t.desarmar.habilidades)}.</em></p>`;
+}
+
+/**
+ * A ficha salva antes da 0.44.0 com as regras de plantar (a migração,
+ * armadilhas-mapa.mjs): a dificuldade de Perceber com a área — na linha da
+ * armadilha e no que se faz contra ela —, a nota da área e o parágrafo de
+ * plantar depois do de preparar. Troca só o que achar como a 0.43.0
+ * escrevia: o que foi mudado à mão fica.
+ */
+export function fichaComAsRegrasDePlantar(html, estado) {
+  const s = acertarEstado(estado);
+  const l = linhaDoDesafio(s.desafio);
+  const perceber = perceberDe(s);
+  let out = String(html ?? "");
+  const achar = ACHAR(s);
+  out = out.replace(`<p>Resultado ${l.perceber} - ${achar}</p>`, `<p>Resultado ${perceber} - ${achar}</p>`);
+  for (const x of s.interacoes.filter((y) => y.dificuldade === "perceber")) {
+    const linha = (cd) => `<p>${ROTULO_DO_ATRIBUTO[x.atributo]} (${dificuldade(cd)}), ${esc(TEMPOS[x.tempo])}: ${esc(x.texto.trim())}</p>`;
+    out = out.replace(linha(l.perceber), linha(perceber));
+  }
+  out = out.replace(notaDasHabilidades(s, { comArea: false }), notaDasHabilidades(s));
+  const plantar = paragrafoDePlantar(s);
+  if (plantar && !out.includes("<p>Plantar no mapa:")) {
+    out = out.replace(/(<h3>Preparação<\/h3>\n<p>[^\n]*?<\/p>)/, (m) => `${m}\n${plantar}`);
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -527,16 +649,26 @@ export const ehAtaqueDaArmadilha = (acao) => /^Ataque da armadilha\b/.test(Strin
 /**
  * COLOCAR NO MAPA (pedido de 23/12): a armadilha fica no mapa — a área dela,
  * ou um espaço na de alvo — até alguém desarmá-la ou o Mestre tirá-la; quem
- * entra rola Percepção. Na ficha é um botão como os outros; quem a põe no
- * mapa é o módulo (armadilhas-mapa.mjs): sem ele, a ação não faz nada.
+ * entra rola Percepção. Antes, quem a põe rola para PLANTÁ-LA (24/12): o
+ * atributo de preparar contra a dificuldade de plantar; na falha, ela fica
+ * à vista de todos. Na ficha é um botão como os outros; quem a põe no mapa
+ * — e rola — é o módulo (armadilhas-mapa.mjs): sem ele, a ação não faz nada.
  */
 export function acaoDeColocar(estado) {
   const s = acertarEstado(estado);
-  const l = linhaDoDesafio(s.desafio);
   const onde = s.alcance === "area" ? areaEmPalavras(s) : "um espaço";
-  return novaAcao(`${ROTULO_COLOCAR} (${onde}; quem entra rola Percepção contra ${l.perceber})`, {
+  const cd = plantarDe(s);
+  const plantar = cd == null ? "" : `plantar: ${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${cd} — na falha, à vista de todos; `;
+  return novaAcao(`${ROTULO_COLOCAR} (${onde}; ${plantar}quem entra rola Percepção contra ${perceberDe(s)})`, {
     canRoll: false, targetMode: "none", includeSelf: false, defenseAttr: "", actionCost: "none",
   });
+}
+
+/** O rótulo que a 0.43.0 dava ao "Colocar no mapa" (a migração só troca o que ainda é ele). */
+export function rotuloDoColocarDa043(estado) {
+  const s = acertarEstado(estado);
+  const onde = s.alcance === "area" ? areaEmPalavras(s) : "um espaço";
+  return `${ROTULO_COLOCAR} (${onde}; quem entra rola Percepção contra ${linhaDoDesafio(s.desafio).perceber})`;
 }
 
 /**

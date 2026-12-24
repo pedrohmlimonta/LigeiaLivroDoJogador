@@ -5,6 +5,9 @@
 //   - as armadilhas da Lista de Armadilhas do guia refeitas pelas regras;
 //   - o equipamento: a ficha na descrição, as ações (o ataque com o bônus fixo, preparar, desarmar,
 //     colocar no mapa), os efeitos, a área, o preço e a receita;
+//   - plantar e perceber (pedidos de 24/12): a dificuldade de plantar (a de Perceber do Desafio, +1 a
+//     cada 3 m² de área, −1 com duas defesas), a de perceber menos a área (no mínimo 1), na ficha e no
+//     "Colocar no mapa"; a ficha da 0.43.0 passada às regras novas;
 //   - todas as combinações no validador do módulo, todas com a animação do ataque — o que a
 //     armadilha FAZ (as mandíbulas, os dardos, o gás...), sugerido pelo texto ou escolhido;
 //   - salvar na ficha (e pagar o material da bolsa); a janela (o estado e o desenho).
@@ -164,8 +167,9 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
   ok(des.vsDifficulty && des.fixedDifficulty === '8' && des.rollAttr === 'agilidade' && des.actionCost === 'standard' && d.system.actions.length === 4,
      'desarmar: Agilidade contra 8');
   const col = d.system.actions[3];
-  ok(T.ehAcaoDeColocar(col) && col.label === 'Colocar no mapa (um espaço; quem entra rola Percepção contra 9)' && !col.canRoll && col.targetMode === 'none',
-     'colocar no mapa (pedido de 23/12): por último, um espaço, quem entra rola Percepção contra 9');
+  ok(T.ehAcaoDeColocar(col) && col.label === 'Colocar no mapa (um espaço; plantar: Agilidade contra 9 — na falha, à vista de todos; quem entra rola Percepção contra 9)'
+     && !col.canRoll && col.targetMode === 'none',
+     'colocar no mapa (pedido de 23/12): por último, um espaço; plantar com Agilidade contra 9 (24/12), quem entra rola Percepção contra 9');
   const ficha = texto(d.system.description);
   ok(/^Mecânica — Preço 50 Vo — Peso 0 Dois arcos de metal dentados, presos a uma mola\. Boca de Lobo — Desafio 1 Perceber/.test(ficha)
      && /Perceber Resultado 9 - O personagem encontra a armadilha\./.test(ficha)
@@ -181,7 +185,7 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
     efeitos: [{ id: 'menos_defesas', quantos: 2, anula: 'mente' }, { id: 'alarme' }, { id: 'cego', duradouro: true }] });
   let a = x.system.actions[0];
   ok(a.targetMode === 'area' && a.area === '3' && a.range === '0' && a.areaFilter === 'enemies' && !a.persistArea && /3m de raio, Apenas Inimigos/.test(a.label)
-     && /^Colocar no mapa \(3m de raio; quem entra rola Percepção contra 13\)$/.test(x.system.actions.at(-1).label),
+     && x.system.actions.at(-1).label === 'Colocar no mapa (3m de raio; plantar: Mente contra 22 — na falha, à vista de todos; quem entra rola Percepção contra 4)',
      'contínua em área: o ataque é uma rolagem só (3m, sem limite de distância, só nos inimigos); quem fica no mapa é o Colocar no mapa');
   ok(a.appliesEffects.length === 2 && a.appliesEffects[0].fxType === 'bonus' && a.appliesEffects[0].fxTarget === 'defense' && a.appliesEffects[0].fxValue === '-2'
      && a.appliesEffects[0].fxNature === 'magical' && a.appliesEffects[1].fxTarget === 'cego' && a.appliesEffects[1].durationMode === 'permanent' && !a.appliesEffects[1].resist
@@ -204,6 +208,94 @@ const BOCA = { nome: 'Boca de Lobo', tipo: 'mecanica', desafio: 1, dano: 'perfur
   ok(x.system.cost.ouro === 0 && x.system.actions.length === 4 && x.system.actions.slice(1, 3).map((y) => y.rollAttr).join() === 'agilidade,mente'
      && !x.system.actions.some((y) => /^Preparar/.test(y.label)) && x.img === 'icons/svg/poison.svg' && !/Preço/.test(texto(x.system.description)),
      'a ameaça natural: sem preço, sem preparar, desarmar com Agilidade ou com Mente');
+}
+
+console.log('5b) Plantar e perceber: a área e as defesas (pedidos de 24/12)');
+{
+  const RUNA = { nome: 'Runa', tipo: 'magica', desafio: 5, dano: 'fogo', alcance: 'area', tamanho: '1.5' };
+  const RET = (larg, comp, extra = {}) => ({ nome: 'R', tipo: 'mecanica', desafio: 10, alcance: 'area', forma: 'retangulo', largura: larg, tamanho: comp, ...extra });
+  ok(T.areaEmMetrosQuadrados(BOCA) === 2.25 && Math.abs(T.areaEmMetrosQuadrados(RUNA) - Math.PI * 2.25) < 1e-9 && T.areaEmMetrosQuadrados(RET('1,5', '6')) === 9
+     && T.metrosQuadrados(T.areaEmMetrosQuadrados(RUNA)) === '7,07' && T.metrosQuadrados(13.5) === '13,5' && T.metrosQuadrados(2.25) === '2,25',
+     'a área em m²: um espaço (1,5m × 1,5m = 2,25), o círculo (π r²: 1,5m de raio, 7,07), o retângulo (largura × comprimento)');
+  ok(T.passosDaArea(BOCA) === 0 && T.passosDaArea(RUNA) === 2 && T.passosDaArea(RET('1,5', '6')) === 3 && T.passosDaArea(RET('1,5', '2')) === 1
+     && T.passosDaArea(RET('1,5', '1,9')) === 0 && T.passosDaArea({ ...RUNA, tamanho: '3' }) === 9,
+     'um passo a cada 3 m² inteiros: um espaço 0; o círculo de 1,5m 2; o de 3m 9; o retângulo 1,5×6 3; o de 1,5×2 (3 m² certos) 1; o de 1,5×1,9 0');
+  ok(T.dificuldadeDePerceber(BOCA) === 9 && T.dificuldadeDePerceber(RUNA) === 8 && T.dificuldadeDePerceber(RET('1,5', '6')) === 10
+     && T.dificuldadeDePerceber({ ...BOCA, alcance: 'area', tamanho: '3' }) === 1 && T.dificuldadeDePerceber({ ...RUNA, desafio: 21, tamanho: '6' }) === 1,
+     'perceber: a do Desafio, −1 a cada 3 m² (a Runa de 1,5m: 10 − 2 = 8); não cai abaixo de 1');
+  ok(T.dificuldadeDePlantar(BOCA) === 9 && T.dificuldadeDePlantar({ ...BOCA, defesa2: 'bloqueio' }) === 8 && T.dificuldadeDePlantar(RUNA) === 12
+     && T.dificuldadeDePlantar(RET('1,5', '9', { desafio: 15, defesa2: 'bloqueio' })) === 18 && T.dificuldadeDePlantar({ ...RUNA, tipo: 'natural' }) === null,
+     'plantar: a de Perceber do Desafio, +1 a cada 3 m², −1 com duas defesas (os pêndulos de 1,5×9m, Desafio 15: 15 + 4 − 1 = 18); a ameaça natural ninguém planta');
+  ok(T.contaDoPlantar({ ...RUNA, defesa2: 'vigor' }) === 'a de Perceber do Desafio (10), +2 pela área (7,07 m²), −1 pelas duas defesas'
+     && T.contaDoPlantar(BOCA) === 'a de Perceber do Desafio (9)' && T.contaDoPlantar({ ...RUNA, tipo: 'natural' }) === ''
+     && T.contaDoPerceber(RUNA) === 'a do Desafio (10), −2 pela área (7,07 m²)' && T.contaDoPerceber(BOCA) === 'a do Desafio (9)'
+     && T.contaDoPerceber({ ...BOCA, alcance: 'area', tamanho: '3' }) === 'a do Desafio (9), −8 pela área (28,27 m²); não fica abaixo de 1',
+     'de onde saem as duas, em palavras');
+  ok(T.PERICIAS.mecanica.preparar.map((p) => p.nome).join() === 'Lidar com Armadilhas,Ofícios,Explorador [Subterrâneos]'
+     && T.PERICIAS.magica.preparar.map((p) => p.nome).join() === 'Lidar com Armadilhas,Conhecimento [Arcano]' && !T.PERICIAS.natural.preparar,
+     'plantar vale as habilidades de preparar (+1D cada)');
+  const d = T.itemDaArmadilha({ ...RUNA, nome: 'Runa de Fogo', defesa2: 'vigor', perceberExtras: [{ texto: 'O brilho fraco.' }],
+    interacoes: [{ atributo: 'percepcao', dificuldade: 'perceber', tempo: 'acao', texto: 'Notar a runa apagada no chão.' }] });
+  const f = texto(d.system.description);
+  ok(/Perceber Resultado 8 - O personagem encontra a armadilha\. Resultado 10 - O brilho fraco\./.test(f)
+     && /Percepção \(Fácil - 8\), Ação: Notar a runa apagada no chão\./.test(f)
+     && /Plantar no mapa: rolagem de Mente contra 11 — a de Perceber do Desafio \(10\), \+2 pela área \(7,07 m²\), −1 pelas duas defesas; valem Lidar com Armadilhas e Conhecimento \[Arcano\]\. Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes\./.test(f)
+     && /\(rolagem de Percepção; a área — 7,07 m² — tira 2 da dificuldade\)\. Desarmar/.test(f),
+     'na ficha: Perceber 8 (o que mais se nota, sem dificuldade escrita, nasce 2 acima: 10), o que se faz contra Perceber, o parágrafo de plantar e a nota da área');
+  ok(d.system.actions.at(-1).label === 'Colocar no mapa (1,5m de raio; plantar: Mente contra 11 — na falha, à vista de todos; quem entra rola Percepção contra 8)',
+     '"Colocar no mapa" diz a rolagem de plantar e a Percepção de quem entra');
+  const nat = T.itemDaArmadilha({ nome: 'Musgo', tipo: 'natural', desafio: 7, dano: 'veneno', alcance: 'area', tamanho: '3' });
+  ok(!/Plantar no mapa/.test(nat.system.description) && /Resultado 2 - O personagem encontra a ameaça\./.test(nat.system.description)
+     && nat.system.actions.at(-1).label === 'Colocar no mapa (3m de raio; quem entra rola Percepção contra 2)',
+     'a ameaça natural: sem plantar (vai sem rolagem); a área tira 9 da dificuldade de perceber (11 → 2)');
+  // A ficha que a 0.43.0 gravava (a mesma receita), passada às regras novas: fica igual à de agora.
+  const V43 = {
+   "runa": {
+    "receita": {
+     "nome": "Runa de Fogo",
+     "tipo": "magica",
+     "desafio": 5,
+     "dano": "fogo",
+     "alcance": "area",
+     "tamanho": "1.5",
+     "defesa": "esquiva",
+     "defesa2": "vigor",
+     "interacoes": [
+      {
+       "atributo": "percepcao",
+       "dificuldade": "perceber",
+       "tempo": "acao",
+       "texto": "Notar a runa apagada no chão."
+      }
+     ]
+    },
+    "description": "<p><strong>Mágica</strong> — Preço 150 Vo — Peso 1</p>\n<p><strong>Runa de Fogo</strong> — Desafio 5</p>\n<h3>Perceber</h3>\n<p>Resultado 10 - O personagem encontra a armadilha.</p>\n<h3>Ataque (Reação - Ação Única - Área)</h3>\n<p>1,5m de raio, Ataque +7 (Esquiva ou Vigor), Fogo +3</p>\n<h3>Interagir</h3>\n<p>Mente (Normal - 10), Ação: Desarmar a armadilha.</p>\n<p>Mente (Normal - 10), De uma rodada a uma cena: Armar a armadilha.</p>\n<p>Percepção (Normal - 10), Ação: Notar a runa apagada no chão.</p>\n<h3>Efeito</h3>\n<p>-</p>\n<h3>Gatilho</h3>\n<p>Entrar no espaço ocupado pela armadilha.</p>\n<h3>Preparação</h3>\n<p>Leva de uma rodada a uma cena. Rolagem de Mente contra 10; valem Lidar com Armadilhas e Conhecimento [Arcano]. A cada falha, o armadilheiro perde de uma rodada até uma hora. Material: 150 Vo; 2 PMs a cada preparo.</p>\n<p><em>Perceber: valem Alerta (A), Lidar com Armadilhas e Conhecimento [Arcano] (rolagem de Percepção). Desarmar: valem Lidar com Armadilhas e Conhecimento [Arcano].</em></p>",
+    "colocar": "Colocar no mapa (1,5m de raio; quem entra rola Percepção contra 10)"
+   },
+   "musgo": {
+    "receita": {
+     "nome": "Musgo Venenoso",
+     "tipo": "natural",
+     "desafio": 7,
+     "dano": "veneno",
+     "alcance": "area",
+     "tamanho": "3"
+    },
+    "description": "<p><strong>Ameaça Natural</strong> — Peso 1</p>\n<p><strong>Musgo Venenoso</strong> — Desafio 7</p>\n<h3>Perceber</h3>\n<p>Resultado 11 - O personagem encontra a ameaça.</p>\n<h3>Ataque (Reação - Ação Única - Área)</h3>\n<p>3m de raio, Ataque +9 (Esquiva), Veneno +3</p>\n<h3>Interagir</h3>\n<p>Agilidade (Normal - 11), Ação: Remover ou neutralizar a ameaça sem acioná-la.</p>\n<p>Mente (Normal - 11), Ação: Remover ou neutralizar a ameaça sem acioná-la.</p>\n<h3>Efeito</h3>\n<p>-</p>\n<h3>Gatilho</h3>\n<p>Entrar no espaço ocupado pela armadilha.</p>\n<h3>Preparação</h3>\n<p>Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente onde se encontram.</p>\n<p><em>Perceber: valem Alerta (A), Lidar com Armadilhas, Sobrevivência e Conhecimento [Natureza] (rolagem de Percepção). Desarmar: valem Lidar com Armadilhas, Sobrevivência e Explorador [do terreno].</em></p>",
+    "colocar": "Colocar no mapa (3m de raio; quem entra rola Percepção contra 11)"
+   }
+  };
+  for (const [k, v] of Object.entries(V43)) {
+    const nova = T.itemDaArmadilha(v.receita);
+    ok(T.fichaComAsRegrasDePlantar(v.description, v.receita) === nova.system.description
+       && T.fichaComAsRegrasDePlantar(nova.system.description, v.receita) === nova.system.description,
+       `a ficha da 0.43.0 (${v.receita.nome}) com as regras novas fica igual à de agora — e a de agora não muda`);
+  }
+  const mexida = V43.runa.description.replace('<p>Resultado 10 - O personagem encontra a armadilha.</p>', '<p>Resultado 10 - Uma runa no chão.</p>')
+    .replace(/<h3>Preparação<\/h3>\n<p>/, '<h3>Preparação</h3>\n<div>');
+  const m = T.fichaComAsRegrasDePlantar(mexida, V43.runa.receita);
+  ok(/Resultado 10 - Uma runa no chão\./.test(m) && !/Plantar no mapa/.test(m) && /Percepção \(Fácil - 8\)/.test(m) && /tira 2 da dificuldade/.test(m),
+     'o que foi mudado à mão fica (a linha reescrita, a preparação fora do formato); o resto segue as regras');
 }
 
 console.log('6) Todas as combinações no validador, com a animação do ataque');
@@ -361,6 +453,10 @@ console.log('9) A janela');
   app.tirar('perceber', 0);
   app.definir('alcance', 'area'); app.definir('tamanho', '3');
   ok(app.armadilha.perceberExtras.length === 0 && app.armadilha.alcance === 'area', '…e tirar');
+  app.acrescentar('perceber');
+  ok(app.armadilha.perceberExtras[0].cd === T.dificuldadeDePerceber(app.armadilha) + 2 && T.dificuldadeDePerceber(app.armadilha) === 1,
+     'o que mais se percebe nasce 2 acima da de perceber da armadilha (com a área: 9 − 9 = 0, que fica em 1)');
+  app.tirar('perceber', 0);
   let html = (await app._renderHTML()).innerHTML;
   const opcoesDaForma = (h) => [...h.matchAll(/<select data-campo="forma"[^>]*>([\s\S]*?)<\/select>/g)].map((m) => m[1].replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')).join();
   ok(/\|Círculo\|Retângulo\|/.test(opcoesDaForma(html)) && /Raio <input[^>]*data-campo="tamanho"/.test(html) && !/data-campo="largura"/.test(html),
@@ -380,6 +476,31 @@ console.log('9) A janela');
   ok(/<b>Desafio 3<\/b><\/span>/.test(html) && !/XP/.test(html) && /data-acao="salvar"/.test(html) && !/data-acao="salvar" disabled/.test(html)
      && /Pagar o material da bolsa \(50 Vo\)/.test(html) && /Ataque \+5 \(Esquiva\), Perfuração \+2/.test(html.replace(/<[^>]+>/g, ' ')),
      'o desenho: a barra com o Desafio (sem XP), a ficha ao lado, salvar liberado, pagar o material');
+  // Plantar e perceber (24/12): o círculo de 3m de raio, Desafio 3 (Perceber 9 na tabela).
+  const t3 = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok(/<b>Perceber<\/b> 1 · <b>Plantar<\/b> 18 · <b>Desarmar<\/b> 8/.test(html)
+     && /A cada 3 m² inteiros de área, \+1 para plantar e −1 para perceber: 28,27 m² — \+9 para plantar e −8 para perceber \(a de perceber não cai abaixo de 1\)\./.test(t3)
+     && /Preparar e plantar com/.test(html) && /Plantar no mapa : Agilidade contra 18 \(Épica\)/.test(t3)
+     && /A dificuldade de plantar é a de Perceber do Desafio \(9\), \+9 pela área \(28,27 m²\)\. Quem tem a armadilha rola ao pô-la no mapa \(o Mestre também\)/.test(t3)
+     && /Resultado 1: encontra a armadilha — a do Desafio \(9\), −8 pela área \(28,27 m²\); não fica abaixo de 1\./.test(t3)
+     && /Com uma segunda defesa, plantá-la fica mais fácil \(−1\)\./.test(t3) && /<option value="perceber"[^>]*>Perceber \(1\)<\/option>/.test(html)
+     && /rolando Agilidade contra 18 para plantá-la; na falha, ela fica à vista de todos/.test(t3),
+     'plantar e perceber na janela: a barra (Perceber 1, Plantar 18), a conta da área (28,27 m²: +9 e −8), a de plantar na preparação, a de perceber, a dica das duas defesas');
+  app.definir('defesa2', 'bloqueio');
+  let h3 = (await app._renderHTML()).innerHTML;
+  ok(/<b>Plantar<\/b> 17/.test(h3) && /Com duas defesas, plantá-la fica mais fácil: −1\./.test(h3) && /−1 pelas duas defesas/.test(h3),
+     'duas defesas: plantar 17 (−1), e a janela diz por quê');
+  app.definir('defesa2', '');
+  app.definir('alcance', 'alvo');
+  h3 = (await app._renderHTML()).innerHTML;
+  ok(/<b>Perceber<\/b> 9 · <b>Plantar<\/b> 9/.test(h3) && /um alvo ocupa um espaço \(2,25 m²\), e a área não muda as dificuldades/.test(h3),
+     'um alvo: um espaço (2,25 m²), as duas ficam na de Perceber do Desafio (9)');
+  app.definir('tipo', 'natural');
+  h3 = (await app._renderHTML()).innerHTML;
+  ok(!/<b>Plantar<\/b>/.test(h3) && /a ameaça natural vai sem rolagem/.test(h3) && /A cada 3 m² inteiros de área, −1 para perceber/.test(h3),
+     'a ameaça natural: sem plantar (a área só mexe na de perceber)');
+  app.definir('tipo', 'mecanica');
+  app.definir('alcance', 'area');
   ok(/<select data-campo="animacao">/.test(html) && /<option value="" selected>Automática — Fosso ou piso falso \(a queda\) \(pelo nome e pela descrição\)<\/option>/.test(html)
      && /Fosso ou piso falso \(a queda\): sai do chão, debaixo do atingido\./.test(html),
      'a animação: a sugerida pelo nome ("Fosso"), e a lista do que ela pode fazer');
