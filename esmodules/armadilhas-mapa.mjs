@@ -25,7 +25,8 @@
  *     jogadores, e quem entra (de qualquer lado) para antes, sem rolar.
  *     Esconder pelo cartão do Mestre tira isso.
  * A Percepção de quem entra é contra a dificuldade de PERCEBER da armadilha:
- * a do Desafio, −1 a cada 3m de raio ou 6 m² (no mínimo 1).
+ * a do Desafio, −1 a cada 3m de raio ou 6 m² (no mínimo 1). DESARMAR é
+ * contra a mesma de plantar (02:43; na ameaça natural, a da tabela).
  *
  * QUEM ENTRA — o gatilho do guia: "entrar no espaço ocupado pela armadilha".
  *   · quem armou e os aliados dele (o lado de quem armou: os monstros do
@@ -75,7 +76,7 @@
  * liga ou desliga e tira do mapa.
  */
 
-import { PERICIAS, ROTULO_DO_ATRIBUTO, acaoDeColocar, acertarEstado, atributosDeDesarmar, dificuldadeDePerceber,
+import { PERICIAS, ROTULO_DO_ATRIBUTO, acaoDeColocar, acertarEstado, acoesComDesarmarDeAgora, atributosDeDesarmar, dificuldadeDeDesarmar, dificuldadeDePerceber,
   dificuldadeDePlantar, ehAcaoDeColocar, ehAtaqueDaArmadilha, fichaComAsRegrasDePlantar, linhaDoDesafio, rotuloDaDificuldade,
   rotulosAntigosDoColocar } from "./armadilhas-dados.mjs";
 import { doSistema } from "./barreiras.mjs";
@@ -152,7 +153,7 @@ export function dadosDaArmadilhaNoMapa(receita, { itemUuid = null, donoUuid = nu
     nome: String(s.nome ?? "").trim() || "Armadilha",
     tipo: s.tipo, frequencia: s.frequencia, alcance: s.alcance, forma: s.forma,
     desafio: s.desafio, dano: s.dano, mecanismo: mecanismoDaArmadilha(s),
-    perceber: dificuldadeDePerceber(s), plantar: dificuldadeDePlantar(s), desarmar: l.desarmar, atributos: atributosDeDesarmar(s),
+    perceber: dificuldadeDePerceber(s), plantar: dificuldadeDePlantar(s), desarmar: dificuldadeDeDesarmar(s), atributos: atributosDeDesarmar(s),
     extras: (s.perceberExtras ?? []).filter((x) => String(x.texto ?? "").trim()).map((x) => ({ cd: x.cd, texto: String(x.texto).trim() })),
     soInimigos: !!s.soInimigos,
     itemUuid, donoUuid, autor, doMestre: !!doMestre,
@@ -1785,27 +1786,33 @@ registrarMigracaoDeItem({
 });
 
 /* ------------------------------------------------------------------ */
-/*  As armadilhas de antes da 0.48.0: plantar, a área, as condições e o dano */
+/*  As armadilhas de antes da 0.49.0: plantar, desarmar, a área, as      */
+/*  condições e o dano                                                  */
 /* ------------------------------------------------------------------ */
 
-/** A marca de quem já tem a regra de plantar de agora (as marcadas "0.44.0" a "0.47.0" passam de novo). */
-export const VERSAO_ARMADILHAS_PLANTAR = "0.48.0";
+/** A marca de quem já tem as regras de plantar e desarmar de agora (as marcadas "0.44.0" a "0.48.0" passam de novo). */
+export const VERSAO_ARMADILHAS_PLANTAR = "0.49.0";
 
 /**
- * A armadilha de antes da 0.48.0 (pedidos de 24/12) — a da 0.43.0, sem
- * plantar; a da 0.44.0, com a área nos m² de verdade (um passo a cada
- * 3 m²); a da 0.45.0, com plantar a partir da de Perceber e sem as
- * condições; a da 0.46.0, 2 abaixo da de Perceber, sem o dano a menos e com
- * o Inconsciente +5; a da 0.47.0, 2 abaixo da de Perceber: "Colocar no mapa"
- * passa a dizer a rolagem de plantar de agora (a de Perceber, a área — o
- * raio no círculo, a cada 6 m² no retângulo —, as
- * condições pelo peso delas, o dano a menos, as duas defesas) e a Percepção
- * com a área — o rótulo, no mesmo lugar da lista, se ainda for o de uma
- * delas; o resto da ação fica —; a ficha, a dificuldade de Perceber com a
- * área, a nota da área e o parágrafo de plantar — só onde o texto ainda é o
- * que elas escreviam (fichaComAsRegrasDePlantar). A regra vale mesmo sem a
- * migração: "Colocar no mapa" lê a receita. Uma vez só. Null = nada a mudar
- * (a armadilha nova já sai assim).
+ * A armadilha de antes da 0.49.0 (pedidos de 24/12):
+ *   · PREPARAR E DESARMAR passam a rolar contra a de plantar (02:43) — o
+ *     rótulo e a dificuldade das ações que ainda são as de antes
+ *     (acoesComDesarmarDeAgora); na ficha, as linhas de desarmar e armar e o
+ *     parágrafo de preparar;
+ *   · "COLOCAR NO MAPA" passa a dizer a rolagem de plantar de agora (a de
+ *     Perceber, a área — o raio no círculo, a cada 6 m² no retângulo —, as
+ *     condições pelo peso delas, o dano a menos, as duas defesas) e a
+ *     Percepção com a área — o rótulo, no mesmo lugar da lista, se ainda for
+ *     o de uma das versões de antes: a 0.43.0 (sem plantar), a 0.44.0 (a área
+ *     nos m², um passo a cada 3 m²), a 0.45.0 (sem as condições), a 0.46.0
+ *     (2 abaixo da de Perceber, sem o dano a menos, o Inconsciente +5) e a
+ *     0.47.0 (2 abaixo da de Perceber); o resto da ação fica;
+ *   · a FICHA, a dificuldade de Perceber com a área, a nota da área e o
+ *     parágrafo de plantar.
+ * Só onde o texto ainda é o que elas escreviam (fichaComAsRegrasDePlantar):
+ * o que foi mudado à mão fica. A regra vale mesmo sem a migração: "Colocar
+ * no mapa" lê a receita. Uma vez só. Null = nada a mudar (a armadilha nova
+ * já sai assim).
  */
 export function acertarArmadilhaPlantar(dados) {
   const receita = dados?.flags?.[MODULE_ID]?.armadilha;
@@ -1820,6 +1827,8 @@ export function acertarArmadilhaPlantar(dados) {
     novas[i].label = rotulo;
     up["system.actions"] = novas;
   }
+  const desarmar = acoesComDesarmarDeAgora(up["system.actions"] ?? acoes, receita);
+  if (desarmar) up["system.actions"] = desarmar;
   const antes = String(dados.system?.description ?? "");
   const depois = fichaComAsRegrasDePlantar(antes, receita);
   if (depois !== antes) up["system.description"] = depois;
@@ -1830,7 +1839,7 @@ export function acertarArmadilhaPlantar(dados) {
 
 registrarMigracaoDeItem({
   acertar: (dados) => acertarArmadilhaPlantar(dados),
-  aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas passaram a rolar para plantar no mapa (a partir da dificuldade de Perceber, +1 a cada 3m de raio no círculo ou a cada 6 m² no retângulo, + cada condição pelo quão forte é — o Inconsciente, +10 —, −1 por ponto de dano a menos que o da tabela — sem dano, o da tabela inteiro —, −1 com duas defesas; na falha, ela fica à vista de todos) — e a área tira 1 da dificuldade de Perceber pelos mesmos passos.`,
+  aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas passaram a rolar para plantar no mapa — e para desarmar e armar, contra a mesma dificuldade — (a partir da dificuldade de Perceber, +1 a cada 3m de raio no círculo ou a cada 6 m² no retângulo, + cada condição pelo quão forte é — o Inconsciente, +10 —, −1 por ponto de dano a menos que o da tabela — sem dano, o da tabela inteiro —, −1 com duas defesas; na falha, ela fica à vista de todos) — e a área tira 1 da dificuldade de Perceber pelos mesmos passos.`,
 });
 
 /* ------------------------------------------------------------------ */

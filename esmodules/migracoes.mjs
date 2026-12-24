@@ -213,6 +213,12 @@
  *           da própria de Perceber do Desafio (9 no Desafio 1–3) — +2 em
  *           todas as da 0.46.0 e da 0.47.0.
  *
+ *  0.49.0 — DESARMAR É A MESMA DE PLANTAR (pedido de 24/12, 02:43). A mesma
+ *           migração (marca 0.49.0): Preparar e Desarmar passam a rolar
+ *           contra a dificuldade de plantar (o rótulo e o número das ações
+ *           que ainda são os de antes; na ficha, as linhas de desarmar e
+ *           armar e o parágrafo de preparar). A ameaça natural não muda.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

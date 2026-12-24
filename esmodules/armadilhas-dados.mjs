@@ -43,7 +43,10 @@
  * veneno): +1 (Lento, Surdo, Abalado...) a +5 (Dominado, Transforma) — e o
  * Inconsciente, +10 (02:17); o que dura além da cena, +1 a mais. O DANO se
  * escolhe (02:15): de 1 até o da tabela, ou sem dano; cada ponto a menos
- * tira 1 da de plantar (sem dano, o da tabela inteiro).
+ * tira 1 da de plantar (sem dano, o da tabela inteiro). DESARMAR (02:43) é
+ * sempre a mesma de plantar — e armar (preparar), que o guia põe contra a
+ * de desarmar, também; a ameaça natural, que ninguém planta, fica com a de
+ * desarmar da tabela.
  */
 
 import { novaAcao, novoApplies } from "./spellforge.mjs";
@@ -420,6 +423,13 @@ function plantarDe(s, r = ATUAL) {
     - (r.dano ? danoAMenos(s) : 0) - (s.defesa2 ? DUAS_DEFESAS_NO_PLANTAR : 0));
 }
 
+/**
+ * A de DESARMAR (02:43): sempre a mesma de plantar — e a de preparar
+ * (armar), que o guia põe contra a de desarmar. A ameaça natural, que
+ * ninguém planta, fica com a da tabela. Até a 0.48.0, era sempre a da tabela.
+ */
+function desarmarDe(s) { return plantarDe(s) ?? linhaDoDesafio(s.desafio).desarmar; }
+
 /** A área da armadilha em m² (a de alvo: um espaço, 2,25 m²). */
 export const areaEmMetrosQuadrados = (estado) => areaDe(acertarEstado(estado));
 /** Quantos passos a área dá (0 num espaço; no círculo, o raio ÷ 3m; no retângulo, os m² ÷ 6 — sempre inteiros). */
@@ -430,6 +440,8 @@ export const medidaDaArea = (estado) => ATUAL.medida(acertarEstado(estado));
 export const dificuldadeDePerceber = (estado) => perceberDe(acertarEstado(estado));
 /** A dificuldade de PLANTAR a armadilha no mapa (null na ameaça natural). */
 export const dificuldadeDePlantar = (estado) => plantarDe(acertarEstado(estado));
+/** A dificuldade de DESARMAR (e de armar): a de plantar; na ameaça natural, a da tabela. */
+export const dificuldadeDeDesarmar = (estado) => desarmarDe(acertarEstado(estado));
 /** O peso de uma condição ou efeito escolhido ({ id, duradouro, quantos }) na dificuldade de plantar. */
 export const pesoDoEfeitoNoPlantar = (sel) => pesoDe(sel);
 /** Quanto as condições e os efeitos da armadilha somam na dificuldade de plantar. */
@@ -624,22 +636,39 @@ export function linhasDePerceber(estado) {
   ];
 }
 
-/** As linhas de Interagir: desarmar, armar e as que você acrescentou ("perceber" é a da armadilha, com a área). */
-export function linhasDeInteragir(estado) {
-  const s = acertarEstado(estado);
+/**
+ * As linhas de Interagir: desarmar, armar e as que você acrescentou. "Perceber"
+ * é a da armadilha (com a área); desarmar e armar, a de plantar (02:43).
+ * `cdDesarmar`: a de desarmar a usar (a migração pede a da tabela, como as
+ * versões de antes escreviam).
+ */
+function linhasDeInteragirDe(s, cdDesarmar = desarmarDe(s)) {
   const l = linhaDoDesafio(s.desafio);
   const t = TIPOS[s.tipo];
-  const cdDe = { interagir: l.interagir, desarmar: l.desarmar, perceber: perceberDe(s), facil: 8 };
+  const cdDe = { interagir: l.interagir, desarmar: cdDesarmar, perceber: perceberDe(s), facil: 8 };
   const out = atributosDeDesarmar(s).map((attr) => ({
-    atributo: attr, cd: l.desarmar, tempo: "Ação",
+    atributo: attr, cd: cdDesarmar, tempo: "Ação",
     texto: s.tipo === "natural" ? "Remover ou neutralizar a ameaça sem acioná-la." : "Desarmar a armadilha.",
   }));
   if (t.preparar) {
-    out.push({ atributo: s.prepararAttr, cd: l.desarmar, tempo: tempoDePreparo(s.desafio).replace(/^./, (c) => c.toUpperCase()),
+    out.push({ atributo: s.prepararAttr, cd: cdDesarmar, tempo: tempoDePreparo(s.desafio).replace(/^./, (c) => c.toUpperCase()),
                texto: "Armar a armadilha." });
   }
   for (const x of s.interacoes) out.push({ atributo: x.atributo, cd: cdDe[x.dificuldade], tempo: TEMPOS[x.tempo], texto: x.texto.trim() });
   return out;
+}
+export const linhasDeInteragir = (estado) => linhasDeInteragirDe(acertarEstado(estado));
+/** Uma linha de Interagir na ficha: "Agilidade (Normal - 10), Ação: Desarmar a armadilha." */
+const linhaDeInteragirNaFicha = (x) => `<p>${ROTULO_DO_ATRIBUTO[x.atributo]} (${dificuldade(x.cd)}), ${esc(x.tempo)}: ${esc(x.texto)}</p>`;
+
+/** O parágrafo de preparar na ficha: o tempo, a rolagem contra a de desarmar, as habilidades, o material. */
+function paragrafoDePreparar(s, cd = desarmarDe(s)) {
+  const t = TIPOS[s.tipo];
+  if (!t.preparar) return "<p>Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente onde se encontram.</p>";
+  const custo = custoDoPreparo(s.desafio);
+  return `<p>Leva ${tempoDePreparo(s.desafio)}. Rolagem de ${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${cd}; `
+    + `valem ${lista(t.preparar.habilidades)}. A cada falha, o armadilheiro perde de uma rodada até uma hora. `
+    + `Material: ${custo.vo.toLocaleString("pt-BR")} Vo${t.preparar.pm ? `; ${custo.pm} PM${custo.pm > 1 ? "s" : ""} a cada preparo` : ""}.</p>`;
 }
 
 /** O resumo de uma linha (as notas do equipamento na ficha). */
@@ -671,17 +700,13 @@ export function fichaDaArmadilha(estado) {
     `<h3>Ataque (${cabecalhoDoAtaque(s)})</h3>`,
     p(esc(linhaDoAtaque(s)) + (s.frequencia === "continua" ? " — a cada rodada em que o alvo permanecer na área de ação." : "")),
     "<h3>Interagir</h3>",
-    ...linhasDeInteragir(s).map((x) => p(`${ROTULO_DO_ATRIBUTO[x.atributo]} (${dificuldade(x.cd)}), ${esc(x.tempo)}: ${esc(x.texto)}`)),
+    ...linhasDeInteragirDe(s).map(linhaDeInteragirNaFicha),
     "<h3>Efeito</h3>",
     p(efeitos.length ? `O alvo atingido ${esc(lista(efeitos))}.` : "-"),
     "<h3>Gatilho</h3>",
     p(esc(String(s.gatilho ?? "").trim() || "-")),
     "<h3>Preparação</h3>",
-    t.preparar
-      ? p(`Leva ${tempoDePreparo(s.desafio)}. Rolagem de ${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${linhaDoDesafio(s.desafio).desarmar}; `
-        + `valem ${lista(t.preparar.habilidades)}. A cada falha, o armadilheiro perde de uma rodada até uma hora. `
-        + `Material: ${custo.vo.toLocaleString("pt-BR")} Vo${t.preparar.pm ? `; ${custo.pm} PM${custo.pm > 1 ? "s" : ""} a cada preparo` : ""}.`)
-      : p("Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente onde se encontram."),
+    paragrafoDePreparar(s),
     paragrafoDePlantar(s),
     notaDasHabilidades(s),
   ];
@@ -738,6 +763,15 @@ export function fichaComAsRegrasDePlantar(html, estado) {
   for (const r of [r44, REGRAS_DE_PLANTAR["0.45.0"], REGRAS_DE_PLANTAR["0.46.0"], REGRAS_DE_PLANTAR["0.47.0"]]) {
     const antes = paragrafoDePlantar(s, r);
     if (plantar && antes && antes !== plantar) out = out.replace(antes, plantar);
+  }
+  // Desarmar e armar (02:43): contra a de plantar; as versões de antes escreviam a da tabela.
+  const desAntes = l.desarmar;
+  const desAgora = desarmarDe(s);
+  if (desAntes !== desAgora) {
+    const velhas = linhasDeInteragirDe(s, desAntes);
+    const novas = linhasDeInteragirDe(s, desAgora);
+    velhas.forEach((x, i) => { if (x.cd !== novas[i].cd) out = out.replace(linhaDeInteragirNaFicha(x), linhaDeInteragirNaFicha(novas[i])); });
+    out = out.replace(paragrafoDePreparar(s, desAntes), paragrafoDePreparar(s, desAgora));
   }
   if (plantar && !out.includes("<p>Plantar no mapa:")) {
     out = out.replace(/(<h3>Preparação<\/h3>\n<p>[^\n]*?<\/p>)/, (m) => `${m}\n${plantar}`);
@@ -826,6 +860,37 @@ export function rotulosAntigosDoColocar(estado) {
     ...["0.44.0", "0.45.0", "0.46.0", "0.47.0"].map((v) => rotuloDoColocar(s, REGRAS_DE_PLANTAR[v]))];
 }
 
+/** O rótulo de preparar (armar) contra `cd`. */
+const rotuloDePreparar = (s, cd) => `Preparar a armadilha (${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${cd} — ${tempoDePreparo(s.desafio)}; `
+  + `valem ${lista(TIPOS[s.tipo].preparar.habilidades)}; cada falha perde de uma rodada a uma hora)`;
+/** O rótulo de desarmar com `attr` contra `cd`. */
+const rotuloDeDesarmar = (s, attr, cd) => `Desarmar a armadilha (${ROTULO_DO_ATRIBUTO[attr]} contra ${cd}; valem ${lista(TIPOS[s.tipo].desarmar.habilidades)})`;
+
+/**
+ * Preparar e desarmar das armadilhas salvas antes da 0.49.0 (a migração,
+ * armadilhas-mapa.mjs): as que ainda têm o rótulo de antes (contra a de
+ * desarmar da tabela) passam a rolar contra a de plantar — o rótulo e a
+ * dificuldade; o resto da ação fica. Devolve as ações novas, ou null se
+ * nada mudou.
+ */
+export function acoesComDesarmarDeAgora(acoes, estado) {
+  const s = acertarEstado(estado);
+  const antes = linhaDoDesafio(s.desafio).desarmar;
+  const agora = desarmarDe(s);
+  if (antes === agora || !Array.isArray(acoes)) return null;
+  const troca = new Map();
+  if (TIPOS[s.tipo].preparar) troca.set(rotuloDePreparar(s, antes), rotuloDePreparar(s, agora));
+  for (const attr of atributosDeDesarmar(s)) troca.set(rotuloDeDesarmar(s, attr, antes), rotuloDeDesarmar(s, attr, agora));
+  let mudou = false;
+  const novas = acoes.map((a) => {
+    const rotulo = troca.get(a?.label);
+    if (!rotulo || String(a.fixedDifficulty) !== String(antes)) return a;
+    mudou = true;
+    return { ...JSON.parse(JSON.stringify(a)), label: rotulo, fixedDifficulty: String(agora) };
+  });
+  return mudou ? novas : null;
+}
+
 /**
  * As ações do equipamento: o ataque da armadilha (o bônus fixo da tabela —
  * a rolagem não soma atributo de quem a tem), preparar (armar: a rolagem
@@ -857,17 +922,18 @@ export function acoesDaArmadilha(estado) {
     actionCost: "none", isWeapon: false, isMelee: false,
   });
   const acoes = [ataque];
+  // Preparar e desarmar: contra a de plantar (02:43; na ameaça natural, a da tabela).
+  const cd = desarmarDe(s);
   if (t.preparar) {
-    acoes.push(novaAcao(`Preparar a armadilha (${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${l.desarmar} — ${tempoDePreparo(s.desafio)}; `
-      + `valem ${lista(t.preparar.habilidades)}; cada falha perde de uma rodada a uma hora)`, {
-      canRoll: false, vsDifficulty: true, fixedDifficulty: String(l.desarmar), difficultyAttr: "nenhum",
+    acoes.push(novaAcao(rotuloDePreparar(s, cd), {
+      canRoll: false, vsDifficulty: true, fixedDifficulty: String(cd), difficultyAttr: "nenhum",
       rollAttr: s.prepararAttr, targetMode: "self", includeSelf: true, defenseAttr: "",
       costMp: t.preparar.pm ? String(custo.pm) : "0", actionCost: "none",
     }));
   }
   for (const attr of atributosDeDesarmar(s)) {
-    acoes.push(novaAcao(`Desarmar a armadilha (${ROTULO_DO_ATRIBUTO[attr]} contra ${l.desarmar}; valem ${lista(t.desarmar.habilidades)})`, {
-      canRoll: false, vsDifficulty: true, fixedDifficulty: String(l.desarmar), difficultyAttr: "nenhum",
+    acoes.push(novaAcao(rotuloDeDesarmar(s, attr, cd), {
+      canRoll: false, vsDifficulty: true, fixedDifficulty: String(cd), difficultyAttr: "nenhum",
       rollAttr: attr, targetMode: "self", includeSelf: true, defenseAttr: "", actionCost: "standard",
     }));
   }

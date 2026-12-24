@@ -22,7 +22,7 @@
  * +10; além da cena, +1 a mais); o dano escolhido abaixo do da tabela tira 1
  * por ponto (sem dano, o da tabela inteiro); duas defesas tiram 1 dela. A
  * janela mostra as duas, de onde elas saem, o peso de cada condição e o do
- * dano.
+ * dano. Desarmar e armar são contra a mesma de plantar (02:43).
  *
  * Salvar cria o equipamento (categoria "Armadilha") com as animações padrão
  * do módulo — se a configuração "Animações automáticas nas magias criadas e
@@ -39,6 +39,7 @@ import {
   ALEM_DA_CENA_NO_PLANTAR, DESAFIO_MAX, DESAFIO_MIN, DUAS_DEFESAS_NO_PLANTAR, EFEITO, FORMAS_DA_AREA, METROS_DE_RAIO_POR_PASSO,
   METROS_QUADRADOS_POR_PASSO, PESO_NO_PLANTAR, ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
   acertarEstado, ataqueDaArmadilha, contaDoPerceber, contaDoPlantar, custoDoPreparo, danoAMenosNoPlantar, danoDaArmadilha, danoDaTabela,
+  dificuldadeDeDesarmar,
   dificuldadeDePerceber, dificuldadeDePlantar, efeitosDoTipo, estadoInicial, faixaDoAtaque, fichaDaArmadilha, itemDaArmadilha,
   linhaDoDesafio, medidaDaArea, passosDaArea, pesoDoEfeitoNoPlantar, pesoDosEfeitosNoPlantar, problemasDaArmadilha, rotuloDaDificuldade,
   tempoDePreparo,
@@ -251,7 +252,8 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     return `<div class="cr-bolsos">
       <span><b>Desafio ${s.desafio}</b></span>
       <span><b>Ataque</b> +${ataqueDaArmadilha(s)} · <b>Dano</b> ${s.dano ? `+${danoDaArmadilha(s)}` : "—"}</span>
-      <span><b>Perceber</b> ${dificuldadeDePerceber(s)}${dificuldadeDePlantar(s) == null ? "" : ` · <b>Plantar</b> ${dificuldadeDePlantar(s)}`} · <b>Desarmar</b> ${l.desarmar} · <b>Interagir</b> ${l.interagir}</span>
+      <span><b>Perceber</b> ${dificuldadeDePerceber(s)} · ${dificuldadeDePlantar(s) == null ? `<b>Desarmar</b> ${dificuldadeDeDesarmar(s)}`
+        : `<b>Plantar e desarmar</b> ${dificuldadeDePlantar(s)}`} · <b>Interagir</b> ${l.interagir}</span>
       <span><b>Material</b> ${s.tipo === "natural" ? "—" : `${c.vo.toLocaleString("pt-BR")} Vo`}${s.tipo === "magica" ? ` · <b>${c.pm} PM</b> por preparo` : ""}</span>
     </div>`;
   }
@@ -341,11 +343,11 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     partes.push(`<fieldset><legend>8 e 9 · Preparação e custo</legend>
       ${t.preparar ? `<div class="ar-linha">
           <label>Preparar e plantar com ${sel("prepararAttr", atributos, s.prepararAttr)}</label>
-          <span>preparar contra ${l.desarmar} (${rotuloDaDificuldade(l.desarmar)}) · ${tempoDePreparo(s.desafio)}</span>
+          <span>preparar contra ${dificuldadeDeDesarmar(s)} (${rotuloDaDificuldade(dificuldadeDeDesarmar(s))}) · ${tempoDePreparo(s.desafio)}</span>
         </div>
         <p class="cr-dica">Valem ${esc(t.preparar.habilidades.join(", "))}. A cada falha, o armadilheiro perde de uma rodada até uma hora. Material: ${custoDoPreparo(s.desafio).vo.toLocaleString("pt-BR")} Vo${t.preparar.pm ? `; ${custoDoPreparo(s.desafio).pm} PM a cada preparo (a ação de preparar gasta)` : ""}.</p>
         <div class="ar-linha ar-plantar"><span><b>Plantar no mapa</b>: ${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra <b>${dificuldadeDePlantar(s)}</b> (${rotuloDaDificuldade(dificuldadeDePlantar(s))})</span></div>
-        <p class="cr-dica">A dificuldade de plantar é ${esc(contaDoPlantar(s))}. Quem tem a armadilha rola ao pô-la no mapa (o Mestre também), com as mesmas habilidades; na falha, ela vai para o mapa à vista de todos — quem passa a vê e para antes, sem rolar Percepção.</p>`
+        <p class="cr-dica">A dificuldade de plantar é ${esc(contaDoPlantar(s))} — e é a mesma de desarmar e de armar. Quem tem a armadilha rola ao pô-la no mapa (o Mestre também), com as mesmas habilidades; na falha, ela vai para o mapa à vista de todos — quem passa a vê e para antes, sem rolar Percepção.</p>`
         : `<p class="cr-dica">Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente. Não têm preço.</p>`}
       ${s.tipo === "natural" ? `<div class="ar-linha"><label>Desarmar com ${sel("desarmarAttr", [["", "Mente ou Agilidade (as duas)"], ["mente", "Mente"], ["agilidade", "Agilidade"]], s.desarmarAttr)}</label></div>` : ""}
       <div class="ar-linha"><label>Peso <input type="text" class="ar-num" data-campo="peso" value="${esc(s.peso)}"></label></div>
@@ -361,9 +363,9 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
         <button type="button" class="ar-tirar" data-acao="tirar" data-lista="perceber" data-indice="${i}" title="Tirar">✕</button></div>`).join("")}
       <button type="button" class="ar-mais" data-acao="mais" data-lista="perceber">+ o que mais se percebe</button>
     </fieldset>`);
-    const cds = [["interagir", `Interagir (${l.interagir})`], ["desarmar", `Desarmar (${l.desarmar})`], ["perceber", `Perceber (${dificuldadeDePerceber(s)})`], ["facil", "Fácil (8)"]];
+    const cds = [["interagir", `Interagir (${l.interagir})`], ["desarmar", `Desarmar (${dificuldadeDeDesarmar(s)})`], ["perceber", `Perceber (${dificuldadeDePerceber(s)})`], ["facil", "Fácil (8)"]];
     partes.push(`<fieldset><legend>Interagir</legend>
-      <p class="cr-dica">Desarmar (${t.desarmar.atributos.map((a) => ROTULO_DO_ATRIBUTO[a]).join(" ou ")} contra ${l.desarmar})${t.preparar ? ` e armar (${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${l.desarmar})` : ""} entram sozinhos. Acrescente o que mais se pode fazer com ela (saltar por cima, quebrar, travar...).</p>
+      <p class="cr-dica">Desarmar (${t.desarmar.atributos.map((a) => ROTULO_DO_ATRIBUTO[a]).join(" ou ")} contra ${dificuldadeDeDesarmar(s)})${t.preparar ? ` e armar (${ROTULO_DO_ATRIBUTO[s.prepararAttr]} contra ${dificuldadeDeDesarmar(s)})` : ""} entram sozinhos. Acrescente o que mais se pode fazer com ela (saltar por cima, quebrar, travar...).</p>
       ${s.interacoes.map((x, i) => `<div class="ar-linha">
         <select data-lista="interacao" data-indice="${i}" data-sub="atributo">${opcoes(atributos, x.atributo)}</select>
         <select data-lista="interacao" data-indice="${i}" data-sub="dificuldade">${opcoes(cds, x.dificuldade)}</select>

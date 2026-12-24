@@ -16,8 +16,8 @@
 //   - plantar (pedidos de 24/12): a rolagem depois de escolher o lugar (o atributo de preparar, as
 //     habilidades, a dificuldade com a área e as defesas), a falha que a deixa à vista de todos (quem
 //     entra para antes, sem rolar; esconder tira isso), a ameaça natural sem rolar; a área pelo raio (no
-//     círculo) e a cada 6 m² (no retângulo); a base na de Perceber, o peso das condições e o dano a menos; a
-//     migração da 0.48.0 (as fichas da 0.43.0 à 0.47.0).
+//     círculo) e a cada 6 m² (no retângulo); a base na de Perceber, o peso das condições e o dano a menos;
+//     desarmar contra a mesma de plantar; a migração da 0.49.0 (as fichas e as ações da 0.43.0 à 0.48.0).
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) }, applications: { api: { ApplicationV2: class {} } } };
 globalThis.Hooks = { on() {}, once() {} };
@@ -271,14 +271,15 @@ console.log('1) O equipamento: Colocar no mapa e o ataque de uma vez só');
 console.log('2) O que fica no mapa: a armadilha, a forma, as casas do token');
 {
   const a = armBoca;
-  ok(a.nome === 'Boca de Lobo' && a.perceber === 9 && a.desarmar === 8 && a.atributos.join() === 'agilidade' && !('desafioXP' in a)
+  ok(a.nome === 'Boca de Lobo' && a.perceber === 9 && a.desarmar === 10 && a.atributos.join() === 'agilidade' && !('desafioXP' in a)
      && a.mecanismo === 'mandibulas' && a.dano === 'perfuracao'
      && a.frequencia === 'unica' && a.extras.length === 1 && a.extras[0].cd === 11 && a.escondida && a.doMestre && !a.desligada
      && a.percebeu.length === 0 && a.pegos.length === 0 && a.itemUuid === itemBoca.uuid && a.donoUuid === covil.uuid,
-     'a área guarda Perceber 9, Desarmar 8 (Agilidade), o que ela faz (as mandíbulas), o que mais se percebe, de quem é — e quem já sabe dela (ninguém); sem XP');
+     'a área guarda Perceber 9, Desarmar 10 (Agilidade — a mesma de plantar, 02:43), o que ela faz (as mandíbulas), o que mais se percebe, de quem é — e quem já sabe dela (ninguém); sem XP');
   ok(a.plantar === 10 && !a.aVistaDeTodos, '…a dificuldade com que é plantada (9, +1 do Agarrado), e não está à vista de todos');
   const nat = M.dadosDaArmadilhaNoMapa({ nome: 'Musgo', tipo: 'natural', desafio: 7 });
-  ok(nat.atributos.join() === 'agilidade,mente' && nat.perceber === 11 && nat.plantar === null, 'a ameaça natural se desarma com Agilidade ou Mente (e ninguém a planta)');
+  ok(nat.atributos.join() === 'agilidade,mente' && nat.perceber === 11 && nat.plantar === null && nat.desarmar === 11,
+     'a ameaça natural se desarma com Agilidade ou Mente, contra a da tabela (11) — ninguém a planta');
   const ruim = M.dadosDaArmadilhaNoMapa({ ...BOCA, alcance: 'area', tamanho: '3' }, { escondida: true, doMestre: true, aVistaDeTodos: true });
   ok(ruim.aVistaDeTodos && !ruim.escondida && ruim.perceber === 8 && ruim.plantar === 11,
      'plantada mal: à vista de todos (nunca escondida); a de 3m de raio guarda Perceber 9 − 1 e Plantar 9 + 1 + 1 (o Agarrado)');
@@ -366,9 +367,9 @@ console.log('6) O ataque do gatilho, os cartões');
      'a cópia: só em quem pisou, sem custo nem ação nem caixa — o dano e os efeitos da armadilha (a original não muda)');
   ok(M.extrasAlcancados(armBoca, 10).length === 0 && M.extrasAlcancados(armBoca, 11)[0].texto === 'A mola rangendo sob as folhas.', 'o que mais se percebe com 11');
   const html = M.cartao({ titulo: 'X', linhas: ['a'], botoes: M.botoesDeDesarmar(armBoca, 'C', 'A1') });
-  ok(/data-ligeia-armadilha="desarmar" data-cena="C" data-area="A1" data-attr="agilidade"/.test(html) && /Desarmar \(Agilidade, 8\)/.test(html),
+  ok(/data-ligeia-armadilha="desarmar" data-cena="C" data-area="A1" data-attr="agilidade"/.test(html) && /Desarmar \(Agilidade, 10\)/.test(html),
      'o botão de desarmar leva a cena, a armadilha e o atributo');
-  ok(M.resumoParaOMestre(armBoca) === 'Perceber Normal - 9 · Desarmar Fácil - 8 (Agilidade) · ação única · Desafio 1', 'o resumo para o Mestre (sem XP)');
+  ok(M.resumoParaOMestre(armBoca) === 'Perceber Normal - 9 · Desarmar Normal - 10 (Agilidade) · ação única · Desafio 1', 'o resumo para o Mestre (sem XP)');
   const calada = M.acaoDoGatilho(atq, { calar: true });
   ok(calada.aaEnabled === true && calada.aaConfig.isEnabled === false && A.ehSilencio(calada.aaConfig) && calada.animEnabled === false
      && c.aaConfig.metaData.chave === atq.aaConfig.metaData.chave,
@@ -560,9 +561,9 @@ console.log('11) Desarmar: perto, a rolagem com as habilidades, a ação em comb
   await M.pedirDesarme('C9', 'D1', 'agilidade');
   await esperarTudo();
   const ch = chamadas.at(-1);
-  ok(ch.difficulty === 8 && ch.attribute === 3 && ch.improvement === 2 && C9.areas.length === 1 && /não conseguiu desarmar/.test(texto(mensagens.at(-1).flavor)),
-     'falhou: Agilidade 3 + 2D (Lidar com Armadilhas, Ofícios) contra 8 — a armadilha fica');
-  rolagens.push(9);
+  ok(ch.difficulty === 10 && ch.attribute === 3 && ch.improvement === 2 && C9.areas.length === 1 && /não conseguiu desarmar/.test(texto(mensagens.at(-1).flavor)),
+     'falhou: Agilidade 3 + 2D (Lidar com Armadilhas, Ofícios) contra 10 (a mesma de plantar) — a armadilha fica');
+  rolagens.push(11);
   await M.pedirDesarme('C9', 'D1', 'agilidade');
   await esperarTudo();
   ok(C9.areas.length === 0 && apagadas.includes('D1') && /desarmou a armadilha/.test(texto(mensagens.at(-1).flavor))
@@ -1049,7 +1050,7 @@ console.log('19) O retângulo: encaixado na grade, girado, e a animação cobrin
   ok(tocadas.length === antes + 1 && efs.filter((e) => e.casas === 1 && e.gridUnits).length >= 6, '…e o Sequencer recebe cada nuvem do tamanho da casa');
 }
 
-console.log('20) A migração da 0.48.0: plantar, a área, as condições e o dano nas armadilhas das fichas (as da 0.43.0 à 0.47.0)');
+console.log('20) A migração da 0.49.0: plantar, desarmar, a área, as condições e o dano nas armadilhas das fichas (as da 0.43.0 à 0.48.0)');
 {
   // O que a 0.43.0 (sem plantar) e a 0.44.0 (a área nos m², um passo a cada 3 m²) gravavam: a ficha e o rótulo.
   const V43 = {
@@ -1152,7 +1153,7 @@ console.log('20) A migração da 0.48.0: plantar, a área, as condições e o da
   const u = M.acertarArmadilhaPlantar(runa);
   ok(u['system.actions'].at(-1).label === 'Colocar no mapa (1,5m de raio; plantar: Mente contra 9 — na falha, à vista de todos; quem entra rola Percepção contra 10)'
      && JSON.stringify(u['system.actions'].slice(0, -1)) === JSON.stringify(runa.system.actions.slice(0, -1))
-     && u['system.description'] === nova.system.description && u[`flags.${MOD}.armadilhaPlantar`] === '0.48.0',
+     && u['system.description'] === nova.system.description && u[`flags.${MOD}.armadilhaPlantar`] === '0.49.0',
      'a Runa de Fogo da 0.43.0: "Colocar no mapa" com plantar (10 − 1 pelas duas defesas) e a Percepção (10) — as outras ações intactas —, e a ficha igual à de agora');
   const musgo = daVelha(V43, 'musgo');
   const um = M.acertarArmadilhaPlantar(musgo);
@@ -1164,7 +1165,7 @@ console.log('20) A migração da 0.48.0: plantar, a área, as condições e o da
   const novaP = T.itemDaArmadilha(V44.pendulos.receita);
   const up = M.acertarArmadilhaPlantar(pend);
   ok(up['system.actions'].at(-1).label === 'Colocar no mapa (retângulo de 1,5m × 9m; plantar: Agilidade contra 17 — na falha, à vista de todos; quem entra rola Percepção contra 13)'
-     && up['system.description'] === novaP.system.description && up[`flags.${MOD}.armadilhaPlantar`] === '0.48.0'
+     && up['system.description'] === novaP.system.description && up[`flags.${MOD}.armadilhaPlantar`] === '0.49.0'
      && /Resultado 13 - O personagem encontra a armadilha\./.test(up['system.description']) && /\+2 pela área \(13,5 m²\)/.test(up['system.description']),
      'os Pêndulos da 0.44.0 (já migrados por ela): 13,5 m² dão 2 passos de 6 m² (não 4 de 3 m²) — plantar 15 + 2, Perceber 13 —, no rótulo e na ficha');
   // As da 0.45.0 (migradas por ela, com a marca "0.45.0"): os 2 a menos e as condições.
@@ -1368,9 +1369,148 @@ console.log('20) A migração da 0.48.0: plantar, a área, as condições e o da
   mexida.system.actions.at(-1).label = 'Colocar no mapa — a runa da porta';
   const um2 = M.acertarArmadilhaPlantar(mexida);
   ok(!um2['system.actions'] && um2['system.description'] === nova.system.description, 'o rótulo trocado à mão fica (a ficha muda)');
-  ok(M.acertarArmadilhaPlantar(copia(nova)) === null && M.acertarArmadilhaPlantar(daVelha(V43, 'runa', '0.48.0')) === null
+  // As da 0.48.0: preparar e desarmar (as ações e a ficha) passam a usar a de plantar (02:43).
+  const V48 = {
+   "boca": {
+    "receita": {
+     "nome": "Boca de Lobo",
+     "tipo": "mecanica",
+     "desafio": 1,
+     "dano": "perfuracao",
+     "efeitos": [
+      {
+       "id": "agarrado",
+       "anula": "forca"
+      }
+     ],
+     "interacoes": [
+      {
+       "atributo": "forca",
+       "dificuldade": "desarmar",
+       "tempo": "acao",
+       "texto": "Arrancar a mola."
+      }
+     ]
+    },
+    "description": "<p><strong>Mecânica</strong> — Preço 50 Vo — Peso 1</p>\n<p><strong>Boca de Lobo</strong> — Desafio 1</p>\n<h3>Perceber</h3>\n<p>Resultado 9 - O personagem encontra a armadilha.</p>\n<h3>Ataque (Reação - Ação Única - Alvo)</h3>\n<p>Ataque +3 (Esquiva), Perfuração +3</p>\n<h3>Interagir</h3>\n<p>Agilidade (Fácil - 8), Ação: Desarmar a armadilha.</p>\n<p>Agilidade (Fácil - 8), De uma rodada a uma cena: Armar a armadilha.</p>\n<p>Força (Fácil - 8), Ação: Arrancar a mola.</p>\n<h3>Efeito</h3>\n<p>O alvo atingido fica agarrado até o fim da cena (Força anula).</p>\n<h3>Gatilho</h3>\n<p>Entrar no espaço ocupado pela armadilha.</p>\n<h3>Preparação</h3>\n<p>Leva de uma rodada a uma cena. Rolagem de Agilidade contra 8; valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras). A cada falha, o armadilheiro perde de uma rodada até uma hora. Material: 50 Vo.</p>\n<p>Plantar no mapa: rolagem de Agilidade contra 10 — a de Perceber do Desafio (9), +1 pelas condições e efeitos (Agarrado +1); valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras). Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes.</p>\n<p><em>Perceber: valem Alerta (A), Lidar com Armadilhas e Explorador [Subterrâneos] (masmorras) (rolagem de Percepção). Desarmar: valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras).</em></p>",
+    "colocar": "Colocar no mapa (um espaço; plantar: Agilidade contra 10 — na falha, à vista de todos; quem entra rola Percepção contra 9)",
+    "acoes": [
+     {
+      "label": "Ataque da armadilha (Reação - Ação Única - Alvo): Ataque +3 (Esquiva), Perfuração +3",
+      "fixedDifficulty": "8"
+     },
+     {
+      "label": "Preparar a armadilha (Agilidade contra 8 — de uma rodada a uma cena; valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras); cada falha perde de uma rodada a uma hora)",
+      "fixedDifficulty": "8"
+     },
+     {
+      "label": "Desarmar a armadilha (Agilidade contra 8; valem Lidar com Armadilhas, Ofícios e Explorador [Subterrâneos] (masmorras))",
+      "fixedDifficulty": "8"
+     },
+     {
+      "label": "Colocar no mapa (um espaço; plantar: Agilidade contra 10 — na falha, à vista de todos; quem entra rola Percepção contra 9)",
+      "fixedDifficulty": "8"
+     }
+    ]
+   },
+   "gas": {
+    "receita": {
+     "nome": "Gás do Sono",
+     "tipo": "magica",
+     "desafio": 9,
+     "dano": "veneno",
+     "alcance": "area",
+     "tamanho": "3",
+     "defesa": "vigor",
+     "defesa2": "mente",
+     "efeitos": [
+      {
+       "id": "inconsciente",
+       "anula": "vigor"
+      },
+      {
+       "id": "lento",
+       "anula": "vigor",
+       "duradouro": true
+      },
+      {
+       "id": "menos_defesas",
+       "quantos": 2,
+       "anula": "mente"
+      }
+     ]
+    },
+    "description": "<p><strong>Mágica</strong> — Preço 1.500 Vo — Peso 1</p>\n<p><strong>Gás do Sono</strong> — Desafio 9</p>\n<h3>Perceber</h3>\n<p>Resultado 11 - O personagem encontra a armadilha.</p>\n<h3>Ataque (Reação - Ação Única - Área)</h3>\n<p>3m de raio, Ataque +10 (Vigor ou Mente), Veneno +4</p>\n<h3>Interagir</h3>\n<p>Mente (Difícil - 12), Ação: Desarmar a armadilha.</p>\n<p>Mente (Difícil - 12), De uma cena a uma hora: Armar a armadilha.</p>\n<h3>Efeito</h3>\n<p>O alvo atingido fica inconsciente até o fim da cena (Vigor anula), fica lento além da cena — só cuidados médicos ou uma magia o anulam e sofre −2 nas defesas até o fim da cena (Mente anula).</p>\n<h3>Gatilho</h3>\n<p>Entrar no espaço ocupado pela armadilha.</p>\n<h3>Preparação</h3>\n<p>Leva de uma cena a uma hora. Rolagem de Mente contra 12; valem Lidar com Armadilhas e Conhecimento [Arcano]. A cada falha, o armadilheiro perde de uma rodada até uma hora. Material: 1.500 Vo; 4 PMs a cada preparo.</p>\n<p>Plantar no mapa: rolagem de Mente contra 26 — a de Perceber do Desafio (12), +1 pela área (3m de raio), +14 pelas condições e efeitos (Inconsciente +10, Lento além da cena +2, −2 nas defesas +2), −1 pelas duas defesas; valem Lidar com Armadilhas e Conhecimento [Arcano]. Na falha, ela vai para o mapa à vista de todos: quem passa a vê e para antes.</p>\n<p><em>Perceber: valem Alerta (A), Lidar com Armadilhas e Conhecimento [Arcano] (rolagem de Percepção; a área — 3m de raio — tira 1 da dificuldade). Desarmar: valem Lidar com Armadilhas e Conhecimento [Arcano].</em></p>",
+    "colocar": "Colocar no mapa (3m de raio; plantar: Mente contra 26 — na falha, à vista de todos; quem entra rola Percepção contra 11)",
+    "acoes": [
+     {
+      "label": "Ataque da armadilha (Reação - Ação Única - Área): 3m de raio, Ataque +10 (Vigor ou Mente), Veneno +4",
+      "fixedDifficulty": "8"
+     },
+     {
+      "label": "Preparar a armadilha (Mente contra 12 — de uma cena a uma hora; valem Lidar com Armadilhas e Conhecimento [Arcano]; cada falha perde de uma rodada a uma hora)",
+      "fixedDifficulty": "12"
+     },
+     {
+      "label": "Desarmar a armadilha (Mente contra 12; valem Lidar com Armadilhas e Conhecimento [Arcano])",
+      "fixedDifficulty": "12"
+     },
+     {
+      "label": "Colocar no mapa (3m de raio; plantar: Mente contra 26 — na falha, à vista de todos; quem entra rola Percepção contra 11)",
+      "fixedDifficulty": "8"
+     }
+    ]
+   },
+   "musgo": {
+    "receita": {
+     "nome": "Musgo Venenoso",
+     "tipo": "natural",
+     "desafio": 7,
+     "dano": "veneno",
+     "alcance": "area",
+     "tamanho": "3"
+    },
+    "description": "<p><strong>Ameaça Natural</strong> — Peso 1</p>\n<p><strong>Musgo Venenoso</strong> — Desafio 7</p>\n<h3>Perceber</h3>\n<p>Resultado 10 - O personagem encontra a ameaça.</p>\n<h3>Ataque (Reação - Ação Única - Área)</h3>\n<p>3m de raio, Ataque +9 (Esquiva), Veneno +3</p>\n<h3>Interagir</h3>\n<p>Agilidade (Normal - 11), Ação: Remover ou neutralizar a ameaça sem acioná-la.</p>\n<p>Mente (Normal - 11), Ação: Remover ou neutralizar a ameaça sem acioná-la.</p>\n<h3>Efeito</h3>\n<p>-</p>\n<h3>Gatilho</h3>\n<p>Entrar no espaço ocupado pela armadilha.</p>\n<h3>Preparação</h3>\n<p>Ameaças naturais não podem ser preparadas: são criadas pelo próprio ambiente onde se encontram.</p>\n<p><em>Perceber: valem Alerta (A), Lidar com Armadilhas, Sobrevivência e Conhecimento [Natureza] (rolagem de Percepção; a área — 3m de raio — tira 1 da dificuldade). Desarmar: valem Lidar com Armadilhas, Sobrevivência e Explorador [do terreno].</em></p>",
+    "colocar": "Colocar no mapa (3m de raio; quem entra rola Percepção contra 10)",
+    "acoes": [
+     {
+      "label": "Ataque da armadilha (Reação - Ação Única - Área): 3m de raio, Ataque +9 (Esquiva), Veneno +3",
+      "fixedDifficulty": "8"
+     },
+     {
+      "label": "Desarmar a armadilha (Agilidade contra 11; valem Lidar com Armadilhas, Sobrevivência e Explorador [do terreno])",
+      "fixedDifficulty": "11"
+     },
+     {
+      "label": "Desarmar a armadilha (Mente contra 11; valem Lidar com Armadilhas, Sobrevivência e Explorador [do terreno])",
+      "fixedDifficulty": "11"
+     },
+     {
+      "label": "Colocar no mapa (3m de raio; quem entra rola Percepção contra 10)",
+      "fixedDifficulty": "8"
+     }
+    ]
+   }
+  };
+  const daVelha48 = (k) => {
+    const d = daVelha(V48, k, '0.48.0');
+    d.system.actions = d.system.actions.map((a, i) => ({ ...a, label: V48[k].acoes[i].label, fixedDifficulty: V48[k].acoes[i].fixedDifficulty }));
+    return d;
+  };
+  const u48 = Object.fromEntries(Object.keys(V48).map((k) => [k, M.acertarArmadilhaPlantar(daVelha48(k))]));
+  const iguaisAsNovas = (k) => {
+    const n = T.itemDaArmadilha(V48[k].receita);
+    return u48[k]['system.actions'].every((a, i) => a.label === n.system.actions[i].label && a.fixedDifficulty === n.system.actions[i].fixedDifficulty)
+      && u48[k]['system.description'] === n.system.description;
+  };
+  ok(iguaisAsNovas('boca') && iguaisAsNovas('gas') && u48.boca['system.actions'][1].fixedDifficulty === '10' && u48.boca['system.actions'][2].fixedDifficulty === '10'
+     && u48.gas['system.actions'][2].fixedDifficulty === '26' && /Força \(Normal - 10\), Ação: Arrancar a mola\./.test(u48.boca['system.description'])
+     && u48.boca['system.actions'][0].aaConfig === daVelha48('boca').system.actions[0].aaConfig
+     && M.acertarArmadilhaPlantar(daVelha48('musgo')) === null,
+     'as da 0.48.0: a Boca de Lobo prepara e desarma contra 10 (era 8), o Gás do Sono contra 26 (era 12) — nas ações e na ficha (também o que se faz contra Desarmar); o ataque fica; a ameaça natural não muda');
+  ok(M.acertarArmadilhaPlantar(copia(nova)) === null && M.acertarArmadilhaPlantar(daVelha(V43, 'runa', '0.49.0')) === null
      && M.acertarArmadilhaPlantar({ type: 'equipamento', flags: {}, system: { actions: [] } }) === null,
-     'a armadilha nova não muda; uma vez só (a marca da 0.48.0); equipamento comum, nada');
+     'a armadilha nova não muda; uma vez só (a marca da 0.49.0); equipamento comum, nada');
   // Pelo migrarMundo, com a 0.33.0 junto: a ficha sem o XP e com plantar, numa gravação só.
   const raw = daVelha(V43, 'runa');
   raw._id = 'armadilha0000044';
@@ -1384,7 +1524,7 @@ console.log('20) A migração da 0.48.0: plantar, a área, as condições e o da
   avisos.length = 0;
   const n = await mig.migrarMundo(mundo);
   ok(n === 2 && doc.updates.length === 1 && raw.system.description === nova.system.description && !/XP/.test(raw.system.description)
-     && raw.system.actions.at(-1).label === nova.system.actions.at(-1).label && raw.flags[MOD].armadilhaVersao === '0.33.0' && raw.flags[MOD].armadilhaPlantar === '0.48.0'
+     && raw.system.actions.at(-1).label === nova.system.actions.at(-1).label && raw.flags[MOD].armadilhaVersao === '0.33.0' && raw.flags[MOD].armadilhaPlantar === '0.49.0'
      && avisos.some((x) => /passaram a rolar para plantar no mapa/.test(x[1]) && /a cada 3m de raio no círculo ou a cada 6 m² no retângulo/.test(x[1]))
      && avisos.some((x) => /sem o XP do guia/.test(x[1])),
      'ao abrir o mundo: a 0.33.0 tira o XP e a de plantar escreve por cima disso (uma vê a descrição da outra), numa gravação só — e avisa');
