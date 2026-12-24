@@ -191,6 +191,11 @@
  *           XP, a 0.44.0 escreve por cima disso). Uma vez só por armadilha;
  *           as que já estão no mapa ficam como foram postas.
  *
+ *  0.45.0 — A ÁREA PELO RAIO E A CADA 6 m² (pedido de 24/12, 01:32). A mesma
+ *           migração (agora com a marca 0.45.0) passa de novo pelas
+ *           armadilhas — as da 0.43.0 e as da 0.44.0 —: no círculo, um passo
+ *           a cada 3m de raio; no retângulo, a cada 6 m².
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

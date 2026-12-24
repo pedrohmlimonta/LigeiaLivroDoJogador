@@ -16,8 +16,9 @@
  * No equipamento, "Colocar no mapa" a põe na cena: quem entra rola Percepção
  * (armadilhas-mapa.mjs, pedido de 23/12). Para pô-la, quem a tem rola para
  * PLANTÁ-LA (pedidos de 24/12): a dificuldade parte da de Perceber do
- * Desafio; a área soma 1 nela e tira 1 da de perceber a cada 3 m²; duas
- * defesas tiram 1 dela. A janela mostra as duas e de onde elas saem.
+ * Desafio; a área soma 1 nela e tira 1 da de perceber a cada 3m de raio (no
+ * círculo) ou a cada 6 m² (no retângulo); duas defesas tiram 1 dela. A
+ * janela mostra as duas e de onde elas saem.
  *
  * Salvar cria o equipamento (categoria "Armadilha") com as animações padrão
  * do módulo — se a configuração "Animações automáticas nas magias criadas e
@@ -31,11 +32,11 @@
  */
 
 import {
-  DESAFIO_MAX, DESAFIO_MIN, DUAS_DEFESAS_NO_PLANTAR, EFEITO, FORMAS_DA_AREA, METROS_QUADRADOS_POR_PASSO, ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO,
-  ROTULO_DO_DANO, TEMPOS, TIPOS,
-  acertarEstado, areaEmMetrosQuadrados, ataqueDaArmadilha, contaDoPerceber, contaDoPlantar, custoDoPreparo, danoDaArmadilha,
+  DESAFIO_MAX, DESAFIO_MIN, DUAS_DEFESAS_NO_PLANTAR, EFEITO, FORMAS_DA_AREA, METROS_DE_RAIO_POR_PASSO, METROS_QUADRADOS_POR_PASSO,
+  ROTULO_DA_DEFESA, ROTULO_DO_ATRIBUTO, ROTULO_DO_DANO, TEMPOS, TIPOS,
+  acertarEstado, ataqueDaArmadilha, contaDoPerceber, contaDoPlantar, custoDoPreparo, danoDaArmadilha,
   dificuldadeDePerceber, dificuldadeDePlantar, efeitosDoTipo, estadoInicial, faixaDoAtaque, fichaDaArmadilha, itemDaArmadilha,
-  linhaDoDesafio, metrosQuadrados, passosDaArea, problemasDaArmadilha, rotuloDaDificuldade, tempoDePreparo,
+  linhaDoDesafio, medidaDaArea, passosDaArea, problemasDaArmadilha, rotuloDaDificuldade, tempoDePreparo,
 } from "./armadilhas-dados.mjs";
 import { ESTILO } from "./criacao.mjs";
 import { animarItem, criarVerificador, MECANISMOS_DE_ARMADILHA, ORDEM_DOS_MECANISMOS, sugestaoDeMecanismo } from "./animacoes.mjs";
@@ -359,17 +360,22 @@ export class CriacaoArmadilhaApp extends ApplicationV2 {
     return partes.join("");
   }
 
-  /** O que a área faz nas dificuldades (24/12): os m² e os passos de 3 m². */
+  /** O que a área faz nas dificuldades (24/12): no círculo, o raio; no retângulo, os m². */
   #contaDaArea() {
     const s = this.armadilha;
-    const m2 = metrosQuadrados(areaEmMetrosQuadrados(s));
     const n = passosDaArea(s);
     const planta = dificuldadeDePlantar(s) != null;
-    const regra = `A cada ${METROS_QUADRADOS_POR_PASSO} m² inteiros de área, ${planta ? "+1 para plantar e " : ""}−1 para perceber`;
-    if (s.alcance !== "area") return `${regra}: um alvo ocupa um espaço (${m2} m²), e a área não muda as dificuldades.`;
-    if (!n) return `${regra}: ${m2} m² ainda não chegam a ${METROS_QUADRADOS_POR_PASSO} m².`;
+    const muda = `${planta ? "+1 para plantar e " : ""}−1 para perceber`;
+    if (s.alcance !== "area") {
+      return `Um alvo ocupa um espaço: a área não muda as dificuldades (na área, ${muda} a cada ${METROS_DE_RAIO_POR_PASSO}m de raio no círculo, `
+        + `ou a cada ${METROS_QUADRADOS_POR_PASSO} m² no retângulo).`;
+    }
+    const regra = s.forma === "retangulo"
+      ? `No retângulo, a cada ${METROS_QUADRADOS_POR_PASSO} m² inteiros (largura × comprimento), ${muda}`
+      : `No círculo, a cada ${METROS_DE_RAIO_POR_PASSO}m inteiros de raio, ${muda}`;
+    if (!n) return `${regra}: com ${medidaDaArea(s)}, a área ainda não muda as dificuldades.`;
     const tirou = linhaDoDesafio(s.desafio).perceber - dificuldadeDePerceber(s);
-    return `${regra}: <b>${m2} m²</b> — ${planta ? `<b>+${n}</b> para plantar e ` : ""}<b>−${tirou}</b> para perceber${tirou < n ? " (a de perceber não cai abaixo de 1)" : ""}.`;
+    return `${regra}: <b>${medidaDaArea(s)}</b> — ${planta ? `<b>+${n}</b> para plantar e ` : ""}<b>−${tirou}</b> para perceber${tirou < n ? " (a de perceber não cai abaixo de 1)" : ""}.`;
   }
 
   /** A animação: o que ela faz (a sugerida pelo texto, ou a escolhida). */

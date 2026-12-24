@@ -12,18 +12,19 @@
  * Posta pelo Mestre, fica ESCONDIDA dos jogadores; posta por um jogador,
  * fica à vista (é dele e do grupo).
  *
- * PLANTAR (pedidos de 24/12, 01:03 a 01:05) — escolhido o lugar, quem a põe
+ * PLANTAR (pedidos de 24/12, 01:03 a 01:32) — escolhido o lugar, quem a põe
  * rola o atributo de preparar da armadilha (com +1D por habilidade de
  * preparar do guia) contra a dificuldade de PLANTAR: a de Perceber do
- * Desafio, +1 a cada 3 m² de área, −1 com duas defesas. Todos rolam — o
- * Mestre também, com a ficha que tem a armadilha; a ameaça natural vai sem
- * rolar (ninguém a planta).
+ * Desafio, +1 a cada 3m de raio (no círculo) ou a cada 6 m² (no
+ * retângulo), −1 com duas defesas. Todos rolam — o Mestre também, com a
+ * ficha que tem a armadilha; a ameaça natural vai sem rolar (ninguém a
+ * planta).
  *   – deu certo: como acima (do Mestre, escondida; do jogador, à vista dele);
  *   – falhou: ela vai para o mapa À VISTA DE TODOS — revelada para os
  *     jogadores, e quem entra (de qualquer lado) para antes, sem rolar.
  *     Esconder pelo cartão do Mestre tira isso.
  * A Percepção de quem entra é contra a dificuldade de PERCEBER da armadilha:
- * a do Desafio, −1 a cada 3 m² (no mínimo 1).
+ * a do Desafio, −1 a cada 3m de raio ou 6 m² (no mínimo 1).
  *
  * QUEM ENTRA — o gatilho do guia: "entrar no espaço ocupado pela armadilha".
  *   · quem armou e os aliados dele (o lado de quem armou: os monstros do
@@ -75,7 +76,7 @@
 
 import { PERICIAS, ROTULO_DO_ATRIBUTO, acaoDeColocar, acertarEstado, atributosDeDesarmar, dificuldadeDePerceber,
   dificuldadeDePlantar, ehAcaoDeColocar, ehAtaqueDaArmadilha, fichaComAsRegrasDePlantar, linhaDoDesafio, rotuloDaDificuldade,
-  rotuloDoColocarDa043 } from "./armadilhas-dados.mjs";
+  rotulosAntigosDoColocar } from "./armadilhas-dados.mjs";
 import { doSistema } from "./barreiras.mjs";
 import { existeNoSequencer, semAnimacao, ehSilencio, animacaoAutomatica, animarItem, criarVerificador, silencio,
   NOME_DO_SILENCIO, MECANISMOS_DE_ARMADILHA, chavesDoMecanismo, mecanismoDaArmadilha } from "./animacoes.mjs";
@@ -1783,17 +1784,20 @@ registrarMigracaoDeItem({
 });
 
 /* ------------------------------------------------------------------ */
-/*  As armadilhas de antes da 0.44.0: plantar e a área                  */
+/*  As armadilhas de antes da 0.45.0: plantar e a área                  */
 /* ------------------------------------------------------------------ */
 
-export const VERSAO_ARMADILHAS_PLANTAR = "0.44.0";
+/** A marca de quem já tem a regra de plantar de agora (a 0.44.0 marcava "0.44.0": essas passam de novo). */
+export const VERSAO_ARMADILHAS_PLANTAR = "0.45.0";
 
 /**
- * A armadilha de antes da 0.44.0 (pedidos de 24/12): "Colocar no mapa" passa
- * a dizer a rolagem de plantar e a Percepção com a área (o rótulo, no mesmo
- * lugar da lista, se ainda for o da 0.43.0; o resto da ação fica); a ficha,
- * a dificuldade de Perceber com a área, a nota da área e o parágrafo de
- * plantar — só onde o texto ainda é o que a 0.43.0 escrevia
+ * A armadilha de antes da 0.45.0 (pedidos de 24/12) — a da 0.43.0, sem
+ * plantar, e a da 0.44.0, com a área nos m² de verdade (um passo a cada
+ * 3 m²): "Colocar no mapa" passa a dizer a rolagem de plantar e a Percepção
+ * com a área de agora (no círculo, o raio; no retângulo, a cada 6 m²) — o
+ * rótulo, no mesmo lugar da lista, se ainda for o de uma delas; o resto da
+ * ação fica —; a ficha, a dificuldade de Perceber com a área, a nota da área
+ * e o parágrafo de plantar — só onde o texto ainda é o que elas escreviam
  * (fichaComAsRegrasDePlantar). A regra vale mesmo sem a migração: "Colocar
  * no mapa" lê a receita. Uma vez só. Null = nada a mudar (a armadilha nova
  * já sai assim).
@@ -1806,7 +1810,7 @@ export function acertarArmadilhaPlantar(dados) {
   const acoes = dados.system?.actions ?? [];
   const i = acoes.findIndex(ehAcaoDeColocar);
   const rotulo = acaoDeColocar(receita).label;
-  if (i >= 0 && acoes[i].label === rotuloDoColocarDa043(receita) && acoes[i].label !== rotulo) {
+  if (i >= 0 && acoes[i].label !== rotulo && rotulosAntigosDoColocar(receita).includes(acoes[i].label)) {
     const novas = JSON.parse(JSON.stringify(acoes));
     novas[i].label = rotulo;
     up["system.actions"] = novas;
@@ -1821,7 +1825,7 @@ export function acertarArmadilhaPlantar(dados) {
 
 registrarMigracaoDeItem({
   acertar: (dados) => acertarArmadilhaPlantar(dados),
-  aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas passaram a rolar para plantar no mapa (a dificuldade de Perceber, +1 a cada 3 m² de área, −1 com duas defesas; na falha, ela fica à vista de todos) — e a área tira 1 da dificuldade de Perceber a cada 3 m².`,
+  aviso: (n) => `Livro do Jogador: ${n} armadilha(s) das fichas passaram a rolar para plantar no mapa (a dificuldade de Perceber, +1 a cada 3m de raio no círculo ou a cada 6 m² no retângulo, −1 com duas defesas; na falha, ela fica à vista de todos) — e a área tira o mesmo da dificuldade de Perceber.`,
 });
 
 /* ------------------------------------------------------------------ */
