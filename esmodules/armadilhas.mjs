@@ -15,8 +15,8 @@
  *
  * No equipamento, "Colocar no mapa" a põe na cena: quem entra rola Percepção
  * (armadilhas-mapa.mjs, pedido de 23/12). Para pô-la, quem a tem rola para
- * PLANTÁ-LA (pedidos de 24/12): a dificuldade parte de 2 abaixo da de
- * Perceber do Desafio (7 no Desafio 1–3); a área soma 1 nela e tira 1 da de
+ * PLANTÁ-LA (pedidos de 24/12): a dificuldade parte da de Perceber do
+ * Desafio (9 no Desafio 1–3); a área soma 1 nela e tira 1 da de
  * perceber a cada 3m de raio (no círculo) ou a cada 6 m² (no retângulo);
  * cada condição e efeito soma pelo quão forte é (+1 a +5, o Inconsciente
  * +10; além da cena, +1 a mais); o dano escolhido abaixo do da tabela tira 1

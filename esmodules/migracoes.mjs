@@ -208,6 +208,11 @@
  *           passa a pesar +10. As com dano ficam como estão (não tinham dano
  *           escolhido: é o da tabela).
  *
+ *  0.48.0 — PLANTAR A PARTIR DE 9 DE NOVO (pedido de 24/12, 02:29). A mesma
+ *           migração (marca 0.48.0): a dificuldade de plantar volta a partir
+ *           da própria de Perceber do Desafio (9 no Desafio 1–3) — +2 em
+ *           todas as da 0.46.0 e da 0.47.0.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

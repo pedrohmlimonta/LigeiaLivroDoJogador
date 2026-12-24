@@ -36,8 +36,9 @@
  * raio; no RETÂNGULO, a cada 6 m² inteiros (01:32; na 0.44.0 eram os m² de
  * verdade, a cada 3 m², nos dois). DUAS DEFESAS tiram 1 da de plantar. Na
  * falha, ela vai para o mapa À VISTA DE TODOS (armadilhas-mapa.mjs). A
- * ameaça natural ninguém planta: vai sem rolagem. Desde 01:49, a de plantar
- * parte de 2 ABAIXO da de Perceber do Desafio (7 no Desafio 1–3), e cada
+ * ameaça natural ninguém planta: vai sem rolagem. A de plantar parte da
+ * própria de Perceber do Desafio — 9 no Desafio 1–3 (02:29; de 01:49 a
+ * 02:17, 2 abaixo dela: 7) —, e cada
  * CONDIÇÃO E EFEITO soma, pelo quão forte é (como o preço dos efeitos do
  * veneno): +1 (Lento, Surdo, Abalado...) a +5 (Dominado, Transforma) — e o
  * Inconsciente, +10 (02:17); o que dura além da cena, +1 a mais. O DANO se
@@ -321,8 +322,12 @@ export const METROS_QUADRADOS_POR_PASSO = 6;
 export const DUAS_DEFESAS_NO_PLANTAR = 1;
 /** A dificuldade de perceber não cai abaixo de 1. */
 export const PERCEBER_MIN = 1;
-/** A de plantar parte 2 abaixo da de Perceber do Desafio: 7 no Desafio 1–3, 15 no 21+ (01:49; até a 0.45.0, a própria de Perceber). */
-export const PLANTAR_ABAIXO_DE_PERCEBER = 2;
+/**
+ * Quanto a de plantar parte abaixo da de Perceber do Desafio: nada — 9 no
+ * Desafio 1–3, 17 no 21+ (02:29). Na 0.46.0 e na 0.47.0 (01:49), 2 abaixo: 7.
+ */
+export const PLANTAR_ABAIXO_DE_PERCEBER = 0;
+const ABAIXO_DA_046 = 2;
 
 /**
  * O PESO DE CADA CONDIÇÃO E EFEITO NA DIFICULDADE DE PLANTAR (01:49): como o
@@ -382,17 +387,19 @@ const passosAtuais = (s) => (s.alcance !== "area" ? 0 : formaValida(s.forma) ===
 const medidaAtual = (s) => (formaValida(s.forma) === "retangulo" ? `${metrosQuadrados(areaDe(s))} m²` : `${metros(s.tamanho)}m de raio`);
 
 /**
- * As regras de plantar. A de AGORA: a de Perceber do Desafio menos 2, a área
- * (o raio no círculo, a cada 6 m² no retângulo), as condições e os efeitos
- * (o Inconsciente com +10), o dano a menos e as duas defesas. As de antes —
+ * As regras de plantar. A de AGORA: a de Perceber do Desafio, a área (o raio
+ * no círculo, a cada 6 m² no retângulo), as condições e os efeitos (o
+ * Inconsciente com +10), o dano a menos e as duas defesas. As de antes —
  * que a migração precisa para achar o que cada versão escreveu —: a da
- * 0.46.0 (sem o dano a menos; o Inconsciente com +5), a da 0.45.0 (a de
- * Perceber, sem os 2 a menos e sem as condições) e a da 0.44.0 (além disso,
- * a área nos m² de verdade, um passo a cada 3 m²).
+ * 0.47.0 (2 abaixo da de Perceber), a da 0.46.0 (além disso, sem o dano a
+ * menos; o Inconsciente com +5), a da 0.45.0 (a de Perceber, sem as
+ * condições) e a da 0.44.0 (além disso, a área nos m² de verdade, um passo
+ * a cada 3 m²).
  */
 const REGRAS_DE_PLANTAR = Object.freeze({
   atual: { passos: passosAtuais, medida: medidaAtual, abaixo: PLANTAR_ABAIXO_DE_PERCEBER, pesos: PESO_NO_PLANTAR, dano: true },
-  "0.46.0": { passos: passosAtuais, medida: medidaAtual, abaixo: PLANTAR_ABAIXO_DE_PERCEBER, pesos: PESO_DA_046, dano: false },
+  "0.47.0": { passos: passosAtuais, medida: medidaAtual, abaixo: ABAIXO_DA_046, pesos: PESO_NO_PLANTAR, dano: true },
+  "0.46.0": { passos: passosAtuais, medida: medidaAtual, abaixo: ABAIXO_DA_046, pesos: PESO_DA_046, dano: false },
   "0.45.0": { passos: passosAtuais, medida: medidaAtual, abaixo: 0, pesos: null, dano: false },
   "0.44.0": { passos: (s) => Math.floor(areaDe(s) / 3 + 1e-9), medida: (s) => `${metrosQuadrados(areaDe(s))} m²`, abaixo: 0, pesos: null, dano: false },
 });
@@ -403,7 +410,7 @@ function passosDe(s, r = ATUAL) { return r.passos(s); }
 /** A dificuldade de perceber: a do Desafio, −1 por passo da área (no mínimo 1). As condições não mexem nela. */
 function perceberDe(s, r = ATUAL) { return Math.max(PERCEBER_MIN, linhaDoDesafio(s.desafio).perceber - passosDe(s, r)); }
 /**
- * A de plantar: a de Perceber do Desafio menos 2, +1 por passo da área, + as
+ * A de plantar: a de Perceber do Desafio, +1 por passo da área, + as
  * condições, − o dano a menos, −1 com duas defesas (null: a ameaça natural
  * ninguém planta). Nunca abaixo de 1.
  */
@@ -432,9 +439,10 @@ export const danoAMenosNoPlantar = (estado) => danoAMenos(acertarEstado(estado))
 
 /**
  * De onde sai a de plantar (estado acertado): "a de Perceber do Desafio
- * menos 2 (7), +1 pela área (3m de raio), +11 pelas condições e efeitos
+ * (9), +1 pela área (3m de raio), +11 pelas condições e efeitos
  * (Inconsciente +10, Lento +1), −5 pelo dano menor (+1 em vez de +6), −1
- * pelas duas defesas" — nas regras de antes, como elas escreviam.
+ * pelas duas defesas" — nas regras de antes, como elas escreviam (na 0.46.0
+ * e na 0.47.0, "a de Perceber do Desafio menos 2 (7)").
  */
 function contaDoPlantarDe(s, r = ATUAL) {
   if (plantarDe(s, r) == null) return "";
@@ -701,8 +709,9 @@ function notaDasHabilidades(s, r = ATUAL) {
  * A ficha salva antes com as regras de plantar de agora (a migração,
  * armadilhas-mapa.mjs) — a da 0.43.0 (sem plantar), a da 0.44.0 (a área
  * nos m² de verdade, um passo a cada 3 m²), a da 0.45.0 (plantar a partir
- * da de Perceber, sem as condições) e a da 0.46.0 (sem o dano a menos; o
- * Inconsciente com +5): a dificuldade de Perceber com a área —
+ * da de Perceber, sem as condições), a da 0.46.0 (2 abaixo da de Perceber,
+ * sem o dano a menos, o Inconsciente com +5) e a da 0.47.0 (2 abaixo da de
+ * Perceber): a dificuldade de Perceber com a área —
  * na linha da armadilha e no que se faz contra ela —, a nota da área e o
  * parágrafo de plantar depois do de preparar. Troca só o que achar como
  * aquelas versões escreviam: o que foi mudado à mão fica.
@@ -726,7 +735,7 @@ export function fichaComAsRegrasDePlantar(html, estado) {
   const nota = notaDasHabilidades(s);
   for (const antes of [notaDasHabilidades(s, r44), notaDasHabilidades(s, null)]) if (antes !== nota) out = out.replace(antes, nota);
   const plantar = paragrafoDePlantar(s);
-  for (const r of [r44, REGRAS_DE_PLANTAR["0.45.0"], REGRAS_DE_PLANTAR["0.46.0"]]) {
+  for (const r of [r44, REGRAS_DE_PLANTAR["0.45.0"], REGRAS_DE_PLANTAR["0.46.0"], REGRAS_DE_PLANTAR["0.47.0"]]) {
     const antes = paragrafoDePlantar(s, r);
     if (plantar && antes && antes !== plantar) out = out.replace(antes, plantar);
   }
@@ -806,14 +815,15 @@ export function acaoDeColocar(estado) {
 /**
  * Os rótulos que as versões de antes davam ao "Colocar no mapa" — o da
  * 0.43.0 (sem plantar), o da 0.44.0 (a área nos m², um passo a cada 3 m²),
- * o da 0.45.0 (sem as condições) e o da 0.46.0 (sem o dano a menos; o
- * Inconsciente com +5): a migração só troca o que ainda é um deles.
+ * o da 0.45.0 (sem as condições), o da 0.46.0 (sem o dano a menos; o
+ * Inconsciente com +5) e o da 0.47.0 (2 abaixo da de Perceber): a migração
+ * só troca o que ainda é um deles.
  */
 export function rotulosAntigosDoColocar(estado) {
   const s = acertarEstado(estado);
   const onde = s.alcance === "area" ? areaEmPalavras(s) : "um espaço";
   return [`${ROTULO_COLOCAR} (${onde}; quem entra rola Percepção contra ${linhaDoDesafio(s.desafio).perceber})`,
-    rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.44.0"]), rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.45.0"]), rotuloDoColocar(s, REGRAS_DE_PLANTAR["0.46.0"])];
+    ...["0.44.0", "0.45.0", "0.46.0", "0.47.0"].map((v) => rotuloDoColocar(s, REGRAS_DE_PLANTAR[v]))];
 }
 
 /**
