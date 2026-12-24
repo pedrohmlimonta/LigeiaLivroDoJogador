@@ -111,17 +111,25 @@ console.log('5) O equipamento');
      && d.img === 'icons/svg/poison.svg' && d.system.notes === 'Veneno de ferimento · Dano 1 · Efeito (Dificuldade 10) · Manuseio 10',
      'um equipamento da categoria Veneno: 3 doses, 200 Vo cada (em ouro), o resumo nas notas');
   ok(d.flags[MOD].consumivel === true && d.flags[MOD].veneno.nome === 'Veneno de Aranha' && d.flags[MOD].veneno.receita.id === 'veneno de aranha'
-     && d.flags[MOD].veneno.receita.cd === 10 && !d.flags[MOD].veneno.receita.acumula && d.flags[MOD].veneno.versao === 3 && V.VERSAO_DO_VENENO === 3,
-     '…a receita guardada (a janela e a mesa), a versão 3 (um efeito só, com o de imediato no degrau 0) e o uso direto gasta uma dose (consumível)');
+     && d.flags[MOD].veneno.receita.cd === 10 && !d.flags[MOD].veneno.receita.acumula && d.flags[MOD].veneno.versao === 4 && V.VERSAO_DO_VENENO === 4
+     && d.system.noEnchant === true,
+     '…a receita guardada (a janela e a mesa), a versão 4 (aplicar na arma pelo encantamento do sistema), o uso gasta uma dose (consumível) — e o frasco não aparece na caixa de encantar');
   const ficha = texto(d.system.description);
   ok(/^Veneno de Aranha — 200 Vo Ferimento Uma ferida em contato/.test(ficha) && /Dano 1 Ponto de Dano de Veneno, no começo de cada turno \(dano contínuo\)\./.test(ficha)
      && /Efeito \(Dificuldade 10\)/.test(ficha) && /Manuseio Dificuldade 10/.test(ficha)
      && /Uso Aplicado em armas de corte ou perfuração/.test(ficha) && /direto na ferida de uma criatura/.test(ficha),
      'a ficha no formato da Lista de Venenos: o nome e o preço, a contaminação, a descrição, o dano, o efeito, o manuseio — e o uso');
   const [aplicar, ferida] = d.system.actions;
-  ok(d.system.actions.length === 2 && V.ehAcaoDeAplicar(aplicar) && !aplicar.canRoll && aplicar.targetMode === 'none' && aplicar.actionCost === 'none'
-     && aplicar.label === 'Aplicar na arma (arma de corte ou perfuração; Agilidade contra 10 por dose; até 3 doses; dura a cena)',
-     'o de ferimento: "Aplicar na arma (arma de corte ou perfuração; Agilidade contra 10 por dose...)"');
+  ok(d.system.actions.length === 2 && V.ehAcaoDeAplicar(aplicar) && !aplicar.canRoll && aplicar.vsDifficulty === true && aplicar.rollAttr === 'agilidade'
+     && aplicar.fixedDifficulty === '10' && aplicar.difficultyAttr === 'nenhum' && aplicar.targetMode === 'self' && aplicar.actionCost === 'none'
+     && aplicar.skipRollDialog === false && !aplicar.chainActions.length
+     && aplicar.label === 'Aplicar na arma — arma de corte ou perfuração: Agilidade contra 10 (+1D com Lidar com Venenos); uma dose por vez, até 3 na arma; cada acerto gasta uma; dura a cena (consumível)',
+     'o de ferimento: "Aplicar na arma" é uma ação do sistema em você mesmo — Agilidade contra o manuseio (a CD fixa; a caixa da rolagem abre, para o +1D), e cada aplicação gasta uma dose (consumível)');
+  const [enc] = aplicar.appliesEffects;
+  ok(aplicar.appliesEffects.length === 1 && enc.fxEnchant === true && enc.fxViaEnchant === true && enc.fxEnchantCount === '1'
+     && enc.fxEnchantDurMode === 'hour' && enc.fxEnchantDurRounds === '1' && enc.fxEnchantUses === '1' && enc.fxEnchantSpendOn === 'hit'
+     && enc.label === '☠ Veneno de Aranha' && enc.tickType === 'veneno' && enc.resistDc === '10' && enc.escalation.length === 4,
+     '…o efeito do veneno com as duas caixas do encantamento (encanta a arma e é o que os ataques dela aplicam), dura a cena (uma hora no relógio) e uma dose é um uso, gasto ao ACERTAR');
   ok(ferida.label === V.ROTULO_DO_USO.ferida && !ferida.canRoll && ferida.targetMode === 'target' && ferida.isMelee && /\(consumível\)$/.test(ferida.label)
      && ferida.appliesEffects.length === 1 && ferida.appliesEffects[0].label === '☠ Veneno de Aranha' && !V.ehMarcaDeVeneno(ferida.appliesEffects[0]),
      '…e "Na ferida" (toque, sem rolagem: a resistência é o Vigor de quem a recebe), com o efeito do veneno');
@@ -135,8 +143,13 @@ console.log('5) O equipamento');
      '…e os DEGRAUS do escalonamento: Lento na 1ª falha, Imobilizado na 2ª, Paralisado na 3ª — com a âncora no degrau 0 (o Dano Contínuo, para a condição de um degrau não tomar o lugar dele)');
   ok(V.ehAncora(fx.escalation[0]) && !V.ehAncora(fx.escalation[1]) && V.degrausDoVeneno({ falhas: [[{ tipo: 'texto', texto: 'tosse' }]] }).length === 1,
      '…a âncora só entra quando algum degrau traz condição (o veneno só de texto e de dano não precisa dela)');
-  const c = V.itemDoVeneno(BILE).system.actions;
-  ok(c.length === 2 && /qualquer arma; Agilidade contra 21/.test(c[0].label) && c[1].label === V.ROTULO_DO_USO.frasco && c[1].canRoll
+  const c = V.itemDoVeneno(BILE, { id: 'bile000000000000' }).system.actions;
+  ok(c.length === 3 && c[0].chainActions.length === 1 && c[0].chainActions[0].when === 'miss' && c[0].chainActions[0].targets === 'own'
+     && c[0].chainActions[0].ref === 'action|bile000000000000|2|Bile de Verme Púrpura' && c[2].label === V.ROTULO_CONTAMINACAO
+     && c[2].targetMode === 'self' && c[2].showInSheet === false && !/\(consumível\)/.test(c[2].label) && c[2].appliesEffects[0].label === '☠ Veneno: Bile de Verme Púrpura'
+     && !c[2].appliesEffects[0].fxEnchant,
+     'o de contato: a falha em "Aplicar na arma" encadeia a contaminação de quem manuseava (o veneno em você, numa ação interna que não aparece na ficha)');
+  ok(/qualquer arma: Agilidade contra 21/.test(c[0].label) && c[1].label === V.ROTULO_DO_USO.frasco && c[1].canRoll
      && c[1].rollAttr === 'agilidade' && c[1].defenseAttr === 'esquiva' && c[1].range === '10' && c[1].actionCost === 'standard'
      && c[1].appliesEffects[0].label === '☠ Veneno: Bile de Verme Púrpura' && c[1].appliesEffects[0].tickAmount === '3' && c[1].appliesEffects[0].resistDc === '14',
      'o de contato: em qualquer arma, e o frasco arremessado (Agilidade contra a Esquiva, 10m); o nome sem "veneno" ganha "Veneno:" (3 por turno, Vigor 14)');
@@ -209,10 +222,12 @@ console.log('7) Todas as combinações no validador, com as animações');
     for (const [imediato, falhasDoVeneno] of [[[], []], [efeitos, [efeitos, [], efeitos]], [[], [[{ tipo: 'condicao', id: 'paralisado' }]]]]) {
       for (const acumula of [false, true]) {
         for (const trava of [false, true]) {
+          const id = `veneno${String(n).padStart(10, '0')}`;
           const d = V.itemDoVeneno({ nome: `V${n}`, contaminacao, danoExtra: n % 4, dificuldadeExtra: n % 5, imediato, falhas: falhasDoVeneno,
-            acumula, trava, cura: 'uma magia composta por Restaurar', doses: (n % 3) + 1 });
+            acumula, trava, cura: 'uma magia composta por Restaurar', doses: (n % 3) + 1 }, { id });
           A.animarItem(d, { existe: A.chaveSegura });
-          d._id = `veneno${String(n++).padStart(10, '0')}`;
+          d._id = id;
+          n++;
           docs.push(d);
         }
       }
@@ -257,8 +272,10 @@ console.log('7) Todas as combinações no validador, com as animações');
      'o veneno borbulha no envenenado enquanto age (o visual persistente do efeito), e o Lento ao lado tem o dele');
   const arremessos = docs.flatMap((d) => d.system.actions.filter((a) => /^Arremessar/.test(a.label)));
   ok(arremessos.length === 24 && arremessos.every((a) => A.acaoAnimada(a)), 'todo frasco arremessado tem a animação');
-  ok(docs.every((d) => d.system.actions.filter((a) => !/^Arremessar/.test(a.label)).every((a) => !a.aaConfig)),
-     'aplicar na arma, a comida e a ferida não têm animação própria (quem toca é a mesa)');
+  const aplicam = docs.flatMap((d) => d.system.actions.filter((a) => /^Aplicar na arma/.test(a.label)));
+  ok(aplicam.length === 24 && aplicam.every((a) => A.acaoAnimada(a) && /poison|drop|blob/.test(a.aaConfig?.metaData?.chave ?? ''))
+     && docs.every((d) => d.system.actions.filter((a) => !/^(Arremessar|Aplicar na arma)/.test(a.label)).every((a) => !a.aaConfig)),
+     'aplicar na arma tem a animação do veneno escorrendo (é a ação do sistema que a toca); a comida, a ferida e a contaminação não têm animação própria');
 }
 
 console.log('8) As animações');

@@ -1091,7 +1091,10 @@ export function visualDaAcao(a, { palavra = "", base = "", visual = null } = {})
 
 /** O visual de um efeito aplicado enquanto ele durar (só condições). */
 export function visualDoEfeito(e) {
-  if (!e || e.fxType !== "condition" || e.fxEnchant) return null;
+  // O que encanta um item não chega no alvo — a não ser o que também VIAJA no
+  // encantamento (sistema de 23/12, 21:37): esse os ataques do item aplicam
+  // em quem acertarem (o veneno na arma).
+  if (!e || e.fxType !== "condition" || (e.fxEnchant && !e.fxViaEnchant)) return null;
   if (e.fxTarget === "dano_continuo") {
     const E = ELEMENTOS[e.tickType];
     const ctx = { continuo: E ? e.tickType : "generico", persistente: true };
@@ -1922,6 +1925,8 @@ export const VISUAIS_DO_VENENO = {
 /** O visual de uma ação do veneno: o frasco do arremesso (o resto não tem animação própria). */
 export function visualDoVeneno(a) {
   const r = String(a?.label ?? "");
+  // Aplicar na arma (o encantamento do sistema, em você mesmo): o veneno escorrendo.
+  if (/^Aplicar na arma/.test(r)) return { nome: "Veneno na arma", lista: VISUAIS_DO_VENENO.aplicar, playOn: "default", size: 1, ctx: { som: "rolha" } };
   if (!/^Arremessar o frasco/.test(r)) return null;
   if (a.targetMode === "area") return { nome: "Nuvem de veneno", lista: VISUAIS_DO_VENENO.nuvem, playOn: "default", size: 1, ctx: { som: "nevoaToxica" } };
   return { nome: "Frasco de veneno", lista: VISUAIS_DO_VENENO.frasco, playOn: "default", size: 1, ctx: { som: "respingoAcido" } };

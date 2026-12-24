@@ -35,6 +35,8 @@ import { margemDoEmpurrao, ehAcaoDeBarreira, acompanhantesDaBarreira, vemComABar
 export { margemDoEmpurrao };
 import { classificarItem, regraDeAnular, rola, polaridadeAplicavel, conjura, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
 import { vincularItem, desvincularItem } from "./vinculos.mjs";
+import { ehMarcaDeDanoNoItem, lerMarcaDeDanoNoItem, parcelaLegivel, parcelasDoEncantamento } from "./encantamentos-mesa.mjs";
+import { rotuloDosDados } from "./nomes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const PACK_MAGIAS = `${MODULE_ID}.magias`;
@@ -1135,6 +1137,130 @@ function efeitoDoBuff(meta, circ, escolha) {
   }
 }
 
+/* ---- Os efeitos de algumas metamagias (na magia e no item encantado) ---- */
+
+/** O efeito de uma metamagia de condição (Congelante: Lento; Ardente: dano contínuo de fogo). */
+function efeitoDaCondicao(meta) {
+  return novoApplies(`${meta.name}: ${meta.cond === "dano_continuo"
+    ? rotuloDoContinuo(meta.tickType ?? "", meta.resist || "vigor")
+    : (ROTULO_COND[meta.cond] ?? meta.cond)}`, {
+    fxType: "condition", fxTarget: meta.cond,
+    durationMode: meta.rounds ? "rounds" : "scene",
+    durationRounds: String(meta.rounds ?? 1),
+    resist: true, resistAttr: meta.resist || "vigor",
+    tickAmount: meta.tickType ? "1" : "0", tickType: meta.tickType ?? "",
+    // Dominadora: "enquanto sustentado por ação rápida".
+    fxSustain: meta.sustenta ?? "none",
+  });
+}
+/** A luz da Magia Luminosa em quem ela alcança. */
+const efeitoLuminoso = (meta) => novoApplies(`${meta.name}: irradia luz (10m × Nível) até o fim da cena`, {
+  fxType: "light", fxTarget: ANIM_LUZ_MAGICA, fxValue: "10*@nivel", durationMode: "scene", ...LUZ_MAGICA,
+});
+/** A aura de escuridão da Magia Umbral em quem ela alcança. */
+const auraUmbral = (meta) => novoApplies(`${meta.name}: aura de escuridão (1m × Nível) até o fim da cena`, {
+  fxType: "light", fxTarget: ANIM_ESCURIDAO, fxValue: "@nivel", durationMode: "scene", ...ESCURIDAO_MAGICA,
+});
+/** O intangível da Magia Etérea (com a resistência no alvo, ou sem ela). */
+const efeitoEtereo = (attr, resiste) => novoApplies(resiste ? `Intangível (Magia Etérea — ${ATTRS[attr]} anula)` : "Intangível (Magia Etérea)", {
+  fxType: "condition", fxTarget: "intangivel", durationMode: "scene",
+  ...(resiste ? { resist: true, resistAttr: attr } : {}),
+});
+/** O lembrete da Magia Deformante (com a resistência no alvo, ou sem ela). */
+const efeitoMarcador = (meta, resiste) => novoApplies(meta.marcador, {
+  fxType: "bonus", fxTarget: "all", fxValue: "0", durationMode: "scene",
+  ...(resiste ? { resist: true, resistAttr: meta.resist || "vigor" } : {}),
+});
+/** O Caído da Magia Geossísmica. */
+const efeitoCaido = (meta) => novoApplies(`${meta.name}: Caído`, { fxType: "condition", fxTarget: "caido", durationMode: "scene" });
+
+/* ---- A metamagia NO ITEM ENCANTADO (pedido de 23/12, 22:10) ---- */
+
+/**
+ * ONDE A METAMAGIA AGE numa magia que ENCANTA um item (a Encantar Objeto, de
+ * sorcdiron): "na magia" — como em qualquer magia, em quem ela atinge — ou "no
+ * item encantado" — o efeito vai DENTRO do encantamento (o que viaja, do
+ * sistema de 23/12, 21:37) e as ações do item passam a aplicá-lo em quem
+ * acertarem; o dano de uma metamagia de dano entra como o DANO DO
+ * ENCANTAMENTO (sistema de 23/12, 23:33: `fxEnchantDamage`), que as ações do
+ * item que causam dano passam a causar, com o tipo dela (a Flamejante: +2 de
+ * Fogo na espada).
+ */
+export const DESTINOS = Object.freeze({
+  magia: "Na magia (como sempre: em quem ela atinge)",
+  item: "No item encantado (as ações dele aplicam em quem acertarem)",
+});
+
+/** A magia (os dados de um item) encanta um item do alvo — tem um efeito que encanta, numa ação dela? */
+export function encantaItem(data) {
+  return (data?.system?.actions ?? []).some((a) => !a?._interna
+    && (a?.appliesEffects ?? []).some((e) => e?.fxEnchant && !e.fxViaEnchant));
+}
+
+/** Os BUFFS que viram um efeito em quem é atingido (e por isso viajam no item); a cura e a sobrevida, não. */
+const BUFFS_QUE_VIAJAM = new Set(["rd", "dice", "bloqueio", "bonus", "regen"]);
+
+/**
+ * A metamagia pode ir no item encantado? As que dão dano (o tipo), tiram PM,
+ * ou põem em quem é atingido uma condição, um efeito ou a luz/escuridão. As
+ * que mudam a magia (forma, alcance, tempo, duração, cópias), movem, curam na
+ * hora, drenam ou agem em você ficam na magia.
+ */
+export function vaiNoItem(meta) {
+  if (!meta) return false;
+  if (["damage", "condition", "luminosa", "umbral", "eterea", "marcador", "mpdrain", "geossismica"].includes(meta.kind)) return true;
+  return meta.kind === "buff" && BUFFS_QUE_VIAJAM.has(meta.buff);
+}
+
+/**
+ * Aplica a metamagia NO ITEM ENCANTADO: o efeito vai, como efeito que viaja,
+ * na ação que encanta (o sistema o leva para dentro do encantamento e as
+ * ações do item o aplicam em quem acertarem); o dano vai no DANO DO
+ * ENCANTAMENTO do efeito que encanta (`fxEnchantDamage`, sistema de 23/12,
+ * 23:33: o sistema o rola nas ações do item que causam dano, com o tipo).
+ * Uma segunda metamagia de dano troca o tipo (como na magia: as de dano
+ * trocam o tipo, não somam).
+ * @returns {string|null|undefined} aviso; null = feito; undefined = não se aplica aqui (segue na magia)
+ */
+function aplicarNoItem(data, meta, circ, escolha = {}) {
+  const encantadoras = data.system.actions.filter((a) => !a?._interna
+    && (a?.appliesEffects ?? []).some((e) => e?.fxEnchant && !e.fxViaEnchant));
+  if (!encantadoras.length || !vaiNoItem(meta)) return undefined;
+  const viaja = (e) => Object.assign(e, { fxViaEnchant: true });
+  const por = (...efs) => { for (const a of encantadoras) a.appliesEffects.push(...efs.map((e) => viaja(JSON.parse(JSON.stringify(e))))); };
+  // As parcelas que uma metamagia de dano pôs nesta criação (a segunda troca o tipo delas).
+  const daMetamagia = (data._parcelasNoItem ??= new Set());
+  const porDano = (parcela, { trocaOTipo = false } = {}) => {
+    for (const a of encantadoras) {
+      for (const enc of a.appliesEffects.filter((e) => e?.fxEnchant && !e.fxViaEnchant)) {
+        enc.fxEnchantDamage = Array.isArray(enc.fxEnchantDamage) ? enc.fxEnchantDamage : [];
+        const ja = trocaOTipo ? enc.fxEnchantDamage.find((x) => daMetamagia.has(x) && (x.resource ?? "hp") === "hp" && x.type !== "final") : null;
+        if (ja) { ja.type = parcela.type; continue; }
+        const nova = { formula: String(parcela.formula), type: String(parcela.type ?? ""), resource: parcela.resource ?? "hp", scaling: false };
+        enc.fxEnchantDamage.push(nova);
+        if (trocaOTipo) daMetamagia.add(nova);
+      }
+    }
+  };
+  switch (meta.kind) {
+    case "damage": porDano({ type: meta.dtype, formula: String(circ), resource: "hp" }, { trocaOTipo: true }); return null;
+    case "mpdrain": porDano({ type: "", formula: String(circ >= 3 ? 6 : 4), resource: "mp" }); return null;
+    case "condition": por(efeitoDaCondicao(meta)); return null;
+    case "geossismica": por(efeitoCaido(meta)); porDano({ type: "final", formula: "1", resource: "hp" }); return null;
+    case "luminosa": por(efeitoLuminoso(meta)); return null;
+    case "umbral": por(auraUmbral(meta)); return null;
+    case "eterea": por(efeitoEtereo(meta.resist || "vigor", true)); return null;
+    case "marcador": por(efeitoMarcador(meta, true)); return null;
+    case "buff": {
+      const efs = efeitoDoBuff(meta, circ, escolha)?.extra?.appliesEffects ?? [];
+      if (!efs.length) return undefined;
+      por(...efs);
+      return null;
+    }
+    default: return undefined;
+  }
+}
+
 /** Rótulo dos efeitos-lembrete e da remoção da Magia Invisível. */
 const ROTULO_INVISIVEL = "Indefeso (Magia Invisível)";
 
@@ -1232,6 +1358,13 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
   };
   const danosas = () => sys.actions.filter((a) => !deMetamagia(a) && causaDanoDeVida(a));
 
+  // NO ITEM ENCANTADO (pedido de 23/12, 22:10): numa magia que encanta, a
+  // metamagia vai dentro do encantamento — e não no alvo da magia.
+  if (escolha?.destino === "item") {
+    const r = aplicarNoItem(data, meta, circ, escolha);
+    if (r !== undefined) return r;
+  }
+
   switch (meta.kind) {
     case "damage": {
       // A base já causa dano? Troca só o TIPO — e o dano continua como era:
@@ -1284,17 +1417,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
     case "condition": {
       const alvo1 = ancora();
       alvo1.appliesEffects ??= [];
-      alvo1.appliesEffects.push(novoApplies(`${meta.name}: ${meta.cond === "dano_continuo"
-        ? rotuloDoContinuo(meta.tickType ?? "", meta.resist || "vigor")
-        : (ROTULO_COND[meta.cond] ?? meta.cond)}`, {
-        fxType: "condition", fxTarget: meta.cond,
-        durationMode: meta.rounds ? "rounds" : "scene",
-        durationRounds: String(meta.rounds ?? 1),
-        resist: true, resistAttr: meta.resist || "vigor",
-        tickAmount: meta.tickType ? "1" : "0", tickType: meta.tickType ?? "",
-        // Dominadora: "enquanto sustentado por ação rápida".
-        fxSustain: meta.sustenta ?? "none",
-      }));
+      alvo1.appliesEffects.push(efeitoDaCondicao(meta));
       break;
     }
     case "luminosa": {
@@ -1304,10 +1427,8 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       // brilha; numa que só descreve, os alvos marcados ao conjurar. A ação
       // que já acende luz (a própria Luz) não ganha outra.
       garantirInicial();
-      const temLuz = (a) => (a.appliesEffects ?? []).some((e) => e.fxType === "light" && !e.fxLightDark);
-      const fx = () => novoApplies(`${meta.name}: irradia luz (10m × Nível) até o fim da cena`, {
-        fxType: "light", fxTarget: ANIM_LUZ_MAGICA, fxValue: "10*@nivel", durationMode: "scene", ...LUZ_MAGICA,
-      });
+      const temLuz = (a) => (a.appliesEffects ?? []).some((e) => e.fxType === "light" && !e.fxLightDark && !e.fxViaEnchant);
+      const fx = () => efeitoLuminoso(meta);
       const semLuz = iniciais.filter((a) => a.targetMode !== "none" && !temLuz(a));
       if (semLuz.length) for (const a of semLuz) (a.appliesEffects ??= []).push(fx());
       else if (iniciais.some(temLuz)) return "a magia já acende luz: a Magia Luminosa não acrescenta outra (fica registrada).";
@@ -1331,9 +1452,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           fxType: "light", fxTarget: ANIM_ESCURIDAO, fxValue: raio, durationMode: "scene", fxLightArea: true, ...ESCURIDAO_MAGICA,
         }));
       }
-      const aura = () => novoApplies(`${meta.name}: aura de escuridão (1m × Nível) até o fim da cena`, {
-        fxType: "light", fxTarget: ANIM_ESCURIDAO, fxValue: "@nivel", durationMode: "scene", ...ESCURIDAO_MAGICA,
-      });
+      const aura = () => auraUmbral(meta);
       for (const a of comAlvo) (a.appliesEffects ??= []).push(aura());
       if (!regioes.length && !comAlvo.length) {
         if (iniciais.some(temEscuro)) return "a magia já traz escuridão: a Magia Umbral não acrescenta outra (fica registrada).";
@@ -1605,10 +1724,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       const attr = meta.resist || "vigor";
       encadearEfeito(resiste ? `Conjuração vs ${ATTRS[attr]} — fica intangível até o fim da cena (${ATTRS[attr]} anula)`
         : "fica intangível até o fim da cena", {
-        appliesEffects: [novoApplies(resiste ? `Intangível (Magia Etérea — ${ATTRS[attr]} anula)` : "Intangível (Magia Etérea)", {
-          fxType: "condition", fxTarget: "intangivel", durationMode: "scene",
-          ...(resiste ? { resist: true, resistAttr: attr } : {}),
-        })],
+        appliesEffects: [efeitoEtereo(attr, resiste)],
         ...(resiste ? resistencia(attr) : {}),
       });
       break;
@@ -1625,16 +1741,11 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       // com a duração da cena. No alvo, Vigor oposto à Conjuração anula —
       // fica na ação principal, que é quem rola.
       if (quem === "voce") {
-        encadearEfeito("efeito até o fim da cena", {
-          appliesEffects: [novoApplies(meta.marcador, { fxType: "bonus", fxTarget: "all", fxValue: "0", durationMode: "scene" })],
-        });
+        encadearEfeito("efeito até o fim da cena", { appliesEffects: [efeitoMarcador(meta, false)] });
       } else {
         const alvo1 = ancora();
         alvo1.appliesEffects ??= [];
-        alvo1.appliesEffects.push(novoApplies(meta.marcador, {
-          fxType: "bonus", fxTarget: "all", fxValue: "0", durationMode: "scene",
-          resist: true, resistAttr: meta.resist || "vigor",
-        }));
+        alvo1.appliesEffects.push(efeitoMarcador(meta, true));
       }
       break;
     }
@@ -1756,9 +1867,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       // (Conjuração contra a Esquiva), como as de condição.
       const alvo1 = ancora();
       alvo1.appliesEffects ??= [];
-      alvo1.appliesEffects.push(novoApplies(`${meta.name}: Caído`, {
-        fxType: "condition", fxTarget: "caido", durationMode: "scene",
-      }));
+      alvo1.appliesEffects.push(efeitoCaido(meta));
       alvo1.extraDamage ??= [];
       alvo1.extraDamage.push({ formula: "1", type: "final", resource: "hp", scaling: false });
       break;
@@ -3786,10 +3895,24 @@ function surgeLegivel(a) {
 }
 
 /** Um efeito aplicado, com quem o anula ("Atordoado (Mente anula)"). */
+/** O que vai NO ITEM ENCANTADO começa assim na descrição (o que viaja no encantamento). */
+const NO_ITEM_ENCANTADO = "no item encantado: ";
+/** As linhas de um efeito: ele e, no que encanta, o dano que as ações do item passam a causar. */
+const linhasDoEfeito = (e) => [efeitoLegivel(e),
+  ...(e?.fxEnchant && !e.fxViaEnchant ? parcelasDoEncantamento(e).map((p) => `${NO_ITEM_ENCANTADO}${parcelaLegivel(p)} nas ações que causam dano`) : [])].filter(Boolean);
 function efeitoLegivel(e) {
-  const t = String(e?.label ?? "").trim();
+  // A marca do dano no item (a da 0.41.0): o dano que as ações do item passam a causar.
+  if (ehMarcaDeDanoNoItem(e)) {
+    const p = lerMarcaDeDanoNoItem(e);
+    return p ? `${NO_ITEM_ENCANTADO}${parcelaLegivel(p)} nas ações que causam dano` : "";
+  }
+  // O texto que saiu dos dados (desnomear) é refeito: o valor pode ter mudado
+  // depois (o +1 da Encantar Objeto que o Círculo Maior faz +3).
+  const t = String((e?._rotuloDerivado ? rotuloDosDados(e) : e?.label) ?? "").trim();
   if (!t) return "";
-  return e.resist && !/anula/i.test(t) ? `${t} (${rotuloAtributo(e.resistAttr || "vigor")} anula)` : t;
+  const r = e.resist && !/anula/i.test(t) ? `${t} (${rotuloAtributo(e.resistAttr || "vigor")} anula)` : t;
+  if (e.fxEnchant && !e.fxViaEnchant) return `encanta um item do alvo: ${r}`;
+  return e.fxViaEnchant ? `${NO_ITEM_ENCANTADO}${r}` : r;
 }
 
 /** O que a ação faz em quem atinge: dano, cura, efeitos, movimento, o que surge. */
@@ -3809,8 +3932,7 @@ function efeitosLegiveis(a) {
     out.push(`${VERBO_DO_MOVIMENTO[a.movement.kind] ?? "move"} ${a.movement.who === "self" ? "você" : "o alvo"} ${!d || d === "0" ? "sem limite de distância" : `até ${metrosLegiveis(d)}`}`);
   }
   for (const e of a?.appliesEffects ?? []) {
-    const t = efeitoLegivel(e);
-    if (t && !out.includes(t)) out.push(t);
+    for (const t of linhasDoEfeito(e)) if (!out.includes(t)) out.push(t);
   }
   out.push(...surgeLegivel(a));
   if (a?.isAntiMagic) out.push("desfaz a magia na área e impede que aconteça ali");
@@ -3863,7 +3985,7 @@ function retratoDaAcao(a) {
     cura: curaLegivel(a),
     rolagem: rolagemLegivel(a),
     dreno: a.drain?.enabled ? `${a.drain.resource}:${a.drain.from}` : "",
-    efeitos: [...new Set((a.appliesEffects ?? []).map(efeitoLegivel).filter(Boolean))],
+    efeitos: [...new Set((a.appliesEffects ?? []).flatMap(linhasDoEfeito))],
     distancia: mv,
     surge: surgeLegivel(a).join("; "),
     antiMagia: !!a.isAntiMagic,
@@ -3921,7 +4043,11 @@ function mudancasDesde(antes, data) {
     }
     const novos = aMais(r0.efeitos, r1.efeitos);
     const foram = aMais(r1.efeitos, r0.efeitos);
-    if (novos.length) f.push(`passa a aplicar: ${novos.join("; ")}`);
+    // O que vai no item encantado (as ações dele aplicam), à parte.
+    const noItem = novos.filter((t) => t.startsWith(NO_ITEM_ENCANTADO)).map((t) => t.slice(NO_ITEM_ENCANTADO.length));
+    const naMagia = novos.filter((t) => !t.startsWith(NO_ITEM_ENCANTADO));
+    if (naMagia.length) f.push(`passa a aplicar: ${naMagia.join("; ")}`);
+    if (noItem.length) f.push(`o item encantado passa a aplicar, em quem as ações dele acertarem: ${noItem.join("; ")}`);
     if (foram.length) f.push(`deixa de aplicar: ${foram.join("; ")}`);
     if (r0.surge !== r1.surge && r1.surge) f.push(r1.surge);
     if (!r0.antiMagia && r1.antiMagia) f.push("desfaz a magia na área");
@@ -4147,6 +4273,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
         : ["multipla", "replicante"].includes(m.kind) ? 3 : 2);
   fila.sort((x, y) => prioridade(x[0]) - prioridade(y[0]));
   for (const [m, p, e, k] of fila) aplicar(m, p, e, k);
+  delete data._parcelasNoItem;
   // O empurrar para fora que a Dimensional dobrou, já com a área final.
   for (const a of data.system.actions) {
     for (const e of a.appliesEffects ?? []) {
@@ -4164,6 +4291,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     delete a._rotuloLuz;
     for (const e of a.appliesEffects ?? []) { delete e._luzBase; delete e._luzDimBase; delete e._luzVezes; delete e._rotuloBase; }
     delete a._contagemBase; delete a._multiplas;
+    // (as parcelas do dano no item que as metamagias de dano puseram: só servem durante a criação)
     for (const x of a.summons ?? []) delete x._contagemBase;
   }
 
@@ -4375,7 +4503,8 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   }
   const comoFunciona = descreverCadeias(data);
   const pessoal = temAcaoPessoal(base) || metasUsadas.some((x) => x.meta.kind === "aura");
-  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base) }) }));
+  const encanta = encantaItem(base);
+  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base), encanta }) }));
   // Cada metamagia: o texto do livro, o que se escolheu e o que ela mudou
   // NESTA magia (o retrato antes × depois; a Acelerada e a Duradoura, que
   // mudam a magia no fim, pelo tempo de conjuração e pela duração finais).
@@ -4601,9 +4730,15 @@ export const ROTULO_ACAO = {
 };
 
 /** O que o jogador escolheu numa metamagia, legível e estruturado. */
-function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false } = {}) {
+function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, encanta = false } = {}) {
   const out = {};
   const partes = [];
+  // Numa magia que encanta (a Encantar Objeto): na magia ou no item encantado.
+  const item = encanta && vaiNoItem(meta) && escolha.destino === "item";
+  if (encanta && vaiNoItem(meta)) {
+    out.destino = item ? "item" : "magia";
+    partes.push(item ? "no item encantado (as ações dele aplicam em quem acertarem)" : "na magia");
+  }
   if (meta.kind === "range2x" && pessoal) {
     out.dimensional = escolha.dimensional === "alvo" ? "alvo" : "voce";
     partes.push(out.dimensional === "alvo"
@@ -4630,14 +4765,14 @@ function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false } = {
       ? "nas ações em você/emanação: viram toque (vão para quem você tocar; a emanação sai dele)"
       : "nas ações em você/emanação: continuam (a emanação dobra a área)");
   }
-  if (meta.alvoOuVoce || meta.kind === "selfcond") {
+  if (!item && (meta.alvoOuVoce || meta.kind === "selfcond")) {
     const { quem, voluntario } = comoAplicar(meta, escolha);
     out.quem = voluntario ? "aliado" : quem;
     partes.push(quem === "voce" ? "em você"
       : voluntario ? "num aliado que aceita (sem rolagem)"
         : RESISTE_NO_ALVO.has(meta.kind) ? `no alvo (${ATTRS[meta.resist] ?? "Vigor"} oposto à Conjuração)` : "no alvo");
   }
-  if (encadeia(meta, comoAplicar(meta, escolha))) {
+  if (!item && encadeia(meta, comoAplicar(meta, escolha))) {
     const { quando } = comoAplicar(meta, escolha);
     out.quando = quando;
     partes.push(`dispara: ${QUANDO[quando].toLowerCase()}`);
@@ -4728,6 +4863,35 @@ const EXPLICACAO = {
   multipla: () => "Depois do primeiro alvo, clique no próximo (pode ser o mesmo; botão direito ou Esc pula). Sem custo extra de PM; cada alvo tem a sua rolagem, recebe os efeitos da magia e vê a mesma animação.",
   replicante: () => "Numa magia de alvo, o efeito sai de novo no mesmo alvo, sozinho (dois Mísseis Mágicos; duas Esferas Ígneas, cada uma com a sua rolagem). Numa de área, depois da primeira posicione a segunda, sem sobrepor. Numa que invoca, a mesma conjuração põe o dobro de criaturas no mapa. Sem custo extra de PM; a 2ª repete a animação da 1ª.",
 };
+
+/**
+ * O que a metamagia faz NO ITEM ENCANTADO (a janela): as ações do item que
+ * acertarem passam a aplicar o efeito; o dano entra à parte, com o tipo.
+ */
+export function explicacaoNoItem(meta, circ = 1, escolha = {}) {
+  const fim = " Ele vai dentro do encantamento: na caixa do sistema, escolha o item e em quais ações dele (nenhuma marcada, todas — até as que são em você: marque as que atingem o alvo) — dura o que o encantamento durar.";
+  const ROT_ATTR = (a) => ATTRS[a] ?? "Vigor";
+  switch (meta?.kind) {
+    case "damage":
+      return `As ações do item que causam dano passam a causar também ${parcelaLegivel({ type: meta.dtype, formula: String(circ) })} — o dano do encantamento, uma parcela à parte com o tipo (a Proteção, a imunidade e a vulnerabilidade contam por ele; o cartão do ataque a mostra com ✨), em quem elas acertarem. Duas metamagias de dano no item: a segunda troca o tipo, não soma.${fim}`;
+    case "mpdrain":
+      return `Quem as ações do item que causam dano acertarem perde ${circ >= 3 ? 6 : 4} PM.${fim}`;
+    case "condition": {
+      const cond = meta.cond === "dano_continuo" ? rotuloDoContinuo(meta.tickType ?? "", meta.resist || "vigor").toLowerCase() : (ROTULO_COND[meta.cond] ?? meta.cond);
+      return `Quem as ações do item acertarem fica ${cond}${meta.rounds ? " até o começo do turno dele" : " até o fim da cena"} — ${ROT_ATTR(meta.resist)} contra o ataque do item anula (a cada rodada).${fim}`;
+    }
+    case "geossismica": return `Quem as ações do item acertarem fica Caído e sofre 1 de dano final (ignora a Proteção).${fim}`;
+    case "luminosa": return `Quem as ações do item acertarem passa a irradiar luz (10m × Nível) até o fim da cena.${fim}`;
+    case "umbral": return `Quem as ações do item acertarem passa a carregar uma aura de escuridão (1m × Nível) até o fim da cena.${fim}`;
+    case "eterea": return `Quem as ações do item acertarem fica intangível até o fim da cena — ${ROT_ATTR(meta.resist || "vigor")} contra o ataque do item anula.${fim}`;
+    case "marcador": return `Quem as ações do item acertarem fica com o lembrete "${meta.marcador}" até o fim da cena (${ROT_ATTR(meta.resist || "vigor")} anula); a mudança em si é com a mesa.${fim}`;
+    case "buff": {
+      const ef = efeitoDoBuff(meta, circ, escolha);
+      return `Quem as ações do item acertarem recebe ${ef?.rotulo ?? meta.name} — num item que alcança aliados (um instrumento, um escudo, um kit), é para eles; numa arma, vai em quem ela atinge.${fim}`;
+    }
+    default: return "";
+  }
+}
 
 /** Metamagias que dão à magia um ataque contra alvos, quando ela não tem. */
 const CRIAM_ATAQUE = ["damage", "condition", "mpdrain", "telecinetica", "geossismica"];
@@ -4878,6 +5042,13 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         this.#opcoes(Object.entries(CONDICOES_NEGATIVAS), escolha.condicao || "dano_continuo", "—")}</select></label>`);
     }
     const como = comoAplicar(sel, escolha);
+    // NUMA MAGIA QUE ENCANTA (a Encantar Objeto): na magia ou no item encantado.
+    const podeNoItem = !!contexto.encanta && vaiNoItem(sel);
+    const item = podeNoItem && escolha.destino === "item";
+    if (podeNoItem) {
+      extra.push(`<label class="meta-destino">Onde a metamagia age: <select name="escolha${n}-destino">${
+        this.#opcoes(Object.entries(DESTINOS), item ? "item" : "magia", "—").replace('<option value="">—</option>', "")}</select></label>`);
+    }
     if (sel?.kind === "range2x" && temAcaoPessoal(contexto.base, contexto.outra)) {
       const pessoais = (contexto.base?.system?.actions ?? []).filter((a) => a.targetMode === "self" || a.targetMode === "aura");
       const modo = escolha.dimensional === "alvo" ? "alvo" : "voce";
@@ -4908,18 +5079,18 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       extra.push(`<label>A Magia Acelerada reduz: <select name="escolha${n}-acelerada">${
         this.#opcoes([["conjuracao", "o tempo de conjuração"], ["sustentacao", "a ação de sustentar"]], qual, "—").replace('<option value="">—</option>', "")}</select></label>`);
     }
-    if (sel?.alvoOuVoce) {
+    if (sel?.alvoOuVoce && !item) {
       const opcoesQuem = RESISTE_NO_ALVO.has(sel.kind)
         ? [["alvo", `No alvo da magia (${ATTRS[sel.resist] ?? "Vigor"} oposto à Conjuração)`], ["aliado", "Num aliado que aceita (sem rolagem)"], ["voce", "Em você"]]
         : [["alvo", "No alvo da magia"], ["voce", "Em você"]];
       extra.push(`<label>Em quem: <select name="escolha${n}-quem">${
         this.#opcoes(opcoesQuem, como.voluntario ? "aliado" : como.quem, "—")}</select></label>`);
     }
-    if (encadeia(sel, como)) {
+    if (encadeia(sel, como) && !item) {
       extra.push(`<label>Quando dispara: <select name="escolha${n}-quando">${
         this.#opcoes(Object.entries(QUANDO), como.quando, "—")}</select></label>`);
     }
-    const explica = sel ? EXPLICACAO[sel.kind]?.(sel, como, escolha) : "";
+    const explica = !sel ? "" : item ? explicacaoNoItem(sel, contexto.circ ?? 1, escolha) : EXPLICACAO[sel.kind]?.(sel, como, escolha);
     const aviso = sel ? avisoDaMetamagia(sel, { ...contexto, escolha }) : "";
     return radios
       + (extra.length ? `<div class="meta-extra">${extra.join("")}</div>` : "")
@@ -5193,7 +5364,7 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
           <select name="palavra${n}">${optPal(s[`palavra${n}`])}</select></label>
         ${this.#metamagiaBloco(n, s[`palavra${n}`], s[`meta${n}i`], s[`escolha${n}`], { base, outra: metasEscolhidas.find((m) => m !== metaDe(n)) ?? null,
           outras: PALAVRAS_EXTRA.filter((k) => k !== n).map(metaDe).filter(Boolean),
-          sustentavel, duradoura: nDuradouras > 0 })}
+          sustentavel, duradoura: nDuradouras > 0, encanta: encantaItem(base), circ })}
       </fieldset>`).join("")}
       ${this.#criaturaBloco(base, mudancas, String(contagem))}
       ${this.#formaBloco(base, metasEscolhidas)}
@@ -5302,6 +5473,11 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       // E a da luz (vira área ou dobra o raio).
       on(`select[name=escolha${n}-ampliadaLuz]`, "change", (e) => {
         s[`escolha${n}`].ampliadaLuz = e.target.value;
+        this.render();
+      });
+      // Na magia ou no item encantado (numa magia que encanta): muda o que a janela mostra.
+      on(`select[name=escolha${n}-destino]`, "change", (e) => {
+        s[`escolha${n}`].destino = e.target.value;
         this.render();
       });
       // A forma da Magia Focada (cone ou linha).

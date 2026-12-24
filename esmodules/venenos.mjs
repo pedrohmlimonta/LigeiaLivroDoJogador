@@ -28,6 +28,7 @@ import { ROTULO_DO_DANO } from "./armadilhas-dados.mjs";
 import { pagarDaBolsa } from "./armadilhas.mjs";
 import { ESTILO } from "./criacao.mjs";
 import { animarItem, criarVerificador } from "./animacoes.mjs";
+import { novoIdDocumento } from "./referencias.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 /** As fichas que ganham o botão. */
@@ -55,13 +56,16 @@ export async function salvarVeneno(actor, estado, { animar = null, existe = null
   const s = acertarEstado(estado);
   const problemas = problemasDoVeneno(s);
   if (problemas.length) throw new Error(problemas.join(" "));
-  const dados = itemDoVeneno(s);
+  // O id vem antes: a cadeia do de contato (a falha em "Aplicar na arma")
+  // aponta para o próprio item.
+  const _id = novoIdDocumento();
+  const dados = { ...itemDoVeneno(s, { id: _id }), _id };
   if (animar ?? animacoesLigadas(g.game)) {
     let verifica = existe;
     if (!verifica) { try { verifica = criarVerificador(); } catch (e) { verifica = undefined; } }
     animarItem(dados, verifica ? { existe: verifica } : {});
   }
-  const [item] = await actor.createEmbeddedDocuments("Item", [dados], { ligeiaVeneno: true });
+  const [item] = await actor.createEmbeddedDocuments("Item", [dados], { ligeiaVeneno: true, keepId: true });
   const total = precoDoVeneno(s) * s.doses;
   let pago = false;
   let faltam = 0;

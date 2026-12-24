@@ -8,22 +8,22 @@
  * causou) e os degraus do escalonamento (o que entra a cada falha). Quem o
  * aplica, o faz agir e o escalona é o sistema. Este arquivo cuida do resto:
  *
- * APLICAR NA ARMA — a ação do equipamento de veneno (o de contato e o de
- * ferimento) pergunta a arma e quantas doses; cada dose pede AGILIDADE
- * contra o manuseio (+1D com Lidar com Venenos); a falha perde a dose — e,
- * no veneno de contato, contamina quem manuseia. As doses que pegaram ficam
- * na arma como um ENCANTAMENTO do sistema ("Encantamentos recebidos", com o
- * ✕ para tirar) e os ataques dela ganham o efeito do veneno, com o nome da
- * arma ("☠ Veneno de Aranha (Adaga)"): o sistema só o aplica em quem o
- * ataque ACERTA. Até 3 doses, um veneno por arma, até o fim da cena — o fim
- * do combate em que ela está (ou do próximo), ou uma hora no relógio do
- * mundo.
+ * APLICAR NA ARMA (sistema de 23/12, 21:37) — é uma ação do SISTEMA, em
+ * você mesmo: Agilidade contra o manuseio; passou, o sistema pergunta a arma
+ * (e em quais ações dela) e o efeito do veneno vai para ela num
+ * ENCANTAMENTO — os ataques dela o aplicam em quem ACERTAREM; cada dose é um
+ * USO do encantamento, gasto ao acertar, e no zero ele acaba; dura a cena
+ * (uma hora no relógio do mundo, que o sistema conta). A falha perde a dose
+ * — no de contato, a ação encadeada na falha envenena quem manuseava. Aqui,
+ * logo depois de o sistema gravar o encantamento (acertarVenenosDoItem): só
+ * nos ataques que aceitam o veneno, as doses do mesmo veneno somadas (até
+ * 3), um veneno por arma; e no fim do combate as armas de quem lutou secam.
  *
- * O ACERTO (o Mestre vê o veneno chegar numa ficha) — gasta uma dose da
- * arma que acertou; quem é imune a dano de veneno o perde na hora; e quem
- * foi atingido rola VIGOR contra a dificuldade (+1D com a Resistência Anã ou
- * a dos Pequeninos): passou, nada sofre — o veneno sai (as escolhas da mesa:
- * "Vigor evita tudo"); falhou, fica envenenado, e daí em diante é o sistema.
+ * O ACERTO (o Mestre vê o veneno chegar numa ficha) — quem é imune a dano
+ * de veneno o perde na hora; e quem foi atingido rola VIGOR contra a
+ * dificuldade (+1D com a Resistência Anã ou a dos Pequeninos): passou, nada
+ * sofre — o veneno sai (as escolhas da mesa: "Vigor evita tudo"); falhou,
+ * fica envenenado, e daí em diante é o sistema.
  *
  * O QUE VAI AO LADO (sistema de 23/12, 13:38) — o que acontece de imediato
  * entra DENTRO do veneno, no degrau 0; o resto, a cada falha. O sistema marca
@@ -39,11 +39,13 @@
  */
 
 import {
-  CONTAMINACOES, DOSES_NA_ARMA, SEPARADOR, VERSAO_DO_VENENO, acertarEstado, ancoraDoVeneno, aoLadoDoVeneno, ataquesQueAceitam,
-  degrausDoVeneno, efeitosDoVeneno, ehAcaoDeAplicar, ehAcompanhante, ehAncora, ehMarcaDeVeneno, ehRotuloDeVeneno, ehVenenoNoAlvo,
-  itemDoVeneno, lerReceita, manuseioDoItem, principalDe, receitaDoItem, rotuloDoVeneno,
+  CONTAMINACOES, DOSES_NA_ARMA, ENCANTAMENTO_NA_ARMA, SEPARADOR, VERSAO_DO_VENENO, acertarEstado, ancoraDoVeneno, aoLadoDoVeneno,
+  ataquesQueAceitam, chaveDoVeneno, degrausDoVeneno, efeitosDoVeneno, ehAcompanhante, ehAncora, ehEncantamentoDeVeneno, ehMarcaDeVeneno,
+  ehRotuloDeVeneno, ehVenenoNoAlvo, itemDoVeneno, lerReceita, principalDe, receitaDoItem, rotuloDoEncantamento, rotuloDoVeneno,
 } from "./venenos-dados.mjs";
 import { enfileirar, souOMestre, tocarPlano, medidasDoToken, centroAtual } from "./armadilhas-mapa.mjs";
+import { migracaoDoMundo } from "./migracoes.mjs";
+import { registrarAcertoDeEncantamento, aoAtualizarItem as aoAtualizarItemEncantado } from "./encantamentos-mesa.mjs";
 import { doSistema } from "./barreiras.mjs";
 import { VISUAIS_DO_VENENO, animarItem, criarVerificador, existeNoSequencer, visualPersistente } from "./animacoes.mjs";
 import { somDaAnimacao, sonsLigados, psfxPresente } from "./sons.mjs";
@@ -58,8 +60,7 @@ const OPCAO = { ligeiaAnimacoes: true, ligeiaVeneno: true };
  */
 export const TEMPOS = { umaCena: 3600, recente: 10 * 60 * 1000 };
 export const COR_DO_VENENO = "#3d7a2a";
-/** O que dá +1D: manusear (Agilidade) e resistir (Vigor). */
-export const HABILIDADES_DE_MANUSEIO = [{ nome: "Lidar com Venenos" }];
+/** O que dá +1D ao resistir (Vigor). Manusear (Agilidade) é a rolagem do sistema: o +1D de Lidar com Venenos vai na caixa dela. */
 export const RESISTENCIAS_A_VENENO = [{ nome: "Resistência Anã" }, { nome: "Resistência dos Pequeninos" }];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -453,211 +454,98 @@ export async function porAoLado(actor, g = globalThis) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  O VENENO NA ARMA                                                   */
+/*  O VENENO NA ARMA: o encantamento do sistema (23/12, 21:37)         */
 /* ------------------------------------------------------------------ */
 
-/** O veneno numa arma: { id, receita, doses, rotulo, desde, combate, por } (ou null). */
-export function venenoDaArma(item) {
-  const v = item?.flags?.[MODULE_ID]?.venenoNaArma;
-  return v && v.id && v.receita ? v : null;
+/**
+ * O veneno na arma é um ENCANTAMENTO do sistema: a ação "Aplicar na arma" do
+ * frasco (em você mesmo, Agilidade contra o manuseio) encanta a arma que
+ * você escolhe, e os ataques dela aplicam o veneno em quem acertarem; cada
+ * dose é um uso, gasto quando o ataque acerta; no zero, o sistema tira o
+ * encantamento. O que o sistema não faz, a mesa faz logo depois de ele
+ * gravar (acertarVenenosDoItem): o encantamento só nos ATAQUES que aceitam o
+ * veneno; as doses do mesmo veneno somadas (até 3); um veneno por arma.
+ */
+
+/** O id do encantamento do veneno depois de acertado: um por veneno (é por ele que as doses se juntam). */
+export const idDoEncantamento = (rotulo) => `lv-veneno-${chaveDoVeneno(nomeDoRotulo(rotulo))}`;
+const ehAcertado = (ench) => String(ench?.id ?? "").startsWith("lv-veneno-");
+/** O nome do veneno pelo rótulo ("☠ Veneno: Lótus Negra" → "Lótus Negra"). */
+export const nomeDoRotulo = (rotulo) => principalDe(rotulo).replace(/^☠ (Veneno: )?/, "").trim() || "Veneno";
+/** O rótulo de uma ação como o sistema o guarda em "em quais ações" (normalizeKey). */
+export const chaveDaAcao = (label) => String(label || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
+const doses = (n) => `${n} ${n === 1 ? "dose" : "doses"}`;
+
+/**
+ * Os encantamentos de veneno de um item, acertados depois que o sistema
+ * grava um novo (o de id que não é da mesa):
+ *  - só nos ATAQUES que aceitam o veneno — o de ferimento, só os de corte ou
+ *    perfuração: das ações escolhidas na caixa, as que são esses ataques; sem
+ *    nenhuma, todos eles (o Mirar e a Guarda não aplicam o veneno nem gastam
+ *    dose);
+ *  - o mesmo veneno soma as doses, até 3 (a duração vai até a mais longa);
+ *  - outro veneno toma o lugar do que havia (um veneno por arma);
+ *  - o item sem ataque que o aceite perde o encantamento (a dose se perdeu).
+ * @param {object} dadosDoItem
+ * @param {(rotulo: string) => object|null} [receitaDe] a receita pelo rótulo (a contaminação)
+ * @returns {{enchantments: object[], linhas: string[], veneno: string}|null} null = nada a mudar
+ */
+export function acertarVenenosDoItem(dadosDoItem, receitaDe = () => null) {
+  const lista = dadosDoItem?.system?.enchantments ?? [];
+  const novos = lista.filter((e) => ehEncantamentoDeVeneno(e) && !ehAcertado(e));
+  if (!novos.length) return null;
+  const arma = dadosDoItem?.name || "A arma";
+  const acoes = dadosDoItem?.system?.actions ?? [];
+  let out = lista.filter((e) => !novos.includes(e));
+  const linhas = [];
+  let veneno = "";
+  for (const n of novos) {
+    const rotulo = rotuloDoEncantamento(n);
+    veneno = nomeDoRotulo(rotulo);
+    const receita = lerReceita(receitaDe(rotulo));
+    const contaminacao = CONTAMINACOES[receita?.contaminacao]?.arma ? receita.contaminacao : "contato";
+    const aceitam = ataquesQueAceitam(acoes, contaminacao).map((i) => chaveDaAcao(acoes[i]?.label));
+    if (!aceitam.length) {
+      linhas.push(`<b>${esc(arma)}</b> não tem ataque em que ${esc(veneno)} pegue${contaminacao === "ferimento" ? " (o veneno de ferimento só age em armas de corte ou perfuração)" : ""}: a dose se perdeu.`);
+      continue;
+    }
+    const id = idDoEncantamento(rotulo);
+    const outro = out.find((e) => ehEncantamentoDeVeneno(e) && e.id !== id);
+    if (outro) {
+      out = out.filter((e) => e !== outro);
+      linhas.push(`${esc(nomeDoRotulo(rotuloDoEncantamento(outro)))} saiu de <b>${esc(arma)}</b>: ${esc(veneno)} tomou o lugar dele (um veneno por arma).`);
+    }
+    const usos = Math.max(1, Number(n.uses) || 1);
+    const mesmo = out.find((e) => e.id === id);
+    let total;
+    if (mesmo) {
+      const soma = (Number(mesmo.uses) || 0) + usos;
+      total = Math.min(DOSES_NA_ARMA, soma);
+      if (soma > total) linhas.push(`<b>${esc(arma)}</b> já tinha ${doses(DOSES_NA_ARMA)} de ${esc(veneno)}: a nova se perdeu.`);
+      const ate = [mesmo.until, n.until].filter((x) => x != null).map(Number);
+      out = out.map((e) => (e === mesmo ? { ...mesmo, uses: total, usesMax: total, until: ate.length ? Math.max(...ate) : (mesmo.until ?? null) } : e));
+    } else {
+      total = Math.min(DOSES_NA_ARMA, usos);
+      const escolhidas = (n.actions ?? []).filter((k) => aceitam.includes(k));
+      out.push({ ...n, id, label: rotulo, actions: escolhidas.length ? escolhidas : aceitam, uses: total, usesMax: total, spendOn: "hit" });
+    }
+    linhas.unshift(`<b>${esc(arma)}</b> está com ${doses(total)} de ${esc(veneno)} até o fim da cena: cada acerto gasta uma.`);
+  }
+  return { enchantments: out, linhas, veneno };
 }
-/** O id do encantamento do veneno na arma (o ✕ da ficha o tira). */
-export const idDoEncantamento = (id) => `lv-veneno-${id}`;
-const ehEncantamentoDeVeneno = (e) => String(e?.id ?? "").startsWith("lv-veneno-");
-/** O rótulo do veneno na lista de encantamentos da arma. */
-export const rotuloNaArma = (receita, doses) => `☠ ${receita?.nome ?? "Veneno"} — ${doses} ${doses === 1 ? "dose" : "doses"}, até o fim da cena`;
 
-/** O efeito é do veneno desta arma (o principal ou um ao lado) — ou a marca da 0.34.0? */
-const ehDoVenenoDaArma = (ap, rotulo) => ehMarcaDeVeneno(ap)
-  || (!!rotulo && ehRotuloDeVeneno(ap?.label) && principalDe(ap.label) === rotulo);
-
-/** As ações da arma sem o veneno (o da arma, pelo rótulo; e a marca da 0.34.0). */
-export function acoesSemVeneno(acoes, rotulo = null) {
-  return (acoes ?? []).map((a) => {
-    if (!(a?.appliesEffects ?? []).some((ap) => ehDoVenenoDaArma(ap, rotulo))) return a;
-    return { ...a, appliesEffects: a.appliesEffects.filter((ap) => !ehDoVenenoDaArma(ap, rotulo)) };
+/** A receita de um veneno pelo rótulo: a do frasco na ficha de quem o aplicou (ou um do mundo). */
+export function receitaPeloRotulo(actor, rotulo, g = globalThis) {
+  const achar = (itens) => Array.from(itens ?? []).find((it) => {
+    const v = it?.flags?.[MODULE_ID]?.veneno;
+    return v && rotuloDoVeneno(v.nome || it.name) === principalDe(rotulo);
   });
+  const it = achar(actor?.items) ?? achar(g.game?.items);
+  return it ? receitaDoItem(it) : null;
 }
 
-/** As ações da arma com o efeito do veneno (e o que vai ao lado) nos ataques que o aceitam. */
-export function acoesComVeneno(acoes, receita, rotulo, opcoes = {}, g = globalThis) {
-  const limpas = acoesSemVeneno(acoes, rotulo);
-  const aceitam = new Set(ataquesQueAceitam(limpas, receita.contaminacao));
-  return limpas.map((a, i) => (aceitam.has(i)
-    ? { ...a, appliesEffects: [...(a.appliesEffects ?? []), ...animarEfeitos(efeitosDoVeneno(receita, { rotulo }), receita, opcoes, g)] }
-    : a));
-}
-
-/**
- * As armas da ficha que aceitam este veneno (algum ataque delas), com o que
- * já têm: { item, acoes, veneno, doses, outro }.
- */
-export function armasQueAceitam(actor, receita) {
-  return Array.from(actor?.items ?? [])
-    .filter((it) => it?.type === "equipamento" && !it.flags?.[MODULE_ID]?.veneno)
-    .map((it) => {
-      const veneno = venenoDaArma(it);
-      return {
-        item: it, acoes: ataquesQueAceitam(dados(it)?.system?.actions ?? [], receita.contaminacao), veneno,
-        doses: veneno && veneno.receita?.id === receita.id ? Number(veneno.doses) || 0 : 0,
-        outro: !!veneno && veneno.receita?.id !== receita.id,
-      };
-    })
-    .filter((x) => x.acoes.length);
-}
-
-/** Grava o veneno na arma: o efeito nos ataques, o encantamento e a nota (as doses, desde quando). */
-export async function gravarVenenoNaArma(arma, { receita, doses, instancia, por = "" }, g = globalThis) {
-  const d = dados(arma);
-  const antes = venenoDaArma(arma);
-  const rotulo = rotuloDoVeneno(receita.nome, arma.name);
-  const acoes = acoesComVeneno(acoesSemVeneno(d?.system?.actions ?? [], antes?.rotulo ?? null), receita, rotulo, {}, g);
-  const enc = (d?.system?.enchantments ?? []).filter((e) => !ehEncantamentoDeVeneno(e));
-  enc.push({ id: idDoEncantamento(instancia), label: rotuloNaArma(receita, doses), effects: [], rounds: "0", remaining: 0,
-    durMode: "scene", until: null, source: por, disabled: false });
-  const nota = {
-    id: instancia, receita, doses, rotulo,
-    desde: antes?.id === instancia ? (antes.desde ?? agoraNoMundo(g)) : agoraNoMundo(g),
-    combate: antes?.id === instancia ? (antes.combate ?? null) : (g.game?.combat?.started ? g.game.combat.id : null),
-    por, versao: VERSAO_DO_VENENO,
-  };
-  await arma.update({ "system.actions": acoes, "system.enchantments": enc, [`flags.${MODULE_ID}.venenoNaArma`]: nota }, OPCAO);
-  return nota;
-}
-
-/** Tira o veneno da arma: o efeito dos ataques, o encantamento e a nota. */
-export async function tirarVenenoDaArma(arma) {
-  const d = dados(arma);
-  if (!d) return false;
-  const v = venenoDaArma(arma);
-  await arma.update({
-    "system.actions": acoesSemVeneno(d.system?.actions ?? [], v?.rotulo ?? null),
-    "system.enchantments": (d.system?.enchantments ?? []).filter((e) => !ehEncantamentoDeVeneno(e)),
-    [`flags.${MODULE_ID}.-=venenoNaArma`]: null,
-  }, OPCAO);
-  return true;
-}
-
-/** Um acerto gasta uma dose da arma. @returns {Promise<number|null>} quantas sobraram (null = não tinha) */
-export async function gastarDoseDaArma(arma) {
-  const v = venenoDaArma(arma);
-  if (!v || !(Number(v.doses) > 0)) return null;
-  const resta = Number(v.doses) - 1;
-  if (resta <= 0) {
-    await tirarVenenoDaArma(arma);
-    return 0;
-  }
-  const enc = (dados(arma)?.system?.enchantments ?? []).map((e) => (e?.id === idDoEncantamento(v.id) ? { ...e, label: rotuloNaArma(v.receita, resta) } : e));
-  await arma.update({ "system.enchantments": enc, [`flags.${MODULE_ID}.venenoNaArma.doses`]: resta }, OPCAO);
-  return resta;
-}
-
-/** Tira doses do frasco; a última o tira da ficha (como os consumíveis). @returns {Promise<number>} quantas sobraram */
-export async function gastarDoses(item, n) {
-  const qtd = Math.max(0, Number(item?.system?.qty ?? 1) || 0);
-  const resta = qtd - Math.max(0, n);
-  if (resta > 0) {
-    await item.update({ "system.qty": resta });
-    return resta;
-  }
-  await item.delete();
-  return 0;
-}
-
-/**
- * Pergunta a arma e quantas doses (uma caixa do Foundry).
- * @returns {Promise<{armaId: string, doses: number}|null>}
- */
-export async function escolherArmaEDoses(actor, item, receita, opcoes, g = globalThis) {
-  const DialogV2 = g.foundry?.applications?.api?.DialogV2;
-  if (!DialogV2?.wait) return null;
-  const qtd = Math.max(0, Number(item?.system?.qty ?? 1) || 0);
-  const linhas = opcoes.map((o) => {
-    const cheia = o.doses >= DOSES_NA_ARMA;
-    const nota = o.outro ? ` — já tem ${o.veneno.receita.nome} (tire-o antes, no ✕ dos encantamentos)`
-      : cheia ? ` — já tem ${DOSES_NA_ARMA} doses` : o.doses ? ` — já tem ${o.doses} ${o.doses === 1 ? "dose" : "doses"}` : "";
-    return `<option value="${esc(o.item.id)}" ${o.outro || cheia ? "disabled" : ""}>${esc(o.item.name)}${esc(nota)}</option>`;
-  }).join("");
-  const livre = opcoes.find((o) => !o.outro && o.doses < DOSES_NA_ARMA);
-  const padrao = Math.max(1, Math.min(qtd, DOSES_NA_ARMA - (livre?.doses ?? 0)));
-  const r = await DialogV2.wait({
-    window: { title: `${item.name} — aplicar na arma` },
-    content: `<p class="lig-hint">Aplicar exige uma cena. Cada dose pede Agilidade contra ${manuseioDoItem(item)}; a falha perde a dose${receita.contaminacao === "contato" ? " — e o veneno contamina quem o manuseia" : ""}. Até ${DOSES_NA_ARMA} doses por arma; o veneno fica até o fim da cena, e cada acerto gasta uma.</p>
-      <label>Arma <select name="arma" style="width:100%">${linhas}</select></label>
-      <label>Doses (tem ${qtd}) <input type="number" name="doses" min="1" max="${Math.min(qtd, DOSES_NA_ARMA)}" value="${padrao}"></label>`,
-    buttons: [
-      { action: "ok", label: "Aplicar", default: true, callback: (ev, btn) => ({ armaId: btn.form.elements.arma.value, doses: Number(btn.form.elements.doses.value) || 1 }) },
-      { action: "cancel", label: "Cancelar" },
-    ],
-    rejectClose: false,
-  });
-  return r && r !== "cancel" && typeof r === "object" ? r : null;
-}
-
-/**
- * APLICAR NA ARMA: a arma e as doses; Agilidade contra o manuseio por dose;
- * as que pegam vão para a arma, as que falham se perdem (e, no de contato,
- * contaminam quem manuseia). As doses usadas saem do frasco.
- * @returns {Promise<{aplicadas: number, perdidas: number, doses: number, arma: object}|null>}
- */
-export async function aplicarNaArma(actor, item, { escolha = null, g = globalThis } = {}) {
-  const receita = receitaDoItem(item);
-  if (!receita) return aviso("Este equipamento não é um veneno da Criação de Venenos.", g);
-  const c = CONTAMINACOES[receita.contaminacao];
-  if (!c.arma) return aviso(`${item.name} é de ${c.nome.toLowerCase()}: não vai em armas.`, g);
-  const qtd = Math.max(0, Number(item.system?.qty ?? 1) || 0);
-  if (qtd < 1) return aviso(`${item.name}: não há doses.`, g);
-  const opcoes = armasQueAceitam(actor, receita);
-  if (!opcoes.length) {
-    return aviso(c.arma === "todas" ? `${actor.name} não tem arma com ataque para envenenar.`
-      : `${actor.name} não tem arma de corte ou perfuração para envenenar (o veneno de ferimento só age nelas).`, g);
-  }
-  if (!SIS.dice) await carregarSistema();
-  const sel = escolha ?? await escolherArmaEDoses(actor, item, receita, opcoes, g);
-  if (!sel) return null;
-  const opcao = opcoes.find((o) => o.item.id === sel.armaId);
-  if (!opcao) return aviso("Essa arma não aceita este veneno.", g);
-  if (opcao.outro) return aviso(`${opcao.item.name} já tem ${opcao.veneno.receita.nome}: tire-o antes (o ✕ nos encantamentos da arma).`, g);
-  const cabem = DOSES_NA_ARMA - opcao.doses;
-  if (cabem < 1) return aviso(`${opcao.item.name} já tem ${DOSES_NA_ARMA} doses.`, g);
-  const n = Math.max(1, Math.min(Number(sel.doses) || 1, cabem, qtd));
-  const manuseio = manuseioDoItem(item);
-  let aplicadas = 0;
-  let perdidas = 0;
-  for (let i = 1; i <= n; i++) {
-    const teste = await rolarAtributo(actor, "agilidade", manuseio, HABILIDADES_DE_MANUSEIO, g);
-    if (!teste) break;
-    if (teste.sucesso) aplicadas++;
-    else perdidas++;
-    const fim = teste.sucesso ? `Uma dose em ${esc(opcao.item.name)}.`
-      : `A dose se perdeu${receita.contaminacao === "contato" ? " — e o veneno tocou a pele de quem o manuseava" : ""}.`;
-    await postarRolagem(actor, teste, `Agilidade — aplicar ${receita.nome} (dose ${i}${n > 1 ? ` de ${n}` : ""}; manuseio ${manuseio})`,
-      cartao({ linhas: [`${fim}${comAjuda(teste)}`] }), g);
-  }
-  const usadas = aplicadas + perdidas;
-  if (!usadas) return null;
-  const sobra = await gastarDoses(item, usadas);
-  const arma = opcao.item;
-  let total = opcao.doses;
-  if (aplicadas) {
-    const instancia = opcao.veneno?.id ?? novoId(g);
-    total = opcao.doses + aplicadas;
-    await gravarVenenoNaArma(arma, { receita, doses: total, instancia, por: actor.name ?? "" }, g);
-    tocarVeneno("aplicar", tokenDe(actor), g);
-  }
-  const linhas = [
-    aplicadas ? `<b>${esc(arma.name)}</b> está com <b>${total}</b> ${total === 1 ? "dose" : "doses"} de ${esc(receita.nome)} até o fim da cena: cada acerto gasta uma.`
-      : `Nenhuma dose pegou em <b>${esc(arma.name)}</b>.`,
-    perdidas ? `${perdidas} ${perdidas === 1 ? "dose se perdeu" : "doses se perderam"} no manuseio.` : "",
-    `${esc(item.name)}: ${sobra ? `sobram ${sobra}` : "acabou (saiu da ficha)"}.`,
-  ];
-  await postar(cartao({ titulo: `${receita.nome} na arma`, linhas }), { speaker: classeDoChat(g)?.getSpeaker?.({ actor }) }, g);
-  // O de contato tocou quem o manuseava: o veneno vai para a ficha dele (uma vez por dose perdida); o Vigor vem a seguir.
-  if (perdidas && receita.contaminacao === "contato") {
-    for (let i = 0; i < perdidas; i++) await aplicarNoAlvo(actor, receita, { fonte: actor }, g);
-  }
-  return { aplicadas, perdidas, doses: total, arma };
-}
+/** As armas de um ator com veneno (um encantamento de veneno). */
+const armasEnvenenadas = (actor) => Array.from(actor?.items ?? []).filter((it) => (it?.system?.enchantments ?? []).some(ehEncantamentoDeVeneno));
 
 /* ------------------------------------------------------------------ */
 /*  O VENENO CHEGOU: a dose, a imunidade, o Vigor do acerto            */
@@ -744,11 +632,9 @@ async function atorDe(uuid, g = globalThis) {
   return d?.actor && d.documentName !== "Actor" ? d.actor : d;
 }
 
-const armasEnvenenadas = (actor) => Array.from(actor?.items ?? []).filter((it) => venenoDaArma(it));
-
 /**
- * O veneno chegou numa ficha: gasta a dose da arma que acertou (a do rótulo:
- * "☠ … (Adaga)"); quem é imune a dano de veneno o perde; e o atingido rola
+ * O veneno chegou numa ficha (a dose da arma o sistema já gastou: é o uso do
+ * encantamento): quem é imune a dano de veneno o perde; e o atingido rola
  * Vigor contra a dificuldade — passou, ele sai (com o que veio dentro dele);
  * falhou, fica envenenado, e a condição do que entrou de imediato ganha o
  * efeito ao lado que a marca.
@@ -768,17 +654,8 @@ export async function venenoChegou(actor, fxId, g = globalThis) {
 async function oVigorDoAcerto(actor, fxId, g = globalThis) {
   const ae = efeitosDe(actor).find((x) => x?.fxId === fxId);
   if (!ae) return null;
-  const fonte = await atorDe(ae.endRoll?.attackerUuid, g);
-  const arma = armasEnvenenadas(fonte).find((it) => venenoDaArma(it)?.rotulo === ae.label) ?? null;
-  // O nome do veneno (o da arma vem da receita dela; o rótulo tem o nome da arma).
-  const nome = (arma && venenoDaArma(arma)?.receita?.nome) || ae.label.replace(/^☠ (Veneno: )?/, "");
-  if (arma) {
-    const resta = await gastarDoseDaArma(arma);
-    if (resta === 0) {
-      await postar(cartao({ titulo: nome, linhas: [`O veneno de <b>${esc(arma.name)}</b> acabou.`] }),
-        { speaker: classeDoChat(g)?.getSpeaker?.({ actor: fonte }) }, g);
-    }
-  }
+  // O nome do veneno (o rótulo da arma de antes da 0.40 tinha o nome dela: "☠ … (Adaga)").
+  const nome = nomeDoRotulo(ae.label).replace(/\s*\([^()]*\)$/, "");
   const speaker = classeDoChat(g)?.getSpeaker?.({ actor });
   if (SIS.effects?.immuneToDamage?.(actor, "veneno")) {
     await tirarEfeitos(actor, [fxId]);
@@ -825,13 +702,19 @@ export async function venenoEscalonou(actor, fxId, antes, depois, g = globalThis
 /*  O tempo: o fim da cena                                             */
 /* ------------------------------------------------------------------ */
 
-/** Tira o veneno das armas que ele não alcança mais (o fim da cena), com o cartão. */
+/**
+ * Tira o veneno das armas que ele não alcança mais (o fim da cena), com o
+ * cartão. A hora no relógio do mundo o sistema conta sozinho (a duração do
+ * encantamento).
+ */
 async function secar(armas, motivo, g = globalThis) {
   for (const arma of armas) {
-    const v = venenoDaArma(arma);
-    if (!v) continue;
-    await tirarVenenoDaArma(arma);
-    await postar(cartao({ titulo: v.receita?.nome ?? "Veneno", linhas: [`O veneno de <b>${esc(arma.name)}</b> secou (${esc(motivo)}).`] }),
+    const lista = dados(arma)?.system?.enchantments ?? [];
+    const saem = lista.filter(ehEncantamentoDeVeneno);
+    if (!saem.length) continue;
+    await arma.update({ "system.enchantments": lista.filter((e) => !ehEncantamentoDeVeneno(e)) }, OPCAO);
+    const nome = nomeDoRotulo(rotuloDoEncantamento(saem[0]));
+    await postar(cartao({ titulo: nome, linhas: [`O veneno de <b>${esc(arma.name)}</b> secou (${esc(motivo)}).`] }),
       { speaker: classeDoChat(g)?.getSpeaker?.({ actor: arma.parent ?? arma.actor }) }, g);
   }
   return armas.length;
@@ -846,78 +729,98 @@ export function aoApagarCombate(combat, options, userId, g = globalThis) {
   return armas.length;
 }
 
-/** updateWorldTime (o Mestre): passou uma hora desde que o veneno foi posto — ele seca. */
-export function aoPassarOTempo(worldTime, delta, g = globalThis) {
-  if (!souOMestre(g)) return 0;
-  const agora = Number(worldTime) || agoraNoMundo(g);
-  const atores = new Set(Array.from(g.game?.actors ?? []));
-  for (const t of Array.from(g.canvas?.scene?.tokens ?? [])) if (t?.actor && !t.actorLink) atores.add(t.actor);
-  const armas = [];
-  for (const a of atores) {
-    for (const it of armasEnvenenadas(a)) {
-      if (agora - (Number(venenoDaArma(it).desde) || 0) >= TEMPOS.umaCena) armas.push(it);
-    }
-  }
-  if (armas.length) enfileirar(() => secar(armas, "passou a cena", g));
-  return armas.length;
-}
-
 /**
- * updateItem (quem gravou): o ✕ do encantamento na ficha da arma — o veneno
- * sai junto (o efeito dos ataques e a nota).
+ * O acerto do veneno na arma, no acerto dos encantamentos (encantamentos-mesa.mjs,
+ * que roda no updateItem de quem gravou — o dono da arma, ou o Mestre que
+ * grava pelos outros): o sistema pôs um encantamento de veneno numa arma — a
+ * mesa o acerta (os ataques que o aceitam, as doses somadas, um veneno por
+ * arma) e conta no chat. Na mesma gravação do resto que a mesa acerta nele.
  */
-export function aoAtualizarItem(item, changes, options, userId, g = globalThis) {
-  try {
-    if (options?.ligeiaVeneno || userId !== g.game?.user?.id) return false;
-    const v = venenoDaArma(item);
-    if (!v || !mudou(changes, "system.enchantments")) return false;
-    const ainda = (dados(item)?.system?.enchantments ?? []).some((e) => e?.id === idDoEncantamento(v.id));
-    if (ainda) return false;
-    tirarVenenoDaArma(item).catch((e) => console.warn(`${MODULE_ID} | tirar o veneno da arma:`, e));
-    return true;
-  } catch (e) {
-    console.warn(`${MODULE_ID} | veneno (arma):`, e);
-    return false;
-  }
-}
+registrarAcertoDeEncantamento("veneno", (d, g, { item = null } = {}) => {
+  const r = acertarVenenosDoItem(d, (rotulo) => receitaPeloRotulo(item?.parent ?? item?.actor, rotulo, g));
+  if (!r) return null;
+  return {
+    enchantments: r.enchantments,
+    depois: (doc) => postar(cartao({ titulo: `${r.veneno} na arma`, linhas: r.linhas }),
+      { speaker: classeDoChat(g)?.getSpeaker?.({ actor: doc?.parent ?? doc?.actor }) }, g),
+  };
+});
+
+/** updateItem: o acerto dos encantamentos (o veneno e o resto, numa gravação só). */
+export const aoAtualizarItem = aoAtualizarItemEncantado;
 
 /* ------------------------------------------------------------------ */
-/*  A 0.34.0 → 0.36.0 → 0.37.0: o efeito do sistema, depois um só     */
+/*  A 0.34.0 → 0.36.0 → 0.37.0 → 0.40.0                                */
 /* ------------------------------------------------------------------ */
 
 /**
  * O equipamento de veneno de antes (a marca da 0.34; o veneno com o de
- * imediato ao lado, da 0.36): as ações e a ficha refeitas pela receita — um
- * efeito só, com o de imediato no degrau 0. O nome, as doses, a imagem e o
- * preço ficam. Null = nada a mudar.
+ * imediato ao lado, da 0.36; o "Aplicar na arma" da mesa, até a 0.39): as
+ * ações e a ficha refeitas pela receita — um efeito só, com o de imediato no
+ * degrau 0, e "Aplicar na arma" pelo encantamento do sistema. O nome, as
+ * doses, a imagem e o preço ficam. Null = nada a mudar.
  */
 export function acertarItemDeVeneno(dadosDoItem, g = globalThis) {
   const v = dadosDoItem?.flags?.[MODULE_ID]?.veneno;
   if (!v || Number(v.versao) >= VERSAO_DO_VENENO) return null;
-  const novo = itemDoVeneno({ ...acertarEstado(v), nome: v.nome || dadosDoItem.name || "Veneno" });
+  const novo = itemDoVeneno({ ...acertarEstado(v), nome: v.nome || dadosDoItem.name || "Veneno" },
+    { id: dadosDoItem._id ?? dadosDoItem.id ?? "", nomeDoItem: dadosDoItem.name ?? "" });
   try { if (animacoesLigadas(g)) animarItem(novo); } catch (e) { /* sem animação */ }
   return {
     "system.actions": novo.system.actions,
     "system.description": novo.system.description,
     "system.notes": novo.system.notes,
+    "system.noEnchant": true,
     [`flags.${MODULE_ID}.veneno`]: novo.flags[MODULE_ID].veneno,
   };
 }
 
+/** O veneno que a mesa punha na arma até a 0.39 (a nota): { id, receita, doses, rotulo, desde, ... } (ou null). */
+export function venenoDaArma(item) {
+  const v = item?.flags?.[MODULE_ID]?.venenoNaArma;
+  return v && v.receita ? v : null;
+}
+
+/** O efeito do veneno da arma de antes, nos ataques (o principal, um ao lado, a marca da 0.34). */
+const ehDoVenenoDaArma = (ap, rotulo) => ehMarcaDeVeneno(ap)
+  || (!!rotulo && ehRotuloDeVeneno(ap?.label) && principalDe(ap.label) === rotulo);
+
+/** As ações da arma sem o veneno que a mesa pôs nelas até a 0.39. */
+export function acoesSemVeneno(acoes, rotulo = null) {
+  return (acoes ?? []).map((a) => {
+    if (!(a?.appliesEffects ?? []).some((ap) => ehDoVenenoDaArma(ap, rotulo))) return a;
+    return { ...a, appliesEffects: a.appliesEffects.filter((ap) => !ehDoVenenoDaArma(ap, rotulo)) };
+  });
+}
+
 /**
- * A arma de antes (a marca nos ataques; o veneno e o de imediato ao lado): o
- * efeito do veneno, um só, no lugar deles. Null = nada a mudar.
+ * A arma envenenada de antes (até a 0.39, a mesa punha o veneno nos ataques,
+ * com uma nota e um encantamento que só marcava): os ataques sem ele, e as
+ * doses que sobravam num encantamento do sistema — os ataques que o aceitam,
+ * um uso por dose, gasto ao acertar, até a hora que faltava. Null = nada a
+ * mudar.
  */
 export function acertarArmaEnvenenada(dadosDaArma, g = globalThis) {
-  const v = dadosDaArma?.flags?.[MODULE_ID]?.venenoNaArma;
-  if (!v?.receita || Number(v.versao) >= VERSAO_DO_VENENO) return null;
+  const v = venenoDaArma(dadosDaArma);
+  if (!v) return null;
   const receita = lerReceita(v.receita);
-  if (!receita) return null;
-  const rotulo = rotuloDoVeneno(receita.nome, dadosDaArma.name);
-  return {
-    "system.actions": acoesComVeneno(acoesSemVeneno(dadosDaArma.system?.actions ?? [], v.rotulo ?? null), receita, rotulo, {}, g),
-    [`flags.${MODULE_ID}.venenoNaArma`]: { ...v, receita, rotulo, versao: VERSAO_DO_VENENO },
-  };
+  const acoes = acoesSemVeneno(dadosDaArma.system?.actions ?? [], v.rotulo ?? null);
+  const enc = (dadosDaArma.system?.enchantments ?? []).filter((e) => !String(e?.id ?? "").startsWith("lv-veneno-"));
+  const n = Math.min(DOSES_NA_ARMA, inteiro(v.doses));
+  const ate = (Number(v.desde) || agoraNoMundo(g)) + TEMPOS.umaCena;
+  if (receita && n > 0 && ate > agoraNoMundo(g)) {
+    const aceitam = ataquesQueAceitam(acoes, receita.contaminacao).map((i) => chaveDaAcao(acoes[i]?.label));
+    const rotulo = rotuloDoVeneno(receita.nome);
+    if (aceitam.length) {
+      enc.push({
+        id: idDoEncantamento(rotulo), label: rotulo, effects: [], rounds: ENCANTAMENTO_NA_ARMA.durRounds, remaining: 0,
+        durMode: ENCANTAMENTO_NA_ARMA.durMode, until: ate, source: v.por ?? "", disabled: false,
+        appliesEffects: animarEfeitos(efeitosDoVeneno(receita, { rotulo }), receita, {}, g),
+        actions: aceitam, uses: n, usesMax: n, spendOn: ENCANTAMENTO_NA_ARMA.spendOn,
+      });
+    }
+  }
+  return { "system.actions": acoes, "system.enchantments": enc, [`flags.${MODULE_ID}.-=venenoNaArma`]: null };
 }
 
 /**
@@ -1014,48 +917,23 @@ export async function migrarVenenos(g = globalThis) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  A ficha: o clique em "Aplicar na arma"                             */
-/* ------------------------------------------------------------------ */
-
-/** Na ficha: o clique em "Aplicar na arma" de um veneno passa por aqui antes de chegar ao sistema. */
-export function ligarNaFicha(app, html, g = globalThis) {
-  const El = g.HTMLElement;
-  const el = El && app?.element instanceof El ? app.element : (html?.[0] ?? html ?? app?.element);
-  if (!el?.addEventListener || el.dataset?.ligeiaVenenoNaArma) return;
-  if (el.dataset) el.dataset.ligeiaVenenoNaArma = "1";
-  el.addEventListener("click", (ev) => {
-    const btn = ev.target?.closest?.('[data-action="itemRoll"]');
-    if (!btn) return;
-    const actor = app?.document ?? app?.actor;
-    const item = actor?.items?.get?.(btn.closest?.("[data-item-id]")?.dataset?.itemId);
-    const acao = item?.system?.actions?.[Number(btn.dataset?.actionIndex ?? 0)];
-    if (!item?.flags?.[MODULE_ID]?.veneno || !ehAcaoDeAplicar(acao)) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    aplicarNaArma(actor, item, { g }).catch((e) => console.warn(`${MODULE_ID} | aplicar o veneno na arma:`, e));
-  }, true);
-}
-
-/* ------------------------------------------------------------------ */
 /*  Os ganchos                                                         */
 /* ------------------------------------------------------------------ */
 
-globalThis.Hooks?.on?.("renderActorSheetV2", (app, html) => ligarNaFicha(app, html));
-globalThis.Hooks?.on?.("renderActorSheet", (app, html) => ligarNaFicha(app, html));
 globalThis.Hooks?.on?.("updateActor", (actor, changes, options, userId) => aoAtualizarAtor(actor, changes, options, userId));
-globalThis.Hooks?.on?.("updateItem", (item, changes, options, userId) => aoAtualizarItem(item, changes, options, userId));
 globalThis.Hooks?.on?.("deleteCombat", (combat, options, userId) => aoApagarCombate(combat, options, userId));
-globalThis.Hooks?.on?.("updateWorldTime", (worldTime, delta) => aoPassarOTempo(worldTime, delta));
 globalThis.Hooks?.once?.("ready", async () => {
   await carregarSistema();
   // O que já estava nas fichas antes de o Mestre abrir o mundo não "chega" de novo.
   for (const a of todosOsAtores()) jaVistos(a);
-  migrarVenenos().catch((e) => console.error(`${MODULE_ID} | migração dos venenos:`, e));
   const mod = globalThis.game?.modules?.get?.(MODULE_ID);
   if (mod) {
     mod.api = Object.assign(mod.api ?? {}, {
-      aplicarVenenoNaArma: aplicarNaArma,
       envenenar: (alvo, receita, opcoes = {}) => aplicarNoAlvo(alvo, receita, opcoes),
     });
   }
+  // Depois da migração do mundo: ela grava as ações dos mesmos itens (os
+  // vínculos, os nomes), e as duas ao mesmo tempo se desfariam.
+  try { await migracaoDoMundo(); } catch (e) { /* segue */ }
+  migrarVenenos().catch((e) => console.error(`${MODULE_ID} | migração dos venenos:`, e));
 });

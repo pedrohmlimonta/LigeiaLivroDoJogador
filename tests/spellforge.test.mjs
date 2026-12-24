@@ -1352,5 +1352,130 @@ console.log('24) Pedido de 13/12: a descrição explica a magia criada — metam
   fs.rmSync(tmp24, { recursive: true, force: true });
 }
 
+console.log('30) A Encantar Objeto: a metamagia na magia ou no item encantado (pedidos de 23/12, 22:10 e 23:33)');
+{
+  const eo = load('encantar-objeto');
+  const nomeado = (base, tier, palavras, metas, escolhas = [], nome = 'Lâmina Ígnea') => mod.construirMagia({ base, tier, nome, palavra1: palavras[0], pecs: [], ajuste: 0,
+    ...Object.fromEntries(palavras.slice(1).map((p, i) => [`palavra${i + 2}`, p])), ...Object.fromEntries(metas.map((m, i) => [`meta${i + 2}`, m])),
+    ...Object.fromEntries(metas.map((_, i) => [`escolha${i + 2}`, escolhas[i] ?? {}])) }, { animar: false });
+  const viaja = (e) => e.fxViaEnchant && !e.fxEnchant;
+  ok(mod.encantaItem(eo) && !mod.encantaItem(load('esfera-ignea')) && !mod.encantaItem(load('raio-arcano')),
+     'a Encantar Objeto encanta (tem o efeito que encanta); a Esfera Ígnea e o Raio Arcano, não');
+  ok(['Magia Flamejante', 'Magia Congelante', 'Magia Ardente', 'Magia Protetora', 'Magia Adjetiva', 'Magia Regeneradora', 'Magia Luminosa', 'Magia Umbral',
+      'Magia Etérea', 'Magia Deformante', 'Magia Neutralizante (dreno)', 'Magia Geossísmica'].every((n) => mod.vaiNoItem(Object.values(M).flat().find((m) => m.name === n)))
+     && !['Magia Curativa', 'Magia Revigorante', 'Magia Ampliada', 'Magia Dimensional', 'Magia Acelerada', 'Magia Duradoura', 'Magia Planar', 'Magia Furtiva',
+      'Magia Vampírica', 'Magia Potencializada', 'Magia Múltipla', 'Magia Telecinética', 'Magia Metamórfica', 'Magia Eólica'].some((n) => mod.vaiNoItem(Object.values(M).flat().find((m) => m.name === n))),
+     'podem ir no item: dano, condições, os buffs que viram efeito, luz, escuridão, Etérea, Deformante, dreno de PM, Geossísmica — não as que mudam a magia, movem, curam na hora, drenam PV ou agem em você');
+  // A Lâmina Ígnea: a Flamejante e a Congelante no item.
+  let x = await nomeado(eo, 'Maior', ['sorcdiron', 'ignis', 'glacios'], [MM('ignis', 'Magia Flamejante'), MM('glacios', 'Magia Congelante')], [{ destino: 'item' }, { destino: 'item' }]);
+  let a = x.system.actions[0];
+  const encanta = a.appliesEffects.find((e) => e.fxEnchant);
+  ok(x.system.actions.length === 1 && a.appliesEffects.length === 2 && encanta === a.appliesEffects[0] && encanta.fxValue === '3'
+     && JSON.stringify(encanta.fxEnchantDamage) === JSON.stringify([{ formula: '3', type: 'fogo', resource: 'hp', scaling: false }])
+     && !a.appliesEffects.some((e) => e.fxTargetAction?.startsWith('ligeia:dano-no-item|'))
+     && a.appliesEffects.some((e) => viaja(e) && e.fxTarget === 'lento' && e.resist && e.resistAttr === 'agilidade'),
+     'no item: o efeito que encanta leva o +3 e o dano do encantamento (+3 de Fogo, fxEnchantDamage do sistema de 23/12, 23:33), e o Lento viaja — sem o ataque em cadeia');
+  let h = x.system.description;
+  ok(/encanta um item do alvo: \+3 todas as rolagens/.test(h) && /o item encantado passa a aplicar, em quem as ações dele acertarem: \+3 de dano de Fogo nas ações que causam dano/.test(h)
+     && /Escolhida: no item encantado/.test(h) && x.flags['ligeia-livro-do-jogador'].receita.escolhas.every((e) => e.destino === 'item'),
+     'a descrição diz o +3 do encantamento (não mais "+1"), o que o item passa a aplicar e a escolha; a receita guarda o destino');
+  // O padrão continua "na magia".
+  x = await nomeado(eo, 'Maior', ['sorcdiron', 'ignis', 'glacios'], [MM('ignis', 'Magia Flamejante'), MM('glacios', 'Magia Congelante')]);
+  ok(x.system.actions.length === 2 && x.system.actions[1].damageType === 'fogo' && x.system.actions[1].appliesEffects.some((e) => e.fxTarget === 'lento')
+     && !x.system.actions[0].appliesEffects.some(viaja) && x.flags['ligeia-livro-do-jogador'].receita.escolhas.every((e) => e.destino === 'magia'),
+     'sem escolher: na magia, como sempre (o ataque em cadeia com o Fogo e o Lento em quem a magia atinge)');
+  // Duas de dano no item: a segunda troca o tipo.
+  x = await nomeado(eo, 'Maior', ['sorcdiron', 'ignis', 'glacios'], [MM('ignis', 'Magia Flamejante'), MM('glacios', 'Magia Glacial')], [{ destino: 'item' }, { destino: 'item' }]);
+  const parcelas = x.system.actions[0].appliesEffects.find((e) => e.fxEnchant).fxEnchantDamage;
+  ok(parcelas.length === 1 && parcelas[0].type === 'frio' && parcelas[0].formula === '3' && /\+3 de dano de Frio nas ações que causam dano/.test(x.system.description),
+     'Flamejante e Glacial no item: uma parcela só, de Frio (a última troca o tipo, não soma)');
+  // O dreno de PM e a Geossísmica: o dano do encantamento em PM e o dano final.
+  x = await nomeado(eo, 'Maior', ['sorcdiron', 'inanis', 'devena'], [MM('inanis', 'Magia Neutralizante (dreno)'), MM('devena', 'Magia Geossísmica')], [{ destino: 'item' }, { destino: 'item' }]);
+  ok(JSON.stringify(x.system.actions[0].appliesEffects.find((e) => e.fxEnchant).fxEnchantDamage.map((p) => [p.formula, p.type, p.resource]))
+       === JSON.stringify([['6', '', 'mp'], ['1', 'final', 'hp']])
+     && x.system.actions[0].appliesEffects.some((e) => viaja(e) && e.fxTarget === 'caido'),
+     'o dreno de PM (6 PM no Maior) e a Geossísmica (o Caído viaja; 1 de dano final) no item');
+  // Uma na magia, outra no item.
+  x = await nomeado(eo, 'Maior', ['sorcdiron', 'ignis', 'glacios'], [MM('ignis', 'Magia Flamejante'), MM('glacios', 'Magia Congelante')], [{ destino: 'magia' }, { destino: 'item' }]);
+  ok(x.system.actions.length === 2 && x.system.actions[1].damageType === 'fogo' && !x.system.actions[1].appliesEffects.length
+     && x.system.actions[0].appliesEffects.some((e) => viaja(e) && e.fxTarget === 'lento'),
+     'a Flamejante na magia (o ataque de Fogo em quem ela atinge) e a Congelante no item (o Lento viaja)');
+  // Os buffs: a Protetora viaja; a Curativa (cura na hora) fica na magia.
+  x = await nomeado(eo, 'Intermediária', ['sorcdiron', 'forjuri'], [MM('forjuri', 'Magia Protetora')], [{ destino: 'item', damageType: 'frio' }]);
+  ok(x.system.actions.length === 1 && x.system.actions[0].appliesEffects.some((e) => viaja(e) && e.fxType === 'rd' && e.fxTarget === 'frio' && e.fxValue === '2'),
+     'a Protetora no item: Proteção 2 contra Frio em quem as ações do item alcançarem');
+  x = await nomeado(eo, 'Intermediária', ['sorcdiron', 'vitae'], [MM('vitae', 'Magia Curativa')], [{ destino: 'item' }]);
+  ok(x.system.actions.length === 2 && !x.system.actions[0].appliesEffects.some(viaja) && x.system.actions[1].heal === '2',
+     'a Curativa não vai no item (cura na hora não é um efeito): fica na magia, em cadeia');
+  // Numa magia que não encanta, "no item" não muda nada.
+  const esfera1 = await nomeado(load('esfera-ignea'), 'Intermediária', ['ignis', 'glacios'], [MM('glacios', 'Magia Congelante')], [{ destino: 'item' }], 'E1');
+  const esfera2 = await nomeado(load('esfera-ignea'), 'Intermediária', ['ignis', 'glacios'], [MM('glacios', 'Magia Congelante')], [{}], 'E1');
+  ok(JSON.stringify(esfera1.system.actions.map((y) => y.appliesEffects.map((e) => [e.fxType, e.fxTarget, !!e.fxViaEnchant])))
+     === JSON.stringify(esfera2.system.actions.map((y) => y.appliesEffects.map((e) => [e.fxType, e.fxTarget, !!e.fxViaEnchant])))
+     && !esfera1.system.actions.some((y) => y.appliesEffects.some((e) => e.fxViaEnchant)),
+     'na Esfera Ígnea (não encanta), a escolha não existe: a Congelante vai na magia');
+  // Toda metamagia que pode ir no item, no item, passa no validador.
+  const docsItem = [];
+  for (const [palavra, lista] of Object.entries(M)) {
+    for (const m of lista) {
+      if (!mod.vaiNoItem(m)) continue;
+      const d = await nomeado(eo, 'Intermediária', ['sorcdiron', palavra], [m], [{ destino: 'item' }], `EO ${m.name}`);
+      d.type = 'magia';
+      docsItem.push(d);
+    }
+  }
+  const tmp30 = fs.mkdtempSync(path.join(os.tmpdir(), 'pedido-2312-eo-'));
+  fs.mkdirSync(`${tmp30}/packs-source/criadas`, { recursive: true });
+  docsItem.forEach((d, i) => fs.writeFileSync(`${tmp30}/packs-source/criadas/${String(i).padStart(3, '0')}.json`, JSON.stringify(d)));
+  let saida30 = '', cod30 = 0;
+  try { saida30 = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(new URL('../scripts', import.meta.url).pathname)}); import validate; sys.exit(validate.main(${JSON.stringify(tmp30)}))`], { encoding: 'utf8' }); }
+  catch (e) { cod30 = e.status; saida30 = `${e.stdout}${e.stderr}`; }
+  const vaiAlgo = (d) => d.system.actions[0].appliesEffects.some((e) => viaja(e) || (e.fxEnchant && (e.fxEnchantDamage ?? []).length));
+  ok(cod30 === 0 && docsItem.length === 36 && docsItem.every(vaiAlgo) && docsItem.every(refsOk),
+     `as ${docsItem.length} metamagias que podem ir no item, na Encantar Objeto, no item: ${saida30.trim().split('\n')[0]}`);
+  if (cod30) console.log(saida30.split('\n').slice(0, 14).join('\n'));
+  fs.rmSync(tmp30, { recursive: true, force: true });
+  // A magia da 0.41.0 (a marca do dano entre os efeitos que viajam) passa ao dano do encantamento.
+  const EM = await import('../esmodules/encantamentos-mesa.mjs');
+  const de041 = JSON.parse(JSON.stringify(await nomeado(eo, 'Maior', ['sorcdiron', 'ignis', 'glacios'], [MM('ignis', 'Magia Flamejante'), MM('glacios', 'Magia Congelante')], [{ destino: 'item' }, { destino: 'item' }])));
+  const enc041 = de041.system.actions[0].appliesEffects.find((e) => e.fxEnchant);
+  delete enc041.fxEnchantDamage;
+  de041.system.actions[0].appliesEffects.splice(1, 0, { label: 'Lâmina Ígnea: +3 de dano de Fogo nas ações do item', fxType: 'bonus', fxTarget: 'all', fxValue: '0',
+    fxViaEnchant: true, fxTargetAction: 'ligeia:dano-no-item|fogo|3|hp', durationMode: 'scene' });
+  const up041 = EM.acertarMarcasNasAcoes(de041);
+  const aps041 = up041?.['system.actions'][0].appliesEffects ?? [];
+  ok(aps041.length === 2 && !aps041.some((e) => e.fxTargetAction?.startsWith('ligeia:')) && aps041[0].fxEnchantDamage?.[0]?.type === 'fogo'
+     && aps041[0].fxEnchantDamage[0].formula === '3' && EM.acertarMarcasNasAcoes({ ...de041, system: { ...de041.system, actions: up041['system.actions'] } }) === null,
+     'a magia criada na 0.41 (a marca do dano) passa ao dano do encantamento ao abrir o mundo — uma vez só');
+  // A janela: o seletor aparece na Encantar Objeto, e a explicação muda.
+  if (app) {
+    const jan = mod.abrirCriacaoDeMagia({ ...ator, items: [...ator.items,
+      { type: 'habilidade', name: 'Palavra Arcana [sorcdiron]', system: { level: 'B' } },
+      { type: 'habilidade', name: 'Palavra Arcana [forjuri]', system: { level: 'B' } }] });
+    jan.forja.palavra1 = 'sorcdiron'; await jan.render();
+    Object.assign(jan.forja, { tier: 'Intermediária', baseId: jan.bases.find((y) => y.name === 'Encantar Objeto')?.id, palavra2: 'ignis',
+      meta2i: M.ignis.findIndex((m) => m.name === 'Magia Flamejante'), escolha2: {} });
+    await jan.render();
+    let hj = jan.element.filho.innerHTML;
+    const sel = (hj.split('name="escolha2-destino"')[1] || '').split('</select>')[0];
+    ok(!!jan.forja.baseId && sel.includes('value="magia" selected') && sel.includes('value="item"'), 'na Encantar Objeto, o seletor "onde a metamagia age" (padrão: na magia)');
+    jan.forja.escolha2.destino = 'item'; await jan.render();
+    hj = jan.element.filho.innerHTML;
+    ok(/passam a causar também \+2 de dano de Fogo/.test(hj) && /caixa do sistema/.test(hj), 'no item: a explicação diz o dano que as ações do item passam a causar');
+    Object.assign(jan.forja, { palavra2: 'forjuri', meta2i: M.forjuri.findIndex((m) => m.name === 'Magia Protetora'), escolha2: { destino: 'item' } });
+    await jan.render();
+    hj = jan.element.filho.innerHTML;
+    ok(!hj.includes('name="escolha2-quem"') && !hj.includes('name="escolha2-quando"') && hj.includes('name="escolha2-damageType"'),
+       'a Protetora no item: sem "em quem" nem "quando" (é o item que aplica), com o tipo de dano protegido');
+    jan.forja.escolha2.destino = 'magia'; await jan.render();
+    ok(jan.element.filho.innerHTML.includes('name="escolha2-quem"'), '…na magia, o "em quem" volta');
+    jan.forja.palavra1 = 'ignis'; await jan.render();
+    Object.assign(jan.forja, { baseId: jan.bases.find((y) => y.name === 'Esfera Ígnea')?.id, palavra2: 'glacios',
+      meta2i: M.glacios.findIndex((m) => m.name === 'Magia Congelante'), escolha2: {} });
+    await jan.render();
+    ok(!jan.element.filho.innerHTML.includes('name="escolha2-destino"'), 'na Esfera Ígnea (não encanta), o seletor não aparece');
+  }
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

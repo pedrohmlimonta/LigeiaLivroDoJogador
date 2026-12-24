@@ -110,6 +110,9 @@ export function chaveDoVinculo(ap, { emSi = false } = {}) {
 export function podeHospedar(ap) {
   if (!ap || typeof ap !== "object" || NUNCA.has(ap.fxType)) return false;
   if (ap.fxEnchant || ap.fxLightArea) return false;
+  // O que VIAJA no encantamento (sistema de 23/12, 21:37) vai como está: o
+  // sistema o leva para o item, e a mesa tira dele a marca do dano no item.
+  if (ap.fxViaEnchant) return false;
   // A barreira acaba quando a sobrevida acaba: levaria junto o que não é dela.
   if (!vazio(ap.grantTempHp)) return false;
   // O que já tem degraus seus (o veneno, os postos à mão) fica como está: o

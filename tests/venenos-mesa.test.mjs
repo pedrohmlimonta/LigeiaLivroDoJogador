@@ -1,18 +1,22 @@
 // Testes do VENENO NA MESA (pedido de 23/12; o veneno como efeito do sistema, 23/12 12:38; um efeito só,
-// com o de imediato no degrau 0, 23/12 13:38): node tests/venenos-mesa.test.mjs
-//   - a arma: os ataques que aceitam o veneno, o EFEITO DO SISTEMA nos ataques (um só, com o de imediato
-//     dentro), o encantamento, as doses;
-//   - aplicar na arma: a arma e as doses, Agilidade contra o manuseio por dose (+1D Lidar com Venenos),
-//     a falha perde a dose (e, no de contato, contamina quem manuseia), as doses saem do frasco;
-//   - o acerto (o "sistema" do teste grava o efeito como a rolagem do sistema): a dose da arma que
-//     acertou, a imunidade a dano de veneno, o Vigor do acerto (+1D Resistência Anã) — passou, sai;
+// com o de imediato no degrau 0, 23/12 13:38; na arma pelo ENCANTAMENTO do sistema, 23/12 21:37):
+// node tests/venenos-mesa.test.mjs
+//   - o veneno na arma: o encantamento que o sistema grava (o efeito que viaja, os usos, a duração) e o que
+//     a mesa acerta logo depois — só nos ataques que o aceitam (o de ferimento, corte e perfuração), as doses
+//     do mesmo veneno somadas (até 3), um veneno por arma, a arma sem ataque que o aceite;
+//   - aplicar na arma (o "sistema" do teste encanta como o dice.mjs de 23/12 21:37): a dose a mais, a Clava
+//     que não aceita o de ferimento, a Espada (os golpes, não a Guarda); o de contato que escapa da mão — a
+//     contaminação encadeada na falha — e o Vigor do acerto em quem manuseava;
+//   - o acerto (os efeitos da ação mais os do encantamento, como o efeitosAplicadosPelaAcao do sistema; o uso
+//     gasto ao acertar, como o gastarUsosDosEncantamentos): a imunidade a dano de veneno, o Vigor do acerto
+//     (+1D Resistência Anã) — passou, sai; a dose que a mesa não gasta mais; a última dose que limpa a arma;
 //   - o começo do turno (o "sistema" do teste: o dano contínuo, a resistência, os degraus; a condição de
 //     cada efeito como o syncConditionEffects do sistema — a PRIMEIRA da lista dele): o veneno escalona, a
 //     condição de um degrau e o dano contínuo de outro tipo ganham o efeito ao lado (a âncora segura o
 //     Dano Contínuo), anulado sai com tudo; o que vai ao lado sai quando o veneno sai (anulado, tirado à
 //     mão, dois iguais);
-//   - o fim da cena, o ✕ do encantamento, a migração da 0.34.0 e da 0.36.0 (o item, a arma, o envenenado,
-//     os tokens sem vínculo), o clique na ficha, as animações.
+//   - o fim da cena (o combate acaba: as armas secam), a migração da 0.34.0, da 0.36.0 e da 0.39.0 (o item,
+//     a arma de antes virando o encantamento do sistema, o envenenado, os tokens sem vínculo), as animações.
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) }, applications: { api: { ApplicationV2: class {} } } };
 globalThis.Hooks = { on() {}, once() {} };
 const avisos = [];
@@ -247,7 +251,7 @@ const BILE = { nome: 'Bile de Verme Púrpura', contaminacao: 'contato', danoExtr
   falhas: [[{ tipo: 'continuo', dano: 'acido' }], [{ tipo: 'continuo', dano: 'corte' }]] };
 const PRESENTE = { nome: 'Presente das Profundezas', contaminacao: 'ingestao', dificuldadeExtra: 3,
   imediato: [{ tipo: 'condicao', id: 'enfraquecido' }], falhas: [[{ tipo: 'condicao', id: 'inconsciente' }]] };
-const frasco = (estado, doses, id) => ({ ...V.itemDoVeneno({ ...estado, doses }), id });
+const frasco = (estado, doses, id) => ({ ...V.itemDoVeneno({ ...estado, doses }, { id }), id });
 
 const lia = novoAtor({ id: 'lia', nome: 'Lia', agilidade: 3, itens: [ADAGA, CLAVA, ESPADA, frasco(ARANHA, 3, 'aranha'), frasco(BILE, 2, 'bile'),
   frasco(PRESENTE, 2, 'presente'), habilidade('Lidar com Venenos', [{ type: 'rollDice', target: 'mente', value: '1', enabled: true }])] });
@@ -257,71 +261,139 @@ game.actors = [lia, gob, ana];
 
 const efeitoDe = (a, re) => a.system.appliedEffects.find((x) => re.test(x.label));
 const venenoEm = (a) => a.system.appliedEffects.filter((x) => V.ehVenenoNoAlvo(x));
-const ataqueDaAdaga = () => lia.items.get('adaga').system.actions[0];
+
+/* ------------------------------------------------------------------ */
+/*  O encantamento do sistema (enchant.mjs e dice.mjs de 23/12 21:37)  */
+/* ------------------------------------------------------------------ */
+
+const MARCAS_DE_ENCANTAR = ['fxEnchant', 'fxViaEnchant', 'fxEnchantCount', 'enchantLabel', 'fxEnchantDurMode', 'fxEnchantDurRounds', 'fxEnchantUses', 'fxEnchantSpendOn'];
+let ultimoEnc = 0;
+const chaveDeAcao = (l) => String(l || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/**
+ * Aplicar na arma, como o sistema o faz: a ação acerta você mesmo (Agilidade passou), o efeito que encanta e
+ * viaja abre a caixa (a arma escolhida; em quais ações — nenhuma marcada, todas), applyEnchantment grava
+ * (id ao acaso, a duração e os usos do efeito) e o gancho da mesa, no cliente de quem gravou, acerta.
+ */
+async function sistemaEncanta(ator, armaId, acao, { acoes = [] } = {}) {
+  const arma = ator.items.get(armaId);
+  const fx = acao.appliesEffects ?? [];
+  const via = fx.filter((x) => x?.fxViaEnchant).map((x) => { const c = copia(x); for (const k of MARCAS_DE_ENCANTAR) delete c[k]; return c; });
+  let gancho = false;
+  for (const ae of fx.filter((x) => x.fxEnchant && x.fxViaEnchant)) {
+    const usos = Math.max(0, Math.round(Number(ae.fxEnchantUses) || 0));
+    const lista = [...copia(arma.system.enchantments ?? []), {
+      id: `sis${++ultimoEnc}`, label: ae.label || 'Encantamento', effects: [], rounds: String(ae.fxEnchantDurRounds), remaining: 0,
+      durMode: ae.fxEnchantDurMode, until: game.time.worldTime + 3600 * (Number(ae.fxEnchantDurRounds) || 1), source: ator.name, disabled: false,
+      appliesEffects: copia(via), actions: [...acoes], uses: usos, usesMax: usos, spendOn: ae.fxEnchantSpendOn === 'hit' ? 'hit' : 'use' }];
+    await arma.update({ 'system.enchantments': lista });
+    gancho = M.aoAtualizarItem(arma, { system: { enchantments: lista } }, {}, game.user.id) || gancho;
+    await esperarTudo();
+  }
+  return { arma, gancho };
+}
+
+/** efeitosAplicadosPelaAcao do sistema: os da ação e os dos encantamentos que agem nela. */
+function efeitosDaAcao(item, acao) {
+  const k = chaveDeAcao(acao.label);
+  const doEncanto = (item.system.enchantments ?? []).filter((e) => !e.disabled && (e.appliesEffects ?? []).length
+    && (!(e.actions ?? []).filter(Boolean).length || e.actions.includes(k))).flatMap((e) => e.appliesEffects.map((x) => ({ ...copia(x), enchantLabel: e.label })));
+  return [...(acao.appliesEffects ?? []), ...doEncanto];
+}
+
+/** gastarUsosDosEncantamentos do sistema: um uso de cada encantamento que age na ação (o "ao acertar", só se acertou). */
+async function sistemaGasta(item, acao, { acertou = false } = {}) {
+  const k = chaveDeAcao(acao.label);
+  const age = (e) => (e.effects ?? []).length || ((e.appliesEffects ?? []).length && (!(e.actions ?? []).filter(Boolean).length || e.actions.includes(k)));
+  let mudouAlgo = false;
+  const novos = [];
+  for (const e of item.system.enchantments ?? []) {
+    const max = Number(e.usesMax) || 0;
+    if (e.disabled || max <= 0 || !age(e) || (e.spendOn === 'hit' && !acertou)) { novos.push(e); continue; }
+    mudouAlgo = true;
+    const resta = Math.max(0, (Number(e.uses) || 0) - 1);
+    if (resta > 0) novos.push({ ...e, uses: resta });
+  }
+  if (!mudouAlgo) return false;
+  await item.update({ 'system.enchantments': novos });
+  M.aoAtualizarItem(item, { system: { enchantments: novos } }, {}, game.user.id);
+  await esperarTudo();
+  return true;
+}
 const ultima = () => texto(mensagens.at(-1)?.flavor ?? mensagens.at(-1)?.content);
 
 /* ------------------------------------------------------------------ */
 
-console.log('1) A arma: os ataques que aceitam, o efeito do sistema nos ataques');
+console.log('1) O veneno na arma: o encantamento do sistema, acertado pela mesa');
 {
-  const r = V.receitaDoItem(lia.items.get('aranha'));
-  const opcoes = M.armasQueAceitam(lia, r);
-  ok(opcoes.map((o) => o.item.id).join() === 'adaga,espada' && opcoes[1].acoes.join() === '0,1',
-     'o veneno de ferimento: a Adaga e a Espada (os dois golpes), não a Clava nem os próprios frascos');
-  ok(M.armasQueAceitam(lia, V.receitaDoItem(lia.items.get('bile'))).map((o) => o.item.id).join() === 'adaga,clava,espada', 'o de contato: as três');
-  const rotulo = V.rotuloDoVeneno(r.nome, 'Espada Longa');
-  const com = M.acoesComVeneno(copia(ESPADA.system.actions), r, rotulo);
-  const fx = com[0].appliesEffects[0];
-  ok(com[0].appliesEffects.length === 1 && com[1].appliesEffects.length === 1 && !com[2].appliesEffects.length
-     && fx.label === '☠ Veneno de Aranha (Espada Longa)' && fx.fxTarget === 'dano_continuo' && fx.tickType === 'veneno' && fx.tickAmount === '1'
-     && fx.resist && fx.resistDc === '10' && fx.escalation.length === 4 && V.ehAncora(fx.escalation[0]),
-     'o efeito do sistema vai nos golpes (não na Guarda), com o nome da arma: o dano contínuo de veneno, a resistência, os degraus (e a âncora no 0)');
-  ok(fx.fxAaConfig?.metaData?.chave === 'static.conditions.poison.02.darkgreen', '…com o veneno borbulhando no envenenado (o visual persistente)');
-  ok(M.acoesSemVeneno(com, rotulo).every((a) => !a.appliesEffects.length) && M.acoesComVeneno(com, r, rotulo)[0].appliesEffects.length === 1,
-     'tirar e pôr de novo não duplica');
-  const pr = { ...V.receitaDoVeneno({ ...BILE, imediato: [{ tipo: 'condicao', id: 'abalado' }] }) };
-  const com2 = M.acoesComVeneno(copia(ADAGA.system.actions), pr, V.rotuloDoVeneno(pr.nome, 'Adaga'));
-  ok(com2[0].appliesEffects.length === 1 && com2[0].appliesEffects[0].label === '☠ Veneno: Bile de Verme Púrpura (Adaga)'
-     && JSON.stringify(com2[0].appliesEffects[0].escalation.map((e) => [e.failure, e.type, e.target])) === JSON.stringify([['0', 'condition', 'dano_continuo'], ['0', 'condition', 'abalado'], ['1', 'info', 'all'], ['2', 'info', 'all']])
-     && M.acoesSemVeneno(com2, '☠ Veneno: Bile de Verme Púrpura (Adaga)')[0].appliesEffects.length === 0,
-     'o que acontece de imediato vai DENTRO do veneno, no degrau 0 (um efeito só nos golpes), e sai junto');
-  const v036 = [{ ...ataque('Ataque — Adaga', 'perfuracao'), appliesEffects: [{ label: '☠ Veneno de X (Adaga)', tickType: 'veneno' }, { label: '☠ Veneno de X (Adaga) · Abalado' }, { label: 'Sangrar' }] }];
-  ok(M.acoesSemVeneno(v036, '☠ Veneno de X (Adaga)')[0].appliesEffects.map((a) => a.label).join() === 'Sangrar',
-     '…e o veneno da 0.36 (com o de imediato ao lado, na ação) sai inteiro');
-  const marca = { label: '☠ Veneno: X', fxType: 'bonus', fxTarget: 'item:☠veneno|arma|abc', fxValue: '1' };
-  ok(M.acoesSemVeneno([{ label: 'Ataque', appliesEffects: [marca, { label: 'Sangrar' }] }])[0].appliesEffects.map((a) => a.label).join() === 'Sangrar',
-     'a marca da 0.34.0 sai também (o resto da ação fica)');
+  const aranha = V.efeitosDoVeneno(V.receitaDoVeneno(ARANHA));
+  const bile = V.efeitosDoVeneno(V.receitaDoVeneno(BILE));
+  const doSistema = (aps, extra = {}) => ({ id: 'sis1', label: aps[0].label, effects: [], rounds: '1', remaining: 0, durMode: 'hour', until: 4600,
+    source: 'Lia', disabled: false, appliesEffects: copia(aps), actions: [], uses: 1, usesMax: 1, spendOn: 'hit', ...extra });
+  const comEnc = (arma, encs) => ({ ...copia(arma), system: { ...copia(arma.system), enchantments: encs } });
+  const receitas = { '☠ Veneno de Aranha': V.receitaDoVeneno(ARANHA), '☠ Veneno: Bile de Verme Púrpura': V.receitaDoVeneno(BILE) };
+  const de = (r) => receitas[r] ?? null;
+  const r1 = M.acertarVenenosDoItem(comEnc(ADAGA, [doSistema(aranha)]), de);
+  const [e1] = r1.enchantments;
+  ok(r1.enchantments.length === 1 && e1.id === 'lv-veneno-veneno de aranha' && e1.label === '☠ Veneno de Aranha' && e1.actions.join() === 'ataque — adaga'
+     && e1.uses === 1 && e1.usesMax === 1 && e1.spendOn === 'hit' && e1.durMode === 'hour' && e1.appliesEffects[0].tickType === 'veneno'
+     && /Adaga está com 1 dose de Veneno de Aranha até o fim da cena: cada acerto gasta uma/.test(texto(r1.linhas.join(' '))),
+     'o encantamento que o sistema gravou na Adaga ganha o id do veneno (é por ele que as doses se juntam) e fica no ataque dela');
+  const esp = (acoes) => M.acertarVenenosDoItem(comEnc(ESPADA, [doSistema(aranha, { actions: acoes })]), de).enchantments[0].actions;
+  ok(esp([]).join() === 'ataque — espada longa,ataque — espada longa (duas maos, +1 dano)' && esp(['guarda']).length === 2
+     && esp(['ataque — espada longa']).join() === 'ataque — espada longa',
+     'na Espada: sem ações escolhidas (ou só a Guarda), os dois golpes — a Guarda não aplica o veneno nem gasta dose; escolhido um golpe, só ele');
+  const clava = M.acertarVenenosDoItem(comEnc(CLAVA, [doSistema(aranha)]), de);
+  ok(!clava.enchantments.length && /Clava não tem ataque em que Veneno de Aranha pegue \(o veneno de ferimento só age em armas de corte ou perfuração\): a dose se perdeu/.test(texto(clava.linhas.join(' ')))
+     && M.acertarVenenosDoItem(comEnc(CLAVA, [doSistema(bile)]), de).enchantments.length === 1
+     && !M.acertarVenenosDoItem({ name: 'Anel', system: { actions: [], enchantments: [doSistema(bile)] } }, de).enchantments.length,
+     'a Clava não aceita o de ferimento (a dose se perdeu), mas aceita o de contato; o item sem ataque nenhum também perde a dose');
+  const soma = M.acertarVenenosDoItem(comEnc(ADAGA, [{ ...e1, until: 4000 }, doSistema(aranha, { id: 'sis2', until: 5000 })]), de);
+  ok(soma.enchantments.length === 1 && soma.enchantments[0].uses === 2 && soma.enchantments[0].usesMax === 2 && soma.enchantments[0].until === 5000
+     && /2 doses de Veneno de Aranha/.test(texto(soma.linhas.join(' '))),
+     'a segunda dose do mesmo veneno soma (2 doses; dura até a mais longa)');
+  const cheia = M.acertarVenenosDoItem(comEnc(ADAGA, [{ ...e1, uses: 3, usesMax: 3 }, doSistema(aranha, { id: 'sis3' })]), de);
+  ok(cheia.enchantments[0].uses === 3 && /já tinha 3 doses de Veneno de Aranha: a nova se perdeu/.test(texto(cheia.linhas.join(' '))), 'até 3 doses: a quarta se perde');
+  const troca = M.acertarVenenosDoItem(comEnc(ADAGA, [{ ...e1, uses: 2 }, doSistema(bile, { id: 'sis4' }), { id: 'x', label: 'Arma Mágica', effects: [{ type: 'bonus' }] }]), de);
+  ok(troca.enchantments.map((e) => e.label).join() === 'Arma Mágica,☠ Veneno: Bile de Verme Púrpura' && troca.enchantments[1].uses === 1
+     && /Veneno de Aranha saiu de Adaga ?: Bile de Verme Púrpura tomou o lugar dele \(um veneno por arma\)/.test(texto(troca.linhas.join(' '))) && troca.veneno === 'Bile de Verme Púrpura',
+     'outro veneno toma o lugar do que havia (um veneno por arma); o encantamento que não é veneno fica');
+  ok(M.acertarVenenosDoItem(comEnc(ADAGA, [e1]), de) === null && M.acertarVenenosDoItem(comEnc(ADAGA, [{ id: 'x', label: 'Arma Mágica', effects: [] }]), de) === null,
+     'o que já está acertado (ou não é veneno) fica como está');
+  ok(M.receitaPeloRotulo(lia, '☠ Veneno de Aranha')?.contaminacao === 'ferimento' && M.receitaPeloRotulo(lia, '☠ Veneno: X') === null,
+     'a contaminação vem do frasco na ficha de quem aplicou (pelo nome)');
 }
 
-console.log('2) Aplicar na arma');
+console.log('2) Aplicar na arma: o sistema encanta, a mesa acerta');
 {
-  rolagens.push(10, 8, 11);
-  const r = await M.aplicarNaArma(lia, lia.items.get('aranha'), { escolha: { armaId: 'adaga', doses: 3 } });
-  const adaga = lia.items.get('adaga');
-  const v = M.venenoDaArma(adaga);
-  ok(r.aplicadas === 2 && r.perdidas === 1 && v.doses === 2 && v.rotulo === '☠ Veneno de Aranha (Adaga)' && v.versao === 3 && v.desde === 1000,
-     'três doses: Agilidade contra 10 em cada (10 e 11 passam, 8 perde a dose); a Adaga fica com 2, com o nome do efeito');
-  ok(chamadas.slice(-3).every((c) => c.improvement === 1 && c.difficulty === 10), '…+1D com Lidar com Venenos em cada (o efeito dela não é de Agilidade)');
-  ok(adaga.system.enchantments.length === 1 && adaga.system.enchantments[0].label === '☠ Veneno de Aranha — 2 doses, até o fim da cena'
-     && adaga.system.enchantments[0].durMode === 'scene' && adaga.system.actions[0].appliesEffects.length === 1
-     && adaga.system.actions[0].appliesEffects[0].label === '☠ Veneno de Aranha (Adaga)',
-     'o encantamento na arma ("☠ Veneno de Aranha — 2 doses, até o fim da cena") e o efeito do veneno no ataque');
-  ok(!lia.items.get('aranha') && /Veneno de Aranha: acabou \(saiu da ficha\)/.test(texto(mensagens.at(-1).content)),
-     'as três doses saem do frasco (que acaba e sai da ficha)');
-  // O de contato que escorrega: contamina quem manuseia (o veneno na ficha dela; o Vigor vem a seguir).
+  const aplicar = lia.items.get('aranha').system.actions.find((a) => V.ehAcaoDeAplicar(a));
+  let { arma, gancho } = await sistemaEncanta(lia, 'adaga', aplicar);
+  ok(gancho === true && arma.system.enchantments.length === 1 && arma.system.enchantments[0].id === 'lv-veneno-veneno de aranha'
+     && arma.system.enchantments[0].uses === 1 && arma.system.actions[0].appliesEffects.length === 0
+     && /Adaga está com 1 dose de Veneno de Aranha/.test(texto(mensagens.at(-1).content)),
+     'Agilidade passou (o sistema): o veneno encanta a Adaga — os ataques dela ficam como estão, o veneno mora no encantamento —, e a mesa conta no chat');
+  ({ arma } = await sistemaEncanta(lia, 'adaga', aplicar));
+  ok(arma.system.enchantments.length === 1 && arma.system.enchantments[0].uses === 2, 'a segunda aplicação: 2 doses na Adaga');
+  ({ arma } = await sistemaEncanta(lia, 'clava', aplicar));
+  ok(!arma.system.enchantments.length && /a dose se perdeu/.test(texto(mensagens.at(-1).content)), 'na Clava, o de ferimento não pega: a dose se perdeu');
+  ({ arma } = await sistemaEncanta(lia, 'espada', aplicar, { acoes: ['guarda'] }));
+  ok(arma.system.enchantments[0].actions.length === 2 && !efeitosDaAcao(arma, arma.system.actions[2]).length
+     && efeitosDaAcao(arma, arma.system.actions[0]).some((x) => V.ehEfeitoDeVeneno(x)),
+     'na Espada, marcada só a Guarda: o veneno vai nos dois golpes, e a Guarda não o aplica');
+  await arma.update({ 'system.enchantments': [] });
+  // O de contato que escapa da mão: a falha na Agilidade encadeia a contaminação (o veneno em quem manuseava).
   M.esquecerVistos();
-  rolagens.push(5, 6);
+  const bile = lia.items.get('bile');
+  const cadeia = bile.system.actions.find((a) => V.ehAcaoDeAplicar(a)).chainActions[0];
+  const contaminar = bile.system.actions[Number(cadeia.ref.split('|')[2])];
+  rolagens.push(6);
   const antes = lia.system.appliedEffects.length;
-  const r2 = await M.aplicarNaArma(lia, lia.items.get('bile'), { escolha: { armaId: 'clava', doses: 1 } });
+  const { gancho: g } = await sistemaAplica(lia, contaminar.appliesEffects, lia);
   const nela = efeitoDe(lia, /Bile/);
-  ok(r2.perdidas === 1 && !r2.aplicadas && lia.system.appliedEffects.length === antes + 1 && nela.label === '☠ Veneno: Bile de Verme Púrpura'
-     && nela.endRoll.enabled && nela.endRoll.dc === '14' && nela.tickDamage.amount === '3' && nela.tickDamage.type === 'veneno'
-     && nela.escalation.length === 2 && nela.failures === 0 && nela.endRoll.attackerUuid === lia.uuid && lia.system.conditions.includes('dano_continuo'),
-     'o de contato que escorrega contamina quem manuseia: o efeito do sistema na ficha dela (Vigor 14, 3 de veneno por turno, os degraus)');
-  const g = M.aoAtualizarAtor(lia, { system: { appliedEffects: lia.system.appliedEffects } }, {}, 'gm');
-  await esperarTudo();
-  ok(g.novos === 1 && chamadas.at(-1).difficulty === 14 && venenoEm(lia).length === 1 && /envenenado/.test(ultima()),
-     '…e o Mestre faz o Vigor do acerto nela (6 contra 14: envenenada)');
+  ok(cadeia.when === 'miss' && contaminar.label === V.ROTULO_CONTAMINACAO && lia.system.appliedEffects.length === antes + 1
+     && nela.label === '☠ Veneno: Bile de Verme Púrpura' && nela.endRoll.dc === 14 && nela.tickDamage.amount === 3 && nela.tickDamage.type === 'veneno'
+     && g.novos === 1 && chamadas.at(-1).difficulty === 14 && venenoEm(lia).length === 1 && /envenenado/.test(ultima()),
+     'o de contato que escorrega: a cadeia da falha põe o veneno em quem manuseava, e o Mestre faz o Vigor do acerto nela (6 contra 14: envenenada)');
   // O que o módulo põe direto numa ficha também entra com o degrau 0 dentro — pelo sistema, ou à mão sem ele.
   const comAbalado = V.efeitoDoVeneno(V.receitaDoVeneno({ ...BILE, imediato: [{ tipo: 'condicao', id: 'abalado' }] }));
   const e1 = M.entradaDoSistema(comAbalado);
@@ -329,28 +401,33 @@ console.log('2) Aplicar na arma');
   const e2 = M.entradaDoSistema(comAbalado);
   M.usarSistema({ effects: EFFECTS });
   ok([e1, e2].every((e) => e.effects.map((x) => `${x.target}@${x.fromEscalation}`).join() === 'dano_continuo@0,abalado@0' && e.escalation.length === 4 && e.conditionId === 'dano_continuo'),
-     'o veneno que o módulo põe direto (quem manuseia e falha) entra com o degrau 0 dentro, como o acerto do sistema o põe');
+     'o veneno que o módulo põe direto (a api "envenenar") entra com o degrau 0 dentro, como o acerto do sistema o põe');
 }
 
-console.log('3) O golpe acerta: a dose, o Vigor do acerto');
+console.log('3) O golpe acerta: o uso do encantamento, o Vigor do acerto');
 {
   M.esquecerVistos();
+  const adaga = lia.items.get('adaga');
+  const golpe = adaga.system.actions[0];
+  const atualizacoes = adaga.atualizacoes.length;
   rolagens.push(3);
-  let { gancho } = await sistemaAplica(gob, ataqueDaAdaga().appliesEffects, lia);
+  let { gancho } = await sistemaAplica(gob, efeitosDaAcao(adaga, golpe), lia);
+  await sistemaGasta(adaga, golpe, { acertou: true });
   const fx = efeitoDe(gob, /Aranha/);
-  ok(gancho.novos === 1 && M.venenoDaArma(lia.items.get('adaga')).doses === 1
-     && lia.items.get('adaga').system.enchantments[0].label === '☠ Veneno de Aranha — 1 dose, até o fim da cena',
-     'o acerto gasta uma dose da Adaga (pelo nome no efeito: "(Adaga)")');
-  ok(fx && fx.endRoll.enabled && fx.endRoll.dc === 10 && gob.system.conditions.includes('dano_continuo') && chamadas.at(-1).difficulty === 10
+  ok(gancho.novos === 1 && adaga.system.enchantments[0].uses === 1 && adaga.atualizacoes.length === atualizacoes + 1,
+     'o acerto da Adaga aplica o veneno do encantamento, e o sistema gasta o uso (2 → 1) — a mesa não mexe mais nas doses');
+  ok(fx && fx.label === '☠ Veneno de Aranha' && fx.endRoll.enabled && fx.endRoll.dc === 10 && gob.system.conditions.includes('dano_continuo') && chamadas.at(-1).difficulty === 10
      && /Vigor contra Veneno de Aranha \(10\)/.test(ultima()) && /envenenado — 1 de dano de veneno no começo de cada turno/.test(ultima()),
      'o Goblin rola Vigor contra 10 (3: falha) e fica envenenado: o efeito do sistema fica, com o Dano Contínuo');
   ok(sequencias.at(-1) === 'autoanimations.static.impact.poison.01.green', '…e o veneno pegando nele (a animação)');
+  await sistemaGasta(adaga, golpe, { acertou: false });
+  ok(adaga.system.enchantments[0].uses === 1, 'o golpe que erra não gasta a dose (gasta ao acertar)');
   rolagens.push(12);
-  ({ gancho } = await sistemaAplica(gob, ataqueDaAdaga().appliesEffects, lia));
-  ok(gancho.novos === 1 && venenoEm(gob).length === 1 && !M.venenoDaArma(lia.items.get('adaga')) && !lia.items.get('adaga').system.enchantments.length
-     && !lia.items.get('adaga').system.actions[0].appliesEffects.length && /O veneno de Adaga acabou/.test(texto(mensagens.at(-2).content))
+  ({ gancho } = await sistemaAplica(gob, efeitosDaAcao(adaga, golpe), lia));
+  await sistemaGasta(adaga, golpe, { acertou: true });
+  ok(gancho.novos === 1 && venenoEm(gob).length === 1 && !adaga.system.enchantments.length && !adaga.system.actions[0].appliesEffects.length
      && /Resistiu: o veneno não pega/.test(ultima()),
-     'o segundo acerto gasta a última dose (a Adaga fica limpa) e, com 12 no Vigor, o novo veneno sai: ficou só o primeiro');
+     'o segundo acerto gasta a última dose (o sistema tira o encantamento: a Adaga fica limpa) e, com 12 no Vigor, o novo veneno sai: ficou só o primeiro');
   const ok1 = M.aoAtualizarAtor(gob, { system: { appliedEffects: gob.system.appliedEffects } }, {}, 'gm');
   ok(ok1.novos === 0, 'o mesmo veneno não "chega" duas vezes');
 }
@@ -365,12 +442,12 @@ console.log('4) O começo do turno (o sistema): o dano, a resistência, o escalo
      && g.escalaram === 1 && sequencias.at(-1) === 'autoanimations.static.impact.poison.01.green',
      'o sistema fere (1 de veneno), o Vigor falha e o veneno escalona: entra o Lento da 1ª falha (o módulo toca o veneno pegando)');
   const lento = efeitoDe(gob, /· Lento$/);
-  ok(fx.conditionId === 'dano_continuo' && lento?.label === '☠ Veneno de Aranha (Adaga) · Lento' && lento.conditionId === 'lento' && !lento.endRoll.enabled
+  ok(fx.conditionId === 'dano_continuo' && lento?.label === '☠ Veneno de Aranha · Lento' && lento.conditionId === 'lento' && !lento.endRoll.enabled
      && lento.duration.mode === 'permanent' && gob.system.conditions.includes('dano_continuo') && gob.system.conditions.includes('lento'),
      '…a âncora segura o Dano Contínuo no veneno, e o Lento é marcado AO LADO (o sistema marca uma condição por efeito): as duas na ficha');
   rolagens.push(4);
   g = await sistemaComecaTurno(gob);
-  ok(efeitoDe(gob, /Aranha \(Adaga\)$/).effects.map((e) => e.target).join() === 'dano_continuo,lento,imobilizado' && g.escalaram === 1
+  ok(efeitoDe(gob, /Aranha$/).effects.map((e) => e.target).join() === 'dano_continuo,lento,imobilizado' && g.escalaram === 1
      && efeitoDe(gob, /· Imobilizado$/) && ['dano_continuo', 'lento', 'imobilizado'].every((c) => gob.system.conditions.includes(c)),
      '…e o Imobilizado da 2ª (ao lado também)');
   rolagens.push(15);
@@ -465,36 +542,19 @@ console.log('5) O que vai ao lado, a imunidade, tirar à mão');
   await ana.update({ 'system.appliedEffects': [] });
 }
 
-console.log('6) O fim da cena: o combate acaba, o relógio anda; o ✕ do encantamento');
+console.log('6) O fim da cena: o combate acaba');
 {
-  rolagens.push(22);
-  await M.aplicarNaArma(lia, lia.items.get('bile'), { escolha: { armaId: 'espada', doses: 1 } });
-  const espada = lia.items.get('espada');
-  ok(M.venenoDaArma(espada)?.doses === 1 && espada.system.actions[0].appliesEffects.length === 1 && espada.system.actions[1].appliesEffects.length === 1,
-     'a Bile na Espada (os dois golpes)');
-  M.aoApagarCombate({ combatants: [{ actor: lia }] }, {}, 'gm');
+  const aplicar = lia.items.get('bile').system.actions.find((a) => V.ehAcaoDeAplicar(a));
+  const { arma: espada } = await sistemaEncanta(lia, 'espada', aplicar);
+  await espada.update({ 'system.enchantments': [...espada.system.enchantments, { id: 'am', label: 'Arma Mágica', effects: [{ type: 'bonus', target: 'all', value: '1' }] }] });
+  ok(espada.system.enchantments.length === 2 && espada.system.enchantments[0].actions.length === 2, 'a Bile na Espada (os dois golpes), com uma Arma Mágica também');
+  ok(M.aoApagarCombate({ combatants: [{ actor: lia }, { actor: gob }] }, {}, 'gm') === 1, 'o combate acabou: a Espada de quem lutou');
   await esperarTudo();
-  ok(!M.venenoDaArma(espada) && espada.system.actions.every((a) => !(a.appliesEffects ?? []).length) && /secou \(fim da cena\)/.test(texto(mensagens.at(-1).content)),
-     'o combate acabou: o veneno seca (o efeito sai dos golpes e o encantamento sai)');
-  // O relógio do mundo: uma hora.
-  lia.items.set('bile2', null); lia.items.delete('bile2');
-  novoItem(lia, frasco(BILE, 2, 'bile2'));
-  rolagens.push(22);
-  await M.aplicarNaArma(lia, lia.items.get('bile2'), { escolha: { armaId: 'clava', doses: 1 } });
-  const clava = lia.items.get('clava');
-  ok(M.aoPassarOTempo(1000 + 1800, 1800) === 0 && M.aoPassarOTempo(1000 + 3600, 1800) === 1, 'meia hora não seca; uma hora seca');
-  await esperarTudo();
-  ok(!M.venenoDaArma(clava), '…a Clava perdeu o veneno');
-  // O ✕ do encantamento na ficha da arma.
-  rolagens.push(22);
-  await M.aplicarNaArma(lia, lia.items.get('bile2'), { escolha: { armaId: 'clava', doses: 1 } });
-  clava.system.enchantments = [];
-  ok(M.aoAtualizarItem(clava, { system: { enchantments: [] } }, {}, 'gm') === true, 'o ✕ do encantamento');
-  await esperarTudo();
-  ok(!M.venenoDaArma(clava) && !clava.system.actions[0].appliesEffects.length, '…tira o efeito dos golpes e a nota');
+  ok(espada.system.enchantments.map((e) => e.label).join() === 'Arma Mágica' && /O veneno de Espada Longa secou \(fim da cena\)/.test(texto(mensagens.at(-1).content)),
+     '…seca: o encantamento do veneno sai, o outro fica (a hora no relógio do mundo o sistema conta sozinho)');
 }
 
-console.log('7) A migração da 0.34.0 e da 0.36.0: o item, a arma, o envenenado');
+console.log('7) A migração da 0.34.0, da 0.36.0 e da 0.39.0: o item, a arma, o envenenado');
 {
   // O equipamento de veneno de antes: a marca nas ações.
   const estado = V.acertarEstado({ ...PRESENTE, doses: 2 });
@@ -506,30 +566,53 @@ console.log('7) A migração da 0.34.0 e da 0.36.0: o item, a arma, o envenenado
   const fx = up['system.actions'][0].appliesEffects;
   ok(fx.length === 1 && fx[0].label === '☠ Veneno: Presente das Profundezas' && fx[0].tickType === 'veneno' && fx[0].resist && !V.ehMarcaDeVeneno(fx[0])
      && fx[0].escalation.map((e) => `${e.target}@${e.failure}`).join() === 'dano_continuo@0,enfraquecido@0,inconsciente@1'
-     && up[`flags.${MOD}.veneno`].versao === 3 && !up[`flags.${MOD}.veneno`].acumula
-     && /no começo de cada turno/.test(up['system.description']) && !('system.qty' in up) && M.acertarItemDeVeneno({ ...antigo, flags: { [MOD]: { veneno: { versao: 3 } } } }) === null,
-     'o equipamento de veneno: as ações refeitas (um efeito só, o de imediato no degrau 0, no lugar da marca), a ficha nova; as doses ficam; uma vez só');
+     && up[`flags.${MOD}.veneno`].versao === 4 && !up[`flags.${MOD}.veneno`].acumula && up['system.noEnchant'] === true
+     && /no começo de cada turno/.test(up['system.description']) && !('system.qty' in up) && M.acertarItemDeVeneno({ ...antigo, flags: { [MOD]: { veneno: { versao: 4 } } } }) === null,
+     'o equipamento de veneno: as ações refeitas (um efeito só, o de imediato no degrau 0, no lugar da marca), a ficha nova (e ninguém o encanta); as doses ficam; uma vez só');
   const de036 = M.acertarItemDeVeneno({ ...antigo, flags: { [MOD]: { veneno: { ...estado, receita: V.receitaDoVeneno(estado), versao: 2 } } } });
-  ok(de036 && de036['system.actions'][0].appliesEffects.length === 1 && de036[`flags.${MOD}.veneno`].versao === 3,
+  ok(de036 && de036['system.actions'][0].appliesEffects.length === 1 && de036[`flags.${MOD}.veneno`].versao === 4,
      'o da 0.36 (o veneno e, na mesma ação, o de imediato ao lado) também vira um efeito só');
+  // O da 0.39: "Aplicar na arma" era da mesa (o clique interceptado); agora é a ação do sistema, e o de contato encadeia a contaminação.
+  const bile039 = { _id: 'bil039', name: 'Bile de Verme Púrpura', type: 'equipamento',
+    system: { qty: 2, actions: [{ label: 'Aplicar na arma — qualquer arma (consumível)', canRoll: false, appliesEffects: [] }] },
+    flags: { [MOD]: { veneno: { ...V.acertarEstado({ ...BILE, doses: 2 }), receita: V.receitaDoVeneno(BILE), versao: 3 }, consumivel: true } } };
+  const ub = M.acertarItemDeVeneno(bile039);
+  const ap = ub['system.actions'].find((a) => V.ehAcaoDeAplicar(a));
+  ok(ap && ap.targetMode === 'self' && ap.vsDifficulty && ap.rollAttr === 'agilidade' && ap.appliesEffects[0].fxEnchant && ap.appliesEffects[0].fxViaEnchant
+     && ap.chainActions[0].ref === `action|bil039|2|Bile de Verme Púrpura` && ap.chainActions[0].when === 'miss'
+     && ub['system.actions'][2].label === V.ROTULO_CONTAMINACAO && ub[`flags.${MOD}.veneno`].versao === 4,
+     'o da 0.39: "Aplicar na arma" vira a ação do sistema (Agilidade em você mesmo, o efeito que encanta e viaja), e a falha encadeia a contaminação do próprio item');
+  const renomeado = M.acertarItemDeVeneno({ ...bile039, name: 'Frasco Roxo' });
+  ok(renomeado['system.actions'].find((a) => V.ehAcaoDeAplicar(a)).chainActions[0].ref === 'action|bil039|2|Frasco Roxo',
+     '…o frasco renomeado na ficha: a cadeia o acha pelo nome dele (o do item, não o do veneno)');
   // A arma de antes: a marca nos golpes.
   const receita = V.receitaDoVeneno(ARANHA);
   const arma = { name: 'Adaga', type: 'equipamento',
     system: { actions: [{ ...ataque('Ataque — Adaga', 'perfuracao'), appliesEffects: [{ label: '☠ Veneno: Veneno de Aranha', fxType: 'bonus', fxTarget: 'item:☠veneno|arma|abc', fxValue: '1' }] }] },
     flags: { [MOD]: { venenoNaArma: { id: 'abc', receita, doses: 2, desde: 900 } } } };
   const ua = M.acertarArmaEnvenenada(arma);
-  ok(ua['system.actions'][0].appliesEffects.length === 1 && ua['system.actions'][0].appliesEffects[0].label === '☠ Veneno de Aranha (Adaga)'
-     && ua[`flags.${MOD}.venenoNaArma`].rotulo === '☠ Veneno de Aranha (Adaga)' && ua[`flags.${MOD}.venenoNaArma`].doses === 2 && ua[`flags.${MOD}.venenoNaArma`].versao === 3,
-     'a arma envenenada: a marca vira o efeito do sistema (com o nome da arma); as doses e o tempo ficam');
+  const [ench] = ua['system.enchantments'];
+  ok(!ua['system.actions'][0].appliesEffects.length && ua['system.enchantments'].length === 1 && ench.id === 'lv-veneno-veneno de aranha'
+     && ench.label === '☠ Veneno de Aranha' && ench.uses === 2 && ench.usesMax === 2 && ench.spendOn === 'hit' && ench.durMode === 'hour' && ench.until === 900 + 3600
+     && ench.actions.join() === 'ataque — adaga' && ench.appliesEffects.length === 1 && ench.appliesEffects[0].tickType === 'veneno' && ench.appliesEffects[0].resist
+     && !ench.appliesEffects[0].fxEnchant && ench.appliesEffects[0].fxAaConfig?.metaData?.chave === 'static.conditions.poison.02.darkgreen'
+     && ua[`flags.${MOD}.-=venenoNaArma`] === null,
+     'a arma envenenada de antes: a marca sai do ataque, e as doses viram o encantamento do sistema (2 usos, gastos ao acertar, até a hora que faltava; só no ataque); a nota sai');
   const rotulo036 = '☠ Veneno: Bile de Verme Púrpura (Adaga)';
   const bileComAbalado = V.receitaDoVeneno({ ...BILE, imediato: [{ tipo: 'condicao', id: 'abalado' }] });
   const arma036 = { name: 'Adaga', type: 'equipamento',
-    system: { actions: [{ ...ataque('Ataque — Adaga', 'perfuracao'), appliesEffects: [{ label: rotulo036, tickType: 'veneno', fxType: 'condition' }, { label: `${rotulo036} · Abalado` }] }] },
+    system: { actions: [{ ...ataque('Ataque — Adaga', 'perfuracao'), appliesEffects: [{ label: rotulo036, tickType: 'veneno', fxType: 'condition' }, { label: `${rotulo036} · Abalado` }, { label: 'Sangrar' }] }],
+      enchantments: [{ id: 'lv-veneno-abd', label: '☠ Veneno: Bile de Verme Púrpura — 1 dose, até o fim da cena', effects: [], durMode: 'scene' }, { id: 'am', label: 'Arma Mágica', effects: [{ type: 'bonus' }] }] },
     flags: { [MOD]: { venenoNaArma: { id: 'abd', receita: bileComAbalado, doses: 1, desde: 900, rotulo: rotulo036, versao: 2 } } } };
   const ua2 = M.acertarArmaEnvenenada(arma036);
-  ok(ua2['system.actions'][0].appliesEffects.length === 1 && ua2['system.actions'][0].appliesEffects[0].escalation.some((e) => e.target === 'abalado' && e.failure === '0')
-     && ua2[`flags.${MOD}.venenoNaArma`].versao === 3 && M.acertarArmaEnvenenada({ ...arma036, flags: { [MOD]: { venenoNaArma: { ...arma036.flags[MOD].venenoNaArma, versao: 3 } } } }) === null,
-     '…e a da 0.36: o veneno e o que ia ao lado na ação viram um efeito só (uma vez só)');
+  const ench2 = ua2['system.enchantments'].find((e) => e.id.startsWith('lv-veneno-'));
+  ok(ua2['system.actions'][0].appliesEffects.map((e) => e.label).join() === 'Sangrar' && ua2['system.enchantments'].length === 2 && ua2['system.enchantments'][0].label === 'Arma Mágica'
+     && ench2.id === 'lv-veneno-bile de verme purpura' && ench2.uses === 1 && ench2.appliesEffects[0].escalation.some((e) => e.target === 'abalado' && e.failure === '0'),
+     '…e a da 0.36: o veneno e o que ia ao lado saem do ataque (o resto fica), o encantamento que só marcava sai, a Arma Mágica fica; o de imediato vai no degrau 0 do que viaja');
+  const seca = M.acertarArmaEnvenenada({ ...arma036, flags: { [MOD]: { venenoNaArma: { ...arma036.flags[MOD].venenoNaArma, desde: -5000 } } } });
+  ok(seca['system.enchantments'].map((e) => e.label).join() === 'Arma Mágica' && seca['system.actions'][0].appliesEffects.length === 1
+     && M.acertarArmaEnvenenada({ ...arma036, flags: {} }) === null,
+     'o veneno que já tinha secado (passou a hora) não volta; a arma sem a nota fica como está');
   // O envenenado de antes: o efeito "— Vigor N no fim do turno", o que ele causou e a nota.
   const ator = {
     system: { conditions: ['lento'], appliedEffects: [
@@ -555,8 +638,8 @@ console.log('7) A migração da 0.34.0 e da 0.36.0: o item, a arma, o envenenado
   const sintetico = novoAtor({ id: 'sint', nome: 'Goblin (token)', noCena: false, itens: [{ id: 'pv2', ...antigo }] });
   const g = { ...globalThis, game: { ...game, actors: [mundo], items: [], scenes: [{ tokens: [{ actor: sintetico, actorLink: false }, { actor: mundo, actorLink: true }] }] } };
   const r = await M.migrarVenenos(g);
-  ok(r.itens === 2 && r.armas === 1 && r.envenenados === 1 && mundo.items.get('pv').flags[MOD].veneno.versao === 3 && sintetico.items.get('pv2').flags[MOD].veneno.versao === 3
-     && M.venenoDaArma(mundo.items.get('av')).versao === 3 && !mundo.flags[MOD].venenos?.e1 && /passaram para ele/.test(avisos.at(-1)[1]),
+  ok(r.itens === 2 && r.armas === 1 && r.envenenados === 1 && mundo.items.get('pv').flags[MOD].veneno.versao === 4 && sintetico.items.get('pv2').flags[MOD].veneno.versao === 4
+     && !M.venenoDaArma(mundo.items.get('av')) && mundo.items.get('av').system.enchantments[0]?.uses === 2 && !mundo.flags[MOD].venenos?.e1 && /passaram para ele/.test(avisos.at(-1)[1]),
      'a passada do Mestre: os itens dos atores e dos tokens sem vínculo, a arma e o envenenado — com o aviso');
   const r2 = await M.migrarVenenos(g);
   ok(r2.itens + r2.armas + r2.envenenados + r2.aoLado === 0, '…uma vez só');
@@ -577,21 +660,8 @@ console.log('7) A migração da 0.34.0 e da 0.36.0: o item, a arma, o envenenado
      'o da 0.36: o veneno ganha a âncora (o Dano Contínuo volta) e o Lento e o Imobilizado, ao lado — as três condições na ficha');
 }
 
-console.log('8) O clique na ficha; as animações: escondido, desligadas');
+console.log('8) As animações: escondido, desligadas');
 {
-  const ouvintes = [];
-  const el = { dataset: {}, addEventListener: (t, fn, cap) => ouvintes.push([t, fn, cap]) };
-  M.ligarNaFicha({ element: el, document: lia }, null);
-  M.ligarNaFicha({ element: el, document: lia }, null);
-  ok(ouvintes.length === 1 && ouvintes[0][0] === 'click' && ouvintes[0][2] === true, 'a ficha: um ouvinte (na captura), uma vez só');
-  novoItem(lia, frasco(BILE, 1, 'bile3'));
-  const aplicarIdx = lia.items.get('bile3').system.actions.findIndex((a) => V.ehAcaoDeAplicar(a));
-  let parou = false;
-  const btn = { dataset: { actionIndex: String(aplicarIdx) }, closest: (s) => (s.includes('data-item-id') ? { dataset: { itemId: 'bile3' } } : btn) };
-  rolagens.push(2);
-  ouvintes[0][1]({ target: { closest: () => btn }, preventDefault() {}, stopPropagation() { parou = true; } });
-  ok(parou, 'o clique em "Aplicar na arma" fica com o módulo (o sistema não o vê)');
-  await esperarTudo();
   gob.tokenDoc.hidden = true;
   const antes = tocadas.length;
   M.tocarVeneno('pegou', gob.tokenDoc);

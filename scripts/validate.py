@@ -391,6 +391,40 @@ def validar_custo(v, onde, c):
     v.formula(onde, "cost.value", c.get("value"))
 
 
+# A MARCA DO DANO NO ITEM da 0.41.0 ("ligeia:dano-no-item|<tipo>|<fórmula>|
+# <recurso>" em fxTargetAction, num efeito que viajava no encantamento): desde
+# o sistema de 23/12, 23:33, o dano que o encantamento faz as ações do item
+# causarem é do próprio encantamento (fxEnchantDamage, no efeito que encanta).
+# A marca não sai mais da oficina — a mesa e a migração a trocam pelo dano do
+# encantamento.
+MARCA_DANO_NO_ITEM = "ligeia:dano-no-item"
+
+
+def validar_marca_de_dano(v, onde, ap, ta):
+    v.err(onde, f"marca do dano no item da 0.41.0 ({ta!r}): o dano que o item passa a causar vai em fxEnchantDamage, no efeito que encanta")
+
+
+def validar_parcelas(v, onde, campo, lista):
+    """Parcelas de dano extra (a da ação e a do encantamento): fórmula, tipo, recurso, escalonamento."""
+    if not isinstance(lista, list):
+        v.err(onde, f"{campo} deveria ser uma lista")
+        return
+    for i, ex in enumerate(lista):
+        if not isinstance(ex, dict):
+            v.err(onde, f"{campo}[{i}] deveria ser um objeto")
+            continue
+        recurso = ex.get("resource", "hp")
+        v.choice(onde, f"{campo}[{i}].resource", recurso, {"hp", "mp", "heroic"})
+        if recurso == "hp" and ex.get("type", "") not in DMG | {"final", ""}:
+            v.err(onde, f"{campo}[{i}].type {ex.get('type')!r}")
+        if not isinstance(ex.get("scaling", False), bool):
+            v.err(onde, f"{campo}[{i}].scaling deveria ser bool")
+        if not str(ex.get("formula", "") or "").strip():
+            v.err(onde, f"{campo}[{i}] sem fórmula")
+        else:
+            v.formula(onde, f"{campo}[{i}].formula", ex.get("formula"))
+
+
 def validar_aplicavel(v, onde, ap, em_si=False):
     v.choice(onde, "applies.fxType", ap.get("fxType"), APPLIES_TYPES)
     v.choice(onde, "applies.fxPolarity", ap.get("fxPolarity", "none"), POLARIDADES)
@@ -498,11 +532,30 @@ def validar_aplicavel(v, onde, ap, em_si=False):
         v.err(onde, f"applies stat com alvo {t!r}")
     if tp == "set" and t not in SET_TARGETS:
         v.err(onde, f"applies set (definir valor) com alvo {t!r}")
-    if ap.get("fxEnchant") and str(ap.get("fxValue", "0")) in ("0", ""):
-        v.err(onde, "encantamento com valor 0 é descartado pelo sistema")
+    # Sistema de 23/12, 21:37: o ENCANTAMENTO que faz as ações do item
+    # aplicarem efeitos — o efeito que viaja (fxViaEnchant) vai dentro do
+    # encantamento, com a duração e os usos dele. O de valor 0 sem nada que
+    # viaje na ação cai na aplicação normal (validar_acao confere).
+    for f in ("fxEnchant", "fxViaEnchant"):
+        if not isinstance(ap.get(f, False), bool):
+            v.err(onde, f"applies.{f} deveria ser bool")
+    v.choice(onde, "applies.fxEnchantDurMode", ap.get("fxEnchantDurMode", ""), DURACOES | {""})
+    v.choice(onde, "applies.fxEnchantSpendOn", ap.get("fxEnchantSpendOn", "use"), {"use", "hit"})
+    for f in ("fxEnchantCount", "fxEnchantDurRounds", "fxEnchantUses"):
+        v.formula(onde, f"applies.{f}", ap.get(f, "1") or "0")
+    # Sistema de 23/12, 23:33: o DANO DO ENCANTAMENTO — parcelas com tipo que
+    # as ações do item que causam dano passam a causar. Só no efeito que encanta.
+    dano_enc = ap.get("fxEnchantDamage", [])
+    if dano_enc:
+        validar_parcelas(v, onde, "applies.fxEnchantDamage", dano_enc)
+        if not ap.get("fxEnchant"):
+            v.err(onde, "fxEnchantDamage num efeito que não encanta (o dano do encantamento só vale com fxEnchant)")
     if tp in ADJ_TYPES | VISION_FX:
         validar_visao_luz_adj(v, onde, tp, t, ap.get("fxValue"), ap, "fx")
-    if str(ap.get("fxTargetAction", "") or "").strip() and not str(t).startswith("item:"):
+    ta = str(ap.get("fxTargetAction", "") or "").strip()
+    if ta.startswith(MARCA_DANO_NO_ITEM + "|"):
+        validar_marca_de_dano(v, onde, ap, ta)
+    elif ta and not str(t).startswith("item:"):
         v.err(onde, f"fxTargetAction {ap.get('fxTargetAction')!r} num efeito sem alvo de item ({t!r})")
     if not isinstance(ap.get("fxLightArea", False), bool):
         v.err(onde, "applies.fxLightArea deveria ser bool")
@@ -748,7 +801,13 @@ def validar_acao(v, onde, a):
         validar_animacao(v, f"{onde} › animação", a["aaConfig"], False)
         if a.get("aaEnabled") is not True or not a.get("aaName"):
             v.err(onde, "ação com animação automática precisa de aaEnabled e aaName")
+    viajam = [ap for ap in a.get("appliesEffects", []) if ap.get("fxViaEnchant")]
+    if viajam and not any(ap.get("fxEnchant") for ap in a.get("appliesEffects", [])):
+        v.err(onde, "efeito \"aplicar pelas ações do item encantado\" sem nenhum efeito que encante na ação: ele não chega a lugar nenhum")
     for i, ap in enumerate(a.get("appliesEffects", [])):
+        tem_dano = any(str((x or {}).get("formula", "") or "").strip() for x in (ap.get("fxEnchantDamage") or []))
+        if ap.get("fxEnchant") and not viajam and not tem_dano and str(ap.get("fxValue", "0")) in ("0", ""):
+            v.err(onde, f"aplica[{i}]: encantamento com valor 0, sem dano e nada que viaje nele é descartado pelo sistema")
         validar_aplicavel(v, f"{onde} › aplica[{i}] {ap.get('label', '')[:30]}", ap, em_si=a.get("targetMode") == "self")
         if ap.get("fxAaConfig"):
             validar_animacao(v, f"{onde} › aplica[{i}] › visual", ap["fxAaConfig"], True)

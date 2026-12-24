@@ -167,6 +167,21 @@
  *           são. Roda depois das outras: as de antes (a 0.25, por exemplo)
  *           acham os efeitos pelos nomes antigos.
  *
+ *  0.40.0 — O VENENO NA ARMA PELO ENCANTAMENTO DO SISTEMA (pedido de 23/12,
+ *           21:37). Mora em venenos-mesa.mjs (migrarVenenos), que agora
+ *           espera esta terminar (migracaoDoMundo): o frasco ganha "Aplicar
+ *           na arma" como ação do sistema em você mesmo (o efeito que encanta
+ *           e viaja; a contaminação do de contato em cadeia na falha) e a
+ *           trava de não encantável; a arma envenenada pela mesa perde o
+ *           veneno dos ataques e a nota, e as doses que sobravam viram o
+ *           encantamento do sistema (os usos, a hora que faltava). Uma vez só.
+ *
+ *  0.42.0 — O DANO NO ITEM É DO ENCANTAMENTO (sistema de 23/12, 23:33). As
+ *           magias da 0.41 com dano no item encantado (a marca entre os
+ *           efeitos que viajam) passam ao dano do encantamento do sistema
+ *           (fxEnchantDamage no efeito que encanta) — encantamentos-mesa.mjs,
+ *           acertarMarcasNasAcoes, registrada aqui por registrarMigracaoDeItem.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -981,6 +996,14 @@ export async function migrarMundo(g = globalThis.game) {
   return nCd + nListas + nSub + nPreco + nColateral + nSons + nTurnos + nConjuracao + nCarreiras + nTracos + nAreas + nVisuais + nDeFora;
 }
 
+/**
+ * A migração do mundo em andamento (ou já feita). Quem grava nos mesmos itens
+ * depois espera por ela (a dos venenos, venenos-mesa.mjs): as duas lendo o
+ * item ao mesmo tempo, a que gravasse por último desfaria a outra.
+ */
+let migracaoEmAndamento = null;
+export const migracaoDoMundo = () => migracaoEmAndamento ?? Promise.resolve(0);
+
 globalThis.Hooks?.once?.("ready", () => {
-  migrarMundo().catch((e) => console.error("Ligeia — Livro do Jogador | migração do mundo:", e));
+  migracaoEmAndamento = migrarMundo().catch((e) => { console.error("Ligeia — Livro do Jogador | migração do mundo:", e); return 0; });
 });

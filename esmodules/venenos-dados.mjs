@@ -33,21 +33,31 @@
  * ele (venenos-mesa.mjs). Quem é contaminado ainda rola Vigor ao ser
  * atingido: passou, nada sofre (as escolhas da mesa, 23/12).
  *
- * Na arma, cada dose vale um acerto (até 3 doses, por uma cena); aplicar
- * cada dose pede Agilidade contra o manuseio, e a falha perde a dose — no
- * veneno de contato, quem o manuseia é contaminado. O de contato e o de
- * inalação podem ser arremessados (o frasco no alvo; a nuvem onde ele
- * quebra); o de ingestão vai na comida; o de ferimento, na arma ou na ferida.
+ * NA ARMA (sistema de 23/12, 21:37 — o ENCANTAMENTO que faz as ações de
+ * um item aplicarem um efeito): "Aplicar na arma" é uma ação do sistema em
+ * você mesmo — Agilidade contra o manuseio (a CD fixa da ação); passou, o
+ * sistema abre a caixa com os seus itens, você escolhe a arma (e em quais
+ * ações dela) e o efeito do veneno vai para ela, num encantamento: os
+ * ataques dela o aplicam em quem acertarem. Cada aplicação é uma dose; o
+ * encantamento tem os USOS do sistema (uma dose, um uso; cada acerto gasta
+ * um, e no zero ele acaba) e dura a cena (uma hora no relógio do mundo — o
+ * sistema a conta —, ou o fim do combate). A falha perde a dose — e, no
+ * veneno de contato, a ação encadeada na falha põe o veneno em quem o
+ * manuseava. O que o sistema não faz, venenos-mesa.mjs faz: junta as doses
+ * do mesmo veneno numa arma (até 3), deixa um veneno por arma e põe o
+ * encantamento só nos ataques que o aceitam. O de contato e o de inalação
+ * podem ser arremessados (o frasco no alvo; a nuvem onde ele quebra); o de
+ * ingestão vai na comida; o de ferimento, na arma ou na ferida.
  *
  * O veneno vira um EQUIPAMENTO (categoria "Veneno") com as doses, o preço,
- * a ficha no formato da Lista de Venenos e as ações. Quem age na mesa — a
- * arma envenenada, a dose de cada acerto, o Vigor do acerto — é
- * venenos-mesa.mjs.
+ * a ficha no formato da Lista de Venenos e as ações. Quem age na mesa — o
+ * Vigor do acerto, o que vai ao lado, as doses na arma — é venenos-mesa.mjs.
  */
 
 import { novaAcao, novoApplies } from "./spellforge.mjs";
 import { classificarItem } from "./classes.mjs";
 import { ROTULO_DO_DANO } from "./armadilhas-dados.mjs";
+import { refAcao } from "./referencias.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -92,6 +102,12 @@ export const DIFICULDADE_BASE = 10;
 export const MANUSEIO_A_CADA = 300;
 /** Quantas doses cabem numa arma. */
 export const DOSES_NA_ARMA = 3;
+/**
+ * O encantamento do veneno na arma (sistema de 23/12, 21:37): dura a cena —
+ * uma hora no relógio do mundo, que o sistema conta (e o fim do combate, que
+ * a mesa conta) —, e cada dose é um uso, gasto quando o ataque ACERTA.
+ */
+export const ENCANTAMENTO_NA_ARMA = Object.freeze({ durMode: "hour", durRounds: "1", spendOn: "hit", usos: 1 });
 /** Quanto cada nova dose num envenenado soma na dificuldade (a aranha: "+2 a cada nova picada ou dose"). */
 export const ACUMULO_POR_DOSE = 2;
 /** O frasco arremessado: o alcance (m, como as bombas) e o raio da nuvem da inalação (m). */
@@ -379,9 +395,10 @@ export function lerReceita(r) {
 /**
  * O rótulo do veneno na ficha de quem ele pegou: "☠ Veneno de Aranha" — e,
  * se o nome não diz "veneno", "☠ Veneno: Lótus Negra" (é pelo nome que a
- * imunidade a efeitos de veneno o recusa, como a da Marca da Mácula). O da
- * arma leva o nome dela: "☠ Veneno de Aranha (Adaga)" — é por ele que a mesa
- * sabe de qual arma sai a dose de cada acerto.
+ * imunidade a efeitos de veneno o recusa, como a da Marca da Mácula). Até a
+ * 0.39 o da arma levava o nome dela ("☠ Veneno de Aranha (Adaga)": era por
+ * ele que a mesa sabia de qual arma saía a dose); desde a 0.40 o veneno mora
+ * no encantamento da arma, e as doses são os usos dele.
  */
 export function rotuloDoVeneno(nome, arma = "") {
   const n = String(nome ?? "").trim() || "Veneno";
@@ -478,6 +495,27 @@ export function efeitosDoVeneno(receita, { rotulo = null, visual = null } = {}) 
   return [efeitoDoVeneno(r, { rotulo: rotulo ?? rotuloDoVeneno(r?.nome), visual })];
 }
 
+/**
+ * O efeito do veneno que vai para a ARMA (a ação "Aplicar na arma"): o mesmo
+ * efeito, com as duas caixas do encantamento do sistema — "Encantar um item
+ * do alvo" e "Aplicar pelas ações do item encantado" (no mesmo efeito: ele
+ * encanta e é o que os ataques passam a aplicar) —, a duração do
+ * encantamento (a cena) e os usos (uma dose, gasta ao acertar).
+ */
+export function efeitoDoVenenoNaArma(receita, opcoes = {}) {
+  return {
+    ...efeitoDoVeneno(receita, opcoes),
+    fxEnchant: true, fxViaEnchant: true, fxEnchantCount: "1",
+    fxEnchantDurMode: ENCANTAMENTO_NA_ARMA.durMode, fxEnchantDurRounds: ENCANTAMENTO_NA_ARMA.durRounds,
+    fxEnchantUses: String(ENCANTAMENTO_NA_ARMA.usos), fxEnchantSpendOn: ENCANTAMENTO_NA_ARMA.spendOn,
+  };
+}
+
+/** Um encantamento (da ficha de um item) que leva o veneno da Criação de Venenos? */
+export const ehEncantamentoDeVeneno = (ench) => (ench?.appliesEffects ?? []).some((ap) => ehEfeitoDeVeneno(ap));
+/** O rótulo do veneno de um encantamento ("☠ Veneno de Aranha"). */
+export const rotuloDoEncantamento = (ench) => (ench?.appliesEffects ?? []).find((ap) => ehEfeitoDeVeneno(ap))?.label ?? null;
+
 /** Um efeito aplicável do veneno numa ação (o principal — ou um que ia ao lado, na 0.36)? */
 export const ehEfeitoDeVeneno = (ap) => ehRotuloDeVeneno(ap?.label)
   && (ap?.tickType === "veneno" || String(ap?.label).includes(SEPARADOR));
@@ -539,9 +577,11 @@ export const ehMarcaDeVeneno = (ap) => String(ap?.fxTarget ?? "").startsWith(PRE
 /*  As ações do equipamento                                            */
 /* ------------------------------------------------------------------ */
 
-/** O começo do rótulo da ação de aplicar na arma (venenos-mesa.mjs a reconhece por ele). */
+/** O começo do rótulo da ação de aplicar na arma. */
 export const ROTULO_APLICAR = "Aplicar na arma";
 export const ehAcaoDeAplicar = (acao) => String(acao?.label ?? "").startsWith(ROTULO_APLICAR);
+/** A ação encadeada na falha do de contato: o veneno em quem o manuseava. */
+export const ROTULO_CONTAMINACAO = "↳ Contaminado ao manusear — o veneno tocou a pele";
 /** Os rótulos do uso direto (terminam em "(consumível)": o uso gasta uma dose, consumiveis.mjs). */
 export const ROTULO_DO_USO = Object.freeze({
   frasco: "Arremessar o frasco — contato em quem ele acertar (consumível)",
@@ -553,18 +593,35 @@ export const ROTULO_DO_USO = Object.freeze({
 /**
  * As ações do veneno: aplicar na arma (contato e ferimento) e o uso direto
  * de cada contaminação — o frasco, a nuvem, a comida, a ferida —, cada uma
- * com o efeito do veneno (e o que vai ao lado dele) em quem ela alcançar.
+ * com o efeito do veneno em quem ela alcançar.
+ *
+ * APLICAR NA ARMA é uma ação do sistema (23/12, 21:37): em você mesmo,
+ * Agilidade contra o manuseio (a CD fixa; a caixa da rolagem abre, para o
+ * +1D de Lidar com Venenos); passou, o efeito do veneno encanta a arma que
+ * você escolher na caixa do sistema (efeitoDoVenenoNaArma). "(consumível)":
+ * cada aplicação gasta uma dose do frasco (consumiveis.mjs). No de contato,
+ * a falha encadeia a contaminação de quem manuseava (o veneno em você).
+ * `id`: o do item, para a cadeia apontar para ele (sem ele, a cadeia acha o
+ * item pelo nome, e o módulo acerta o id quando ele chega à ficha);
+ * `nomeDoItem`: o nome do item, quando não é o do veneno (o frasco renomeado
+ * na ficha, refeito pela migração) — é por ele que a cadeia o acha.
  */
-export function acoesDoVeneno(estado) {
+export function acoesDoVeneno(estado, { id = "", nomeDoItem = "" } = {}) {
   const s = acertarEstado(estado);
   const c = CONTAMINACOES[s.contaminacao];
   const r = receitaDoVeneno(s);
+  const nome = String(nomeDoItem ?? "").trim() || s.nome.trim() || "Veneno";
   const acoes = [];
+  let aplicar = null;
   if (c.arma) {
     const onde = c.arma === "todas" ? "qualquer arma" : "arma de corte ou perfuração";
-    acoes.push(novaAcao(`${ROTULO_APLICAR} (${onde}; Agilidade contra ${manuseioDoVeneno(s)} por dose; até ${DOSES_NA_ARMA} doses; dura a cena)`, {
-      canRoll: false, targetMode: "none", includeSelf: false, defenseAttr: "", actionCost: "none",
-    }));
+    const m = manuseioDoVeneno(s);
+    aplicar = novaAcao(`${ROTULO_APLICAR} — ${onde}: Agilidade contra ${m} (+1D com Lidar com Venenos); uma dose por vez, até ${DOSES_NA_ARMA} na arma; cada acerto gasta uma; dura a cena (consumível)`, {
+      canRoll: false, vsDifficulty: true, rollAttr: "agilidade", fixedDifficulty: String(m), difficultyAttr: "nenhum",
+      skipRollDialog: false, targetMode: "self", includeSelf: true, defenseAttr: "", actionCost: "none",
+      appliesEffects: [efeitoDoVenenoNaArma(r)],
+    });
+    acoes.push(aplicar);
   }
   const marca = () => efeitosDoVeneno(r);
   if (c.uso === "frasco") {
@@ -587,21 +644,32 @@ export function acoesDoVeneno(estado) {
       actionCost: "standard", appliesEffects: marca(),
     }));
   }
+  // O de contato que escapa da mão: a falha em "Aplicar na arma" encadeia o
+  // veneno em quem o manuseava (e o Vigor do acerto vem a seguir).
+  if (aplicar && s.contaminacao === "contato") {
+    const i = acoes.length;
+    acoes.push(novaAcao(ROTULO_CONTAMINACAO, {
+      canRoll: false, targetMode: "self", includeSelf: true, defenseAttr: "", actionCost: "none", showInSheet: false,
+      appliesEffects: marca(),
+    }));
+    aplicar.chainActions = [{ ref: refAcao(id, i, nome), when: "miss", targets: "own", enabled: true }];
+  }
   return acoes;
 }
 
 /**
  * A versão do equipamento de veneno: 2 desde a 0.36.0 (o efeito do sistema
- * nas ações); 3 desde a 0.37.0 (o de imediato no degrau 0, um efeito só).
+ * nas ações); 3 desde a 0.37.0 (o de imediato no degrau 0, um efeito só); 4
+ * desde a 0.40.0 (aplicar na arma pelo encantamento do sistema).
  */
-export const VERSAO_DO_VENENO = 3;
+export const VERSAO_DO_VENENO = 4;
 
 /**
  * O EQUIPAMENTO do veneno (dados para criar na ficha): categoria "Veneno",
  * as doses na quantidade, o preço de uma dose em moedas de ouro, a ficha na
  * descrição, as ações — e a receita, para a janela e a mesa.
  */
-export function itemDoVeneno(estado) {
+export function itemDoVeneno(estado, { id = "", nomeDoItem = "" } = {}) {
   const s = acertarEstado(estado);
   const dados = {
     name: s.nome.trim() || "Veneno",
@@ -616,11 +684,15 @@ export function itemDoVeneno(estado) {
       price: "",
       notes: resumoDoVeneno(s),
       description: fichaDoVeneno(s),
-      actions: acoesDoVeneno(s),
+      actions: acoesDoVeneno(s, { id, nomeDoItem }),
+      // O frasco não aparece na caixa de "qual item encantar" (é a arma que
+      // recebe o veneno).
+      noEnchant: true,
     },
-    // `consumivel`: o uso direto gasta uma dose (consumiveis.mjs).
-    // versao 3: o de imediato no degrau 0 (0.37.0); a 2, o efeito do sistema
-    // com o de imediato ao lado (0.36.0); a 1 levava a marca.
+    // `consumivel`: o uso direto e cada aplicação na arma gastam uma dose
+    // (consumiveis.mjs). versao 4: aplicar na arma pelo encantamento do
+    // sistema (0.40.0); a 3, o de imediato no degrau 0 (0.37.0); a 2, o
+    // efeito do sistema com o de imediato ao lado (0.36.0); a 1 levava a marca.
     flags: { [MODULE_ID]: { veneno: { ...s, receita: receitaDoVeneno(s), versao: VERSAO_DO_VENENO }, consumivel: true } },
   };
   classificarItem(dados.system, "natural");
