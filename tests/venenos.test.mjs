@@ -43,8 +43,29 @@ console.log('1) A tabela do guia');
      && C.ingestao.preco === 50 && C.ingestao.dano === 3 && C.ingestao.passoDano === 200 && C.ingestao.passoDificuldade === 200 && C.ingestao.manuseio === 8
      && C.inalacao.preco === 100 && C.inalacao.dano === 2 && C.inalacao.passoDano === 400 && C.inalacao.passoDificuldade === 300 && C.inalacao.manuseio === 11,
      'Preço e Desafio dos Venenos: contato 300 Vo, 1 (+1/500), 10 (+1/400), 12; ferimento 200, 1, 10, 10; ingestão 50, 3 (+1/200), 10 (+1/200), 8; inalação 100, 2 (+1/400), 10 (+1/300), 11');
-  ok(V.DIFICULDADE_BASE === 10 && V.MANUSEIO_A_CADA === 300 && V.DOSES_NA_ARMA === 3 && V.ACUMULO_POR_DOSE === 2,
-     'a dificuldade do efeito começa em 10; o manuseio sobe 1 a cada 300 Vo do preço final; até 3 doses na arma');
+  ok(V.DIFICULDADE_BASE === 10 && V.MANUSEIO_A_CADA === 500 && V.DOSES_NA_ARMA === 3 && V.ACUMULO_POR_DOSE === 2,
+     'a dificuldade do efeito começa em 10; o manuseio sobe 1 a cada 500 Vo do preço final (pedido de 24/12; era 300); até 3 doses na arma');
+  // O preço dos efeitos secundários (pedido de 24/12, 00:04): pela força, e quanto mais cedo, mais caro.
+  const P = V.PRECO_DA_CONDICAO;
+  ok(V.CONDICOES_DO_VENENO.every(([id]) => P[id] > 0) && P.lento === 25 && P.surdo === 25 && P.abalado === 75 && P.imobilizado === 75
+     && P.enfraquecido === 150 && P.exausto === 150 && P.indefeso === 150 && P.pasmo === 150 && P.caido === 200 && P.cego === 300 && P.enfeiticado === 300
+     && P.atordoado === 500 && P.paralisado === 500 && P.dominado === 750 && P.inconsciente === 750 && V.PRECO_DO_CONTINUO === 50,
+     'cada condição tem o preço dela, pelo que faz (na 3ª falha): de 25 Vo (Lento, Surdo) a 750 Vo (Dominado, Inconsciente); o dano contínuo, 50 Vo');
+  ok(JSON.stringify(V.MULTIPLICADOR_DA_ATIVACAO) === JSON.stringify({ 0: 4, 1: 2, 2: 1, imediato: 8 })
+     && ['imediato', '0', '1', '2'].map((m) => V.precoDoEfeitoEm({ tipo: 'condicao', id: 'inconsciente' }, m)).join() === '6000,3000,1500,750'
+     && ['imediato', '0', '1', '2'].map((m) => V.precoDoEfeitoEm({ tipo: 'condicao', id: 'lento' }, m)).join() === '200,100,50,25'
+     && V.precoDoEfeitoEm({ tipo: 'continuo', dano: 'acido' }, 'imediato') === 400,
+     'quanto mais cedo, mais caro: cada falha a menos dobra, e o de imediato vale 8 vezes (Inconsciente: 6.000, 3.000, 1.500, 750 Vo)');
+  ok(V.precoDoEfeito({ tipo: 'texto', texto: 'tosse' }) === 75 && V.acertarEfeito({ tipo: 'texto', texto: 'x' }).forca === 'moderado'
+     && V.precoDoEfeito({ tipo: 'texto', texto: 'x', forca: 'extremo' }) === 750 && V.precoDoEfeito({ tipo: 'texto', texto: 'x', forca: 'leve' }) === 25
+     && V.acertarEfeito({ tipo: 'texto', texto: 'x', forca: 'qualquer' }).forca === 'moderado' && Object.keys(V.FORCAS).length === 6,
+     'o que fica no texto custa pela força que quem cria dá a ele (de leve a extremo; sem dizer, moderado)');
+  ok(V.precoDaBase({ nome: 'X', contaminacao: 'ferimento', imediato: [{ tipo: 'condicao', id: 'inconsciente' }] }) === 200
+     && V.precoDosEfeitos({ nome: 'X', contaminacao: 'ferimento', imediato: [{ tipo: 'condicao', id: 'inconsciente' }] }) === 6000
+     && V.precoDoVeneno({ nome: 'X', contaminacao: 'ferimento', imediato: [{ tipo: 'condicao', id: 'inconsciente' }] }) === 6200
+     && V.manuseioDoVeneno({ nome: 'X', contaminacao: 'ferimento', imediato: [{ tipo: 'condicao', id: 'inconsciente' }] }) === 10 + 12
+     && V.precoDoVeneno({ nome: 'X', contaminacao: 'ferimento', falhas: [[], [], [{ tipo: 'condicao', id: 'inconsciente' }]] }) === 950,
+     'o veneno de ferimento que deixa inconsciente de imediato: 200 + 6.000 = 6.200 Vo a dose (manuseio 22); na 3ª falha, 950');
   ok(C.contato.arma === 'todas' && C.ferimento.arma === 'corte-perfuracao' && !C.ingestao.arma && !C.inalacao.arma
      && C.contato.uso === 'frasco' && C.inalacao.uso === 'nuvem' && C.ingestao.uso === 'comida' && C.ferimento.uso === 'ferida',
      'em armas: o de contato (quaisquer) e o de ferimento (corte ou perfuração); arremessados: o de contato e o de inalação');
@@ -64,10 +85,11 @@ const ARANHA = { nome: 'Veneno de Aranha', contaminacao: 'ferimento', acumula: t
   falhas: [[{ tipo: 'condicao', id: 'lento' }], [{ tipo: 'condicao', id: 'imobilizado' }], [{ tipo: 'condicao', id: 'paralisado' }]] };
 {
   const n = (s) => [V.precoDoVeneno(s), V.danoDoVeneno(s), V.dificuldadeDoVeneno(s), V.manuseioDoVeneno(s)].join();
-  ok(n(PRESENTE) === '650,3,13,10', 'Presente das Profundezas (ingestão): 650 Vo, 3 de dano, Efeito (Dificuldade 13), Manuseio 10 — como no guia');
-  ok(n(LOTUS) === '2700,4,16,20', 'Lótus Negra (inalação): 2.700 Vo, 4, 16, Manuseio 20');
-  ok(n(BILE) === '2900,3,14,21', 'Bile de Verme Púrpura (contato): 2.900 Vo, 3, 14, Manuseio 21');
-  ok(n(ARANHA) === '200,1,10,10', 'Veneno de Aranha (ferimento): pela tabela, 200 Vo (o guia lista 50 Vo), 1, 10, Manuseio 10');
+  ok(n(PRESENTE) === '4850,3,13,17' && V.precoDaBase(PRESENTE) === 650,
+     'Presente das Profundezas (ingestão): o guia dá 650 Vo; com o Enfraquecido de imediato (150 × 8) e o Inconsciente na 1ª falha (750 × 4), 4.850 Vo — 3 de dano, Efeito (Dificuldade 13), Manuseio 17');
+  ok(n(LOTUS) === '3100,4,16,17', 'Lótus Negra (inalação): 2.700 do guia + o texto moderado na 1ª falha (75 × 4) + o dano contínuo psíquico na 2ª (50 × 2) = 3.100 Vo; 4, 16, Manuseio 17');
+  ok(n(BILE) === '3200,3,14,18', 'Bile de Verme Púrpura (contato): 2.900 + o ácido na 1ª (200) + o corte na 2ª (100) = 3.200 Vo; 3, 14, Manuseio 18');
+  ok(n(ARANHA) === '950,1,10,11', 'Veneno de Aranha (ferimento): 200 da tabela + Lento na 1ª (100) + Imobilizado na 2ª (150) + Paralisado na 3ª (500) = 950 Vo; 1, 10, Manuseio 11');
 }
 
 console.log('3) O estado da janela e o que impede salvar');
@@ -107,23 +129,23 @@ console.log('4) O efeito em palavras');
 console.log('5) O equipamento');
 {
   const d = V.itemDoVeneno({ ...ARANHA, doses: 3 });
-  ok(d.type === 'equipamento' && d.name === 'Veneno de Aranha' && d.system.category === 'Veneno' && d.system.qty === 3 && d.system.cost.ouro === 200
-     && d.img === 'icons/svg/poison.svg' && d.system.notes === 'Veneno de ferimento · Dano 1 · Efeito (Dificuldade 10) · Manuseio 10',
-     'um equipamento da categoria Veneno: 3 doses, 200 Vo cada (em ouro), o resumo nas notas');
+  ok(d.type === 'equipamento' && d.name === 'Veneno de Aranha' && d.system.category === 'Veneno' && d.system.qty === 3 && d.system.cost.ouro === 950
+     && d.img === 'icons/svg/poison.svg' && d.system.notes === 'Veneno de ferimento · Dano 1 · Efeito (Dificuldade 10) · Manuseio 11',
+     'um equipamento da categoria Veneno: 3 doses, 950 Vo cada (em ouro), o resumo nas notas');
   ok(d.flags[MOD].consumivel === true && d.flags[MOD].veneno.nome === 'Veneno de Aranha' && d.flags[MOD].veneno.receita.id === 'veneno de aranha'
      && d.flags[MOD].veneno.receita.cd === 10 && !d.flags[MOD].veneno.receita.acumula && d.flags[MOD].veneno.versao === 4 && V.VERSAO_DO_VENENO === 4
      && d.system.noEnchant === true,
      '…a receita guardada (a janela e a mesa), a versão 4 (aplicar na arma pelo encantamento do sistema), o uso gasta uma dose (consumível) — e o frasco não aparece na caixa de encantar');
   const ficha = texto(d.system.description);
-  ok(/^Veneno de Aranha — 200 Vo Ferimento Uma ferida em contato/.test(ficha) && /Dano 1 Ponto de Dano de Veneno, no começo de cada turno \(dano contínuo\)\./.test(ficha)
-     && /Efeito \(Dificuldade 10\)/.test(ficha) && /Manuseio Dificuldade 10/.test(ficha)
+  ok(/^Veneno de Aranha — 950 Vo Ferimento Uma ferida em contato/.test(ficha) && /Dano 1 Ponto de Dano de Veneno, no começo de cada turno \(dano contínuo\)\./.test(ficha)
+     && /Efeito \(Dificuldade 10\)/.test(ficha) && /Manuseio Dificuldade 11/.test(ficha)
      && /Uso Aplicado em armas de corte ou perfuração/.test(ficha) && /direto na ferida de uma criatura/.test(ficha),
      'a ficha no formato da Lista de Venenos: o nome e o preço, a contaminação, a descrição, o dano, o efeito, o manuseio — e o uso');
   const [aplicar, ferida] = d.system.actions;
   ok(d.system.actions.length === 2 && V.ehAcaoDeAplicar(aplicar) && !aplicar.canRoll && aplicar.vsDifficulty === true && aplicar.rollAttr === 'agilidade'
-     && aplicar.fixedDifficulty === '10' && aplicar.difficultyAttr === 'nenhum' && aplicar.targetMode === 'self' && aplicar.actionCost === 'none'
+     && aplicar.fixedDifficulty === '11' && aplicar.difficultyAttr === 'nenhum' && aplicar.targetMode === 'self' && aplicar.actionCost === 'none'
      && aplicar.skipRollDialog === false && !aplicar.chainActions.length
-     && aplicar.label === 'Aplicar na arma — arma de corte ou perfuração: Agilidade contra 10 (+1D com Lidar com Venenos); uma dose por vez, até 3 na arma; cada acerto gasta uma; dura a cena (consumível)',
+     && aplicar.label === 'Aplicar na arma — arma de corte ou perfuração: Agilidade contra 11 (+1D com Lidar com Venenos); uma dose por vez, até 3 na arma; cada acerto gasta uma; dura a cena (consumível)',
      'o de ferimento: "Aplicar na arma" é uma ação do sistema em você mesmo — Agilidade contra o manuseio (a CD fixa; a caixa da rolagem abre, para o +1D), e cada aplicação gasta uma dose (consumível)');
   const [enc] = aplicar.appliesEffects;
   ok(aplicar.appliesEffects.length === 1 && enc.fxEnchant === true && enc.fxViaEnchant === true && enc.fxEnchantCount === '1'
@@ -149,7 +171,7 @@ console.log('5) O equipamento');
      && c[2].targetMode === 'self' && c[2].showInSheet === false && !/\(consumível\)/.test(c[2].label) && c[2].appliesEffects[0].label === '☠ Veneno: Bile de Verme Púrpura'
      && !c[2].appliesEffects[0].fxEnchant,
      'o de contato: a falha em "Aplicar na arma" encadeia a contaminação de quem manuseava (o veneno em você, numa ação interna que não aparece na ficha)');
-  ok(/qualquer arma: Agilidade contra 21/.test(c[0].label) && c[1].label === V.ROTULO_DO_USO.frasco && c[1].canRoll
+  ok(/qualquer arma: Agilidade contra 18/.test(c[0].label) && c[1].label === V.ROTULO_DO_USO.frasco && c[1].canRoll
      && c[1].rollAttr === 'agilidade' && c[1].defenseAttr === 'esquiva' && c[1].range === '10' && c[1].actionCost === 'standard'
      && c[1].appliesEffects[0].label === '☠ Veneno: Bile de Verme Púrpura' && c[1].appliesEffects[0].tickAmount === '3' && c[1].appliesEffects[0].resistDc === '14',
      'o de contato: em qualquer arma, e o frasco arremessado (Agilidade contra a Esquiva, 10m); o nome sem "veneno" ganha "Veneno:" (3 por turno, Vigor 14)');
@@ -196,7 +218,7 @@ console.log('5) O equipamento');
      && V.principalDe('☠ Veneno de Aranha (Adaga) · Lento') === '☠ Veneno de Aranha (Adaga)',
      'na ficha do alvo: o veneno (com o dano de veneno), o que vai ao lado dele e de qual veneno ele é');
   const r = V.receitaDoItem({ flags: { [MOD]: { veneno: { ...V.acertarEstado(LOTUS) } } } });
-  ok(r.cd === 16 && r.dano === 4 && r.falhas.length === 2 && V.manuseioDoItem({ flags: { [MOD]: { veneno: LOTUS } } }) === 20 && V.receitaDoItem({}) === null,
+  ok(r.cd === 16 && r.dano === 4 && r.falhas.length === 2 && V.manuseioDoItem({ flags: { [MOD]: { veneno: LOTUS } } }) === 17 && V.receitaDoItem({}) === null,
      'a receita e o manuseio lidos do equipamento');
 }
 
@@ -310,11 +332,11 @@ console.log('9) Salvar na ficha e pagar da bolsa');
   const ator = (ouro) => ({ name: 'Lia', type: 'personagem', system: { coins: { platina: 0, ouro, prata: 0, cobre: 0 } },
     async createEmbeddedDocuments(t, d, o) { criados.push({ t, d, o }); return d.map((x) => ({ ...x, id: 'novo' })); },
     async update(u) { atualizacoes.push(u); } });
-  let r = await J.salvarVeneno(ator(1000), { ...ARANHA, doses: 3, pagar: true }, { existe: A.chaveSegura, animar: true });
+  let r = await J.salvarVeneno(ator(3000), { ...ARANHA, doses: 3, pagar: true }, { existe: A.chaveSegura, animar: true });
   const [c] = criados;
-  ok(c.t === 'Item' && c.d[0].system.category === 'Veneno' && c.d[0].system.qty === 3 && c.o.ligeiaVeneno && r.pago && r.total === 600
-     && atualizacoes[0]['system.coins'].platina === 40 && atualizacoes[0]['system.coins'].ouro === 0,
-     'salva em Equipamentos com as 3 doses e paga 3 × 200 Vo da bolsa (de 1.000 Vo sobram 400, em 40 platinas — o troco do sistema)');
+  ok(c.t === 'Item' && c.d[0].system.category === 'Veneno' && c.d[0].system.qty === 3 && c.o.ligeiaVeneno && r.pago && r.total === 2850
+     && atualizacoes[0]['system.coins'].platina === 15 && atualizacoes[0]['system.coins'].ouro === 0,
+     'salva em Equipamentos com as 3 doses e paga 3 × 950 Vo da bolsa (de 3.000 Vo sobram 150, em 15 platinas — o troco do sistema)');
   r = await J.salvarVeneno(ator(10), { ...ARANHA, pagar: true }, { animar: false });
   ok(!r.pago && r.faltam > 0 && atualizacoes.length === 1, 'sem dinheiro: entra sem ser cobrado');
   r = await J.salvarVeneno(ator(1000), { ...ARANHA, pagar: false }, { animar: false });
@@ -345,9 +367,20 @@ console.log('10) A janela');
   app.definir('doses', '2');
   let html = (await app._renderHTML()).innerHTML;
   const t = texto(html.replace(/<style>[\s\S]*?<\/style>/g, ''));
-  ok(/Contato Dano 3 de veneno Efeito Dificuldade 14 Manuseio 21 Preço 2\.900 Vo a dose/.test(t) && /Pagar da bolsa \(5\.800 Vo\)/.test(t)
-     && /<select data-acrescentar="2">/.test(html) && /Na 3ª falha/.test(t) && !/data-acao="salvar" disabled/.test(html) && /Bile de Verme Púrpura — 2\.900 Vo/.test(t),
-     'o desenho: a barra com o dano, a dificuldade, o manuseio e o preço; as três falhas; a ficha ao lado; pagar as 2 doses');
+  ok(/Contato Dano 3 de veneno Efeito Dificuldade 14 Manuseio 18 Preço 3\.450 Vo a dose \(550 Vo dos efeitos\)/.test(t) && /Pagar da bolsa \(6\.900 Vo\)/.test(t)
+     && /<select data-acrescentar="2">/.test(html) && /Na 3ª falha/.test(t) && !/data-acao="salvar" disabled/.test(html) && /Bile de Verme Púrpura — 3\.450 Vo/.test(t),
+     'o desenho: a barra com o dano, a dificuldade, o manuseio e o preço (com o dos efeitos); as três falhas; a ficha ao lado; pagar as 2 doses');
+  ok(/De imediato \(ao ser envenenado\) — preço ×8/.test(t) && /Na 1ª falha — preço ×4/.test(t) && /Na 2ª falha — preço ×2/.test(t) && /Na 3ª falha — preço ×1/.test(t)
+     && /<option value="c:inconsciente">Inconsciente \(\+6\.000 Vo\)<\/option>/.test(html.split('data-acrescentar="imediato"')[1] ?? '')
+     && /<option value="c:inconsciente">Inconsciente \(\+750 Vo\)<\/option>/.test(html.split('data-acrescentar="2"')[1] ?? '')
+     && /\+200 Vo/.test((html.split('data-lista="imediato"')[0] ?? '').split('De imediato')[1] ?? '')
+     && /data-sub="forca"/.test(html) && /Moderado — como Abalado ou Imobilizado \(150 Vo\)/.test(t)
+     && /Efeitos secundários: 550 Vo · o veneno sem eles: 2\.900 Vo · a dose: 3\.450 Vo/.test(t)
+     && /as condições de 25 Vo \(Lento e Surdo\) a 750 Vo \(Dominado e Inconsciente\)/.test(t) && /\+1 a cada 500 Vo do preço final/.test(t),
+     'o preço dos efeitos na janela: o multiplicador de cada momento, o preço de cada opção ali (o Inconsciente de imediato, 6.000; na 3ª falha, 750), o de cada efeito posto, a força do texto, a soma e a tabela');
+  app.mudarEfeito('1', 0, 'forca', 'extremo');
+  ok(app.veneno.falhas[1][0].forca === 'extremo' && V.precoDosEfeitos(app.veneno) === 200 + 200 + 1500, 'a força do texto muda o preço (extremo na 2ª falha: 750 × 2)');
+  app.mudarEfeito('1', 0, 'forca', 'moderado');
   app.definir('trava', true);
   app.definir('acumula', true);
   html = (await app._renderHTML()).innerHTML;
@@ -357,7 +390,7 @@ console.log('10) A janela');
   ok(/De imediato \(ao ser envenenado\)/.test(html) && /O veneno é um efeito do sistema/.test(html), 'os títulos e a dica do efeito do sistema');
   await app.salvar();
   ok(criados.length === 1 && criados[0].name === 'Bile de Verme Púrpura' && criados[0].system.qty === 2 && app.fechada
-     && /Bile de Verme Púrpura \(2 doses\) em Equipamentos — 5\.800 Vo pagos da bolsa/.test(avisos.at(-1)[1]),
+     && /Bile de Verme Púrpura \(2 doses\) em Equipamentos — 6\.900 Vo pagos da bolsa/.test(avisos.at(-1)[1]),
      'salvar: o veneno em Equipamentos, a janela fecha e avisa o que foi pago');
   const vazia = new J.CriacaoVenenoApp(ator);
   await vazia.salvar();

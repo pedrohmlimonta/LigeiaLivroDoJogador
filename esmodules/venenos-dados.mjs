@@ -13,12 +13,15 @@
  *      tabela;
  *   3. a DIFICULDADE DO EFEITO (a de anulação) é sempre 10, e também sobe
  *      pelo preço da tabela;
- *   4. o MANUSEIO é a dificuldade base do tipo, +1 a cada 300 Vo do preço
- *      final;
+ *   4. o MANUSEIO é a dificuldade base do tipo, +1 a cada 500 Vo do preço
+ *      final (pedido de 24/12, 00:04: era a cada 300);
  *   5. o EFEITO SECUNDÁRIO: o que acontece de imediato e a cada falha no
  *      Vigor (a 1ª, a 2ª, a 3ª) — como os venenos da Lista de Venenos do
  *      guia: a aranha deixa lento, depois imobilizado, depois paralisado. Os
- *      efeitos ficam até o veneno ser anulado.
+ *      efeitos ficam até o veneno ser anulado. Cada um CUSTA (pedido de
+ *      24/12, 00:04): pelo quão forte é (PRECO_DA_CONDICAO, o dano contínuo,
+ *      a força do que fica no texto) e pelo momento em que entra — quanto
+ *      mais cedo, mais caro (MULTIPLICADOR_DA_ATIVACAO).
  *
  * O VENENO É UM EFEITO DO SISTEMA (sistema de 23/12, com o escalonamento):
  * a condição Dano Contínuo, o dano contínuo de veneno (o Dano do veneno, no
@@ -98,8 +101,8 @@ export const CONTAMINACOES = Object.freeze({
 
 /** A dificuldade do efeito (a de anulação) antes do que se paga a mais. */
 export const DIFICULDADE_BASE = 10;
-/** +1 na dificuldade de manuseio a cada tantos Vo do preço final. */
-export const MANUSEIO_A_CADA = 300;
+/** +1 na dificuldade de manuseio a cada tantos Vo do preço final (pedido de 24/12, 00:04: era 300). */
+export const MANUSEIO_A_CADA = 500;
 /** Quantas doses cabem numa arma. */
 export const DOSES_NA_ARMA = 3;
 /**
@@ -140,6 +143,55 @@ export const CONDICAO_DO_VENENO = Object.freeze(Object.fromEntries(CONDICOES_DO_
 /** Os tipos do dano contínuo. */
 export const TIPOS_DE_CONTINUO = Object.freeze(Object.keys(ROTULO_DO_DANO));
 
+/* ---- O preço dos efeitos secundários (pedido de 24/12, 00:04) ---- */
+
+/**
+ * O PREÇO DE CADA EFEITO SECUNDÁRIO, em Vo, pelo quão forte ele é — o valor
+ * da tabela é o do efeito quando ele entra na 3ª falha, a mais tardia (e a
+ * menos provável: o envenenado tem de falhar no Vigor do acerto e em mais
+ * três seguidos). Quanto mais cedo ele entra, mais caro
+ * (MULTIPLICADOR_DA_ATIVACAO). As condições, pelo que fazem no sistema:
+ */
+export const PRECO_DA_CONDICAO = Object.freeze({
+  surdo: 25,          // −1D na Conjuração e no que exige audição
+  lento: 25,          // o Deslocamento pela metade
+  abalado: 75,        // não se aproxima nem ataca quem o envenenou
+  imobilizado: 75,    // não sai do lugar
+  enfraquecido: 150,  // causa metade do dano
+  exausto: 150,       // −1D em tudo, e Lento
+  indefeso: 150,      // quem o ataca tem vantagem; sem Bloqueio, −3 na Esquiva
+  pasmo: 150,         // uma ação por turno
+  caido: 200,         // −1D em tudo, Lento e Indefeso
+  cego: 300,          // não escolhe alvos, −1D no que exige visão, Indefeso
+  enfeiticado: 300,   // trata quem o envenenou como amigo e o protege
+  atordoado: 500,     // sem ações, sem ciência dos arredores, Indefeso
+  paralisado: 500,    // sem ações, Indefeso
+  dominado: 750,      // age como quem o dominou quer (e Pasmo)
+  inconsciente: 750,  // sem ações nem reações, Indefeso
+});
+/** O dano contínuo de um tipo (1 por turno, além do dano do veneno), na 3ª falha. */
+export const PRECO_DO_CONTINUO = 50;
+/**
+ * O que fica no texto (sem mecânica no sistema): quem cria diz a força dele,
+ * e o preço vem dela — as mesmas faixas das condições.
+ */
+export const FORCAS = Object.freeze({
+  leve: { nome: "Leve", preco: 25, exemplo: "como Lento ou Surdo" },
+  moderado: { nome: "Moderado", preco: 75, exemplo: "como Abalado ou Imobilizado" },
+  forte: { nome: "Forte", preco: 150, exemplo: "como Enfraquecido, Pasmo ou Indefeso" },
+  muitoForte: { nome: "Muito forte", preco: 300, exemplo: "como Cego ou Enfeitiçado" },
+  incapacitante: { nome: "Incapacitante", preco: 500, exemplo: "como Atordoado ou Paralisado" },
+  extremo: { nome: "Extremo", preco: 750, exemplo: "como Dominado ou Inconsciente" },
+});
+export const FORCA_PADRAO = "moderado";
+/**
+ * QUANTO MAIS CEDO, MAIS CARO: o preço do efeito se multiplica pelo momento
+ * em que ele entra — cada falha a menos dobra (3ª ×1, 2ª ×2, 1ª ×4), e o de
+ * imediato, que vem junto com o próprio veneno sem esperar falha nenhuma,
+ * vale 8 vezes. ("0", "1", "2": a 1ª, a 2ª e a 3ª falha.)
+ */
+export const MULTIPLICADOR_DA_ATIVACAO = Object.freeze({ imediato: 8, 0: 4, 1: 2, 2: 1 });
+
 const inteiro = (v, padrao) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? n : padrao; };
 const entre = (v, min, max, padrao = min) => Math.min(max, Math.max(min, inteiro(v, padrao)));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -179,7 +231,7 @@ export function acertarEfeito(e) {
   if (!e || typeof e !== "object") return null;
   if (e.tipo === "condicao") return CONDICAO_DO_VENENO[e.id] ? { tipo: "condicao", id: e.id } : null;
   if (e.tipo === "continuo") return { tipo: "continuo", dano: ROTULO_DO_DANO[e.dano] ? e.dano : "veneno" };
-  if (e.tipo === "texto") return { tipo: "texto", texto: String(e.texto ?? "") };
+  if (e.tipo === "texto") return { tipo: "texto", texto: String(e.texto ?? ""), forca: FORCAS[e.forca] ? e.forca : FORCA_PADRAO };
   return null;
 }
 
@@ -213,14 +265,43 @@ export function danoDoVeneno(estado) {
 }
 export const dificuldadeDoVeneno = (s) => DIFICULDADE_BASE + acertarEstado(s).dificuldadeExtra;
 
-/** O preço final de uma dose (Vo): o base, mais cada ponto de dano e de dificuldade a mais. */
-export function precoDoVeneno(estado) {
+/** O preço de um efeito secundário (Vo) quando entra na 3ª falha — pelo quão forte ele é. */
+export function precoDoEfeito(e) {
+  const x = acertarEfeito(e);
+  if (!x) return 0;
+  if (x.tipo === "condicao") return PRECO_DA_CONDICAO[x.id] ?? FORCAS[FORCA_PADRAO].preco;
+  if (x.tipo === "continuo") return PRECO_DO_CONTINUO;
+  return FORCAS[x.forca]?.preco ?? FORCAS[FORCA_PADRAO].preco;
+}
+
+/** O preço de um efeito no momento em que ele entra ("imediato", ou a falha: "0", "1", "2"). */
+export function precoDoEfeitoEm(e, momento) {
+  return precoDoEfeito(e) * (MULTIPLICADOR_DA_ATIVACAO[momento] ?? 1);
+}
+
+/** O preço dos efeitos secundários de uma dose (Vo): cada um pela força e pelo momento. */
+export function precoDosEfeitos(estado) {
+  const s = acertarEstado(estado);
+  return s.imediato.reduce((t, e) => t + precoDoEfeitoEm(e, "imediato"), 0)
+    + s.falhas.reduce((t, f, i) => t + f.reduce((u, e) => u + precoDoEfeitoEm(e, String(i)), 0), 0);
+}
+
+/** O preço de uma dose sem os efeitos secundários (Vo): o base, mais cada ponto de dano e de dificuldade a mais. */
+export function precoDaBase(estado) {
   const s = acertarEstado(estado);
   const c = CONTAMINACOES[s.contaminacao];
   return c.preco + s.danoExtra * c.passoDano + s.dificuldadeExtra * c.passoDificuldade;
 }
 
-/** A dificuldade de manuseio: a base do tipo, +1 a cada 300 Vo do preço final. */
+/**
+ * O preço final de uma dose (Vo): o base, cada ponto de dano e de dificuldade
+ * a mais e os efeitos secundários (pela força e pelo momento em que entram).
+ */
+export function precoDoVeneno(estado) {
+  return precoDaBase(estado) + precoDosEfeitos(estado);
+}
+
+/** A dificuldade de manuseio: a base do tipo, +1 a cada 500 Vo do preço final. */
 export function manuseioDoVeneno(estado) {
   const s = acertarEstado(estado);
   return CONTAMINACOES[s.contaminacao].manuseio + Math.floor(precoDoVeneno(s) / MANUSEIO_A_CADA);

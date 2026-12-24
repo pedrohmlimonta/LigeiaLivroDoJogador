@@ -20,9 +20,10 @@
  */
 
 import {
-  ACUMULO_POR_DOSE, CONDICOES_DO_VENENO, CONTAMINACOES, DIFICULDADE_BASE, DOSES_MAX, FALHAS, NO_SISTEMA, PASSOS_MAX, TIPOS_DE_CONTINUO,
+  ACUMULO_POR_DOSE, CONDICOES_DO_VENENO, CONTAMINACOES, DIFICULDADE_BASE, DOSES_MAX, FALHAS, FORCAS, FORCA_PADRAO, MANUSEIO_A_CADA,
+  MULTIPLICADOR_DA_ATIVACAO, NO_SISTEMA, PASSOS_MAX, PRECO_DA_CONDICAO, PRECO_DO_CONTINUO, TIPOS_DE_CONTINUO,
   acertarEstado, danoDoVeneno, dificuldadeDoVeneno, estadoInicial, fichaDoVeneno, itemDoVeneno, manuseioDoVeneno,
-  precoDoVeneno, problemasDoVeneno,
+  precoDaBase, precoDoEfeitoEm, precoDosEfeitos, precoDoVeneno, problemasDoVeneno,
 } from "./venenos-dados.mjs";
 import { ROTULO_DO_DANO } from "./armadilhas-dados.mjs";
 import { pagarDaBolsa } from "./armadilhas.mjs";
@@ -86,6 +87,17 @@ const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2 ?? cl
 /** As listas de efeitos da janela: "imediato" e as falhas ("0", "1", "2"). */
 const LISTAS = ["imediato", ...Array.from({ length: FALHAS }, (_, i) => String(i))];
 const TITULO_DA_LISTA = { imediato: "De imediato (ao ser envenenado)", 0: "Na 1ª falha", 1: "Na 2ª falha", 2: "Na 3ª falha" };
+const multiplicador = (nome) => `×${MULTIPLICADOR_DA_ATIVACAO[nome] ?? 1}`;
+
+/** "de 25 Vo (Lento e Surdo) a 750 Vo (Dominado e Inconsciente)": as pontas da tabela das condições. */
+function faixaDasCondicoes() {
+  const nomes = Object.fromEntries(CONDICOES_DO_VENENO);
+  const precos = Object.entries(PRECO_DA_CONDICAO);
+  const min = Math.min(...precos.map(([, v]) => v));
+  const max = Math.max(...precos.map(([, v]) => v));
+  const quem = (v) => precos.filter(([, x]) => x === v).map(([id]) => nomes[id] ?? id).sort().join(" e ");
+  return `de ${vo(min)} (${quem(min)}) a ${vo(max)} (${quem(max)})`;
+}
 
 export class CriacaoVenenoApp extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -217,7 +229,7 @@ export class CriacaoVenenoApp extends ApplicationV2 {
       <span><b>Dano</b> ${danoDoVeneno(s)} de veneno</span>
       <span><b>Efeito</b> Dificuldade ${dificuldadeDoVeneno(s)}${s.acumula ? ` (+${ACUMULO_POR_DOSE} por dose)` : ""}</span>
       <span><b>Manuseio</b> ${manuseioDoVeneno(s)}</span>
-      <span><b>Preço</b> ${vo(precoDoVeneno(s))} a dose</span>
+      <span><b>Preço</b> ${vo(precoDoVeneno(s))} a dose${precoDosEfeitos(s) ? ` <small>(${vo(precoDosEfeitos(s))} dos efeitos)</small>` : ""}</span>
     </div>`;
   }
 
@@ -231,7 +243,7 @@ export class CriacaoVenenoApp extends ApplicationV2 {
     </fieldset>`);
     partes.push(`<fieldset><legend>1 · Contaminação</legend>
       <div class="vn-opcoes">${Object.entries(CONTAMINACOES).map(([k, x]) => `<label><input type="radio" name="vn-cont" data-campo="contaminacao" value="${k}" ${s.contaminacao === k ? "checked" : ""}> ${esc(x.nome)}</label>`).join("")}</div>
-      <p class="cr-dica">${esc(c.texto)} Preço base ${vo(c.preco)}; manuseio ${c.manuseio}, +1 a cada 300 Vo do preço final.</p>
+      <p class="cr-dica">${esc(c.texto)} Preço base ${vo(c.preco)}; manuseio ${c.manuseio}, +1 a cada ${vo(MANUSEIO_A_CADA)} do preço final.</p>
     </fieldset>`);
     partes.push(`<fieldset><legend>2 · Dano causado</legend>
       ${this.#passo("danoExtra", `<b>${danoDoVeneno(s)}</b> de veneno`, s.danoExtra)}
@@ -243,7 +255,9 @@ export class CriacaoVenenoApp extends ApplicationV2 {
     </fieldset>`);
     partes.push(`<fieldset><legend>4 · Efeito secundário</legend>
       <p class="cr-dica">O veneno é um efeito do sistema: quem falha no Vigor ao ser atingido fica com o dano contínuo de veneno e, no começo de cada turno, logo depois do dano, rola Vigor de novo — um sucesso anula o veneno e tudo o que ele causou; cada falha escalona, e entram os efeitos daquela falha (como a aranha: lento, depois imobilizado, depois paralisado). O que acontece de imediato entra junto, dentro do mesmo efeito (o degrau 0 do escalonamento), e sai com ele; a condição de um degrau é marcada num efeito ao lado (“☠ Veneno de Aranha · Lento”), porque o sistema marca uma condição por efeito.</p>
+      <p class="cr-dica"><b>O preço dos efeitos:</b> cada um custa pelo quão forte é — as condições ${faixaDasCondicoes()} na 3ª falha; o dano contínuo, ${vo(PRECO_DO_CONTINUO)}; o que fica no texto, pela força que você der a ele — e quanto mais cedo entra, mais caro: na 2ª falha ${multiplicador("1")}, na 1ª ${multiplicador("0")} e de imediato ${multiplicador("imediato")} (vem junto com o veneno, sem esperar falha nenhuma). O preço de cada um aparece ao lado dele e na lista de acrescentar.</p>
       ${LISTAS.map((nome) => this.#listaDeEfeitos(nome)).join("")}
+      <div class="vn-linha vn-soma"><span>Efeitos secundários: <b>${vo(precoDosEfeitos(s))}</b> · o veneno sem eles: ${vo(precoDaBase(s))} · a dose: <b>${vo(precoDoVeneno(s))}</b></span></div>
       <div class="vn-linha">
         <label class="${NO_SISTEMA.acumula ? "" : "vn-travada"}" title="${NO_SISTEMA.acumula ? "" : "O sistema ainda não tem esta mecânica: fica travada até ele ter."}"><input type="checkbox" data-campo="acumula" ${s.acumula ? "checked" : ""} ${NO_SISTEMA.acumula ? "" : "disabled"}> Cada nova dose em quem já está envenenado soma ${ACUMULO_POR_DOSE} na dificuldade${NO_SISTEMA.acumula ? "" : " <small>(ainda não no sistema)</small>"}</label>
       </div>
@@ -269,24 +283,31 @@ export class CriacaoVenenoApp extends ApplicationV2 {
     </div>`;
   }
 
-  /** Uma lista de efeitos (o imediato ou uma falha), com o que já tem e o "acrescentar". */
+  /**
+   * Uma lista de efeitos (o imediato ou uma falha), com o que já tem — cada um
+   * com o preço dele neste momento — e o "acrescentar", com o preço de cada
+   * opção aqui (o multiplicador do momento no título).
+   */
   #listaDeEfeitos(nome) {
     const efeitos = this.#lista(nome) ?? [];
+    const preco = (e) => `<small class="vn-preco" title="O preço deste efeito ${nome === "imediato" ? "de imediato" : `na ${Number(nome) + 1}ª falha`} (${multiplicador(nome)})">+${vo(precoDoEfeitoEm(e, nome))}</small>`;
     const linhas = efeitos.map((e, i) => {
       let campo = "";
       if (e.tipo === "condicao") {
-        campo = `<select data-efeito-lista="${nome}" data-indice="${i}" data-sub="id">${opcoes(CONDICOES_DO_VENENO, e.id)}</select>`;
+        campo = `<select data-efeito-lista="${nome}" data-indice="${i}" data-sub="id">${opcoes(CONDICOES_DO_VENENO.map(([id, n]) => [id, `${n} (${vo(precoDoEfeitoEm({ tipo: "condicao", id }, nome))})`]), e.id)}</select>`;
       } else if (e.tipo === "continuo") {
         campo = `<span>Dano contínuo de</span> <select data-efeito-lista="${nome}" data-indice="${i}" data-sub="dano">${opcoes(TIPOS_DE_CONTINUO.map((d) => [d, ROTULO_DO_DANO[d]]), e.dano)}</select> <small>(1 por turno)</small>`;
       } else {
-        campo = `<input type="text" class="vn-texto" data-efeito-lista="${nome}" data-indice="${i}" data-sub="texto" value="${esc(e.texto)}" placeholder="O que acontece (fica no texto; ex.: não distingue aliados de inimigos)">`;
+        campo = `<input type="text" class="vn-texto" data-efeito-lista="${nome}" data-indice="${i}" data-sub="texto" value="${esc(e.texto)}" placeholder="O que acontece (fica no texto; ex.: não distingue aliados de inimigos)">
+          <select data-efeito-lista="${nome}" data-indice="${i}" data-sub="forca" title="A força do efeito decide o preço dele">${opcoes(Object.entries(FORCAS).map(([k, f]) => [k, `${f.nome} — ${f.exemplo} (${vo(precoDoEfeitoEm({ tipo: "texto", texto: "x", forca: k }, nome))})`]), e.forca ?? FORCA_PADRAO)}</select>`;
       }
-      return `<div class="vn-efeito">${campo}<button type="button" class="vn-tirar" data-acao="tirar-efeito" data-lista="${nome}" data-indice="${i}" title="Tirar">✕</button></div>`;
+      return `<div class="vn-efeito">${campo}${preco(e)}<button type="button" class="vn-tirar" data-acao="tirar-efeito" data-lista="${nome}" data-indice="${i}" title="Tirar">✕</button></div>`;
     }).join("");
     const acrescentar = `<select data-acrescentar="${nome}"><option value="">+ acrescentar…</option>
-      <optgroup label="Condição">${CONDICOES_DO_VENENO.map(([id, n]) => `<option value="c:${id}">${esc(n)}</option>`).join("")}</optgroup>
-      <option value="continuo">Dano contínuo…</option><option value="texto">Outro efeito (texto)…</option></select>`;
-    return `<div class="vn-lista"><div class="vn-lista-titulo">${TITULO_DA_LISTA[nome]}</div>${linhas}<div class="vn-efeito">${acrescentar}</div></div>`;
+      <optgroup label="Condição">${CONDICOES_DO_VENENO.map(([id, n]) => `<option value="c:${id}">${esc(n)} (+${vo(precoDoEfeitoEm({ tipo: "condicao", id }, nome))})</option>`).join("")}</optgroup>
+      <option value="continuo">Dano contínuo… (+${vo(precoDoEfeitoEm({ tipo: "continuo", dano: "veneno" }, nome))})</option>
+      <option value="texto">Outro efeito (texto)… (pela força: +${vo(precoDoEfeitoEm({ tipo: "texto", texto: "x", forca: "leve" }, nome))} a +${vo(precoDoEfeitoEm({ tipo: "texto", texto: "x", forca: "extremo" }, nome))})</option></select>`;
+    return `<div class="vn-lista"><div class="vn-lista-titulo">${TITULO_DA_LISTA[nome]} <small class="vn-mult">— preço ${multiplicador(nome)}</small></div>${linhas}<div class="vn-efeito">${acrescentar}</div></div>`;
   }
 
   _replaceHTML(result, content) {
@@ -348,6 +369,9 @@ const ESTILO_VENENO = `<style>
   .ligeia-veneno .vn-efeito { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
   .ligeia-veneno .vn-efeito select { width: auto; }
   .ligeia-veneno .vn-tirar { flex: 0 0 auto; width: auto; padding: 0 8px; }
+  .ligeia-veneno .vn-preco { white-space: nowrap; opacity: .85; }
+  .ligeia-veneno .vn-mult { font-weight: normal; opacity: .75; }
+  .ligeia-veneno .vn-soma { justify-content: flex-end; }
   .ligeia-veneno .vn-bloco { border: 1px solid var(--color-border-light-primary, #8886); border-radius: 6px; padding: 6px 10px; }
   .ligeia-veneno .vn-bloco h3 { margin: 8px 0 2px; font-size: 1em; border-bottom: 1px solid var(--color-border-light-primary, #8884); }
   .ligeia-veneno .vn-bloco p { margin: 2px 0; }
