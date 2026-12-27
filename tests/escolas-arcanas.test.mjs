@@ -8,7 +8,10 @@
 //   - cada Escola Arcana pede a Palavra Arcana dela (na ficha, nas escolhidas ou na mesma compra): o personagem
 //     não sai sem ela; no NPC, só o aviso;
 //   - o Pacto, o Primeiro Aspecto, o Juramento e a Presa de Caça, uma vez só — também o "[Qualquer]" do livro:
-//     a segunda opção some das listas e não entra na compra.
+//     a segunda opção some das listas e não entra na compra;
+//   - a chave já no Avançado na Criação Rápida (27/12, 11:25): o Avançado pelo preço da lista, do XP de criação ou
+//     do de raça (o que não cabe não entra), a escolha que muda e leva o Avançado junto, outra vocação que o tira,
+//     o Resumo, a ficha criada (conferida com o sistema), o NPC e a chave que a ficha já tem (sobe na Evolução).
 import fs from 'fs';
 import path from 'path';
 
@@ -163,7 +166,8 @@ await appC.irPara(3);
 await appC.adicionarHabilidade(ch('habilidades', 'Palavra Arcana [exitium]'), 'creation');
 await appC.adicionarHabilidade(ch('habilidades', 'Escola Arcana [energio]'), 'creation');
 html = appC.element.filho.innerHTML;
-ok(appC.criacao.habilidades.some((x) => x.chave === ch('habilidades', 'Escola Arcana [energio]')) && html.includes('Escola Arcana [exitium] — chave, de graça')
+ok(appC.criacao.habilidades.some((x) => x.chave === ch('habilidades', 'Escola Arcana [energio]'))
+   && /Escola Arcana \[exitium\] <span class="tag chave"[^>]*>chave<\/span>[\s\S]*?<b>0<\/b> <small>\(chave, de graça\)<\/small>/.test(html)
    && /Escola Arcana \[ignis\]<\/span>[\s\S]*?\+ criação <b>20<\/b>/.test(html),
    'passo 3: a Escola Arcana [energio] comprada; a chave segue de graça; a [ignis] à venda por 20');
 ok(C.problemasDaCriacao(appC.criacao, cat).some((p) => p.includes('Escola Arcana [energio] pede a Palavra Arcana [energio]'))
@@ -315,6 +319,98 @@ const npcCriacao = { ...comChave({ livre: true }), habilidades: [{ chave: ch('ha
 ok(!C.problemasDaCriacao(npcCriacao, cat).some((p) => p.includes('pede a Palavra'))
    && C.avisosDaCriacao(npcCriacao, cat).some((a) => a.includes('Escola Arcana [energio] pede a Palavra Arcana [energio]')),
    'na Criação Rápida do NPC: a escola a mais sem a palavra — aviso, não impedimento');
+
+console.log('8) Criação Rápida: a chave já no Avançado');
+const atorB = fichaDe([], []);
+const appB = new C.CriacaoPersonagemApp(atorB, { catalogo: cat });
+await appB.render();
+await appB.escolher('raca', ch('racas', 'Humano'));
+await appB.escolher('vocacao', ch('vocacoes', 'Bárbaro'));
+await appB.irPara(3);
+html = appB.element.filho.innerHTML;
+ok(/Fúria <span class="tag chave"[^>]*>chave<\/span>[\s\S]*?<select data-chave-avancado="Fúria">[\s\S]*?XP de criação \(\+40\)[\s\S]*?XP de raça \(\+40\)/.test(html)
+   && /<b>0<\/b> <small>\(chave, de graça\)<\/small>/.test(html),
+   'passo 3: a Fúria na primeira linha da tabela — o Básico de graça e o Avançado à venda por 40, no XP de criação ou no de raça');
+await appB.mudarChaveNoAvancado('Fúria', 'creation');
+let bB = C.bolsosDaCriacao(appB.criacao, cat);
+html = appB.element.filho.innerHTML;
+ok(bB.chavesNoAvancado.length === 1 && bB.chavesNoAvancado[0].total === 40 && bB.criacao.habilidades === 40 && bB.criacao.resta === 20
+   && /<small class="cr-conta">B 0 \+ A 40<\/small> <b>40<\/b>/.test(html) && /<option value="creation" selected>/.test(html),
+   'a Fúria no Avançado com o XP de criação: 0 + 40 — restam 20 dos 60');
+avisos.length = 0;
+await appB.mudarChaveNoAvancado('Fúria', 'race');
+ok(appB.criacao.chavesNoAvancado.furia === 'creation' && avisos.some(([t, m]) => t === 'warn' && m.includes('O XP de raça não dá conta do Avançado de Fúria (40; restam 20)')),
+   'no XP de raça (os 20 do Humano) não cabe: fica no de criação, com o aviso');
+await appB.mudarChaveNoAvancado('Fúria', '');
+ok(!Object.keys(appB.criacao.chavesNoAvancado).length && C.bolsosDaCriacao(appB.criacao, cat).criacao.resta === 60, '"só o Básico": a chave volta a sair de graça, com os 60 inteiros');
+await appB.mudarChaveNoAvancado('Fúria', 'creation');
+appB.criacao.atributos = { forca: 5, agilidade: 3, vigor: 3, mente: 2, percepcao: 2 };
+appB.criacao.dadoDeMelhoria = C.dadosDeMelhoria(humano)[0] ?? '';
+await appB.irPara(5);
+html = appB.element.filho.innerHTML;
+ok(html.includes('Fúria (chave, Avançado) — 40 de XP de criação; o Básico de graça') && !C.problemasDaCriacao(appB.criacao, cat).length,
+   'o Resumo: a Fúria (chave, Avançado), 40 do XP de criação — e nada impede criar');
+await C.aplicarCriacao(atorB, appB.criacao, cat);
+const furia = atorB.items.find((i) => i.name === 'Fúria');
+g = gastos(atorB);
+ok(furia?.system.level === 'A' && furia.system.xpSourceA === 'creation' && atorB.items.filter((i) => i.name === 'Fúria').length === 1
+   && g.mod.creation === 40 && g.mod[''] === 0 && g.iguais,
+   `Criar: a Fúria entra uma vez, no Avançado, com a subida paga pelo XP de criação (${g.mod.creation})${X ? ` — e o sistema conta igual (${JSON.stringify(g.sis)})` : ''}`);
+const furiaVoc = atorB.items.find((i) => i.type === 'vocacao');
+const appEB = new E.EvolucaoApp(atorB, { catalogo: cat });
+await appEB.render();
+ok(furiaVoc.system.keySkills.map((k) => k.name).join() === 'Fúria' && appEB.element.filho.innerHTML.includes('Básico de graça (chave da vocação) + Avançado 40 (criação)'),
+   'a vocação segue com a Fúria como chave; na Evolução, a linha dela: o Básico de graça e o Avançado 40 pago com o XP de criação');
+
+// A chave de escolha: o Avançado vai junto quando a escolha muda; outra vocação o tira.
+const atorM2 = fichaDe([], []);
+const appM2 = new C.CriacaoPersonagemApp(atorM2, { catalogo: cat });
+await appM2.render();
+await appM2.escolher('raca', ch('racas', 'Humano'));
+await appM2.escolher('vocacao', ch('vocacoes', 'Mago'));
+await appM2.escolherChave(ch('habilidades', 'Escola Arcana [exitium]'));
+await appM2.irPara(3);
+await appM2.mudarChaveNoAvancado('Escola Arcana [exitium]', 'creation');
+await appM2.escolherChave(ch('habilidades', 'Escola Arcana [energio]'));
+let bM = C.bolsosDaCriacao(appM2.criacao, cat);
+ok(bM.chavesNoAvancado.map((x) => x.nome).join() === 'Escola Arcana [energio]' && bM.criacao.habilidades === 40,
+   'o Mago troca a escola da chave (exitium → energio): o Avançado comprado vai junto (40)');
+await appM2.escolher('vocacao', ch('vocacoes', 'Guerreiro'));
+ok(!Object.keys(appM2.criacao.chavesNoAvancado).length && C.bolsosDaCriacao(appM2.criacao, cat).criacao.habilidades === 0,
+   'outra vocação: o Avançado da chave de antes sai (o Impulso de Combate começa no Básico)');
+
+// O NPC: Básico ou Avançado, de referência.
+const npcC = fichaDe([], [], { tipo: 'npc' });
+const appNC = new C.CriacaoPersonagemApp(npcC, { catalogo: cat });
+await appNC.render();
+await appNC.escolher('raca', ch('racas', 'Humano'));
+await appNC.escolher('vocacao', ch('vocacoes', 'Bárbaro'));
+await appNC.irPara(3);
+html = appNC.element.filho.innerHTML;
+ok(/<select data-chave-avancado="Fúria"><option value="" selected>Básico \(0\)<\/option>\s*<option value="creation" >Avançado \(40\)<\/option>/.test(html),
+   'no NPC: a Fúria no Básico (0) ou no Avançado (40), de referência');
+await appNC.mudarChaveNoAvancado('Fúria', 'race');
+ok(appNC.criacao.chavesNoAvancado.furia === 'creation' && C.referenciaDaCriacao(appNC.criacao, cat).habilidades === 40,
+   'no NPC, a Fúria no Avançado: 40 no custo de referência (sem bolso a escolher)');
+await C.aplicarCriacao(npcC, appNC.criacao, cat);
+ok(npcC.items.find((i) => i.name === 'Fúria')?.system.level === 'A', 'e o NPC nasce com a Fúria no Avançado');
+
+// A ficha que já tem a chave, sem começar do zero: ela fica como está (sobe na Evolução).
+const velhoB = fichaDe([humano, doCat('vocacoes', 'Bárbaro')], [['Fúria', { level: 'B', xpSource: '' }]]);
+const appV = new C.CriacaoPersonagemApp(velhoB, { catalogo: cat });
+await appV.render();
+appV.criacao.limpar = true;
+await appV.irPara(3);
+await appV.mudarChaveNoAvancado('Fúria', 'creation');
+const marcada = appV.criacao.chavesNoAvancado.furia === 'creation';
+appV.criacao.limpar = false;
+await appV.render();
+html = appV.element.filho.innerHTML;
+avisos.length = 0;
+await appV.mudarChaveNoAvancado('Fúria', 'creation');
+ok(marcada && !Object.keys(appV.criacao.chavesNoAvancado).length && html.includes('a ficha já tem — suba-a na Evolução')
+   && avisos.some(([t, m]) => t === 'warn' && m.includes('A ficha já tem Fúria')),
+   'começar do zero desmarcado: a Fúria que a ficha já tem fica como está — o Avançado marcado antes sai, e o aviso manda para a Evolução');
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTudo certo.');
 process.exit(falhas ? 1 : 0);

@@ -205,7 +205,7 @@ ok(html.includes('Pontos restantes: <b>0</b>') && app.criacao.atributos.mente ==
 await app.irPara(3);
 html = app.element.filho.innerHTML;
 ok(html.includes('Das suas listas') && html.includes('Complicações') && html.includes('Fora das listas')
-   && html.includes('Escola Arcana [ignis] — chave, de graça') && html.includes('(dobro)') && html.includes('+ raça')
+   && /Escola Arcana \[ignis\] <span class="tag chave"[^>]*>chave<\/span>[\s\S]*?<b>0<\/b> <small>\(chave, de graça\)<\/small>/.test(html) && html.includes('(dobro)') && html.includes('+ raça')
    && html.includes('Comprar no nível:'),
    'passo 3: as três colunas, a chave escolhida de graça, o dobro fora das listas, o XP de raça e o nível da compra');
 const linhaKreo = /Escola Arcana \[kreo\]<\/span>[\s\S]*?\+ criação <b>(\d+)<\/b>/.exec(html);

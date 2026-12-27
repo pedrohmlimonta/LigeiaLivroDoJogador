@@ -226,6 +226,11 @@
  *           famílias de uma só valem nas compras da Criação Rápida e da
  *           Evolução (chaves.mjs), não no que a ficha já tem.
  *
+ *  0.51.0 — A CHAVE NO AVANÇADO NA CRIAÇÃO RÁPIDA (pedido de 27/12, 11:25).
+ *           Nada a migrar: a chave comprada no Avançado nasce na ficha no
+ *           Avançado, com o bolso da subida — as fichas que já existem
+ *           continuam como estão.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
