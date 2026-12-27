@@ -231,6 +231,12 @@
  *           Avançado, com o bolso da subida — as fichas que já existem
  *           continuam como estão.
  *
+ *  0.52.0 — O ATRIBUTO DO NÍVEL (pedido de 27/12, 11:57). Nada a migrar: a
+ *           marca (flags.ligeia-livro-do-jogador.atributosDoNivel) nasce na
+ *           primeira mudança de XP de cada ficha, contando a partir do nível
+ *           que o XP dela dá — os níveis ganhos antes não abrem a caixa
+ *           (ver nivel.mjs).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
