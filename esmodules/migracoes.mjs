@@ -219,6 +219,13 @@
  *           que ainda são os de antes; na ficha, as linhas de desarmar e
  *           armar e o parágrafo de preparar). A ameaça natural não muda.
  *
+ *  0.50.0 — AS ESCOLAS ARCANAS A MAIS (pedido de 27/12). Nada a migrar: a
+ *           chave com o Básico de graça e o Avançado e o Épico pelo preço
+ *           da lista é a conta do sistema de 27/12 (helpers/xp.mjs), que lê
+ *           as fichas como estão; a Escola Arcana que se repete e as
+ *           famílias de uma só valem nas compras da Criação Rápida e da
+ *           Evolução (chaves.mjs), não no que a ficha já tem.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

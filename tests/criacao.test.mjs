@@ -208,7 +208,9 @@ ok(html.includes('Das suas listas') && html.includes('Complicações') && html.i
    && html.includes('Escola Arcana [ignis] — chave, de graça') && html.includes('(dobro)') && html.includes('+ raça')
    && html.includes('Comprar no nível:'),
    'passo 3: as três colunas, a chave escolhida de graça, o dobro fora das listas, o XP de raça e o nível da compra');
-ok(!html.includes('Escola Arcana [kreo]') && !html.includes('Escola Arcana [Único]'), 'a escolha é única: as outras Escolas Arcanas não aparecem para comprar');
+const linhaKreo = /Escola Arcana \[kreo\]<\/span>[\s\S]*?\+ criação <b>(\d+)<\/b>/.exec(html);
+ok(linhaKreo?.[1] === '20' && !/Escola Arcana \[ignis\]<\/span>/.test(html) && !html.includes('Escola Arcana [Único]'),
+   'a Escola Arcana se compra de novo (27/12): as outras escolas ficam nas listas, pelo preço normal (Escola Arcana [kreo]: 20); a chave (ignis) e a genérica, não');
 const ignis = ch('habilidades', 'Palavra Arcana [ignis]');
 const lumo = ch('habilidades', 'Palavra Arcana [lumo]');
 const silenciosa = ch('habilidades', 'Magia Silenciosa');
@@ -570,8 +572,16 @@ ok(K.familiaDaChave('Pacto [Único]') === 'Pacto' && K.familiaDaChave('Juramento
    && K.familiaDaChave('Primeiro Aspecto') === 'Primeiro Aspecto' && K.familiaDaChave('Escola Arcana [Único]') === 'Escola Arcana'
    && K.familiaDaChave('Pacto [Abissal]') === '' && K.familiaDaChave('Fúria') === '',
    'a família da chave genérica ("[Único]", "[Qualquer]" e as da 0.11.0, sem marca); uma opção não é genérica');
-ok(K.escolhaUnica('Pacto [Único]') && K.escolhaUnica('Primeiro Aspecto') && !K.escolhaUnica('Presa de Caça [Qualquer]'),
-   'Único (uma vez só) e Qualquer (compra-se de novo com outro subgrupo)');
+ok(K.escolhaUnica('Pacto [Único]') && K.escolhaUnica('Primeiro Aspecto') && K.escolhaUnica('Juramento [Qualquer]') && K.escolhaUnica('Presa de Caça [Qualquer]')
+   && !K.escolhaUnica('Escola Arcana [Único]') && !K.escolhaUnica('Escola Arcana') && !K.escolhaUnica('Escola Arcana [ignis]') && !K.escolhaUnica('Fúria'),
+   'uma vez só (27/12): Pacto, Primeiro Aspecto, Juramento e Presa de Caça — o "[Qualquer]" do livro também; a Escola Arcana se repete (uma por palavra)');
+ok(K.familiaQueSeRepete('Escola Arcana') && !K.familiaQueSeRepete('Juramento') && K.CHAVES_QUE_SE_REPETEM.join() === 'Escola Arcana',
+   'a única família que se repete: a Escola Arcana');
+const deUmaSo = K.familiasDeUmaSo(cat.vocacoes);
+ok(['Pacto', 'Juramento', 'Presa de Caça', 'Primeiro Aspecto', 'Segundo Aspecto', 'Terceiro Aspecto'].every((f) => deUmaSo.has(f)) && !deUmaSo.has('Escola Arcana')
+   && K.familiaJaTomada('Juramento [Vingança]', ['Juramento [Devoção]'], deUmaSo) === 'Juramento' && K.familiaJaTomada('Juramento [Vingança]', ['Juramento [Vingança]'], deUmaSo) === ''
+   && K.familiaJaTomada('Escola Arcana [ignis]', ['Escola Arcana [kreo]'], deUmaSo) === '',
+   'as famílias de uma só (das vocações do compêndio e os três Aspectos) e a segunda opção que repetiria uma delas — a Escola Arcana nunca');
 const opcoes = (f) => K.variantesDaFamilia(f, cat.habilidades).length;
 ok(opcoes('Pacto') === 6 && opcoes('Juramento') === 3 && opcoes('Primeiro Aspecto') === 26 && opcoes('Escola Arcana') === 28
    && opcoes('Presa de Caça') === 19, 'as opções: 6 pactos, 3 juramentos, 26 aspectos, 28 escolas, 19 presas de caça');

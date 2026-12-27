@@ -142,7 +142,12 @@ ok(E.niveisDe(H('Atletismo')).join() === 'B,A' && E.nivelDaCompraPara(H('Atletis
 const naFicha = (nome) => ator.items.find((i) => i.name === nome);
 ok(E.custoDaSubida(naFicha('Atletismo'), ctx, 'A').total === 30 && E.custoDaSubida(naFicha('Magia Silenciosa'), ctx, 'A').total === 60,
    'subir: Atletismo ao Avançado 30; Magia Silenciosa (fora das listas) 60');
-ok(E.custoDaSubida(naFicha('Impulso de Combate'), ctx, 'A').total === 0, 'subir a chave da vocação: de graça (o sistema não cobra nível nenhum dela)');
+const subidaDaChave = E.custoDaSubida(naFicha('Impulso de Combate'), ctx, 'A');
+ok(subidaDaChave.total === 40 && subidaDaChave.passos.length === 1 && subidaDaChave.passos[0].mult === 1 && !subidaDaChave.passos[0].motivo,
+   'subir a chave da vocação (27/12): só o Básico é de graça — o Avançado, o preço de uma habilidade da lista (40), nunca o dobro');
+ok(E.precoDoDegrau(H('Impulso de Combate'), ctx, 'B', 'creation').total === 0 && E.precoDoDegrau(H('Impulso de Combate'), ctx, 'B', 'creation').motivo === 'chave'
+   && E.precoDoDegrau(H('Impulso de Combate'), ctx, 'E', '').total === 80,
+   'a chave degrau por degrau: Básico 0 ("chave"); Épico 80 (o preço cheio, da lista)');
 ok(E.proximosNiveis(naFicha('Medicina')).length === 0 && E.proximosNiveis(naFicha('Contragolpe')).length === 0
    && E.proximosNiveis(naFicha('Atletismo')).join() === 'A',
    'Medicina já no Avançado (não tem Épico) e Contragolpe concedido: não sobem; o Atletismo sobe ao Avançado');
@@ -214,21 +219,23 @@ let aberta = fichaComGenerica(bruxo);
 ctx = E.contextoDaFicha(aberta);
 ok([...ctx.abertas].join() === 'Pacto' && E.chaveAbertaDe(H('Pacto [Abissal]'), ctx) === 'Pacto' && E.chaveAbertaDe(H('Atletismo'), ctx) === '',
    'a família da chave por escolher (Pacto) e as opções dela');
-ok(E.custoDaCompra(H('Pacto [Abissal]'), ctx, 'A', { comoChave: true }).total === 0 && E.custoDaCompra(H('Pacto [Abissal]'), ctx, 'A').total === 60,
-   'a opção que vira a chave: de graça até o Avançado (sem ela, 20 + 40)');
+ok(E.custoDaCompra(H('Pacto [Abissal]'), ctx, 'A', { comoChave: true }).total === 40 && E.custoDaCompra(H('Pacto [Abissal]'), ctx, 'B', { comoChave: true }).total === 0
+   && E.custoDaCompra(H('Pacto [Abissal]'), ctx, 'A').total === 60,
+   'a opção que vira a chave: o Básico de graça, o Avançado pelo preço da lista — 0 + 40 (sem virar a chave, 20 + 40)');
 ok(E.proximosNiveis(aberta.items.find((i) => i.name === 'Pacto [Único]')).length === 0, 'a genérica na ficha não sobe (é só o lugar da escolha)');
 let appA = new E.EvolucaoApp(aberta, { catalogo: cat });
 await appA.render();
 html = appA.element.filho.innerHTML;
 ok(html.includes('Pacto [Único] <span class="tag nv-B">Básico</span> <span class="tag chave">por escolher</span>')
-   && html.includes('compre uma opção de Pacto nas listas: ela vira a chave, de graça'),
+   && html.includes('compre uma opção de Pacto nas listas: ela vira a chave, o Básico de graça'),
    'na ficha: a genérica, "por escolher", com a dica de comprar uma opção');
 ok(/Pacto \[Abissal\] <span class="tag chave"[^>]*>vira a chave<\/span>[\s\S]*?\+ <b>0<\/b>/.test(html),
    'nas listas: cada Pacto marcado "vira a chave", por 0');
 await appA.comprar(chave('Pacto [Abissal]'), 'A');
 conta = E.contaDaEvolucao(aberta, cat, appA.evolucao);
-ok(conta.total === 0 && conta.compras[0].viraChave === 'Pacto' && !/Pacto \[Celestial\]/.test(appA.element.filho.innerHTML),
-   'o Pacto [Abissal] até o Avançado na compra: 0, vira a chave; os outros Pactos saem (é Único)');
+ok(conta.total === 40 && conta.compras[0].viraChave === 'Pacto' && conta.compras[0].passos.map((p) => p.total).join() === '0,40'
+   && !/Pacto \[Celestial\]/.test(appA.element.filho.innerHTML),
+   'o Pacto [Abissal] até o Avançado na compra: 0 + 40 (vira a chave: o Básico de graça); os outros Pactos saem (é Único)');
 await appA.comprar(chave('Atletismo'));
 await appA.confirmar();
 const voc = aberta.items.find((i) => i.type === 'vocacao');
@@ -236,23 +243,28 @@ ok(aberta.opcoesDaCriacao?.ligeiaChaveEscolhida === true && voc.system.keySkills
    && !voc.system.keySkills.some((k) => k.name === 'Pacto [Único]') && !aberta.items.some((i) => i.name === 'Pacto [Único]'),
    'Comprar: o Pacto [Abissal] vira a chave do Bruxo (no lugar da genérica, que sai da ficha) — sem o gancho trocar duas vezes');
 xp = E.xpDeProgresso(aberta);
-ok(xp.gasto === 20 && avisos.at(-1)?.[1].includes('Pacto [Abissal] (Avançado) — a chave da vocação'),
-   `depois: só o Atletismo (fora das listas do Bruxo e do Humano: 20) saiu do XP de progresso; o Pacto é a chave (gasto ${xp.gasto})`);
-// Juramento [Qualquer]: a primeira opção vira a chave; a segunda paga.
+ok(xp.gasto === 60 && avisos.at(-1)?.[1].includes('Pacto [Abissal] (Avançado) — a chave da vocação'),
+   `depois: o Atletismo (fora das listas do Bruxo e do Humano: 20) e o Avançado do Pacto (40) saíram do XP de progresso; o Básico, a chave, não (gasto ${xp.gasto})`);
+// Juramento [Qualquer] (27/12): uma vez só — a primeira opção vira a chave; a segunda não se compra.
 const paladino = doCat('vocacoes', 'Paladino');
 aberta = fichaComGenerica(paladino);
 appA = new E.EvolucaoApp(aberta, { catalogo: cat });
 await appA.render();
 const juramentos = cat.habilidades.filter((h) => /^Juramento \[/.test(h.name) && !/Qualquer/.test(h.name)).slice(0, 2);
+ok(E.habilidadesParaEvoluir(aberta, cat, appA.evolucao).listas.filter((h) => /^Juramento \[/.test(h.name)).length === 3,
+   'antes: os três Juramentos nas listas do Paladino');
+avisos.length = 0;
 for (const j of juramentos) await appA.comprar(j.chave);
 conta = E.contaDaEvolucao(aberta, cat, appA.evolucao);
-ok(conta.compras.length === 2 && conta.compras[0].total === 0 && conta.compras[0].viraChave === 'Juramento'
-   && conta.compras[1].total === E.custoDaCompra(juramentos[1], conta.ctx, 'B').total && conta.compras[1].total > 0 && !conta.compras[1].viraChave,
-   `dois Juramentos (Qualquer): o primeiro (${juramentos[0].name}) vira a chave, de graça; o segundo paga ${conta.compras[1].total}`);
+ok(conta.compras.length === 1 && conta.compras[0].total === 0 && conta.compras[0].viraChave === 'Juramento'
+   && avisos.some(([t, m]) => t === 'warn' && m.includes(`${juramentos[1].name}: Juramento é uma só`))
+   && !E.habilidadesParaEvoluir(aberta, cat, appA.evolucao).listas.some((h) => /^Juramento \[/.test(h.name)),
+   `um Juramento só: o primeiro (${juramentos[0].name}) vira a chave, de graça; o segundo não entra na compra (aviso) e os outros saem das listas`);
 await appA.confirmar();
 const vocP = aberta.items.find((i) => i.type === 'vocacao');
-ok(vocP.system.keySkills.filter((k) => /^Juramento \[/.test(k.name)).map((k) => k.name).join() === juramentos[0].name,
-   'a chave do Paladino é o primeiro Juramento; o segundo fica como habilidade comprada');
+ok(vocP.system.keySkills.filter((k) => /^Juramento \[/.test(k.name)).map((k) => k.name).join() === juramentos[0].name
+   && aberta.items.filter((i) => /^Juramento \[/.test(i.name)).length === 1,
+   'a chave do Paladino é o Juramento comprado — e é o único na ficha');
 
 console.log('7) A janela acompanha a ficha');
 const appB = new E.EvolucaoApp(ator, { catalogo: cat });

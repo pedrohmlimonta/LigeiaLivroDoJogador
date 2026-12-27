@@ -26,6 +26,14 @@
  * As chaves das versões até a 0.11.0 ("Primeiro Aspecto", "Escola Arcana",
  * sem a marca) continuam reconhecidas como genéricas.
  *
+ * UMA VEZ SÓ, MENOS A ESCOLA ARCANA (pedido de 27/12): o personagem tem um
+ * Pacto, um Primeiro Aspecto, um Juramento e uma Presa de Caça — a outra
+ * opção da família não se compra. A Escola Arcana é a única chave que se
+ * compra várias vezes, uma por Palavra Arcana: a primeira é a chave (o
+ * Básico de graça); as seguintes, habilidades da lista do Mago, pelo preço
+ * normal. (Até a 0.49.0, a marca "[Qualquer]" do livro deixava repetir o
+ * Juramento e a Presa de Caça, e a Escola Arcana, "[Único]", não.)
+ *
  * As funções exportadas não dependem do Foundry (testes em Node).
  */
 
@@ -60,15 +68,20 @@ export function familiaDaChave(nome) {
 /** É uma chave genérica (um lugar marcado para a escolha)? */
 export const eChaveDeEscolha = (nome) => !!familiaDaChave(nome);
 
+/** As famílias de chave de escolha que se compram várias vezes (27/12): só a Escola Arcana, uma por palavra. */
+export const CHAVES_QUE_SE_REPETEM = Object.freeze(["Escola Arcana"]);
+/** Esta família se compra de novo, com outro subgrupo? */
+export const familiaQueSeRepete = (familia) => CHAVES_QUE_SE_REPETEM.some((f) => normalizar(f) === normalizar(familia));
+
 /**
- * Escolha "Único" — uma vez só da mesma lista (Pacto, Primeiro Aspecto,
- * Escola Arcana) — ou "Qualquer", que se compra de novo com outro subgrupo
- * (Juramento, Presa de Caça).
+ * A chave de escolha é de UMA VEZ SÓ (Pacto, Primeiro Aspecto, Juramento,
+ * Presa de Caça — a outra opção da família não se compra)? A Escola Arcana
+ * não: se compra de novo, uma por palavra (27/12). Um nome que não é chave
+ * genérica: false.
  */
 export function escolhaUnica(nome) {
-  const m = String(nome ?? "").trim().match(MARCA);
-  if (m) return semAcento(m[2]) === "unico";
-  return ANTIGAS.has(normalizar(nome));
+  const familia = familiaDaChave(nome);
+  return !!familia && !familiaQueSeRepete(familia);
 }
 
 /** O subgrupo de um nome com colchetes: "Pacto [Abissal]" → "Abissal". */
@@ -81,6 +94,37 @@ export function subgrupoDe(nome) {
 export function daFamilia(nome, familia) {
   if (!familia || eChaveDeEscolha(nome)) return false;
   return normalizar(nome).startsWith(`${normalizar(familia)} [`);
+}
+
+/**
+ * As famílias de que o personagem tem UMA só: o Primeiro, o Segundo e o
+ * Terceiro Aspecto e as chaves de escolha das vocações que não se repetem
+ * (o Pacto, o Juramento, a Presa de Caça... — a Escola Arcana se repete,
+ * uma por palavra: ver escolhaUnica). vocacoes: as do compêndio, as do
+ * mundo, as da ficha — o que tiver system.keySkills.
+ */
+export function familiasDeUmaSo(vocacoes = []) {
+  const out = new Set(["Primeiro Aspecto", "Segundo Aspecto", "Terceiro Aspecto"]);
+  for (const voc of vocacoes ?? []) {
+    for (const k of voc?.system?.keySkills ?? []) {
+      const f = familiaDaChave(k?.name);
+      if (f && escolhaUnica(k.name)) out.add(f);
+    }
+  }
+  return out;
+}
+
+/**
+ * A família de uma só que esta habilidade repetiria — o personagem já tem
+ * (ou já leva) outra opção dela: o nome da família, ou "".
+ */
+export function familiaJaTomada(nome, nomesQueTem, familias) {
+  const este = normalizar(nome);
+  for (const f of familias ?? []) {
+    if (!daFamilia(nome, f)) continue;
+    if ([...(nomesQueTem ?? [])].some((n) => n && normalizar(n) !== este && daFamilia(n, f))) return f;
+  }
+  return "";
 }
 
 /** As opções de uma família numa lista de habilidades (entradas do catálogo ou documentos), em ordem. */
@@ -179,7 +223,7 @@ async function perguntarEscolha(actor, vocacao, familia, opcoes) {
   const content = `<div class="ligeia-chave-escolha">
       <p><b>${esc(vocacao.name)}</b>: a habilidade-chave é uma escolha — <b>${esc(familia)}</b>.
         A escolhida entra na ficha de graça, como chave da vocação.</p>
-      ${escola ? "<p><em>A Escola Arcana é de uma Palavra Arcana que você tenha aprendido.</em></p>" : ""}
+      ${escola ? "<p><em>A Escola Arcana é de uma Palavra Arcana que você tenha aprendido. As outras escolas (de outras palavras) se compram depois, pelo preço normal.</em></p>" : ""}
       <select name="opcao" style="width:100%">${opts}</select>
       <p class="ligeia-chave-resumo" style="max-height:220px;overflow-y:auto;font-size:0.92em;opacity:0.85">${resumo(opcoes[0])}</p>
     </div>`;

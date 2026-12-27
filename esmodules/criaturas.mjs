@@ -348,7 +348,8 @@ export function contaDasHabilidades(estado, cat) {
  * As habilidades que a janela oferece: todas (as criaturas pagam o preço
  * normal) — o humanoide, separadas em "da vocação" e "fora". Sem as já
  * escolhidas, a chave e as outras opções de uma família de uma só (outro
- * Pacto, outra Escola Arcana) já escolhida.
+ * Pacto, outro Juramento, outra Presa de Caça) já escolhida — a Escola
+ * Arcana se repete, uma por palavra (27/12).
  */
 export function habilidadesParaCriatura(estado, cat) {
   const ctxH = contextoDasHabilidades(estado, cat);

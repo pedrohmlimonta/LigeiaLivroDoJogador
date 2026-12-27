@@ -24,10 +24,18 @@
  *
  * O PREÇO é a conta do sistema (helpers/xp.mjs: skillStepCosts) no bolso de
  * progresso: cada nível custa o seu preço cheio e os níveis somam; fora de
- * todas as listas, o dobro; a habilidade-chave da vocação, de graça (o
- * sistema não cobra nível nenhum dela); a habilidade concedida por um efeito
- * não se compra nem sobe. O XP de progresso que já saiu é a soma, nas
- * habilidades da ficha, dos degraus pagos com ele — como computeXpSpent.
+ * todas as listas, o dobro; a habilidade-chave da vocação: o Básico de
+ * graça, o Avançado e o Épico pelo preço de uma habilidade da lista (o
+ * sistema de 27/12 — antes, nível nenhum dela custava); a habilidade
+ * concedida por um efeito não se compra nem sobe. O XP de progresso que já
+ * saiu é a soma, nas habilidades da ficha, dos degraus pagos com ele — como
+ * computeXpSpent.
+ *
+ * A ESCOLA ARCANA se compra várias vezes, uma por palavra (27/12): a chave
+ * do Mago é uma; as outras, da lista do Mago, pelo preço normal — e cada uma
+ * pede a Palavra Arcana dela, na ficha ou na mesma compra (no NPC, só o
+ * aviso). As outras chaves de escolha (Pacto, Primeiro Aspecto, Juramento,
+ * Presa de Caça), uma vez só.
  *
  * NA FICHA DE NPC (o sistema não dá XP a NPCs), a mesma janela não tem
  * limite: os preços aparecem como referência — o que um personagem pagaria
@@ -38,8 +46,8 @@
  * As funções exportadas não dependem do Foundry (testes em Node).
  */
 
-import { aspectoDe, carregarCatalogo, custoDoNivel, dadosParaCriar, ehNpc, ESTILO, FICHAS_COM_CRIACAO, normalizarNome, regrasDeXp, soEpica, temAvancado } from "./criacao.mjs";
-import { aplicarEscolhaDaChave, daFamilia, eChaveDeEscolha, escolhaUnica, familiaDaChave } from "./chaves.mjs";
+import { aspectoDe, carregarCatalogo, custoDoNivel, dadosParaCriar, ehNpc, ESTILO, FICHAS_COM_CRIACAO, normalizarNome, palavraDaHabilidade, regrasDeXp, soEpica, temAvancado } from "./criacao.mjs";
+import { aplicarEscolhaDaChave, daFamilia, eChaveDeEscolha, familiaDaChave, familiaJaTomada, familiasDeUmaSo, subgrupoDe } from "./chaves.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -114,13 +122,17 @@ export function chaveAbertaDe(hab, ctx) {
 /**
  * O preço de UM degrau pago com um bolso — a regra de skillStepCosts: o
  * preço cheio do nível; o dobro fora de todas as listas (menos no XP de
- * raça) e, no XP de criação, na de progressão; a chave, de graça.
+ * raça) e, no XP de criação, na de progressão. A chave (ou a opção que vira
+ * a chave: comoChave): o Básico de graça; o Avançado e o Épico, o preço de
+ * uma habilidade da lista — ela conta como da lista, nunca dobra por "fora"
+ * (o sistema de 27/12).
  */
-export function precoDoDegrau(hab, ctx, nivel, bolso = "") {
+export function precoDoDegrau(hab, ctx, nivel, bolso = "", { comoChave = false } = {}) {
   const n = normalizarNome(hab?.name);
   const base = custoDoNivel(hab, nivel);
-  if (ctx.chaves.has(n)) return { nivel, bolso, base, mult: 0, total: 0, motivo: "chave" };
-  const fora = !ctx.acesso.has(n) && bolso !== "race";
+  const chave = comoChave || ctx.chaves.has(n);
+  if (chave && nivel === "B") return { nivel, bolso, base, mult: 0, total: 0, motivo: comoChave ? "vira a chave" : "chave" };
+  const fora = !chave && !ctx.acesso.has(n) && bolso !== "race";
   const progCriacao = ctx.progressao.has(n) && bolso === "creation";
   const mult = fora || progCriacao ? regrasDeXp().offListMultiplier : 1;
   const motivo = fora ? "fora das listas" : progCriacao ? "de progressão, na criação" : "";
@@ -210,13 +222,12 @@ export function nivelDaCompraPara(hab, pedido = "B") {
 
 /**
  * Comprar uma habilidade nova até o nível, com o XP de progresso: os degraus
- * e o total. comoChave: a opção que vira a chave da vocação (de graça).
+ * e o total. comoChave: a opção que vira a chave da vocação — o Básico de
+ * graça; o Avançado e o Épico, o preço da lista.
  */
 export function custoDaCompra(hab, ctx, nivel = "B", { comoChave = false } = {}) {
   const ate = Math.max(0, NIVEIS.indexOf(nivel));
-  const passos = NIVEIS.slice(0, ate + 1).map((lv) => (comoChave
-    ? { nivel: lv, bolso: "", base: custoDoNivel(hab, lv), mult: 0, total: 0, motivo: "vira a chave" }
-    : precoDoDegrau(hab, ctx, lv, "")));
+  const passos = NIVEIS.slice(0, ate + 1).map((lv) => precoDoDegrau(hab, ctx, lv, "", { comoChave }));
   return { passos, total: passos.reduce((t, p) => t + p.total, 0) };
 }
 
@@ -249,21 +260,13 @@ export function proximosNiveis(item) {
 const ASPECTO = /^(primeiro|segundo|terceiro) aspecto$/;
 
 /**
- * As famílias de que o personagem tem UMA só: as chaves de escolha "Único"
- * das vocações (o Pacto, o Primeiro Aspecto, a Escola Arcana — a do
- * compêndio e a da ficha) e o Segundo e o Terceiro Aspecto.
+ * As famílias de que o personagem tem UMA só: as chaves de escolha das
+ * vocações (o Pacto, o Primeiro Aspecto, o Juramento, a Presa de Caça — a do
+ * compêndio e a da ficha; a Escola Arcana não, que se compra uma por
+ * palavra: ver escolhaUnica) e o Segundo e o Terceiro Aspecto.
  */
 export function familiasUnicas(cat, actor = null) {
-  const out = new Set(["Primeiro Aspecto", "Segundo Aspecto", "Terceiro Aspecto"]);
-  const olhar = (voc) => {
-    for (const k of voc?.system?.keySkills ?? []) {
-      const f = familiaDaChave(k?.name);
-      if (f && escolhaUnica(k.name)) out.add(f);
-    }
-  };
-  for (const v of cat?.vocacoes ?? []) olhar(v);
-  for (const i of itensDe(actor)) if (i.type === "vocacao") olhar(i);
-  return out;
+  return familiasDeUmaSo([...(cat?.vocacoes ?? []), ...itensDe(actor).filter((i) => i.type === "vocacao")]);
 }
 
 /** O estado novo da janela: o carrinho vazio. */
@@ -280,8 +283,9 @@ export function estadoDaEvolucao() {
  * As habilidades que a evolução oferece, separadas em "das listas" e "fora
  * das listas". Ficam de fora as que a ficha tem e as que já estão na compra,
  * as chaves da vocação, as outras opções de uma família de uma só (outro
- * Pacto, outra Escola Arcana, outro Primeiro Aspecto) e um aspecto que o
- * personagem já tem (não se repete no Segundo nem no Terceiro).
+ * Pacto, outro Primeiro Aspecto, outro Juramento, outra Presa de Caça — a
+ * Escola Arcana não: as outras escolas ficam) e um aspecto que o personagem
+ * já tem (não se repete no Segundo nem no Terceiro).
  */
 export function habilidadesParaEvoluir(actor, cat, estado, ctx = contextoDaFicha(actor)) {
   const daFicha = itensDe(actor).filter((i) => i.type === "habilidade").map((i) => i.name);
@@ -309,7 +313,7 @@ export function habilidadesParaEvoluir(actor, cat, estado, ctx = contextoDaFicha
 export function contaDaEvolucao(actor, cat, estado) {
   const ctx = contextoDaFicha(actor);
   const xp = xpDeProgresso(actor, ctx);
-  // A primeira opção de cada chave por escolher vira a chave (de graça); as outras pagam.
+  // A primeira opção de cada chave por escolher vira a chave (o Básico de graça); as outras pagam.
   const fechadas = new Set();
   const compras = (estado?.compras ?? []).map((c) => {
     const hab = cat.porChave.get(c.chave);
@@ -327,14 +331,38 @@ export function contaDaEvolucao(actor, cat, estado) {
   return { ctx, xp, compras, subidas, total, resta: xp.resta - total };
 }
 
-/** O que impede comprar (vazio = pode). */
+/**
+ * As Escolas Arcanas da compra cuja Palavra Arcana o personagem não tem —
+ * nem na ficha, nem na mesma compra (27/12): [{ nome, palavra }].
+ */
+export function escolasSemPalavra(actor, cat, estado) {
+  const palavras = new Set();
+  for (const i of itensDe(actor)) if (i.type === "habilidade") { const p = palavraDaHabilidade(i.name); if (p) palavras.add(p); }
+  const compradas = (estado?.compras ?? []).map((c) => cat?.porChave?.get(c.chave)).filter(Boolean);
+  for (const h of compradas) { const p = palavraDaHabilidade(h.name); if (p) palavras.add(p); }
+  return compradas.filter((h) => /^escola arcana \[/.test(semAcento(h.name)))
+    .filter((h) => { const p = semAcento(subgrupoDe(h.name)); return p && !palavras.has(p); })
+    .map((h) => ({ nome: h.name, palavra: subgrupoDe(h.name) }));
+}
+
+/** O que impede comprar (vazio = pode). No NPC, a palavra que falta é só aviso (avisosDaEvolucao). */
 export function problemasDaEvolucao(actor, cat, estado) {
   const conta = contaDaEvolucao(actor, cat, estado);
   const out = [];
   if (!conta.compras.length && !conta.subidas.length) out.push("Escolha o que comprar ou subir.");
   // NPC: sem XP, nada a faltar (os preços são referência).
   if (conta.resta < 0 && !ehNpc(actor)) out.push(`O XP de progresso não dá conta: faltam ${-conta.resta} (resta ${conta.xp.resta}, a compra custa ${conta.total}).`);
+  if (!ehNpc(actor)) out.push(...avisosDasPalavras(actor, cat, estado));
   return out;
+}
+
+/** "Escola Arcana [energio] pede a Palavra Arcana [energio]…", uma por escola sem a palavra. */
+const avisosDasPalavras = (actor, cat, estado) => escolasSemPalavra(actor, cat, estado)
+  .map((e) => `${e.nome} pede a Palavra Arcana [${e.palavra}] — compre-a também (ou tenha-a na ficha).`);
+
+/** O que não impede, mas a janela avisa: na ficha de NPC, a Escola Arcana sem a palavra. */
+export function avisosDaEvolucao(actor, cat, estado) {
+  return ehNpc(actor) ? avisosDasPalavras(actor, cat, estado) : [];
 }
 
 /**
@@ -478,6 +506,14 @@ export class EvolucaoApp extends ApplicationV2 {
     const s = this.evolucao;
     const h = this.catalogo.porChave.get(chave);
     if (!h || s.compras.some((c) => c.chave === chave)) return this.render();
+    // Uma família de uma só (outro Pacto, outro Juramento, outra Presa de Caça...): não se compra a segunda.
+    const nomes = [...itensDe(this.actor).filter((i) => i.type === "habilidade").map((i) => i.name),
+      ...s.compras.map((c) => this.catalogo.porChave.get(c.chave)?.name)];
+    const tomada = familiaJaTomada(h.name, nomes, familiasUnicas(this.catalogo, this.actor));
+    if (tomada) {
+      globalThis.ui?.notifications?.warn?.(`${h.name}: ${tomada} é uma só — o personagem já tem (ou já leva) outra.`);
+      return this.render();
+    }
     const nv = nivelDaCompraPara(h, nivel ?? s.nivelDaCompra);
     const antes = this.#conta().resta;
     s.compras.push({ chave, nivel: nv });
@@ -633,14 +669,20 @@ export class EvolucaoApp extends ApplicationV2 {
     const { ctx } = conta;
     const { listas, fora } = habilidadesParaEvoluir(this.actor, cat, s, ctx);
     const motivoDe = (passos) => passos.map((p) => p.motivo).filter(Boolean)[0];
+    // A Escola Arcana sem a palavra (27/12): a marca na linha; o PC não compra, o NPC só é avisado.
+    const faltaPalavra = new Map(escolasSemPalavra(this.actor, cat, s).map((e) => [normalizarNome(e.nome), e.palavra]));
+    const palavrasQueFaltam = [...faltaPalavra.keys()].length
+      ? `<p class="cr-dica ${this.#livre() ? "" : "neg"}">${esc((this.#livre() ? avisosDaEvolucao(this.actor, cat, s) : avisosDasPalavras(this.actor, cat, s)).join(" "))}${this.#livre() ? " (No NPC, só o aviso.)" : ""}</p>` : "";
     const linhas = [
       ...conta.compras.map((c) => {
         const motivo = motivoDe(c.passos);
         // Os níveis que custam (a só Épica não tem Básico nem Avançado a somar).
         const degraus = c.passos.filter((p) => p.base > 0);
         const somas = degraus.length > 1 ? `<small class="cr-conta">${degraus.map((p) => `${p.nivel} ${p.total}`).join(" + ")}</small> ` : "";
-        const chave = c.viraChave ? ` <span class="tag chave" title="A vocação ainda espera a escolha de ${esc(c.viraChave)}: esta vira a chave, de graça.">vira a chave</span>` : "";
-        return `<tr><td>${esc(c.hab.name)} <span class="tag">nova</span>${chave}</td><td>${this.#nivelDaCompra(c, ctx)}</td>
+        const chave = c.viraChave ? ` <span class="tag chave" title="A vocação ainda espera a escolha de ${esc(c.viraChave)}: esta vira a chave — o Básico de graça.">vira a chave</span>` : "";
+        const semPalavra = faltaPalavra.get(normalizarNome(c.hab.name));
+        const palavra = semPalavra ? ` <span class="tag falta" title="A Escola Arcana é de uma Palavra Arcana que o personagem tenha aprendido.">pede a Palavra Arcana [${esc(semPalavra)}]</span>` : "";
+        return `<tr><td>${esc(c.hab.name)} <span class="tag">nova</span>${chave}${palavra}</td><td>${this.#nivelDaCompra(c, ctx)}</td>
           <td class="num">${somas}<b>${c.total}</b>${motivo ? ` <small>(${esc(motivo)})</small>` : ""}</td>
           <td><button type="button" data-acao="tirar" data-chave="${esc(c.chave)}" title="Tirar">✕</button></td></tr>`;
       }),
@@ -666,6 +708,7 @@ export class EvolucaoApp extends ApplicationV2 {
           : "com o XP de progresso; “Comprar” põe tudo na ficha."}</small>
         ${linhas ? `<table><thead><tr><th>Habilidade</th><th>Nível</th><th class="num">${this.#livre() ? "XP (referência)" : "XP"}</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`
           : `<p class="cr-dica">Nada ainda: suba as da sua ficha ou compre nas listas, nas colunas abaixo.</p>`}
+        ${palavrasQueFaltam}
       </div>
       ${seletorDeNivel}
       <div class="cr-colunas">
@@ -690,9 +733,10 @@ export class EvolucaoApp extends ApplicationV2 {
     const familia = familiaDaChave(item.name);
     const naCompra = this.evolucao.subidas.find((x) => x.itemId === item.id);
     const pagos = concedida ? "concedida por um efeito — não se compra nem sobe"
-      : familia ? `chave por escolher — compre uma opção de ${familia} nas listas: ela vira a chave, de graça`
-      : chave ? "habilidade-chave da vocação — de graça"
+      : familia ? `chave por escolher — compre uma opção de ${familia} nas listas: ela vira a chave, o Básico de graça`
         : NIVEIS.slice(0, NIVEIS.indexOf(nivel) + 1).map((lv) => {
+          // A chave: o Básico de graça (veio com a vocação); o Avançado e o Épico, o preço da lista.
+          if (chave && lv === "B") return "Básico de graça (chave da vocação)";
           const bolso = bolsoDoDegrau(item, lv);
           // No NPC, sem os bolsos (ele não tem XP): só o valor de cada nível.
           const valor = precoDoDegrau(item, ctx, lv, bolso).total;
@@ -808,6 +852,7 @@ export class EvolucaoApp extends ApplicationV2 {
 const ESTILO_EVOLUCAO = `<style>
   .ligeia-evolucao .tag.nv-A { background: rgba(200,140,0,0.25); }
   .ligeia-evolucao .tag.nv-E { background: rgba(160,70,200,0.28); }
+  .ligeia-evolucao .cr-escolhidas p.cr-dica.neg { color: var(--color-level-error, #c33); opacity: 1; }
   .ligeia-evolucao .cr-escolhidas small.cr-dica { font-style: italic; }
   .ligeia-evolucao .cr-bolsos small { opacity: 0.75; }
   /* As três colunas ocupam o que sobra da janela (e rolam por dentro); com a lista de compra grande, o corpo rola. */
