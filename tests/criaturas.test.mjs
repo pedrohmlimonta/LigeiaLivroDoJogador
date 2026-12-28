@@ -8,9 +8,13 @@
 //   - os problemas (o que falta escolher, o que passa dos pontos, proteção e
 //     vulnerabilidade ao mesmo tipo, o vínculo arcano repetido);
 //   - o que vai para a ficha: os atributos, o nível (o desafio 1, nível 0 no
-//     guia), o tipo de criatura, os traços com os efeitos do sistema, as armas
-//     naturais com o ataque (e o que os traços vinculados mudam nele), a
-//     vocação do humanoide, as habilidades e as magias das palavras;
+//     guia), o tipo de criatura, os traços com os efeitos do sistema, os
+//     ataques como EQUIPAMENTOS (28/12: as armas naturais com as tipagens
+//     Naturais, Desarmado e Corpo a Corpo; o do Ataque Especial sem tipagem;
+//     e o que os traços vinculados mudam neles), a vocação do humanoide, as
+//     habilidades e as magias das palavras — com LIGEIA_SISTEMA, a Usar
+//     Armas [Naturais] conferida nas Garras pelo effects.mjs do sistema;
+//   - as fichas de antes da 0.53.0: os ataques-traço viram equipamentos;
 //   - a janela, passo a passo, numa ficha de NPC.
 import fs from 'fs';
 import path from 'path';
@@ -179,14 +183,39 @@ ok(efeitosDe('Vulnerabilidade (Frio)')[0]?.type === 'vuln' && efeitosDe('Vulnera
    'a vulnerabilidade: 4 − metade do nível, negativa; os efeitos são naturais');
 ok(item('Voar (21m)')?.system.description.includes('Deslocamento de voo: 21m (2 × 9 do quadrúpede Grande + Agilidade 3)'),
    'Voar no nível 2: o dobro do quadrúpede do tamanho (9) + Agilidade 3 = 21m');
+ok(item('Garras')?.type === 'equipamento' && item('Garras').system.category === 'Arma Natural' && item('Garras').system.tags.join() === 'naturais,desarmado,corpo_a_corpo'
+   && item('Garras').system.mode === 'passive' && item('Garras').system.qty === 1 && item('Garras').system.weight === 0
+   && Object.values(item('Garras').system.cost).every((v) => v === 0) && item('Garras').flags[MOD].criatura.arma === 'garras'
+   && item('Mordida')?.type === 'equipamento' && item('Mordida').system.tags.includes('naturais'),
+   'as armas naturais vão como EQUIPAMENTO (28/12): Arma Natural, tipagens Naturais, Desarmado e Corpo a Corpo (as do compêndio), passivas, de graça');
+ok(!plano.itens.some((i) => i.type === 'traco' && (i.system.actions ?? []).some((a) => a.canRoll && /^Ataque\b/.test(a.label))),
+   'nenhum traço carrega ataque');
 const acaoGarras = item('Garras').system.actions[0];
 ok(acaoGarras.damage === '2' && acaoGarras.damageType === 'corte' && acaoGarras.isWeapon === false && acaoGarras.isMelee === true
    && acaoGarras.extraDamage?.[0]?.formula === '1' && acaoGarras.extraDamage[0].type === 'fogo' && acaoGarras.rollAttr === 'forca',
    'as Garras (Grande): Corte +2, corpo a corpo, sem o bônus de arma do tamanho (já está na tabela) — e o Dano Adicional de fogo vinculado');
 ok(item('Mordida').system.actions[0].damage === '3' && item('Mordida').system.actions[0].damageType === 'perfuracao', 'a Mordida (Grande): Perfuração +3');
-const sopro = item('Ataque Especial (Sopro, 5m)')?.system.actions[0];
-ok(sopro?.damage === 'ceil(@nivel/2)' && sopro.rollAttr === 'vigor' && sopro.damageType === 'fogo' && sopro.isMelee === false && sopro.range === '5',
-   'o Ataque Especial (Sopro): Vigor, fogo, metade do nível para cima, 5m');
+const sopro = item('Sopro')?.system.actions[0];
+ok(item('Sopro')?.type === 'equipamento' && item('Sopro').system.category === 'Ataque Especial' && !item('Sopro').system.tags.length
+   && sopro?.damage === 'ceil(@nivel/2)' && sopro.rollAttr === 'vigor' && sopro.damageType === 'fogo' && sopro.isMelee === false && sopro.range === '5'
+   && item('Sopro').flags[MOD].criatura.ataque === 'especial',
+   'o Ataque Especial (Sopro) também é equipamento, sem tipagem de arma (o guia: não é arma comum nem natural): Vigor, fogo, metade do nível para cima, 5m');
+const tracoSopro = item('Ataque Especial (Sopro, 5m)');
+ok(tracoSopro?.type === 'traco' && tracoSopro.system.actions.length === 1 && tracoSopro.system.actions[0].canRoll === false
+   && tracoSopro.system.actions[0].label.includes('o ataque (Sopro) está nos equipamentos') && tracoSopro.system.isWeapon === false
+   && tracoSopro.system.description.includes('está nos equipamentos da ficha: <b>Sopro</b>') && tracoSopro.flags[MOD].criatura.traco === 'ataque-especial',
+   'o traço Ataque Especial fica (o custo, o texto), com a ação de texto apontando o equipamento');
+const SIS = process.env.LIGEIA_SISTEMA ?? '';
+if (SIS && fs.existsSync(`${SIS}/module/helpers/effects.mjs`)) {
+  globalThis.game.modules ??= { get: () => null };
+  Object.assign(globalThis.CONFIG.LIGEIA, { conditions: {}, damageTypes: {}, sizes: {}, arcaneWords: [] });
+  const FX = await import(`${SIS}/module/helpers/effects.mjs`);
+  const usar = { type: 'habilidade', name: 'Usar Armas [Naturais]', system: { ...cat.habilidades.find((h) => h.name === 'Usar Armas [Naturais]').system, level: 'B' } };
+  const mods = FX.aggregateEffectModifiers({ items: [usar, item('Garras')], system: { appliedEffects: [] } });
+  ok(FX.weaponTagsOf(item('Garras')).join() === 'naturais,desarmado,corpo_a_corpo' && mods.weapon.naturais?.bonus === 1
+     && !FX.weaponTagsOf(item('Sopro')).length && !FX.weaponTagsOf({ type: 'traco', system: {} }).length,
+     'o sistema (effects.mjs): a Usar Armas [Naturais] dá +1 nas Garras (as tipagens do equipamento); o Sopro, sem tipagem, não — um traço nunca teve');
+}
 ok(item('Palavra Arcana [ignis]')?.system.level === 'B' && item('Atletismo')?.system.level === 'A'
    && plano.magias.map((m) => m.name).sort().join() === 'Combustão,Esfera Ígnea',
    'as habilidades (Atletismo no Avançado) e as magias menores de ignis (Combustão e Esfera Ígnea)');
@@ -291,6 +320,11 @@ ok(atualizacoes[0]?.['system.details.level'] === 3 && atualizacoes[0]?.['system.
    && itens.some((i) => i.name === 'Garras' && i.system.actions[0].extraDamage.length === 1) && itens.some((i) => i.name === 'Imunidade a Condição (Cego)')
    && criados[0].opts.ligeiaCriacao === true && atualizacoes.at(-1)?.['system.resources.hp.value'] === 16 && app.fechada,
    'Criar criatura: o nível, o tipo, as garras com o fogo a mais, os traços; PV cheios; a janela fecha');
+const garrasCriadas = itens.find((i) => i.name === 'Garras');
+const mordidaCriada = itens.find((i) => i.name === 'Mordida');
+ok(garrasCriadas?.type === 'equipamento' && mordidaCriada?.type === 'equipamento'
+   && garrasCriadas.system.actions[0].aaConfig?.primary?.video?.animation === 'claw' && mordidaCriada.system.actions[0].aaConfig?.primary?.video?.animation === 'bite',
+   'as Garras e a Mordida entram na ficha como equipamentos, com a animação de criatura de antes (a garra, a mordida)');
 
 console.log('7) Todo traço em todo nível, todo tipo e todo tamanho passam no validador');
 const os = await import('os');
@@ -298,9 +332,12 @@ const { execFileSync } = await import('child_process');
 const tmpd = fs.mkdtempSync(path.join(os.tmpdir(), 'criaturas-'));
 fs.mkdirSync(`${tmpd}/packs-source/criadas`, { recursive: true });
 let nDocs = 0;
+let nEquip = 0;
 const guardar = (plano) => {
   for (const d of plano.itens) {
-    if (d.type !== 'traco') continue; // as habilidades, a vocação e as magias são as do compêndio
+    // Os traços e os ataques (equipamentos, 28/12); as habilidades, a vocação e as magias são as do compêndio.
+    if (!['traco', 'equipamento'].includes(d.type)) continue;
+    if (d.type === 'equipamento') nEquip++;
     const doc = { _id: `cri${String(nDocs).padStart(13, '0')}`, ...JSON.parse(JSON.stringify(d)) };
     fs.writeFileSync(`${tmpd}/packs-source/criadas/${String(nDocs++).padStart(5, '0')}.json`, JSON.stringify(doc));
   }
@@ -338,7 +375,7 @@ let saidaV = '';
 let codV = 0;
 try { saidaV = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, ${JSON.stringify(new URL('../scripts', import.meta.url).pathname)}); import validate; sys.exit(validate.main(${JSON.stringify(tmpd)}))`], { encoding: 'utf8' }); }
 catch (err) { codV = err.status; saidaV = `${err.stdout}${err.stderr}`; }
-ok(codV === 0 && nDocs > 600, `${nDocs} traços de criatura: ${saidaV.trim().split('\n')[0]}`);
+ok(codV === 0 && nDocs > 600 && nEquip > 150, `${nDocs} traços e ataques de criatura (${nEquip} equipamentos de ataque): ${saidaV.trim().split('\n')[0]}`);
 if (codV) console.log(saidaV.split('\n').slice(0, 15).join('\n'));
 fs.rmSync(tmpd, { recursive: true, force: true });
 
@@ -401,6 +438,66 @@ console.log('9) Sistema de 20/12: a Aura de Efeito no mapa — a repulsão e a b
   const copia = JSON.parse(JSON.stringify(t));
   A.animarItem(copia);
   ok(copia.system.actions[0].aaConfig?.metaData?.cupula === true, 'a animação automática da barreira repulsora é a cúpula (barreiras.mjs)');
+}
+
+console.log('10) As fichas de antes da 0.53.0: os ataques-traço viram equipamentos');
+{
+  // A animação: o ataque de criatura (equipamento) anima como criatura, não como arma comum.
+  const A = await import('../esmodules/animacoes.mjs');
+  const especialDeCorte = K.itemDoAtaqueEspecial({ uid: 'x', tipo: 'especial', nome: 'Lâmina de Osso', atributo: 'agilidade', dano: 'ceil(@nivel/2)', danoTipo: 'corte', alcance: 0, corpoACorpo: true },
+    null, { nivel: 3, tamanho: 'medio' }, []);
+  const espadaDaFicha = { name: 'Lâmina de Osso', type: 'equipamento', system: { tags: [], actions: JSON.parse(JSON.stringify(especialDeCorte.system.actions)) }, flags: {} };
+  A.animarItem(especialDeCorte);
+  A.animarItem(espadaDaFicha);
+  ok(especialDeCorte.system.actions[0].aaConfig?.primary?.video?.animation === 'claw' && espadaDaFicha.system.actions[0].aaConfig?.primary?.video?.animation === 'sword',
+     'o Ataque Especial de corte anima como a garra (como no traço de antes); o mesmo ataque num equipamento qualquer, como a espada');
+  // Um dragão criado na 0.52.0: as Garras e o Sopro eram traços (o Sopro com o ataque no traço do Ataque Especial).
+  const ACAO = K.acaoDeAtaque({ label: 'Ataque — Garras', damage: '2', damageType: 'corte' });
+  const ACAO_SOPRO = K.acaoDeAtaque({ label: 'Ataque — Sopro', rollAttr: 'vigor', damage: 'ceil(@nivel/2)', damageType: 'fogo', range: '5', isMelee: false });
+  ACAO.chainActions = [{ ref: 'action|velhoGarras0000|0|Garras', when: 'crit', targets: 'hitOnly', enabled: true }];
+  ACAO.aaConfig = { metaData: { name: 'garra' } };
+  const garrasVelha = { _id: 'velhoGarras0000', name: 'Garras', type: 'traco', img: 'icons/svg/sword.svg', sort: 5,
+    system: { source: 'other', isWeapon: true, description: '<p><b>Arma natural</b> (Garras)</p>', actions: [ACAO], effects: [{ type: 'bonus', target: 'attack', value: '1' }],
+      enchantments: [{ id: 'e1', label: 'Afiadas' }], mode: 'passive', active: false },
+    flags: { [MOD]: { criatura: { arma: 'garras' } }, autoanimations: { x: 1 } } };
+  const especialVelho = { _id: 'velhoSopro00000', name: 'Ataque Especial (Sopro, 5m)', type: 'traco', img: 'icons/svg/sword.svg',
+    system: { source: 'other', isWeapon: true, description: '<p>Ataque Especial</p>', actions: [ACAO_SOPRO], effects: [], enchantments: [], mode: 'passive', active: false },
+    flags: { [MOD]: { criatura: { traco: 'ataque-especial', nivel: 1, custo: 1, doTipo: false } } } };
+  const voar = { _id: 'voar00000000000', name: 'Voar (21m)', type: 'traco', system: { actions: [K.acaoDeTexto('Voar — ...')] }, flags: { [MOD]: { criatura: { traco: 'voar' } } } };
+  const feitoAMao = { _id: 'mao000000000000', name: 'Chifrada', type: 'traco', system: { isWeapon: true, actions: [K.acaoDeAtaque({ label: 'Ataque — Chifrada' })] }, flags: {} };
+  let ids = 0;
+  const r = K.ataquesParaEquipamentos([garrasVelha, especialVelho, voar, feitoAMao], { novoId: () => `novo${++ids}`.padEnd(16, '0') });
+  const [eqG, eqS] = r.criar;
+  ok(r.n === 2 && r.tirar.join() === 'velhoGarras0000' && r.atualizar.length === 1 && r.atualizar[0]._id === 'velhoSopro00000',
+     'duas conversões: as Garras (o traço sai) e o Sopro (o traço fica); o Voar e a Chifrada feita à mão, não');
+  ok(eqG.type === 'equipamento' && eqG.name === 'Garras' && eqG._id === 'novo100000000000' && eqG.system.category === 'Arma Natural'
+     && eqG.system.tags.join() === 'naturais,desarmado,corpo_a_corpo' && eqG.system.actions[0].damage === '2' && eqG.system.actions[0].aaConfig?.metaData?.name === 'garra'
+     && eqG.system.effects[0]?.target === 'attack' && eqG.system.enchantments[0]?.label === 'Afiadas' && eqG.flags.autoanimations?.x === 1 && eqG.sort === 5
+     && !('isWeapon' in eqG.system) && !('source' in eqG.system),
+     'as Garras: o equipamento com a categoria e as tipagens, e as ações, as animações, os efeitos e os encantamentos de antes');
+  ok(eqG.system.actions[0].chainActions[0].ref === 'action|novo100000000000|0|Garras', 'a cadeia das Garras para ela mesma aponta o id novo');
+  ok(eqS.type === 'equipamento' && eqS.name === 'Sopro' && eqS.system.category === 'Ataque Especial' && !eqS.system.tags.length
+     && eqS.system.actions[0].rollAttr === 'vigor' && eqS.system.actions[0].range === '5' && eqS.flags[MOD].criatura.ataque === 'especial',
+     'o Sopro: o equipamento (sem tipagem) com o ataque do traço');
+  const upd = r.atualizar[0];
+  ok(upd['system.isWeapon'] === false && upd['system.actions'].length === 1 && upd['system.actions'][0].canRoll === false
+     && upd['system.actions'][0].label.includes('o ataque (Sopro) está nos equipamentos') && upd['system.description'].includes('<b>Sopro</b>'),
+     'o traço do Ataque Especial fica com a ação de texto');
+  // Convertida, a ficha não converte de novo.
+  const depois = [voar, { ...especialVelho, system: { ...especialVelho.system, isWeapon: false, actions: upd['system.actions'] } }, eqG, eqS];
+  ok(K.ataquesParaEquipamentos(depois).n === 0, 'convertida, nada mais a converter');
+  // O Mestre, ao abrir o mundo: cria antes, tira depois.
+  const passos = [];
+  const ator = { name: 'Wyrm', items: [garrasVelha, especialVelho, voar],
+    async createEmbeddedDocuments(t, arr, o) { passos.push(['criar', arr.map((x) => x.name).join(), !!o.keepId]); },
+    async updateEmbeddedDocuments(t, arr) { passos.push(['atualizar', arr.length]); },
+    async deleteEmbeddedDocuments(t, arr) { passos.push(['tirar', arr.join()]); } };
+  avisos.length = 0;
+  const n = await K.converterAtaquesDasCriaturas({ user: { id: 'g', isGM: true }, users: { activeGM: { id: 'g' } }, actors: [ator, { name: 'Vazio', items: [voar] }] });
+  ok(n === 2 && passos.map((p) => p.join(':')).join(' | ') === 'criar:Garras,Sopro:true | atualizar:1 | tirar:velhoGarras0000'
+     && avisos.some(([t, m]) => t === 'info' && m.includes('2 ataque(s) de criatura em 1 ficha(s) viraram equipamentos')),
+     'na abertura do mundo (o Mestre): cria os equipamentos (com os ids), acerta o traço, tira o traço velho — e avisa');
+  ok(await K.converterAtaquesDasCriaturas({ user: { id: 'p', isGM: false }, users: {}, actors: [ator] }) === 0, 'um jogador não converte nada');
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

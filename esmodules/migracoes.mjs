@@ -237,6 +237,14 @@
  *           que o XP dela dá — os níveis ganhos antes não abrem a caixa
  *           (ver nivel.mjs).
  *
+ *  0.53.0 — OS ATAQUES DE CRIATURA COMO EQUIPAMENTOS (pedido de 28/12). As
+ *           fichas da Criação de Criatura de antes (as armas naturais e o
+ *           ataque do Ataque Especial como traços) viram equipamentos — com
+ *           as tipagens das armas naturais, para a Usar Armas [Naturais]
+ *           valer. A conversão troca o tipo do item (cria o equipamento e
+ *           tira o traço), o que esta passada não faz: mora em criaturas.mjs
+ *           (converterAtaquesDasCriaturas) e roda depois desta.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

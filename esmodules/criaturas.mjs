@@ -16,7 +16,11 @@
  *   3. HABILIDADES — os pontos de habilidade, pelo preço normal (os níveis
  *      somam); o humanoide paga o triplo fora das listas da vocação.
  *   4. ATAQUES — as armas naturais pelo tamanho (punhos, presas, garras,
- *      ferrões), com Força ou Agilidade.
+ *      ferrões), com Força ou Agilidade. Cada ataque vai para a ficha como
+ *      EQUIPAMENTO (pedido de 28/12): a arma natural com as tipagens do
+ *      compêndio (Naturais, Desarmado, Corpo a Corpo), para as habilidades
+ *      de arma (Usar Armas [Naturais]...) valerem nela — e a janela de
+ *      Encantamento de Itens, que só encanta equipamentos.
  *   5. TRAÇOS — os pontos de traço (os do desafio, menos o tamanho), os do
  *      tipo de graça, e o catálogo do guia: cada traço com os níveis e as
  *      escolhas (tipos de dano, condições, palavra, ataque vinculado...).
@@ -28,9 +32,13 @@
  * criatura do sistema, um traço com o tipo (os PV e PM bônus) e outro com o
  * tamanho (a categoria e, no quadrúpede, o deslocamento a mais), os traços
  * (com o que o sistema automatiza: imunidades, Proteção, vulnerabilidade,
- * deslocamento, bônus), as armas naturais (com o ataque), as habilidades,
- * a vocação do humanoide e as magias menores das palavras (a Palavra Arcana
- * e o Vínculo Arcano).
+ * deslocamento, bônus), os ataques como equipamentos (as armas naturais e o
+ * do Ataque Especial — o traço fica, com o texto), as habilidades, a vocação
+ * do humanoide e as magias menores das palavras (a Palavra Arcana e o
+ * Vínculo Arcano).
+ *
+ * As fichas de antes da 0.53.0 (os ataques como traços) são convertidas
+ * pelo Mestre ao abrir o mundo: ver ataquesParaEquipamentos.
  *
  * As funções exportadas não dependem do Foundry (testes em Node).
  */
@@ -50,6 +58,8 @@ import { daFamilia, familiaDaChave, subgrupoDe } from "./chaves.mjs";
 import { classificarItem } from "./classes.mjs";
 import { animarItem } from "./animacoes.mjs";
 import { vincularItem } from "./vinculos.mjs";
+import { normalizarAutoRefs, novoIdDocumento } from "./referencias.mjs";
+import { migracaoDoMundo } from "./migracoes.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 /** Os passos da janela. */
@@ -523,12 +533,15 @@ export function itemDoTraco(sel, ctx, { doTipo = "", ataques = [], tracos = [] }
     // O Territorial se liga na ficha quando ela defende o território.
     mode: def.ativavel ? "active" : "passive", active: false,
   };
-  // O Ataque Especial é um ataque: a ação vai no próprio traço.
+  const nome = nomeDoTraco(sel, ctx);
+  // O Ataque Especial: o ataque vai para os equipamentos (itemDoAtaqueEspecial); o traço fica com o texto.
   if (def.ataque) {
     const atq = ataques.find((a) => String(a.uid) === String(sel.uid));
-    if (atq) { system.actions = [acaoDoAtaque(atq, tracos, ctx)]; system.isWeapon = true; }
+    if (atq) {
+      system.actions = [acaoDeTexto(`${nome} — o ataque (${atq.nome}) está nos equipamentos da ficha`)];
+      system.description += `<p><em>O ataque deste traço está nos equipamentos da ficha: <b>${esc(atq.nome)}</b>.</em></p>`;
+    }
   }
-  const nome = nomeDoTraco(sel, ctx);
   // A Aura de Efeito no mapa (20/12): a repulsão e, na barreira, a casca.
   const daAura = def.id === "aura-efeito" ? acoesDaAura(sel, { nome, nv }) : null;
   if (daAura) system.actions = daAura;
@@ -540,21 +553,71 @@ export function itemDoTraco(sel, ctx, { doTipo = "", ataques = [], tracos = [] }
   };
 }
 
-/** O item de uma arma natural: o traço com o ataque. */
+/**
+ * As tipagens das armas naturais da criatura — as mesmas das do compêndio
+ * (Garras, Presas, Cauda...): Usar Armas [Naturais], [Desarmado] e [Corpo a
+ * Corpo] valem nelas.
+ */
+export const TIPAGENS_DA_ARMA_NATURAL = Object.freeze(["naturais", "desarmado", "corpo_a_corpo"]);
+/** As categorias dos equipamentos de ataque da criatura. */
+export const CATEGORIA_DA_ARMA_NATURAL = "Arma Natural";
+export const CATEGORIA_DO_ATAQUE_ESPECIAL = "Ataque Especial";
+const SEM_CUSTO = Object.freeze({ platina: 0, ouro: 0, prata: 0, cobre: 0 });
+const NOTA_DA_ARMA_NATURAL = "Grupo: Naturais / Desarmado (Corpo a Corpo) — as habilidades de arma desses grupos (Usar Armas [Naturais]...) valem neste ataque.";
+const NOTA_DO_ATAQUE_ESPECIAL = "O guia: um ataque incomum, que não é arma comum nem arma natural — sem tipagem de arma (as habilidades de arma só valem se você marcar uma tipagem aqui).";
+
+/**
+ * Um ataque da criatura como EQUIPAMENTO (pedido de 28/12): o tipo de item
+ * que carrega as tipagens de arma — as habilidades de arma (Usar Armas
+ * [Naturais]...) valem nele; um traço não tem tipagem. E a janela de
+ * Encantamento de Itens só encanta equipamentos.
+ * Passivo, de graça, sem peso, como as armas naturais do compêndio.
+ */
+export function equipamentoDeAtaque({ nome, categoria, tags = [], notas = "", description = "", actions = [], flags = {}, img = IMG_ATAQUE }) {
+  const system = {
+    category: categoria, tags: [...tags], tagsExtra: "", qty: 1, weight: 0, price: "", notes: notas,
+    cost: { ...SEM_CUSTO }, description, actions, effects: [], mode: "passive", active: false,
+  };
+  classificarItem(system, "natural");
+  return { name: nome, type: "equipamento", img, system, flags };
+}
+
+/** O item de uma arma natural: o equipamento com o ataque (as tipagens Naturais, Desarmado e Corpo a Corpo). */
 export function itemDoAtaqueNatural(atq, estado, ctx, tracos) {
   const arma = ARMAS_NATURAIS[atq.arma];
   const tam = TAMANHOS[estado.tamanho] ?? TAMANHOS[TAMANHO_PADRAO];
   const vinc = vinculadosA(atq.uid, tracos).map((t) => nomeDoTraco(t, ctx));
-  const system = {
-    source: "other", isWeapon: true, effects: [], mode: "passive", active: false,
+  return equipamentoDeAtaque({
+    nome: atq.nome, categoria: CATEGORIA_DA_ARMA_NATURAL, tags: TIPAGENS_DA_ARMA_NATURAL, notas: "Arma natural",
     description: `<p><b>Arma natural</b> (${esc(arma.label)}): ${esc(ROTULO_DO_DANO[arma.tipo])} ${esc(comSinal(atq.dano))} no tamanho ${esc(tam.label)} — `
       + `ataque com ${esc(ROTULO_DO_ATRIBUTO[atq.atributo] ?? "Força")}, alcance ${tam.alcance ? `${tam.alcance}m` : "adjacente"}.</p>`
       + `<p><em>O dano da tabela de armas naturais já conta o tamanho: a ação não soma o bônus de arma do tamanho.</em></p>`
+      + `<p><em>${esc(NOTA_DA_ARMA_NATURAL)}</em></p>`
       + (vinc.length ? `<p><b>Traços neste ataque:</b> ${esc(vinc.join(", "))}</p>` : ""),
     actions: [acaoDoAtaque(atq, tracos, ctx)],
-  };
-  classificarItem(system, "natural");
-  return { name: atq.nome, type: "traco", img: IMG_ATAQUE, system, flags: { [MODULE_ID]: { criatura: { arma: atq.arma } } } };
+    flags: { [MODULE_ID]: { criatura: { arma: atq.arma } } },
+  });
+}
+
+/**
+ * O item do Ataque Especial: o equipamento com o ataque (o traço fica com o
+ * texto). Sem tipagem de arma: o guia diz que ele não é arma comum nem arma
+ * natural — as habilidades de arma não valem nele (a menos que se marque
+ * uma tipagem na ficha).
+ */
+export function itemDoAtaqueEspecial(atq, sel, ctx, tracos) {
+  const tam = TAMANHOS[ctx?.tamanho] ?? null;
+  const vinc = vinculadosA(atq.uid, tracos).map((t) => nomeDoTraco(t, ctx));
+  const alcance = atq.corpoACorpo ? (tam?.alcance ? `corpo a corpo (${tam.alcance}m)` : "corpo a corpo") : `${atq.alcance}m`;
+  return equipamentoDeAtaque({
+    nome: atq.nome, categoria: CATEGORIA_DO_ATAQUE_ESPECIAL, tags: [], notas: "Ataque especial",
+    description: `<p><b>Ataque Especial</b>${sel ? ` (o traço ${esc(nomeDoTraco(sel, ctx))})` : ""}: ataque com ${esc(rotuloDe(atq.atributo) || "Força")}, `
+      + `${esc(rotuloDe(atq.danoTipo) || "dano")} de metade do nível (para cima), alcance ${esc(alcance)}.</p>`
+      + `<p><em>${esc(NOTA_DO_ATAQUE_ESPECIAL)}</em></p>`
+      + (vinc.length ? `<p><b>Traços neste ataque:</b> ${esc(vinc.join(", "))}</p>` : ""),
+    actions: [acaoDoAtaque(atq, tracos, ctx)],
+    flags: { [MODULE_ID]: { criatura: { ataque: "especial" } } },
+  });
 }
 
 /** O traço do tipo: os PV e os PM bônus, a origem, o desafio, o tesouro (e o nível 0 do desafio 1). */
@@ -651,6 +714,9 @@ export function montarCriatura(estado, cat, actor = null) {
   for (const sel of doTipo) itens.push(itemDoTraco(sel, ctx, { doTipo: rotuloDoTipo, ataques, tracos: todos }));
   for (const sel of escolhidos) itens.push(itemDoTraco(sel, ctx, { ataques, tracos: todos }));
   for (const atq of ataques.filter((a) => a.tipo === "natural")) itens.push(itemDoAtaqueNatural(atq, estado, ctx, todos));
+  for (const atq of ataques.filter((a) => a.tipo === "especial")) {
+    itens.push(itemDoAtaqueEspecial(atq, escolhidos.find((t) => String(t.uid) === String(atq.uid)), ctx, todos));
+  }
   // O humanoide: a vocação (com a chave escolhida no lugar da genérica) e a chave.
   const ctxH = contextoDasHabilidades(estado, cat);
   if (ctxH.humanoide && ctxH.vocacao) {
@@ -687,7 +753,7 @@ export async function aplicarCriatura(actor, estado, cat) {
   const plano = montarCriatura(estado, cat, actor);
   // Animações das armas naturais e dos ataques especiais (removíveis na ficha).
   for (const d of plano.itens) {
-    if (d.type === "traco" && d.system?.actions?.length) {
+    if (["traco", "equipamento"].includes(d.type) && d.system?.actions?.length) {
       try { animarItem(d); } catch (e) { /* sem animação, o ataque funciona igual */ }
     }
   }
@@ -708,6 +774,111 @@ export async function aplicarCriatura(actor, estado, cat) {
   for (const k of ["hp", "mp", "heroic"]) if (Number.isFinite(Number(r[k]?.max))) cheio[`system.resources.${k}.value`] = Number(r[k].max);
   if (Object.keys(cheio).length) await actor.update(cheio);
   return plano;
+}
+
+/* ------------------------------------------------------------------ */
+/*  As fichas de antes da 0.53.0: os ataques eram traços               */
+/* ------------------------------------------------------------------ */
+
+/** A ação é um ataque (o golpe que rola contra a defesa)? */
+const ehAcaoDeAtaque = (a) => !!a && a.canRoll === true && (a.isWeapon === true || /^Ataque\b/.test(String(a.label ?? "")));
+/** "Ataque — Sopro" → "Sopro". */
+const nomeDaAcaoDeAtaque = (a) => String(a?.label ?? "").replace(/^Ataque\s*[—–-]\s*/, "").trim();
+/** Os campos que só o traço tem (o equipamento não os guarda). */
+const SO_DO_TRACO = ["source", "isWeapon"];
+
+/**
+ * O que muda numa ficha cujos ataques de criatura ainda são traços (a
+ * Criação de Criatura até a 0.52.0): { criar, atualizar, tirar, n }.
+ *  - a arma natural (o traço com flags.criatura.arma) vira o equipamento de
+ *    mesmo nome — as ações, os efeitos, os encantamentos e as animações como
+ *    estão —, com a categoria e as tipagens das armas naturais; o traço sai;
+ *  - o Ataque Especial (o traço com o ataque): os ataques vão para um
+ *    equipamento com o nome do ataque (e os encantamentos deles junto); o
+ *    traço fica, com a ação de texto.
+ * Só os itens marcados pela Criação de Criatura: um traço feito à mão fica.
+ * As referências das ações para o próprio item passam para o id novo.
+ */
+export function ataquesParaEquipamentos(itens, { novoId = novoIdDocumento } = {}) {
+  const criar = [];
+  const atualizar = [];
+  const tirar = [];
+  for (const it of itens ?? []) {
+    const d = typeof it?.toObject === "function" ? it.toObject() : clone(it);
+    if (!d || d.type !== "traco") continue;
+    const marca = d.flags?.[MODULE_ID]?.criatura ?? {};
+    const sys = d.system ?? {};
+    if (marca.arma) {
+      const id = novoId();
+      const system = clone(sys);
+      for (const k of SO_DO_TRACO) delete system[k];
+      normalizarAutoRefs({ system }, { id, nome: d.name, ids: [d._id ?? it?.id], nomes: [d.name] });
+      Object.assign(system, {
+        category: CATEGORIA_DA_ARMA_NATURAL, tags: [...TIPAGENS_DA_ARMA_NATURAL], tagsExtra: "", qty: 1, weight: 0, price: "",
+        notes: "Arma natural", cost: { ...SEM_CUSTO },
+        description: `${system.description ?? ""}<p><em>${esc(NOTA_DA_ARMA_NATURAL)}</em></p>`,
+      });
+      criar.push({ _id: id, name: d.name, type: "equipamento", img: d.img, system, flags: clone(d.flags ?? {}),
+        effects: clone(d.effects ?? []), sort: d.sort ?? 0 });
+      tirar.push(d._id ?? it?.id);
+      continue;
+    }
+    if (marca.traco === "ataque-especial") {
+      const acoes = sys.actions ?? [];
+      const ataques = acoes.filter(ehAcaoDeAtaque);
+      if (!ataques.length) continue;
+      const id = novoId();
+      const nome = nomeDaAcaoDeAtaque(ataques[0]) || "Ataque Especial";
+      const moverAcoes = clone(ataques);
+      // As referências do traço para ele mesmo, nas ações que vão: o equipamento novo.
+      normalizarAutoRefs({ system: { actions: moverAcoes } }, { id, nome, ids: [d._id ?? it?.id], nomes: [d.name] });
+      const ficam = acoes.filter((a) => !ehAcaoDeAtaque(a));
+      criar.push(equipamentoDeAtaque({
+        nome, categoria: CATEGORIA_DO_ATAQUE_ESPECIAL, tags: [], notas: "Ataque especial", img: d.img,
+        description: `<p><b>Ataque Especial</b> (o traço ${esc(d.name)}).</p><p><em>${esc(NOTA_DO_ATAQUE_ESPECIAL)}</em></p>`,
+        actions: moverAcoes, flags: { [MODULE_ID]: { criatura: { ataque: "especial" } } },
+      }));
+      Object.assign(criar.at(-1), { _id: id });
+      // Os encantamentos do traço estavam nos ataques: vão junto.
+      if ((sys.enchantments ?? []).length) criar.at(-1).system.enchantments = clone(sys.enchantments);
+      atualizar.push({
+        _id: d._id ?? it?.id, "system.isWeapon": false, "system.enchantments": [],
+        "system.actions": ficam.length ? ficam : [acaoDeTexto(`${d.name} — o ataque (${nome}) está nos equipamentos da ficha`)],
+        "system.description": `${sys.description ?? ""}<p><em>O ataque deste traço está nos equipamentos da ficha: <b>${esc(nome)}</b>.</em></p>`,
+      });
+    }
+  }
+  return { criar, atualizar, tirar, n: criar.length };
+}
+
+/**
+ * A conversão do mundo (o Mestre, ao abrir — depois da migração do mundo):
+ * as fichas de criatura com ataques ainda como traços. Só os atores do
+ * mundo (os tokens sem vínculo seguem o ator, a menos que tenham mexido nos
+ * itens). Cria antes e tira depois: se algo falhar, nada se perde.
+ */
+export async function converterAtaquesDasCriaturas(g = globalThis.game) {
+  const gm = g?.users?.activeGM;
+  if (!g?.user?.isGM || (gm && gm.id !== g.user.id)) return 0;
+  let n = 0;
+  let fichas = 0;
+  for (const actor of g.actors ?? []) {
+    const { criar, atualizar, tirar } = ataquesParaEquipamentos(actor.items ?? []);
+    if (!criar.length) continue;
+    try {
+      await actor.createEmbeddedDocuments("Item", criar, { keepId: true, ligeiaAnimacoes: true, ligeiaCriacao: true });
+      if (atualizar.length) await actor.updateEmbeddedDocuments("Item", atualizar, { ligeiaAnimacoes: true });
+      if (tirar.length) await actor.deleteEmbeddedDocuments("Item", tirar);
+      n += criar.length;
+      fichas += 1;
+    } catch (e) {
+      console.warn(`Ligeia — Livro do Jogador | não consegui passar os ataques de ${actor.name} para os equipamentos:`, e);
+    }
+  }
+  if (n) {
+    globalThis.ui?.notifications?.info?.(`Livro do Jogador: ${n} ataque(s) de criatura em ${fichas} ficha(s) viraram equipamentos (as armas naturais, com as tipagens Naturais, Desarmado e Corpo a Corpo) — as habilidades de arma (Usar Armas [Naturais]...) passam a valer neles.`);
+  }
+  return n;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1188,10 +1359,12 @@ export class CriacaoCriaturaApp extends ApplicationV2 {
         <table><thead><tr><th>Arma</th><th>Dano base</th><th></th></tr></thead><tbody>${tabela}</tbody></table>
         <p class="cr-dica">Os ataques padrão rolam Força ou Agilidade. O dano da tabela já conta o tamanho; uma arma comum (do compêndio de Equipamentos)
           recebe do sistema o bônus de arma do tamanho (${esc(comSinal(tam.armas))}).</p>
+        <p class="cr-dica">Cada ataque vai para a ficha como <b>equipamento</b> (Arma Natural, com as tipagens Naturais, Desarmado e Corpo a Corpo):
+          as habilidades de arma (Usar Armas [Naturais], [Desarmado]...) valem nele, e ele pode ser encantado (Encantamento de Itens).</p>
       </fieldset>
       <fieldset><legend>Os ataques da criatura</legend>
         ${linhas ? `<table><thead><tr><th>Ataque</th><th>Atributo</th><th>Dano</th><th>Alcance</th><th>Traços</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`
-          : `<p class="cr-dica">Nenhum ainda. O Ataque Especial (outro atributo, outro tipo de dano, à distância) é um traço, no passo 5.</p>`}
+          : `<p class="cr-dica">Nenhum ainda. O Ataque Especial (outro atributo, outro tipo de dano, à distância) é um traço, no passo 5 — o ataque dele também vai para os equipamentos (sem tipagem de arma: o guia diz que não é arma comum nem natural).</p>`}
         <p class="cr-dica">Os traços de ataque (Impor Condição, Dano Adicional, Ataque em Área, Limite de Poder...) se vinculam a estes ataques no passo 5.</p>
       </fieldset></div>`;
   }
@@ -1308,7 +1481,7 @@ export class CriacaoCriaturaApp extends ApplicationV2 {
         <fieldset><legend>Traços e ataques</legend>
           <p><b>Do tipo:</b> ${esc(tracosDoTipo(s).map((t) => nomeDoTraco(t, ctx)).join(", ") || "nenhum")}</p>
           <p><b>Escolhidos:</b> ${esc(s.tracos.map((t) => nomeDoTraco(t, ctx)).join(", ") || "nenhum")}</p>
-          <p><b>Ataques:</b> ${esc(ataques.map((a) => `${a.nome} (${a.tipo === "natural" ? `${rotuloDe(a.danoTipo)} ${comSinal(a.dano)}` : rotuloDe(a.danoTipo) || "especial"})`).join(", ") || "nenhum")}</p>
+          <p><b>Ataques (equipamentos):</b> ${esc(ataques.map((a) => `${a.nome} (${a.tipo === "natural" ? `${rotuloDe(a.danoTipo)} ${comSinal(a.dano)}` : rotuloDe(a.danoTipo) || "especial"})`).join(", ") || "nenhum")}</p>
           ${plano?.magias?.length ? `<p><b>Magias menores:</b> ${esc(plano.magias.map((m) => m.name).join(", "))}</p>` : ""}
         </fieldset>
       </div>
@@ -1470,4 +1643,7 @@ globalThis.Hooks?.on?.("renderActorSheetV2", inserirBotao);
 globalThis.Hooks?.once?.("ready", () => {
   const mod = globalThis.game.modules.get(MODULE_ID);
   if (mod) mod.api = Object.assign(mod.api ?? {}, { abrirCriacaoDeCriatura });
+  // Os ataques de criatura de antes da 0.53.0 (traços) viram equipamentos — depois da migração do mundo.
+  migracaoDoMundo().then(() => converterAtaquesDasCriaturas())
+    .catch((e) => console.error("Ligeia — Livro do Jogador | ataques das criaturas:", e));
 });

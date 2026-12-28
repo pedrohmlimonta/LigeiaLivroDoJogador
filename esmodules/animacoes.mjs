@@ -1420,7 +1420,9 @@ export function visualDeItem(a, data) {
     }
   }
   if (trivial) return null;
-  if (data?.type === "equipamento") {
+  // Os ataques da Criação de Criatura viraram equipamentos (28/12), mas animam como quando eram
+  // traços — como criatura, pelo nome e pelo dano (a garra, a mordida, o impacto), não como arma comum.
+  if (data?.type === "equipamento" && !data?.flags?.[MODULE_ID]?.criatura) {
     const arma = visualDeArma(a, data);
     if (arma) return arma;
   }
