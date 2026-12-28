@@ -33,7 +33,7 @@
 
 import {
   MODULE_ID, NOME_DO_SILENCIO, animarItem, criarVerificador, chaveSegura, trocaNoLugar, marcarSemAnimacao,
-  semAnimacao, ehSilencio, ehPadrao, ehPuxada, padraoGuardado, comNota, semNota,
+  semAnimacao, ehSilencio, ehPadrao, ehPuxada, padraoGuardado, comNota, semNota, gatilhosDoItem,
 } from "./animacoes.mjs";
 
 /** As atualizações deste arquivo passam com esta opção (o gancho não mexe nelas). */
@@ -231,12 +231,29 @@ export async function restaurarPadrao(item, i, j, { existe = null } = {}) {
 /* ------------------------------------------------------------------ */
 
 /**
+ * A dica a mais numa ação de uma CADEIA (sistema de 28/12, 17:22): cada ação
+ * do item toca a sua animação, também em cadeia — antes, a segunda não
+ * tocava enquanto a primeira estava no alvo.
+ */
+export const DICA_DA_CADEIA = "Esta ação está numa cadeia: cada ação toca a sua animação. Para dar uma diferente a cada uma, "
+  + "configure o item no Automated Animations e puxe (↻) para esta; reconfigure e puxe para a outra.";
+
+/**
  * O que a ficha mostra num lugar: o tipo, o rótulo, a dica, o ✕, a caixa e
  * o botão de restaurar. `efeito` muda as palavras; `temPadrao` diz se a
  * regra do módulo dá uma padrão ao lugar (para o ✕ de uma puxada antiga e o
- * botão do lugar vazio).
+ * botão do lugar vazio); `cadeia`, que a ação dispara outra do item ou é
+ * disparada por uma (a dica da cadeia).
  */
-export function estadoDoLugar(cfg, nome, { efeito = false, temPadrao = false } = {}) {
+export function estadoDoLugar(cfg, nome, { efeito = false, temPadrao = false, cadeia = false } = {}) {
+  const e = estadoSemCadeia(cfg, nome, { efeito, temPadrao });
+  if (cadeia && !efeito && (e.tipo === "padrao" || e.tipo === "puxada") && !e.calado) {
+    e.dica = e.dica ? `${e.dica} ${DICA_DA_CADEIA}` : DICA_DA_CADEIA;
+  }
+  return e;
+}
+
+function estadoSemCadeia(cfg, nome, { efeito = false, temPadrao = false } = {}) {
   const calado = semAnimacao(cfg);
   const oQue = efeito ? "este efeito" : "esta ação";
   const nomeLimpo = String(nome ?? "").replace(/\s*\(automática\)\s*$/, "");
@@ -335,6 +352,9 @@ export function enfeitarFicha(app, html, { g = globalThis, existe = null } = {})
     padroes ??= ehItemDoModulo(dados) ? padroesDoItem(dados, acoes, { existe }) : { acoes: [], efeitos: [] };
     return !!(j == null ? padroes.acoes[i] : padroes.efeitos[i]?.[j]);
   };
+  // As ações de uma cadeia do próprio item (quem dispara e quem é disparada).
+  const naCadeia = new Set();
+  for (const [b, de] of gatilhosDoItem(dados)) { naCadeia.add(b); for (const a of de) naCadeia.add(a); }
   let n = 0;
   // A animação de cada ação: a seção dela tem um botão de puxar (o ↻ ou o "Puxar").
   for (const btn of el.querySelectorAll('[data-action="pullAnim"][data-action-index]')) {
@@ -343,7 +363,8 @@ export function enfeitarFicha(app, html, { g = globalThis, existe = null } = {})
     const i = Number(btn.dataset.actionIndex);
     const a = acoes[i];
     if (!a) continue;
-    const estado = estadoDoLugar(a.aaConfig, a.aaName, { temPadrao: temCfg(a.aaConfig) ? ehPuxada(a.aaConfig) && temPadrao(i, null) : temPadrao(i, null) });
+    const estado = estadoDoLugar(a.aaConfig, a.aaName, { temPadrao: temCfg(a.aaConfig) ? ehPuxada(a.aaConfig) && temPadrao(i, null) : temPadrao(i, null),
+                                                        cadeia: naCadeia.has(i) });
     const linha = btn.closest?.(".lig-macro-bound");
     const ancora = linha ?? btn;
     const dica = dicaDepois(ancora);

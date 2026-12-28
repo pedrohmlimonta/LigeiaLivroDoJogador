@@ -28,7 +28,7 @@
         "vsDifficulty": false,
         "fixedDifficulty": "8",
         "difficultyAttr": "nenhum",
-        "targetMode": "area",
+        "targetMode": "line",
         "includeSelf": false,
         "areaFilter": "all",
         "defenseAttr": "percepcao",
@@ -68,7 +68,7 @@
         "isWeapon": false,
         "isMelee": false,
         "range": "5*@nivel",
-        "area": "1",
+        "area": "0",
         "macroUuid": "",
         "macroName": "",
         "macroEnabled": true,
@@ -102,8 +102,8 @@
               "id": "luzesDancantes"
             },
             "area": {
-              "forma": "circulo",
-              "impacto": "static.fire.fireworks.01.orangeyellow"
+              "forma": "linha",
+              "linha": "range.spell.scorchingray.01.orange"
             }
           },
           "isEnabled": true,

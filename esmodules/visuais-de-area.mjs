@@ -182,6 +182,70 @@ export function tocarArea(spec, geo, { g = globalThis, fonte = null, som = null 
 }
 
 /* ------------------------------------------------------------------ */
+/*  O item de verdade por trás da animação (sistema de 28/12, 17:22)    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * O _id que o sistema dá ao item temporário da animação de uma ação — a
+ * cópia de idDaAnimacaoDaAcao (helpers/integrations.mjs, sistema de 28/12,
+ * 17:22), para quando o do sistema não puder ser lido. Estável: o mesmo
+ * item, o mesmo rótulo e a mesma animação dão sempre o mesmo id.
+ */
+export function idDaAnimacaoDaAcao(item, action) {
+  const base = `${item?.id || ""}|${action?.label || ""}|${JSON.stringify(action?.aaConfig ?? null)}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9 ^ base.length;
+  for (let i = 0; i < base.length; i++) {
+    const c = base.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+  }
+  const txt = (h1.toString(36) + h2.toString(36)).replace(/[^a-z0-9]/g, "");
+  return `aa${txt}0000000000000000`.slice(0, 16);
+}
+
+/** O idDaAnimacaoDaAcao do sistema (lido no "ready"), ou a cópia acima. */
+let ID_DA_ACAO = idDaAnimacaoDaAcao;
+export function usarIdDoSistema(fn) { ID_DA_ACAO = typeof fn === "function" ? fn : idDaAnimacaoDaAcao; }
+
+/**
+ * O sistema de 28/12 (17:22) entrega a animação PRÓPRIA de cada ação ao
+ * Automated Animations num item temporário com um _id só dela — a origem de
+ * cada animação (numa cadeia, a segunda toca mesmo com a primeira ainda no
+ * alvo). O uuid do temporário não é o do item, e a emanação que a ação pôs no
+ * mapa guarda o do item. Isto acha o item de verdade (e a ação, quando dá):
+ * o do mesmo id na ficha (a animação geral do item mantém o id dele), o item
+ * com uma ação cujo id de animação é o do temporário, ou o único item da
+ * ficha com o mesmo nome e tipo.
+ *
+ * @param {object} item o item que o Automated Animations recebeu
+ * @param {object} [o]
+ * @param {(item: object, acao: object) => string} [o.idDaAcao]
+ * @returns {{item: object, acao: object|null}|null}
+ */
+export function itemDaAnimacao(item, { idDaAcao = ID_DA_ACAO } = {}) {
+  if (!item) return null;
+  const itens = item.parent?.items ?? null;
+  const lista = itens ? Array.from(itens) : [];
+  const doId = item.id ? (itens?.get?.(item.id) ?? lista.find((i) => i?.id === item.id)) : null;
+  if (doId) return { item: doId, acao: null };
+  if (item.id && typeof idDaAcao === "function") {
+    for (const it of lista) {
+      for (const a of it?.system?.actions ?? []) {
+        let id = null;
+        try { id = idDaAcao(it, a); } catch (e) { id = null; }
+        if (id === item.id) return { item: it, acao: a };
+      }
+    }
+  }
+  const mesmos = lista.filter((i) => i && i.name === item.name && i.type === item.type);
+  return mesmos.length === 1 ? { item: mesmos[0], acao: null } : null;
+}
+
+/** O uuid do item de verdade por trás da animação (ou o do que chegou). */
+export const uuidDoItemDaAnimacao = (item) => itemDaAnimacao(item)?.item?.uuid ?? item?.uuid ?? null;
+
+/* ------------------------------------------------------------------ */
 /*  O gancho do Automated Animations                                   */
 /* ------------------------------------------------------------------ */
 
@@ -223,8 +287,10 @@ export function antesDoAutomatedAnimations(dados, cfg, { g = globalThis, agora =
   if (!spec) return "fora";
   const gridPx = Number(g.canvas?.grid?.size) || 100;
   const fonte = dados.token ?? null;
+  // O item de verdade: a animação de uma ação chega num temporário com outro
+  // id (sistema de 28/12, 17:22), e a emanação guarda o uuid do item.
   const achada = acharArea(spec, {
-    agora, eu: g.game?.user?.id ?? null, itemUuid: dados.item?.uuid ?? null, rotulo: spec.rotulo ?? null,
+    agora, eu: g.game?.user?.id ?? null, itemUuid: uuidDoItemDaAnimacao(dados.item), rotulo: spec.rotulo ?? null,
     origem: centroDoToken(fonte, gridPx), gridPx, sis: SIS,
   });
   if (!achada) return "sem-area";
@@ -242,4 +308,8 @@ globalThis.Hooks?.on?.("AutomatedAnimations-WorkflowStart", (dados, cfg) => {
   try { antesDoAutomatedAnimations(dados, cfg); }
   catch (e) { console.warn(`${MODULE_ID} | visual de área:`, e); }
 });
-globalThis.Hooks?.once?.("ready", async () => { usarSistema(await doSistema("helpers/areas.mjs")); });
+globalThis.Hooks?.once?.("ready", async () => {
+  usarSistema(await doSistema("helpers/areas.mjs"));
+  // O id da animação de cada ação, como o sistema o calcula (sem ele, a cópia daqui).
+  usarIdDoSistema((await doSistema("helpers/integrations.mjs"))?.idDaAnimacaoDaAcao);
+});

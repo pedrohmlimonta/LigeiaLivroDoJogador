@@ -225,6 +225,8 @@ export const SOM_POR_ANIMACAO = {
   "static.conditions.horror": "agouroLeve",
   "static.conditions.light": "luzesDancantes",
   "static.conditions.poison": "nevoaToxica",
+  // A proteção a mais (a ação disparada com a sua animação).
+  "static.conditions.shields": "escudo",
   "static.conditions.skull": "agouroLeve",
   "static.conditions.snowflakes": "zunidoFrio",
   "static.conditions.stun": "impactoPsiquico",
@@ -277,6 +279,8 @@ export const SOM_POR_ANIMACAO = {
   "static.marker.bubble": "escudo",
   "static.marker.circleofstars": "circuloAbjuracao",
   "static.marker.energystrand": "rajadaDeVento",
+  // A ação disparada com a sua animação (sistema de 28/12, 17:22): os PM a mais.
+  "static.marker.energystrands": "dadiva",
   "static.marker.music": "alaude",
   "static.marker.roundshield": "escudo",
   "static.marker.smokering": "agouro",
@@ -285,9 +289,13 @@ export const SOM_POR_ANIMACAO = {
   "static.nature.feathers": "asas",
   "static.particles.inwarddots": { som: "dadiva", porCor: { "01.red": "conjurarTerra" } },
   "static.particles.inwardstars": "curar",
+  // A regeneração a mais (a ação disparada com a sua animação).
+  "static.particles.swirl": "curar",
   "static.plants.ring": "vinhas",
   "static.shieldfx.earth": "conjurarTerra",
   "static.shieldfx.fire": "labareda",
+  // A sobrevida a mais (a ação disparada com a sua animação).
+  "static.shieldfx.energyfield": "escudo",
   "static.shieldspell.complete": "escudo",
   "static.spell.antilifeshell": "circuloAbjuracao",
   "static.spell.armsofhadar": "bracosDeHadar",

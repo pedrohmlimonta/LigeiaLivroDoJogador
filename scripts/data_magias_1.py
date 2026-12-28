@@ -546,8 +546,12 @@ MAGIAS_1 = [
     _m("Rajada Cromática", "lumo", "Ação", "Um espaço", "", "5m x Círculo x Nível", "Uma cena",
        "Sussurrando a palavra lumo, você lança uma rajada de múltiplas cores em uma direção, causando efeitos diversos àqueles pelos quais a rajada passa.\n\nEfeitos: Você traça uma linha reta entre você e o espaço alvo dentro do alcance. A magia afeta todas as criaturas na linha. Role um dado para cada criatura afetada pela magia. Cada criatura sofrerá uma condição, pela duração da magia, caso não seja bem sucedida em uma rolagem de Percepção oposta a Conjuração, de acordo com o resultado: Pasmo (1 ou 2), Indefeso (3), Atordoado (4), Cego (5), Inconsciente (6). Criaturas cegas não são afetadas por essa magia. Percepção anula esses efeitos.\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",
        "A rolagem no dado, para cada criatura, aumenta 1 ponto (apenas Círculo Intermediário ou Maior) (-2). A rolagem no dado, para cada criatura, aumenta 2 pontos (apenas Círculo Maior) (-4). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
+       # A linha do livro ("uma linha reta entre você e o espaço alvo dentro do
+       # alcance"): o comprimento é o alcance, 1,5m de largura. Até o sistema de
+       # 28/12 a ficha não guardava a defesa do cone e da linha (voltava para a
+       # Esquiva a cada edição), e a Rajada era uma área pequena no fim do alcance.
        actions=[action("Rajada Cromática (Conjuração vs Percepção — linha)",
-                       roll_attr="conjuracao", target_mode="area", area=1, rng=10,
+                       roll_attr="conjuracao", target_mode="line", rng=10, line_width="1.5",
                        defense_attr="percepcao", cost_mp=1)],
        img=IMG_DMG),
 ]

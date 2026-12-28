@@ -464,5 +464,24 @@ const efeitoComNome = (i, j, nome) => new El('div', { class: 'efeito' },
      'sem o Automated Animations ativo, nada muda na ficha');
 }
 
+console.log('10) A dica da cadeia (sistema de 28/12, 17:22: cada ação toca a sua animação)');
+{
+  ok(P.estadoDoLugar(D1, N1, { cadeia: true }).dica.endsWith(P.DICA_DA_CADEIA)
+     && P.estadoDoLugar(DO_ITEM, 'x', { cadeia: true }).dica === P.DICA_DA_CADEIA
+     && !P.estadoDoLugar(D1, N1).dica.includes(P.DICA_DA_CADEIA)
+     && !P.estadoDoLugar(E0, NE0, { efeito: true, cadeia: true }).dica.includes(P.DICA_DA_CADEIA)
+     && !P.estadoDoLugar(A.comNota(D1, { semAnimacao: true }), N1, { cadeia: true }).dica.includes(P.DICA_DA_CADEIA),
+     'a ação de uma cadeia (com a padrão ou a puxada) ganha a dica: cada ação toca a sua — puxe uma diferente para cada; o efeito, a calada e a de fora da cadeia, não');
+  // Na ficha: o golpe dispara a ação 1 em cadeia; a ação 2 fica de fora.
+  const dados = copia(GOLPE);
+  dados.system.actions[0].chainActions = [{ ref: `action|${dados._id}|1|${dados.name}`, when: 'hit', targets: 'hitOnly', enabled: true }];
+  dados.system.actions.push({ ...copia(GOLPE.system.actions[1]), label: 'Outra', chainActions: [] });
+  const html = new El('form', {}, secaoComAnimacao(0), secaoComAnimacao(1), secaoComAnimacao(2));
+  P.enfeitarFicha({ document: itemFalso(dados), isEditable: true }, html, { g: { document: doc }, existe });
+  const dicas = html.children.map((s) => s.querySelector('.lig-hint')?.textContent ?? '');
+  ok(dicas[0].includes(P.DICA_DA_CADEIA) && dicas[1].includes(P.DICA_DA_CADEIA) && !dicas[2].includes(P.DICA_DA_CADEIA),
+     'na ficha: quem dispara e quem é disparada mostram a dica da cadeia; a ação de fora, não');
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

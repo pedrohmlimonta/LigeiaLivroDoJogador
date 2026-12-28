@@ -502,7 +502,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "f47LnBEUOLtde6qN",
+          "id": "hfLk3AlmpuX32E2A",
           "label": "Revelar Passado",
           "menu": "ontoken",
           "macro": {
@@ -525,10 +525,10 @@
           "metaData": {
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
-            "chave": "static.magicsign.divination.02.blue",
-            "nome": "Adivinhação",
+            "chave": "static.generic.outpulse.02.whiteblue",
+            "nome": "Efeito a mais",
             "som": {
-              "id": "circuloAdivinhacao"
+              "id": "pulso"
             }
           },
           "isEnabled": true,
@@ -538,19 +538,19 @@
           "primary": {
             "video": {
               "dbSection": "static",
-              "menuType": "magicsign",
-              "animation": "divination",
+              "menuType": "generic",
+              "animation": "outpulse",
               "variant": "02",
-              "color": "blue",
+              "color": "whiteblue",
               "enableCustom": false,
               "customPath": ""
             },
             "sound": {
               "enable": true,
-              "file": "psfx.magic-signs.circle.v1.divination.intro",
+              "file": "psfx.casting.generic-v2.001.01",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.58,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

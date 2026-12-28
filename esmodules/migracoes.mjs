@@ -245,11 +245,32 @@
  *           tira o traço), o que esta passada não faz: mora em criaturas.mjs
  *           (converterAtaquesDasCriaturas) e roda depois desta.
  *
+ *  0.54.0 — O CONE E A LINHA COM A DEFESA (o sistema de 28/12 desenha e
+ *           guarda a defesa e a alternativa no cone e na linha; antes, editar
+ *           a magia na ficha as zerava — Esquiva, sem a alternativa). A
+ *           Rajada Cromática do compêndio, nas fichas, vira a linha do livro;
+ *           o cone e a linha presos na Esquiva voltam à defesa que o rótulo
+ *           diz. Em spellforge.mjs (rajadaEmLinha, defesaDoConeEDaLinha),
+ *           registrada aqui por registrarMigracaoDeItem.
+ *
+ *  0.55.0 — CADA AÇÃO DA CADEIA COM A SUA ANIMAÇÃO (o sistema de 28/12, 17:22,
+ *           dá a cada ação a sua origem no Automated Animations: numa cadeia,
+ *           as duas animações tocam). A ação disparada (em cadeia ou antes)
+ *           que tinha a MESMA animação automática de quem a dispara ganha a
+ *           sua (animacoes.mjs → distinguirCadeiasGravadas): a cura a mais
+ *           da Curativa, o +1 de Bloqueio da Defensora, o objeto que surge na
+ *           Criar. As cópias (Múltipla, Replicante) e as puxadas ficam. Uma
+ *           vez por item (acertarCadeias). E a animação automática que o
+ *           Automated Animations gravou no próprio item pelo temporário do
+ *           sistema antigo (o sistema novo não grava) sai do item
+ *           (limparAnimacaoNoItem).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
 import { custoDoTexto, emCobre } from "./moedas.mjs";
-import { somarSonsAutomaticos, animarMagia, animarItem, animacaoAutomatica, somarVisuaisDeArea } from "./animacoes.mjs";
+import { somarSonsAutomaticos, animarMagia, animarItem, animacaoAutomatica, somarVisuaisDeArea,
+         distinguirCadeiasGravadas, criarVerificador, chaveSegura } from "./animacoes.mjs";
 import { conjuracaoContra10 } from "./classes.mjs";
 import { acoesDisparadas, lerRef, refAcao } from "./referencias.mjs";
 import { margemDoEmpurrao, MODOS_DE_AREA, NOS_ALIADOS_DA_BARREIRA } from "./barreiras.mjs";
@@ -275,6 +296,7 @@ export const VERSAO_TURNOS = "0.25.0";
 export const VERSAO_CONJURACAO = "0.26.0";
 export const VERSAO_RECURSOS_CARREIRA = "0.27.0";
 export const VERSAO_AREAS = "0.29.0";
+export const VERSAO_CADEIAS = "0.55.0";
 
 /* ------------------------------------------------------------------ */
 /*  0.25.0: ações extras e turnos                                      */
@@ -669,6 +691,37 @@ export function acertarVisuais(dados) {
   const copia = clonar(dados);
   if (!somarVisuaisDeArea(copia)) return null;
   return { "system.actions": copia.system.actions, [`flags.${MODULE_ID}.visuais`]: VERSAO_AREAS };
+}
+
+/**
+ * 0.55.0 (sistema de 28/12, 17:22 — cada ação toca a sua animação): a ação
+ * disparada que repete a animação automática de quem a dispara ganha a sua
+ * (distinguirCadeiasGravadas — as cópias e as puxadas ficam). Uma vez por item.
+ * @param {object} dados  item.toObject()
+ * @param {object} [o]
+ * @param {(chave: string) => boolean} [o.existe] a chave existe no JB2A da mesa?
+ * @returns {object|null} a atualização (as ações, a marca), ou null
+ */
+export function acertarCadeias(dados, { existe = null } = {}) {
+  if (!dados || dados.flags?.[MODULE_ID]?.cadeias === VERSAO_CADEIAS || !Array.isArray(dados.system?.actions)) return null;
+  const copia = clonar({ _id: dados._id, name: dados.name, type: dados.type, flags: dados.flags ?? {}, system: dados.system });
+  let verifica = existe;
+  if (!verifica) { try { verifica = criarVerificador(); } catch (e) { verifica = chaveSegura; } }
+  if (!distinguirCadeiasGravadas(copia, { existe: verifica })) return null;
+  return { "system.actions": copia.system.actions, [`flags.${MODULE_ID}.cadeias`]: VERSAO_CADEIAS };
+}
+
+/**
+ * 0.55.0: a animação automática de uma ação que o Automated Animations gravou
+ * no PRÓPRIO item. O sistema antigo entregava a animação da ação num item
+ * temporário com o id do item; quando o Automated Animations atualizava a
+ * configuração (uma versão antiga), gravava no item de verdade — e ela virava
+ * a animação geral dele, a que o sistema toca nas ações sem animação (e com
+ * ○). O módulo nunca põe animação no item; o sistema novo não grava mais.
+ * @returns {object|null} a atualização, ou null
+ */
+export function limparAnimacaoNoItem(dados) {
+  return animacaoAutomatica(dados?.flags?.autoanimations) ? { "flags.-=autoanimations": null } : null;
 }
 
 /**
@@ -1084,6 +1137,21 @@ export async function migrarMundo(g = globalThis.game) {
  * item ao mesmo tempo, a que gravasse por último desfaria a outra.
  */
 let migracaoEmAndamento = null;
+
+// 0.55.0: cada ação da cadeia com a sua animação (sistema de 28/12, 17:22) —
+// na mesma passada e na mesma gravação das outras, por cima de tudo.
+registrarMigracaoDeItem({
+  acertar: (dados) => acertarCadeias(dados),
+  aviso: (n) => `Livro do Jogador: ${n} item(ns) das fichas passaram a tocar, em cada ação da cadeia, a animação dela `
+    + "(o sistema de 28/12 toca todas): a ação disparada que repetia a animação de quem a dispara ganhou a sua — a cura a "
+    + "mais da Magia Curativa, o +1 de Bloqueio da Defensora, o objeto que surge na Criar. As cópias da Múltipla e da "
+    + "Replicante continuam com a da original, e as animações que você puxou ficam.",
+});
+registrarMigracaoDeItem({
+  acertar: (dados) => limparAnimacaoNoItem(dados),
+  aviso: (n) => `Livro do Jogador: ${n} item(ns) tinham no menu do Automated Animations a animação automática de uma `
+    + "das ações, gravada ali pelo sistema antigo — ela saiu do item (as ações continuam com as delas).",
+});
 export const migracaoDoMundo = () => migracaoEmAndamento ?? Promise.resolve(0);
 
 globalThis.Hooks?.once?.("ready", () => {

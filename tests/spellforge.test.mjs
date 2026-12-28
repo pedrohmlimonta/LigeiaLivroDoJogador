@@ -1477,5 +1477,166 @@ console.log('30) A Encantar Objeto: a metamagia na magia ou no item encantado (p
   }
 }
 
+console.log('31) O sistema de 28/12: o cone e a linha com a defesa e a alternativa');
+{
+  const cria = (slug, tier, palavras, metas = [], escolhas = []) => {
+    const st = { base: load(slug), tier, nome: '', palavra1: palavras[0], pecs: [], ajuste: 0 };
+    palavras.slice(1).forEach((w, i) => Object.assign(st, { [`palavra${i + 2}`]: w, [`meta${i + 2}`]: metas[i] ?? null, [`escolha${i + 2}`]: escolhas[i] ?? {} }));
+    return mod.construirMagia(st, { animar: false });
+  };
+  const MG = (w, n) => M[w].find((m) => m.name === n);
+  const FOC = MG('energio', 'Magia Focada');
+  // A Focada leva a defesa da área para o cone e a linha — e a alternativa.
+  let x = await cria('combustao', 'Intermediária', ['ignis', 'energio'], [FOC]);
+  let a0 = x.system.actions[0];
+  ok(a0.targetMode === 'cone' && a0.canRoll && a0.defenseAttr === 'vigor' && !a0.defenseAttr2 && /Conjuração contra Vigor/.test(x.system.description),
+     'Combustão em cone (Focada): cada um no cone rola o Vigor, a defesa da área — e a descrição diz');
+  x = await cria('empurrao-cinetico', 'Intermediária', ['energio', 'energio'], [FOC], [{ forma: 'linha' }]);
+  a0 = x.system.actions.find((y) => y.targetMode === 'line');
+  ok(a0?.defenseAttr === 'esquiva' && a0.defenseAttr2 === 'bloqueio' && /Esquiva ou Bloqueio/.test(x.system.description),
+     'o Empurrão Cinético em linha: Esquiva ou Bloqueio (a melhor das duas), como na emanação');
+  const magoF = { name: 'Focado 28/12', items: ['ignis', 'energio'].map((w) => ({ type: 'habilidade', name: `Palavra Arcana [${w}]`, system: { level: 'B' } })),
+    async createEmbeddedDocuments(t, l) { return l.map((y) => ({ ...y, sheet: null })); } };
+  const janF = mod.abrirCriacaoDeMagia(magoF);
+  janF.forja.palavra1 = 'ignis'; await janF.render();
+  Object.assign(janF.forja, { tier: 'Intermediária', baseId: janF.bases.find((y) => y.name === 'Combustão')?.id, palavra2: 'energio',
+    meta2i: M.energio.findIndex((m) => m.name === 'Magia Focada') });
+  await janF.render();
+  ok(/Cada um no cone rola a defesa da magia — a mesma da área, e a alternativa/.test(janF.element.filho.innerHTML) && /rola a defesa da magia/.test(FOC.desc),
+     'a janela e a descrição da Focada: cada um no cone (ou na linha) rola a defesa da magia — e a alternativa');
+  // A Rajada Cromática é a linha do livro.
+  x = await cria('rajada-cromatica', 'Menor', ['lumo']);
+  a0 = x.system.actions[0];
+  ok(a0.targetMode === 'line' && a0.range === '5*@nivel' && a0.lineWidth === '1.5' && a0.defenseAttr === 'percepcao' && a0.canRoll && !a0.includeSelf
+     && /Conjuração contra Percepção/.test(x.system.description) && /linha/i.test(x.system.description),
+     'a Rajada Cromática Menor: a linha de 5m × Nível (1,5m de largura) saindo de você, contra a Percepção de cada um nela');
+  x = await cria('rajada-cromatica', 'Intermediária', ['lumo', 'majesto'], [MG('majesto', 'Magia Ampliada')]);
+  a0 = x.system.actions[0];
+  ok(a0.targetMode === 'line' && a0.range === '10*@nivel' && a0.lineWidth === '3' && a0.defenseAttr === 'percepcao' && !('_larguraBase' in a0),
+     'Intermediária: 10m × Nível; a Ampliada dobra a largura da linha (3m)');
+  x = await cria('rajada-cromatica', 'Maior', ['lumo', 'majesto', 'majesto'], [MG('majesto', 'Magia Ampliada'), MG('majesto', 'Magia Ampliada')]);
+  ok(x.system.actions[0].lineWidth === '4.5' && x.system.actions[0].range === '15*@nivel', 'duas Ampliadas: o triplo da largura (4,5m), como a área');
+  x = await cria('rajada-cromatica', 'Intermediária', ['lumo', 'majesto'], [MG('majesto', 'Magia Dimensional')]);
+  ok(x.system.actions[0].targetMode === 'line' && x.system.actions[0].range === '2*(10*@nivel)' || x.system.actions[0].range === '20*@nivel',
+     `a Dimensional dobra o comprimento da linha (${x.system.actions[0].range})`);
+  x = await cria('rajada-cromatica', 'Intermediária', ['lumo', 'energio'], [FOC]);
+  ok(x.system.actions[0].targetMode === 'line' && /não é de área nem de emanação/.test(x.system.description)
+     && /já é em linha/.test(mod.avisoDaMetamagia(FOC, { base: load('rajada-cromatica') })),
+     'a Focada na Rajada (já em linha): não muda nada — o aviso diz que ela já é em linha');
+  ok(/já é em linha/.test(mod.avisoDaMetamagia(FOC, { base: load('rajada-cromatica'), outras: [MG('majesto', 'Magia Ampliada')] }))
+     && !/já é em linha|alvo ou pessoal/.test(mod.avisoDaMetamagia(FOC, { base: load('rajada-cromatica'), outras: [MG('energio', 'Magia Vórtica')] })),
+     '…com a Ampliada (que só alarga a linha) o aviso fica; com a Vórtica (vira emanação, e a Focada a põe em cone ou linha), sai');
+  // As fichas: o que o sistema de antes zerou volta, e a Rajada do compêndio vira linha.
+  ok(mod.defesasDoRotulo('Combustão (Conjuração vs Vigor — área) — em cone de 6m × Nível').join() === 'vigor'
+     && mod.defesasDoRotulo('Empurrão Cinético (Conjuração vs Esquiva/Bloqueio — empurra)').join() === 'esquiva,bloqueio'
+     && mod.defesasDoRotulo('Magia (Conjuração vs Esquiva ou Bloqueio)').join() === 'esquiva,bloqueio'
+     && mod.defesasDoRotulo('Rajada Cromática (Conjuração vs Percepção — linha)').join() === 'percepcao'
+     && !mod.defesasDoRotulo('Conjurar Luz (Conjuração vs 10)').length,
+     'a defesa que o rótulo diz: Vigor; Esquiva/Bloqueio; Esquiva ou Bloqueio; Percepção; e nada na CD');
+  const focadaZerada = await cria('combustao', 'Intermediária', ['ignis', 'energio'], [FOC]);
+  focadaZerada.system.actions[0].defenseAttr = 'esquiva';
+  let upd = mod.defesaDoConeEDaLinha(focadaZerada);
+  ok(upd?.['system.actions'][0].defenseAttr === 'vigor' && upd['system.actions'][0].defenseAttr2 === '', 'a Combustão em cone que a ficha deixou presa na Esquiva volta ao Vigor');
+  const empurraZerado = await cria('empurrao-cinetico', 'Intermediária', ['energio', 'energio'], [FOC], [{ forma: 'linha' }]);
+  const il = empurraZerado.system.actions.findIndex((y) => y.targetMode === 'line');
+  Object.assign(empurraZerado.system.actions[il], { defenseAttr: 'esquiva', defenseAttr2: '' });
+  upd = mod.defesaDoConeEDaLinha(empurraZerado);
+  ok(upd?.['system.actions'][il].defenseAttr === 'esquiva' && upd['system.actions'][il].defenseAttr2 === 'bloqueio', 'o Empurrão em linha recupera a alternativa (Bloqueio)');
+  ok(mod.defesaDoConeEDaLinha(await cria('combustao', 'Intermediária', ['ignis', 'energio'], [FOC])) === null
+     && mod.defesaDoConeEDaLinha(await cria('combustao', 'Intermediária', ['ignis'])) === null,
+     'a que está certa (e a área, que a ficha sempre guardou) fica');
+  const velha = load('rajada-cromatica').toObject();
+  Object.assign(velha.system.actions[0], { targetMode: 'area', area: '1' });
+  velha.system.actions[0].aaConfig = { metaData: { origem: 'ligeia-livro-do-jogador', automatica: true, chave: 'static.fire.fireworks.01.orangeyellow', area: { forma: 'circulo' } } };
+  upd = mod.rajadaEmLinha(velha);
+  const r0 = upd?.['system.actions'][0];
+  ok(r0?.targetMode === 'line' && r0.area === '0' && r0.lineWidth === '1.5' && r0.defenseAttr === 'percepcao' && r0.range === '5*@nivel'
+     && r0.aaConfig?.metaData?.area?.forma === 'linha',
+     'a Rajada Cromática das fichas (a área de antes) vira a linha, e a animação automática acompanha a forma');
+  ok(mod.rajadaEmLinha(load('rajada-cromatica').toObject()) === null
+     && mod.rajadaEmLinha({ ...velha, flags: { 'ligeia-livro-do-jogador': { receita: { base: 'Rajada Cromática' } } } }) === null,
+     'a que já é linha fica; a feita na Criação de Magias (com a receita) também (refaça na oficina)');
+  const puxada = JSON.parse(JSON.stringify(velha));
+  puxada.system.actions[0].aaConfig = { primary: { video: { menuType: 'spell', animation: 'x' } } };
+  ok(JSON.stringify(mod.rajadaEmLinha(puxada)?.['system.actions'][0].aaConfig) === JSON.stringify(puxada.system.actions[0].aaConfig),
+     'a animação que você puxou fica como está');
+  // Na passada do mundo (o Mestre, ao abrir): as duas juntas, numa gravação.
+  const mig = await import('../esmodules/migracoes.mjs');
+  const aplicar = (raw, u) => { for (const [k, v] of Object.entries(u)) { const ps = k.split('.'); let o = raw; for (const q of ps.slice(0, -1)) o = o[q] ??= {}; o[ps.at(-1)] = v; } };
+  const doc = (raw, ator) => ({ raw, parent: ator, get id() { return raw._id; }, get name() { return raw.name; }, get type() { return raw.type; },
+    get flags() { return raw.flags; }, get _stats() { return raw._stats; }, toObject() { return JSON.parse(JSON.stringify(raw)); },
+    async update(u) { aplicar(raw, u); } });
+  const ficha = { name: 'Lume', items: [] };
+  const rajadaDaFicha = doc({ ...velha, _id: 'rajada0000000001', _stats: { compendiumSource: 'Compendium.ligeia-livro-do-jogador.magias.Item.kahbeboganpeidpp' }, flags: {} }, ficha);
+  const focadaDaFicha = doc({ ...JSON.parse(JSON.stringify(focadaZerada)), _id: 'focada0000000001' }, ficha);
+  ficha.items.push(rajadaDaFicha, focadaDaFicha);
+  const pacote = { metadata: { packageName: 'ligeia-livro-do-jogador' }, documentName: 'Item', collection: 'ligeia-livro-do-jogador.magias',
+    getIndex: async () => [], async getDocument() { return null; } };
+  const avisosAntes = [];
+  globalThis.ui.notifications.info = (m) => avisosAntes.push(m);
+  await mig.migrarMundo({ user: { isGM: true, id: 'gm' }, users: { activeGM: { id: 'gm' } }, items: [], actors: [ficha], packs: [pacote] });
+  ok(rajadaDaFicha.raw.system.actions[0].targetMode === 'line' && focadaDaFicha.raw.system.actions[0].defenseAttr === 'vigor'
+     && avisosAntes.some((m) => /2 magia\(s\) das fichas acertaram o cone e a linha/.test(m)),
+     'na abertura do mundo: a Rajada da ficha vira linha e a Combustão em cone volta ao Vigor — e o aviso conta as duas');
+}
+
+console.log('32) O sistema de 28/12 (17:22): cada ação da cadeia toca a sua animação');
+{
+  const A = await import('../esmodules/animacoes.mjs');
+  const ch = (a) => a?.aaConfig?.metaData?.chave ?? null;
+  const nm = (a) => a?.aaConfig?.metaData?.nome ?? null;
+  const palavraDa = (nome) => Object.entries(M).find(([, l]) => l.some((m) => m.name === nome))?.[0];
+  const metaDe = (nome) => Object.values(M).flat().find((m) => m.name === nome);
+  const com = async (magia, meta, escolha = {}) => {
+    const b = load(magia);
+    return mod.construirMagia({ base: b, tier: 'Intermediária', nome: '', palavra1: b.system.wordId, palavra2: palavraDa(meta), pecs: [], ajuste: 0,
+      meta2: metaDe(meta), escolha2: escolha }, { existe: A.chaveSegura });
+  };
+  const disparada = (d, re) => d.system.actions.find((a) => re.test(a.label));
+  let d = await com('curar', 'Magia Curativa');
+  ok(ch(d.system.actions[0]) === 'static.spell.curewounds.01.blue' && ch(disparada(d, /^↳ Magia Curativa/)) === 'static.spell.generichealing.01.green'
+     && nm(disparada(d, /^↳ Magia Curativa/)) === 'Cura a mais',
+     'Curar + Curativa: a cura do Curar e, em cadeia, a cura a mais com o brilho verde (não o mesmo Cure Wounds de novo, com o som dobrado, agora que as duas tocam)');
+  d = await com('armadura-arcana', 'Magia Defensora');
+  ok(ch(d.system.actions[0]) === 'static.shieldspell.complete.01.blue' && ch(disparada(d, /^↳ Magia Defensora/)) === 'static.marker.roundshield.complete.orange',
+     'Armadura Arcana + Defensora: o escudo arcano e o +1 de Bloqueio com o escudo redondo');
+  d = await com('forma-eterea', 'Magia Planar');
+  ok(ch(disparada(d, /^↳ Magia Planar/)) === 'static.spell.mistystep.02.blue', 'Forma Etérea + Planar: a névoa da chegada no teleporte do alvo');
+  d = await com('aumentar', 'Magia Metamórfica');
+  ok(ch(disparada(d, /^↳ Magia Metamórfica/)) === 'static.generic.smoke.03.grey', 'Aumentar + Metamórfica: a fumaça da transformação');
+  d = await com('explodir', 'Magia Potencializada');
+  ok(ch(d.system.actions[0]) === 'static.generic.explosion.01.orange' && ch(disparada(d, /^↳ Magia Potencializada/)) === 'static.generic.impact.01.blue',
+     'Explodir + Potencializada: a explosão e, em você, o impacto do dano final');
+  d = await com('missil-magico', 'Magia Replicante');
+  ok(ch(disparada(d, /^↳ Magia Replicante/)) === ch(d.system.actions[0]) && ch(d.system.actions[0]) === 'range.spell.magicmissile.01.purple',
+     'Míssil Mágico + Replicante: a cópia no mesmo alvo continua com a animação da original (dois mísseis — agora as duas tocam)');
+  d = await com('missil-magico', 'Magia Múltipla');
+  ok(ch(disparada(d, /^↳ Magia Múltipla/)) === ch(d.system.actions[0]), 'Míssil Mágico + Múltipla: o 2º alvo vê a mesma animação');
+  // Toda magia com toda metamagia: nenhuma ação disparada repete a de quem a dispara, a não ser a cópia.
+  let n = 0;
+  const repetidas = [];
+  for (const raw of todas) {
+    for (const [palavra, lista] of Object.entries(M)) {
+      for (const meta of lista) {
+        let dd;
+        try {
+          dd = await mod.construirMagia({ base: raw, tier: 'Intermediária', nome: '', palavra1: raw.system.wordId, palavra2: palavra, pecs: [],
+            ajuste: 0, meta2: meta, escolha2: {} }, { existe: A.chaveSegura });
+        } catch (e) { continue; }
+        n++;
+        for (const [ib, de] of A.gatilhosDoItem(dd)) {
+          const b = dd.system.actions[ib];
+          for (const ia of de) {
+            const a = dd.system.actions[ia];
+            if (ch(b) && ch(b) === ch(a) && !A.ehCopiaDa(b, a)) repetidas.push(`${raw.name} + ${meta.name}: #${ia}→#${ib}`);
+          }
+        }
+      }
+    }
+  }
+  ok(n > 5000 && repetidas.length === 0,
+     `${n} magias criadas (cada magia com cada metamagia): nenhuma ação disparada repete a animação de quem a dispara, fora as cópias${repetidas.length ? ` — ${repetidas.slice(0, 5).join(' | ')}` : ''}`);
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

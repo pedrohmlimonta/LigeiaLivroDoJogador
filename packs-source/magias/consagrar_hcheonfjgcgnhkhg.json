@@ -294,7 +294,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "Gd5Yip5r9uzvqQbt",
+          "id": "sRCcvSPQ7SGszkob",
           "label": "Consagrar",
           "menu": "ontoken",
           "macro": {
@@ -317,10 +317,10 @@
           "metaData": {
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
-            "chave": "static.spell.spiritguardians.01.yellowblue",
-            "nome": "Radiante",
+            "chave": "static.spell.generichealing.02.greenorange",
+            "nome": "Restauração",
             "som": {
-              "id": "punicaoFonte"
+              "id": "curar"
             }
           },
           "isEnabled": true,
@@ -331,15 +331,15 @@
             "video": {
               "dbSection": "static",
               "menuType": "spell",
-              "animation": "spiritguardians",
-              "variant": "01",
-              "color": "yellowblue",
+              "animation": "generichealing",
+              "variant": "02",
+              "color": "greenorange",
               "enableCustom": false,
               "customPath": ""
             },
             "sound": {
               "enable": true,
-              "file": "psfx.class-features.divine-smite.v1.001.caster",
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
               "volume": 1,

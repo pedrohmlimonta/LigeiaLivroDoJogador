@@ -236,5 +236,150 @@ d = doPack('complicacoes', 'Efeito Colateral [ignis]');
 ok(d.system.actions[0].damageType === 'final' && d.system.actions[0].targetMode === 'self',
    'Efeito Colateral [ignis]: 1 de dano final em você');
 
+console.log('11) Cada ação da cadeia com a sua animação (sistema de 28/12, 17:22)');
+{
+  const meta = (cfg) => cfg?.metaData ?? {};
+  // O compêndio: a ação disparada não repete a animação de quem a dispara.
+  const criar = doPack('magias', 'Criar');
+  const [c0, c1, c2] = criar.system.actions;
+  ok(chave(c0.aaConfig) === 'static.magicsign.conjuration.02.yellow' && chave(c1.aaConfig) === 'static.energy.sparkles.01.blue'
+     && meta(c1.aaConfig).nome === 'Efeito a mais' && chave(c2.aaConfig) === 'range.generic.energybeam.01.blue',
+     'Criar: o círculo de conjuração ao conjurar e, em cadeia, o objeto que surge com o brilho dele (não o mesmo círculo de novo)');
+  const g = mod.gatilhosDoItem(criar);
+  ok(g.size === 1 && [...g.get(1)].sort().join(',') === '0,2', 'quem dispara o objeto: o Criar e o Criar e arremessar (as referências do próprio item)');
+  const consagrar = doPack('magias', 'Consagrar');
+  ok(chave(consagrar.system.actions[0].aaConfig) === 'static.spell.spiritguardians.01.yellowblue'
+     && chave(consagrar.system.actions[1].aaConfig) === 'static.spell.generichealing.02.greenorange'
+     && meta(consagrar.system.actions[1].aaConfig).nome === 'Restauração',
+     'Consagrar: os guardiões ferem os inimigos e, em cadeia, a restauração em você e nos aliados (cancelam o Controlado...)');
+  const revelar = doPack('magias', 'Revelar Passado');
+  ok(chave(revelar.system.actions[0].aaConfig) === 'static.magicsign.divination.02.blue'
+     && chave(revelar.system.actions[1].aaConfig) === 'static.generic.outpulse.02.whiteblue',
+     'Revelar Passado: o sinal de adivinhação no alvo e, em cadeia, o pulso do transe em você');
+  // Nenhum item do compêndio repete a animação de quem dispara (a não ser a cópia).
+  const repetidas = [];
+  for (const pack of fs.readdirSync(raiz)) {
+    for (const f of fs.readdirSync(`${raiz}/${pack}`)) {
+      const x = JSON.parse(fs.readFileSync(`${raiz}/${pack}/${f}`, 'utf8'));
+      for (const [ib, de] of mod.gatilhosDoItem(x)) {
+        const b = x.system.actions[ib];
+        for (const ia of de) {
+          const a = x.system.actions[ia];
+          if (chave(b.aaConfig) && chave(b.aaConfig) === chave(a.aaConfig) && !mod.ehCopiaDa(b, a)) repetidas.push(`${x.name} #${ia}→#${ib}`);
+        }
+      }
+    }
+  }
+  ok(repetidas.length === 0, `nenhuma ação disparada do compêndio repete a animação de quem a dispara${repetidas.length ? `: ${repetidas.join(', ')}` : ''}`);
+
+  // A animação de cada coisa a mais.
+  const evitar = (...k) => new Set(k);
+  const seguro = mod.chaveSegura;
+  const cura = { targetMode: 'target', heal: '2', healResource: 'hp', appliesEffects: [] };
+  ok(mod.complementoDaAcao(cura, { evitar: evitar('static.spell.curewounds.01.blue') })?.chave === 'static.spell.generichealing.01.green'
+     && mod.complementoDaAcao(cura, { evitar: evitar('static.spell.generichealing.01.green') })?.chave === 'static.particles.inwardstars.01.greenyellow',
+     'a cura a mais: o brilho verde de cura (e, se quem dispara já usa ele, as estrelas)');
+  const bloqueio = { targetMode: 'target', appliesEffects: [{ fxType: 'bonus', fxTarget: 'bloqueio', fxValue: '1' }] };
+  ok(mod.complementoDaAcao(bloqueio, { evitar: evitar('static.shieldspell.complete.01.blue'), existe: (k) => PAT.has(k) })?.chave === 'static.marker.towershield.complete.blue'
+     && mod.complementoDaAcao(bloqueio, { evitar: evitar('static.shieldspell.complete.01.blue'), existe: seguro })?.chave === 'static.marker.roundshield.complete.orange',
+     'a proteção a mais: o escudo de torre (Patreon) ou o escudo redondo (gratuito)');
+  ok(mod.complementoDaAcao({ targetMode: 'target', movement: { enabled: true, kind: 'teleport' } }, { evitar: evitar('static.spell.mistystep.01.blue') })?.chave === 'static.spell.mistystep.02.blue',
+     'a travessia a mais: a névoa da chegada');
+  ok(mod.complementoDaAcao({ targetMode: 'target', label: '↳ X — arraste as fichas para esta ação', transforms: [] }, { evitar: evitar('static.magicsign.transmutation.02.yellow') })?.chave === 'static.generic.smoke.03.grey',
+     'a transformação: a fumaça');
+  const fogo = { targetMode: 'target', canRoll: true, damage: '2', damageType: 'fogo', appliesEffects: [] };
+  ok(mod.complementoDaAcao(fogo, { evitar: evitar('static.generic.explosion.01.orange') })?.chave === 'static.fire.eruption.01.orange'
+     && mod.complementoDaAcao(fogo, { evitar: evitar('static.fire.eruption.01.orange') })?.chave === 'static.generic.impact.01.orange',
+     'o dano a mais: o toque do elemento (fogo), ou o impacto da cor dele');
+  const cego = { targetMode: 'target', canRoll: true, appliesEffects: [{ fxType: 'condition', fxTarget: 'cego' }] };
+  ok(mod.complementoDaAcao(cego, { evitar: evitar('static.spell.darkness.01.black') })?.chave === 'static.generic.outpulse.02.whiteblue',
+     'a condição a mais: o pulso (o visual da condição fica no token enquanto ela durar)');
+  ok(mod.complementoDaAcao({ targetMode: 'aura', removesEffects: [{ enabled: true }], appliesEffects: [] }, { evitar: evitar('x') })?.chave === 'static.spell.generichealing.02.greenorange'
+     && mod.complementoDaAcao({ targetMode: 'self', appliesEffects: [] }, { evitar: evitar('x') })?.chave === 'static.energy.sparkles.01.blue',
+     'tirar efeitos: a restauração; o resto, o brilho');
+  ok(mod.complementoDaAcao(cura, { existe: () => false }) === null, 'sem nada no JB2A instalado: nada (fica a de antes)');
+
+  // A cópia (a Múltipla, a Replicante, o míssil a mais) é reconhecida.
+  const original = { label: 'Míssil', targetMode: 'target', damage: '1', damageType: 'energia', costMp: '2', actionCost: 'standard',
+    chainActions: [{ ref: 'action|x|1|M', when: 'always', targets: 'same', enabled: true }], aaConfig: { a: 1 },
+    appliesEffects: [{ fxType: 'condition', fxTarget: 'cego', fxSustain: 'simple' }] };
+  const copia = { ...clone(original), label: '↳ Magia Replicante: Míssil — 2º efeito', costMp: '0', actionCost: 'none', chainActions: [], aaConfig: { b: 2 },
+    appliesEffects: [{ fxType: 'condition', fxTarget: 'cego', fxSustain: 'none' }] };
+  ok(mod.ehCopiaDa(copia, original) && !mod.ehCopiaDa({ ...copia, damage: '2' }, original),
+     'a cópia: igual à original fora do rótulo, do custo, dos elos e da animação; outro dano já não é cópia');
+
+  // Na magia: a disparada ganha a sua, a cópia fica com a da original, e a cadeia da cadeia também.
+  const sem = (k) => (x) => mod.chaveSegura(x) && x !== k;
+  const ref = (i) => [{ ref: `action|m1|${i}|Teste`, when: 'hit', targets: 'hitOnly', enabled: true }];
+  const magia = { _id: 'm1', name: 'Teste', type: 'magia', system: { wordId: 'vitae', actions: [
+    { label: 'Curar', targetMode: 'target', heal: '2', healResource: 'hp', appliesEffects: [], chainActions: [...ref(1), ...ref(3)] },
+    { label: '↳ cura a mais', targetMode: 'target', heal: '1', healResource: 'hp', appliesEffects: [], chainActions: ref(2) },
+    { label: '↳ regenera', targetMode: 'target', appliesEffects: [{ fxType: 'bonus', fxTarget: 'pv', fxValue: '0', tickHealAmount: '1' }] },
+    { label: '↳ cópia', targetMode: 'target', heal: '2', healResource: 'hp', appliesEffects: [] },
+  ] }, flags: {} };
+  mod.animarMagia(magia, { existe: sem('static.spell.curewounds.01.blue') });
+  const k = magia.system.actions.map((x) => chave(x.aaConfig));
+  ok(k[0] === 'static.spell.generichealing.01.green' && k[1] === 'static.particles.inwardstars.01.greenyellow'
+     && k[2] === 'static.particles.swirl.01.greenyellow' && k[3] === k[0],
+     `a cura (sem o Cure Wounds no JB2A: o brilho verde), a cura a mais (as estrelas), a regeneração que ela dispara — que seria as estrelas também — com a sua (o redemoinho), e a cópia com a da original (${k.join(' | ')})`);
+
+  // As padrões já gravadas (a migração da 0.55.0).
+  const velho = clone(criar);
+  velho.system.actions[1].aaConfig = { ...clone(c0.aaConfig), 'ligeia-livro-do-jogador': { semAnimacao: true } };
+  ok(mod.distinguirCadeiasGravadas(velho) === 1 && chave(velho.system.actions[1].aaConfig) === 'static.energy.sparkles.01.blue'
+     && mod.semAnimacao(velho.system.actions[1].aaConfig) && mod.distinguirCadeiasGravadas(velho) === 0,
+     'a ficha de antes: o objeto que surge troca o círculo repetido pelo brilho — a caixa "Sem animação" fica marcada — e, de novo, nada muda');
+  const puxadaB = clone(criar);
+  const cfgPuxada = { primary: { video: { dbSection: 'static', menuType: 'generic', animation: 'smoke', variant: '01', color: 'grey' } } };
+  puxadaB.system.actions[1].aaConfig = { ...cfgPuxada, 'ligeia-livro-do-jogador': { padrao: { config: clone(c0.aaConfig), nome: 'Criar (automática)' } } };
+  ok(mod.distinguirCadeiasGravadas(puxadaB) === 1 && chave(puxadaB.system.actions[1].aaConfig) === 'static.generic.smoke.01.grey'
+     && mod.padraoGuardado(puxadaB.system.actions[1].aaConfig)?.config?.metaData?.chave === 'static.energy.sparkles.01.blue',
+     'a animação que você puxou fica; a padrão guardada debaixo dela é que muda (volta certa quando a puxada sair)');
+  ok(mod.distinguirCadeiasGravadas(clone(doPack('magias', 'Curar'))) === 0, 'sem cadeia: nada');
+
+  const mig = await import('../esmodules/migracoes.mjs');
+  const velho2 = clone(criar);
+  velho2.system.actions[1].aaConfig = clone(c0.aaConfig);
+  const up = mig.acertarCadeias(velho2, { existe: mod.chaveSegura });
+  ok(chave(up?.['system.actions']?.[1]?.aaConfig) === 'static.energy.sparkles.01.blue' && up['flags.ligeia-livro-do-jogador.cadeias'] === '0.55.0'
+     && mig.acertarCadeias({ ...velho2, flags: { 'ligeia-livro-do-jogador': { cadeias: '0.55.0' } } }) === null
+     && mig.acertarCadeias(clone(criar), { existe: mod.chaveSegura }) === null,
+     'a migração das fichas: a ação repetida ganha a sua e a marca da 0.55.0; com a marca, ou já certa, nada');
+  ok(JSON.stringify(mig.limparAnimacaoNoItem({ flags: { autoanimations: clone(c0.aaConfig) } })) === '{"flags.-=autoanimations":null}'
+     && mig.limparAnimacaoNoItem({ flags: { autoanimations: cfgPuxada } }) === null && mig.limparAnimacaoNoItem({ flags: {} }) === null,
+     'a animação automática que o Automated Animations gravou no item sai; a que você configurou no menu dele fica');
+  // Na passada do mundo (o Mestre, ao abrir).
+  const aplicar = (raw, u) => {
+    for (const [k2, v] of Object.entries(u)) {
+      const ps = k2.split('.');
+      let o = raw;
+      for (const q of ps.slice(0, -1)) o = o[q] ??= {};
+      const ult = ps.at(-1);
+      if (ult.startsWith('-=')) delete o[ult.slice(2)]; else o[ult] = v;
+    }
+  };
+  const docDe = (raw, ator) => ({ raw, parent: ator, get id() { return raw._id; }, get name() { return raw.name; }, get type() { return raw.type; },
+    get flags() { return raw.flags; }, get _stats() { return raw._stats; }, toObject() { return clone(raw); },
+    async update(u) { aplicar(raw, u); } });
+  const ficha = { name: 'Lume', items: [] };
+  const criarDaFicha = docDe({ ...clone(velho2), _stats: { compendiumSource: `Compendium.ligeia-livro-do-jogador.magias.Item.${criar._id}` }, flags: {} }, ficha);
+  const curarDaFicha = docDe({ ...clone(doPack('magias', 'Curar')), _id: 'curar00000000001', flags: { autoanimations: clone(c0.aaConfig) },
+    _stats: { compendiumSource: 'Compendium.ligeia-livro-do-jogador.magias.Item.x' } }, ficha);
+  ficha.items.push(criarDaFicha, curarDaFicha);
+  const pacote = { metadata: { packageName: 'ligeia-livro-do-jogador' }, documentName: 'Item', collection: 'ligeia-livro-do-jogador.magias',
+    getIndex: async () => [], async getDocument() { return null; } };
+  const avisos = [];
+  globalThis.ui = { notifications: { info: (m) => avisos.push(m), warn() {} } };
+  const mundo = { user: { isGM: true, id: 'gm' }, users: { activeGM: { id: 'gm' } }, items: [], actors: [ficha], packs: [pacote] };
+  const n = await mig.migrarMundo(mundo);
+  ok(n >= 2 && chave(criarDaFicha.raw.system.actions[1].aaConfig) !== 'static.magicsign.conjuration.02.yellow'
+     && criarDaFicha.raw.flags['ligeia-livro-do-jogador']?.cadeias === '0.55.0' && !('autoanimations' in curarDaFicha.raw.flags)
+     && avisos.some((m) => /1 item\(ns\) das fichas passaram a tocar, em cada ação da cadeia/.test(m))
+     && avisos.some((m) => /1 item\(ns\) tinham no menu do Automated Animations/.test(m)),
+     'ao abrir o mundo: o Criar da ficha ganha a animação do objeto e o Curar perde a animação que o Automated Animations gravou nele — com os avisos');
+  avisos.length = 0;
+  ok(await mig.migrarMundo(mundo) === 0 && !avisos.length, '…e na vez seguinte não muda nada');
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

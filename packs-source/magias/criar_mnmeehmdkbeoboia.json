@@ -262,7 +262,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "6vpzNEfKgr8TtTmq",
+          "id": "ApuvId5lyisZins8",
           "label": "Criar",
           "menu": "ontoken",
           "macro": {
@@ -285,10 +285,10 @@
           "metaData": {
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
-            "chave": "static.magicsign.conjuration.02.yellow",
-            "nome": "Criação",
+            "chave": "static.energy.sparkles.01.blue",
+            "nome": "Efeito a mais",
             "som": {
-              "id": "circuloConjuracao"
+              "id": "dadiva"
             }
           },
           "isEnabled": true,
@@ -298,19 +298,19 @@
           "primary": {
             "video": {
               "dbSection": "static",
-              "menuType": "magicsign",
-              "animation": "conjuration",
-              "variant": "02",
-              "color": "yellow",
+              "menuType": "energy",
+              "animation": "sparkles",
+              "variant": "01",
+              "color": "blue",
               "enableCustom": false,
               "customPath": ""
             },
             "sound": {
               "enable": true,
-              "file": "psfx.magic-signs.circle.v1.conjuration.intro",
+              "file": "psfx.conditions.boon",
               "delay": 0,
               "startTime": 0,
-              "volume": 0.75,
+              "volume": 1,
               "repeat": 1,
               "repeatDelay": 250
             },

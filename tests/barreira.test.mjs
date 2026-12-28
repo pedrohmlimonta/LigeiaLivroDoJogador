@@ -509,6 +509,40 @@ console.log('8) O gancho do Automated Animations');
   r2 = V.antesDoAutomatedAnimations({ token: fonte, item: { uuid: 'Actor.a1.Item.z' } }, cfgContinua, { g, agora });
   ok(r2 === 'area' && tocadas.at(-1).some((c) => c.join(' ').includes('at:900,600')),
      'a cópia da Replicante (outra ação, a mesma animação): a outra emanação do item, ainda sem visual');
+  // O sistema de 28/12 (17:22): a animação de cada ação chega ao Automated
+  // Animations num item TEMPORÁRIO com um id só dela (a origem de cada uma) —
+  // o uuid dele não é o do item, que a emanação guarda.
+  const muralha = { id: 'z', uuid: 'Actor.a1.Item.z', name: 'Muralha', type: 'magia',
+    system: { actions: [{ label: 'Abrir', aaConfig: null }, { label: 'Muralha de fogo', aaConfig: cfgContinua }] } };
+  const outra = { id: 'y', uuid: 'Actor.a1.Item.y', name: 'Outra', type: 'magia', system: { actions: [{ label: 'x', aaConfig: { b: 1 } }] } };
+  const doAtor = new Map([['z', muralha], ['y', outra]]);
+  const ator = { uuid: 'Actor.a1', items: Object.assign([...doAtor.values()], { get: (id) => doAtor.get(id) }) };
+  const tempDe = (it, a, extra = {}) => ({ id: V.idDaAnimacaoDaAcao(it, a), get uuid() { return `Actor.a1.Item.${this.id}`; },
+    name: it.name, type: it.type, parent: ator, ...extra });
+  const temp = tempDe(muralha, muralha.system.actions[1]);
+  const achado = V.itemDaAnimacao(temp);
+  ok(temp.uuid !== muralha.uuid && achado?.item === muralha && achado.acao === muralha.system.actions[1],
+     'o temporário da ação (outro id, outro uuid): o item de verdade e a ação, pelo id da animação de cada ação');
+  ok(V.itemDaAnimacao({ id: 'z', name: 'Muralha', type: 'magia', parent: ator })?.item === muralha
+     && V.itemDaAnimacao({ id: 'qualquer000000000', name: 'Outra', type: 'magia', parent: ator })?.item === outra
+     && V.itemDaAnimacao({ id: 'qualquer000000000', name: 'Sumida', type: 'magia', parent: ator }) === null,
+     'a animação geral do item (o id dele) é ele mesmo; sem a ação, o único item com o mesmo nome; sem nada, nenhum');
+  V.anotarArea(area('E3', { itemUuid: 'Actor.a1.Item.z', actorUuid: 'Actor.a1', actionIndex: 1, actionLabel: 'Muralha de fogo', isBarrier: false },
+    { follow: null, x: 700, y: 700 }), 'j1', agora - 100);
+  const r3 = V.antesDoAutomatedAnimations({ token: fonte, item: temp }, cfgContinua, { g, agora });
+  ok(r3 === 'area' && tocadas.at(-1).some((c) => c.join(' ').includes('at:700,700')),
+     'com o temporário do sistema novo, a magia contínua ainda acha a emanação DELA e desenha nela (antes, o uuid do temporário não batia)');
+  const SIS = process.env.LIGEIA_SISTEMA ?? '';
+  if (SIS && fs.existsSync(`${SIS}/module/helpers/integrations.mjs`)) {
+    const I = await import(`${SIS}/module/helpers/integrations.mjs`);
+    const casos = [[muralha, muralha.system.actions[1]], [outra, outra.system.actions[0]], [{}, {}],
+      [{ id: 'Kq9xZ' }, { label: '↳ Explosão — ção', aaConfig: { primary: { video: { color: 'ü' } } } }]];
+    ok(typeof I.idDaAnimacaoDaAcao === 'function' && casos.every(([i, a]) => I.idDaAnimacaoDaAcao(i, a) === V.idDaAnimacaoDaAcao(i, a)),
+       'o sistema (integrations.mjs): o id da animação de cada ação é o mesmo da cópia do módulo');
+    V.usarIdDoSistema(I.idDaAnimacaoDaAcao);
+    ok(V.itemDaAnimacao(temp)?.acao === muralha.system.actions[1], '…e com o do sistema (o que o módulo usa na mesa), acha a mesma ação');
+    V.usarIdDoSistema(null);
+  }
   // A emanação em você: precisa estar em cima de você.
   V.anotarArea(area('T3', null, { follow: null, transient: true, x: 2000, y: 2000 }), 'j1', agora - 300);
   const cfgAura = { metaData: { origem: MOD, area: { forma: 'aura', impacto: 'static.ice.icespikes.01.white', chao: 'templatefx.circle.snowflakes.01.blue' } } };

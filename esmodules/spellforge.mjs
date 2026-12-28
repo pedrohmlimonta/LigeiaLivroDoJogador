@@ -27,7 +27,8 @@
  */
 
 import { animarMagia, animarItem, limparAnimacoesAutomaticas, criarVerificador,
-         contarAnimacoesAutomaticas, ehCascaDeBarreira } from "./animacoes.mjs";
+         contarAnimacoesAutomaticas, ehCascaDeBarreira, animacaoAutomatica } from "./animacoes.mjs";
+import { registrarMigracaoDeItem } from "./migracoes.mjs";
 import { refAcao, lerRef, novoIdDocumento, normalizarAutoRefs } from "./referencias.mjs";
 import { margemDoEmpurrao, ehAcaoDeBarreira, acompanhantesDaBarreira, vemComABarreira, NOS_ALIADOS_DA_BARREIRA } from "./barreiras.mjs";
 
@@ -119,7 +120,7 @@ export const METAMAGIAS = {
       desc: "O alcance muda para Emanação e o alvo vira Área 1m x Círculo x Nível em torno de você." },
     // Regra da mesa (pedido de 06/12): não está no livro.
     { name: "Magia Focada", lvl: "Básica", kind: "focada",
-      desc: "Numa magia de área ou de emanação — a da própria magia, a da Magia Ampliada ou a da Magia Vórtica —, a forma muda para Cone ou Linha (escolha na criação), saindo de você: o comprimento é o alcance da magia (na emanação, o raio dela); o cone abre 45° e a linha tem 1,5m de largura. Quem lança não é atingido. Numa magia de alvo ou pessoal, não tem efeito." },
+      desc: "Numa magia de área ou de emanação — a da própria magia, a da Magia Ampliada ou a da Magia Vórtica —, a forma muda para Cone ou Linha (escolha na criação), saindo de você: o comprimento é o alcance da magia (na emanação, o raio dela); o cone abre 45° e a linha tem 1,5m de largura. Quem lança não é atingido. Cada um no cone ou na linha rola a defesa da magia — a mesma da área, e a alternativa (a melhor das duas), se houver. Numa magia de alvo ou pessoal, ou que já é em linha ou cone, não tem efeito." },
   ],
   exitium: [
     { name: "Magia Potencializada", lvl: "Básica", kind: "potencializada", comDano: true,
@@ -187,7 +188,7 @@ export const METAMAGIAS = {
   ],
   majesto: [
     { name: "Magia Ampliada", lvl: "Básica", kind: "area2x",
-      desc: "Dobra a área; magia de alvo vira Área (1m x Círculo x Nível). Numa magia em você ou de emanação, escolha na criação: continua (a emanação dobra a área) ou vira toque — a magia em você vai para quem você tocar, e a emanação sai dele (a aura em outra pessoa)." },
+      desc: "Dobra a área (na linha, a largura); magia de alvo vira Área (1m x Círculo x Nível). Numa magia em você ou de emanação, escolha na criação: continua (a emanação dobra a área) ou vira toque — a magia em você vai para quem você tocar, e a emanação sai dele (a aura em outra pessoa)." },
     { name: "Magia Dimensional", lvl: "Básica", kind: "range2x",
       desc: "Dobra o alcance e as distâncias (teleporte, empurrão, telecinese); toque passa a ter alcance de 3m x Círculo x Nível. Numa magia em você ou de emanação, escolha na criação: continua em você e dobra a distância (o teleporte vai o dobro), ou vira alvo a 3m x Círculo x Nível (a emanação sai do alvo)." },
     { name: "Magia Majestosa", lvl: "Básica", kind: "other",
@@ -1533,6 +1534,14 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           a.range = "1.5";
           a._emanaDeOutro = true; // a Magia Focada não a tira de quem foi tocado
           a.label = `${a.label} — emanando de quem você tocar`;
+          continue;
+        }
+        // A LINHA (a Rajada Cromática, 28/12): a área dela é o comprimento × a largura — o comprimento é o
+        // alcance (a Dimensional o dobra), e a Ampliada dobra a LARGURA (2×; a segunda, 3×).
+        if (a.targetMode === "line") {
+          a._larguraBase ??= String(a.lineWidth || "1.5");
+          a._ampliada = (a._ampliada ?? 0) + 1;
+          a.lineWidth = String(Number(a._larguraBase) * (a._ampliada + 1));
           continue;
         }
         const regiao = ["area", "aura", "cone", "line", "lineCustom"].includes(a.targetMode);
@@ -4288,6 +4297,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   }
   for (const a of data.system.actions) {
     delete a._areaBase; delete a._ampliada; delete a._alcanceBase; delete a._dimensional; delete a._rotuloDim; delete a._emanaDeOutro;
+    delete a._larguraBase;
     delete a._rotuloLuz;
     for (const e of a.appliesEffects ?? []) { delete e._luzBase; delete e._luzDimBase; delete e._luzVezes; delete e._rotuloBase; }
     delete a._contagemBase; delete a._multiplas;
@@ -4843,7 +4853,7 @@ const EXPLICACAO = {
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa.`
     : "No alvo, com Vigor oposto à Conjuração (anula): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa."),
   acelerada: () => "Um passo a menos no tempo de conjuração (ação → ação rápida); numa magia sustentável, escolha abaixo se reduz a conjuração ou a ação de sustentar (até a ação rápida). Chegando na ação rápida, ela pode ser reação no lugar da rápida — marque no resumo.",
-  focada: (m, c, e = {}) => `A área ou a emanação vira ${e.forma === "linha" ? "uma linha de 1,5m de largura" : "um cone de 45°"} saindo de você — o comprimento é o alcance da magia (na emanação, o raio dela; com a Dimensional, o dobro). Quem lança fica de fora. A área que fica no mapa (persistente) continua em círculo.`,
+  focada: (m, c, e = {}) => `A área ou a emanação vira ${e.forma === "linha" ? "uma linha de 1,5m de largura" : "um cone de 45°"} saindo de você — o comprimento é o alcance da magia (na emanação, o raio dela; com a Dimensional, o dobro). Quem lança fica de fora. Cada um ${e.forma === "linha" ? "na linha" : "no cone"} rola a defesa da magia — a mesma da área, e a alternativa (a melhor das duas), se houver. A área que fica no mapa (persistente) continua em círculo.`,
   area2x: () => "Dobra a área; uma magia de alvo vira Área (1m × Círculo × Nível) — a de toque, posta ao alcance da mão (só a Dimensional a leva longe). Nas ações em você ou de emanação, escolha abaixo: continuam (a emanação dobra a área) ou viram toque — a ação em você vai para quem você tocar, e a emanação sai de quem você tocar (uma área do mesmo raio posta nele: a aura em outra pessoa). Numa magia de luz: a luz acesa num ponto dobra o raio; a que um alvo emite, escolha abaixo — vira área (todos dentro passam a emitir luz) ou fica no alvo com o dobro do raio.",
   luminosa: () => "Os alvos da magia (ou você, numa magia só em você) passam a irradiar luz de verdade no mapa — 10m × Nível, até o fim da cena; tirar o efeito da ficha apaga a luz.",
   material: () => "Depois da magia, em cadeia, a Conjuração contra 10 + a Dureza do objeto; dando certo, ele surge no chão, onde você escolher, ao alcance da magia (até o fim da cena). O objeto é o primeiro equipamento marcado em \"Equipamentos que a magia conjura\" (ou arraste-o depois para a ação, na ficha). Sendo arma (ou sem objeto escolhido), a magia fica Bloqueável e Esquivável, com a Conjuração como ataque, e o dano BASE passa a ser o da arma — o TIPO continua o da magia (espadas de fogo: Fogo), escalonado; sem arma escolhida, o dano se escolhe na hora de usar.",
@@ -4917,6 +4927,12 @@ export function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}
     const outras = contexto.outras ?? (outra ? [outra] : []);
     const fazArea = outras.some((m) => ["area2x", "aura"].includes(m?.kind));
     const regioes = acoes.filter((a) => ["area", "aura"].includes(a.targetMode));
+    const jaFocada = acoes.filter((a) => ["line", "cone"].includes(a.targetMode) && a.canRoll);
+    // A Ampliada só faz área do que é de alvo (na linha, dobra a largura); a Vórtica faz emanação de tudo.
+    const viraArea = outras.some((m) => m?.kind === "aura") || (outras.some((m) => m?.kind === "area2x") && acoes.some((a) => a.targetMode === "target"));
+    if (!regioes.length && !viraArea && jaFocada.length) {
+      return `esta magia já é em ${jaFocada.some((a) => a.targetMode === "line") ? "linha" : "cone"}: a Magia Focada não muda nada (com a Vórtica, ela vira emanação — e aí a Focada a põe em cone ou linha).`;
+    }
     if (!regioes.length && !fazArea) {
       return "esta magia é de alvo ou pessoal: a Magia Focada não tem efeito (com a Ampliada ou a Vórtica, ela vira área — e aí a Focada a põe em cone ou linha).";
     }
@@ -5758,4 +5774,89 @@ Hooks.once("ready", () => {
     abrirCriacaoDeMagia, METAMAGIAS, animarMagia, animarItem, limparAnimacoesAutomaticas,
   });
   console.log("Ligeia — Livro do Jogador | Criação de Magias pronta (botão na ficha).");
+});
+
+/* ------------------------------------------------------------------ */
+/*  O cone e a linha com a defesa (o sistema de 28/12)                 */
+/* ------------------------------------------------------------------ */
+// Até o sistema de 28/12, a ficha não desenhava a defesa nas ações em cone e
+// linha: o motor rolava a defesa gravada, mas qualquer edição da magia na
+// ficha a zerava — voltava para a Esquiva e perdia a alternativa. Por isso a
+// Rajada Cromática (Percepção) era uma área pequena no fim do alcance, e as
+// magias em cone e linha da Magia Focada que foram editadas na ficha
+// ficaram presas na Esquiva. Agora a ficha mostra e guarda as duas.
+
+const DEFESAS_PELO_NOME = Object.freeze({
+  forca: "forca", agilidade: "agilidade", vigor: "vigor", mente: "mente", percepcao: "percepcao",
+  esquiva: "esquiva", bloqueio: "bloqueio",
+});
+
+/**
+ * As defesas que o rótulo da ação diz: "(Conjuração vs Vigor — área)" →
+ * ["vigor"]; "vs Esquiva/Bloqueio" e "vs Esquiva ou Bloqueio" → ["esquiva",
+ * "bloqueio"]; "vs 10" (a CD) ou nada → [].
+ */
+export function defesasDoRotulo(rotulo) {
+  const m = semAcento(rotulo).match(/\bvs\.?\s+([a-z]+)(?:\s*(?:\/|\bou\b)\s*([a-z]+))?/);
+  if (!m) return [];
+  return [m[1], m[2]].map((x) => DEFESAS_PELO_NOME[x]).filter(Boolean).filter((x, i, l) => l.indexOf(x) === i);
+}
+
+/**
+ * 0.54.0: as ações em CONE e LINHA que a ficha de antes zerou (Esquiva, sem
+ * a alternativa) voltam à defesa que o rótulo delas diz — a da área de que a
+ * Magia Focada as fez ("Combustão (Conjuração vs Vigor — área) — em cone…").
+ * Só as que rolam contra a defesa e estão com a marca do zerado; a que o
+ * rótulo diz Esquiva (ou não diz nada) fica. Atualização ou null.
+ */
+export function defesaDoConeEDaLinha(dados) {
+  const acoes = dados?.system?.actions;
+  if (!Array.isArray(acoes)) return null;
+  let mudou = false;
+  const novas = acoes.map((a) => {
+    if (!a || !a.canRoll || !["cone", "line", "lineCustom"].includes(a.targetMode)) return a;
+    if ((a.defenseAttr || "esquiva") !== "esquiva" || a.defenseAttr2) return a;
+    const [d1, d2] = defesasDoRotulo(a.label);
+    if (!d1 || (d1 === "esquiva" && !d2)) return a;
+    mudou = true;
+    return { ...a, defenseAttr: d1, defenseAttr2: d2 ?? "" };
+  });
+  return mudou ? { "system.actions": novas } : null;
+}
+
+/** O rótulo da Rajada Cromática do compêndio (a área de antes, a linha de agora). */
+const RAJADA_EM_AREA = /^Rajada Cromática \(Conjuração vs Percepção — linha\)/;
+
+/**
+ * 0.54.0: a RAJADA CROMÁTICA do compêndio (nas fichas) vira a linha do livro
+ * ("uma linha reta entre você e o espaço alvo dentro do alcance"): o
+ * comprimento é o alcance, 1,5m de largura, contra a Percepção de cada um na
+ * linha. A animação automática acompanha a forma; a que você puxou fica. A
+ * feita na Criação de Magias (com a receita) não muda — refaça-a na oficina.
+ * Atualização ou null.
+ */
+export function rajadaEmLinha(dados) {
+  if (dados?.type !== "magia" || dados?.flags?.[MODULE_ID]?.receita) return null;
+  const acoes = dados?.system?.actions;
+  if (!Array.isArray(acoes)) return null;
+  const i = acoes.findIndex((a) => a?.targetMode === "area" && RAJADA_EM_AREA.test(String(a.label ?? "")));
+  if (i < 0) return null;
+  const novas = JSON.parse(JSON.stringify(acoes));
+  Object.assign(novas[i], { targetMode: "line", area: "0", lineWidth: String(novas[i].lineWidth || "1.5"), includeSelf: false, isMelee: false,
+    defenseAttr: novas[i].defenseAttr || "percepcao" });
+  if (animacaoAutomatica(novas[i].aaConfig)) {
+    const animada = JSON.parse(JSON.stringify({ ...dados, system: { ...dados.system, actions: novas } }));
+    animarMagia(animada);
+    for (const campo of ["aaConfig", "aaName", "aaEnabled"]) novas[i][campo] = animada.system.actions[i][campo];
+  }
+  return { "system.actions": novas };
+}
+
+registrarMigracaoDeItem({
+  acertar: (dados) => {
+    const rajada = rajadaEmLinha(dados);
+    const comRajada = rajada ? { ...dados, system: { ...dados.system, actions: rajada["system.actions"] } } : dados;
+    return defesaDoConeEDaLinha(comRajada) ?? rajada;
+  },
+  aviso: (n) => `Livro do Jogador: ${n} magia(s) das fichas acertaram o cone e a linha com o sistema de 28/12 — a Rajada Cromática virou a linha do livro (contra a Percepção de cada um nela), e o cone e a linha que a ficha tinha deixado presos na Esquiva voltaram à defesa da magia (e à alternativa).`,
 });

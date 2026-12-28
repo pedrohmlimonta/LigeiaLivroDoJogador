@@ -35,6 +35,7 @@
 
 import { somDaAnimacao, somAA, marcaDoSom } from "./sons.mjs";
 import { desvincularEfeitos } from "./vinculos.mjs";
+import { lerRef } from "./referencias.mjs";
 
 /** Os efeitos que a ação aplica, com os vinculados no degrau 0 (vinculos.mjs) à parte: a animação decide igual, vinculado ou não. */
 const efeitosDaAcao = (a) => desvincularEfeitos(a?.appliesEffects ?? []);
@@ -471,6 +472,9 @@ const AREA_POR_MAGIA = {
   // "Seus olhos miram em uma direção, baixando a temperatura do lugar alvo,
   // congelando o chão até que o gelo cresça": nada voa até lá.
   "area congelada": { projetil: [] },
+  // A Rajada Cromática é a LINHA do livro (28/12): o raio multicolor corre a linha (o arco-íris no
+  // JB2A do Patreon; no gratuito, o raio laranja), e os fogos de artifício estouram em cada atingido.
+  "rajada cromatica": { linha: ["range.spell.scorchingray.01.rainbow01", "range.spell.eldritchblast.01.rainbow", "range.spell.scorchingray.01.orange"] },
 };
 
 /** O que o visual de área de uma forma aceita (uma explosão não se estica numa linha). */
@@ -611,7 +615,11 @@ export const SEGURAS = new Set([
   "templatefx.cone.burninghands.01.orange", "templatefx.cone.coneofcold.01.blue",
   "templatefx.ray.breathweapon.acid.green", "templatefx.ray.breathweapon.fire.orange",
   "templatefx.ray.breathweapon.lightning.blue", "templatefx.ray.gustofwind.fast.white",
-  "templatefx.ray.lightningbolt.01.blue"
+  "templatefx.ray.lightningbolt.01.blue",
+  // A ação disparada com a sua animação (sistema de 28/12, 17:22: COMPLEMENTOS).
+  "static.conditions.shields.02.green", "static.generic.smoke.ring02.white", "static.marker.bubble.complete.blue",
+  "static.particles.inwarddots.01.greenyellow", "static.particles.swirl.01.greenyellow",
+  "static.shieldfx.energyfield.01.blue",
 ]);
 
 /* ------------------------------------------------------------------ */
@@ -1480,6 +1488,212 @@ function contextoDoSom(a, v) {
 }
 
 /**
+ * A animação PADRÃO de uma ação (a entrada do Automated Animations), sem
+ * gravar: null quando as regras não dão nenhuma; undefined quando o lugar
+ * não é do módulo (a casca da barreira, o caminho digitado no "Avançado", o
+ * silêncio).
+ */
+function padraoDaAcao(a, i, { data, visualDe, existe, base, areaDe = null }) {
+  if (!a || typeof a !== "object" || ehCascaDeBarreira(a)) return undefined;
+  if (preenchido(a.animFile) || ehSilencio(a.aaConfig)) return undefined;
+  if (ehBarreiraQueRola(a)) {
+    // A BARREIRA (sistema de 20/12): a animação dela é só a cúpula do
+    // tamanho da área, enquanto ela durar (barreiras.mjs). A entrada fica
+    // na ação para ●/○ e "Sem animação" desligarem a cúpula; ao conjurar,
+    // o Automated Animations não toca nada (visuais-de-area.mjs o interrompe).
+    const chave = escolher(CUPULA_DA_BARREIRA.chaves, existe);
+    if (!chave) return null;
+    const padrao = entradaAA({ chave, playOn: "source", size: 2.5, label: data.name ?? "", nome: CUPULA_DA_BARREIRA.nome,
+                               semente: `${base}|${i}|${a.label ?? ""}`, som: somDaAnimacao(chave, { origem: "magia" }) });
+    padrao.metaData.cupula = true;
+    return padrao;
+  }
+  const v = visualDe(a);
+  const chave = v && escolher(v.lista, existe);
+  if (!chave) return null;
+  // O som vem pelo mesmo caminho da animação (sons.mjs).
+  const arremesso = v.arremesso ? escolher(v.arremesso, existe) : null;
+  const ctx = contextoDoSom(a, v);
+  const padrao = entradaAA({ chave, playOn: v.playOn, size: v.size, label: data.name ?? "",
+                             nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`, arremesso,
+                             som: somDaAnimacao(chave, ctx),
+                             somArremesso: arremesso ? somDaAnimacao(arremesso, { ...ctx, elemArma: null }) : null });
+  // O que mais o visual quer anotar (o mecanismo da armadilha).
+  if (v.meta) Object.assign(padrao.metaData, v.meta);
+  // A área inteira (o visual de área, visuais-de-area.mjs): a animação
+  // acima fica de reserva, para quando a área não for achada.
+  const area = areaDe?.(a);
+  if (area) padrao.metaData.area = area;
+  return padrao;
+}
+
+/* ------------------------------------------------------------------ */
+/*  CADA AÇÃO DA CADEIA COM A SUA ANIMAÇÃO (sistema de 28/12, 17:22)    */
+/*                                                                      */
+/*  O sistema passou a entregar a animação de cada ação ao Automated     */
+/*  Animations com uma origem só dela. Antes, as ações do mesmo item     */
+/*  dividiam a origem do item, e o Automated Animations pula o alvo que  */
+/*  já tem um efeito da mesma origem: numa cadeia, a segunda animação    */
+/*  não tocava enquanto a primeira ainda estava no alvo. Agora as duas   */
+/*  tocam — e a ação disparada que tinha a MESMA animação de quem a      */
+/*  dispara (o Curar com a cura a mais da Magia Curativa, a Armadura     */
+/*  Arcana com o +1 de Bloqueio da Defensora, o Criar com o objeto que   */
+/*  surge) tocaria a mesma coisa duas vezes, com o som dobrado. Ela      */
+/*  passa a tocar a SUA, pelo que ela faz: a cura a mais, a proteção a   */
+/*  mais, o golpe a mais, a condição, a travessia, a transformação.      */
+/*                                                                      */
+/*  As CÓPIAS continuam com a animação da original: a Múltipla (cada     */
+/*  alvo vê a mesma), a Replicante (o efeito de novo — dois Mísseis      */
+/*  Mágicos), os mísseis a mais das peculiaridades.                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A animação da ação disparada, pelo que ela faz — quando a que ela teria
+ * é a mesma de quem a dispara. Em cada lista vale a primeira que existir no
+ * JB2A instalado e não for a de quem dispara; as duas últimas de cada lista
+ * existem no gratuito.
+ */
+export const COMPLEMENTOS = {
+  cura: { nome: "Cura a mais", chaves: ["static.spell.generichealing.01.green", "static.particles.inwardstars.01.greenyellow"] },
+  sobrevida: { nome: "Sobrevida a mais", chaves: ["static.shieldfx.energyfield.01.blue", "static.marker.bubble.complete.blue"] },
+  pm: { nome: "Mana a mais", chaves: ["static.marker.energystrands.01.blue", "static.energy.shimmer.01.blue"] },
+  protecao: { nome: "Proteção a mais", chaves: ["static.marker.towershield.complete.blue", "static.marker.roundshield.complete.orange", "static.conditions.shields.02.green"] },
+  bencao: { nome: "Bônus a mais", chaves: ["static.particles.inwarddots.01.orange", "static.energy.circle.complete.orange", "static.generic.outpulse.02.whiteblue"] },
+  dado: { nome: "Dado a mais", chaves: ["static.particles.inwarddots.01.greenyellow", "static.generic.outpulse.02.whiteblue"] },
+  energia: { nome: "Energia a mais", chaves: ["static.marker.energystrands.01.blue", "static.generic.outpulse.02.whiteblue"] },
+  tamanho: { nome: "Tamanho", chaves: ["static.generic.smoke.03.grey", "static.generic.outpulse.02.whiteblue"] },
+  regeneracao: { nome: "Regeneração", chaves: ["static.particles.swirl.01.greenyellow", "static.spell.generichealing.02.greenorange"] },
+  restauracao: { nome: "Restauração", chaves: ["static.spell.generichealing.02.greenorange", "static.spell.generichealing.01.green"] },
+  teleporte: { nome: "Travessia", chaves: ["static.spell.mistystep.02.blue", "static.generic.smoke.02.grey"] },
+  transformacao: { nome: "Transformação", chaves: ["static.generic.smoke.03.grey", "static.generic.smoke.02.grey"] },
+  dano: { nome: "Golpe a mais", chaves: ["static.generic.impact.01.blue", "static.generic.impact.01.orange", "static.generic.impact.01.yellow"] },
+  condicao: { nome: "Efeito a mais", chaves: ["static.generic.outpulse.02.whiteblue", "static.generic.impact.01.blue"] },
+  neutra: { nome: "Efeito a mais", chaves: ["static.energy.sparkles.01.blue", "static.generic.outpulse.02.whiteblue"] },
+};
+/** Se nem a lista do que a ação faz servir (todas iguais à de quem dispara): uma destas. */
+const COMPLEMENTO_GERAL = ["static.energy.sparkles.01.blue", "static.generic.outpulse.02.whiteblue",
+  "static.generic.impact.01.blue", "static.generic.smoke.ring02.white"];
+
+const transforma = (a) => (a?.transforms ?? []).length > 0 || /arraste as fichas para esta acao/.test(semAcento(a?.label));
+const tiraEfeitos = (a) => (a?.removesEffects ?? []).some((r) => r && r.enabled !== false);
+
+/**
+ * A animação que a ação disparada toca no lugar da de quem a dispara: pelo
+ * que ela faz, longe das chaves de `evitar`. `v` é o visual que ela teria
+ * (o lugar onde toca e o tamanho vêm dele).
+ * @returns {{chave: string, nome: string, playOn: string, size: number, ctx: object}|null}
+ */
+export function complementoDaAcao(a, { existe = chaveSegura, evitar = new Set(), v = null } = {}) {
+  if (!a || typeof a !== "object") return null;
+  const forma = formaDe(a);
+  const nat = naturezaDe(a, forma);
+  const elem = elementoDe(a);
+  let C;
+  if (transforma(a)) C = COMPLEMENTOS.transformacao;
+  else if (nat.tipo === "teleporte") C = COMPLEMENTOS.teleporte;
+  else if (nat.tipo === "beneficio") C = COMPLEMENTOS[nat.beneficio] ?? COMPLEMENTOS.bencao;
+  else if (nat.tipo === "ofensiva") {
+    const dano = causaDano(a) || drenaPM(a);
+    C = !dano ? COMPLEMENTOS.condicao
+      : elem ? { nome: ELEMENTOS[elem].nome, chaves: [...ELEMENTOS[elem].toque, ...COMPLEMENTOS.dano.chaves] }
+      : COMPLEMENTOS.dano;
+  } else if (tiraEfeitos(a)) C = COMPLEMENTOS.restauracao;
+  else C = COMPLEMENTOS.neutra;
+  const chave = [...C.chaves, ...COMPLEMENTO_GERAL].find((k) => !evitar.has(k) && existe(k));
+  if (!chave) return null;
+  const noConjurador = forma === "emSi" || forma === "aura" || forma === "teleporte";
+  // O som segue a animação nova (a família dela), não o som próprio da magia.
+  const { som: _som, somDaMagia: _daMagia, ...ctx } = v?.ctx ?? { origem: "magia", forma };
+  return { chave, nome: C.nome, size: v?.size ?? tamanhoPadrao(forma),
+           playOn: v?.playOn ?? (noConjurador ? "source" : nat.tipo === "ofensiva" ? "target" : "default"),
+           ctx: { ...ctx, forma, ...(elem ? { elem } : {}) } };
+}
+
+/** Os campos que a CÓPIA de uma ação muda (spellforge.mjs, copiarAcao) — e a animação, o rótulo, os elos. */
+const DA_COPIA = new Set(["label", "costMp", "variableCost", "summons", "itemSummons", "actionCost", "persistSustain",
+  "chainActions", "preActivations", "aaConfig", "aaName", "aaEnabled", "animFile", "animPlacement", "animScale",
+  "animEnabled", "animAttach"]);
+const DO_EFEITO_DA_COPIA = new Set(["fxSustain", "fxAaConfig", "fxAaName", "fxAaPersist", "fxFile", "fxScale"]);
+const ordenado = (x) => (Array.isArray(x) ? x.map(ordenado)
+  : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, ordenado(x[k])])) : x);
+/** O que a ação faz, sem o que a cópia muda (para reconhecer a cópia). */
+function assinaturaDaAcao(a) {
+  const r = {};
+  for (const [k, v] of Object.entries(a ?? {})) {
+    if (DA_COPIA.has(k) || k.startsWith("_")) continue;
+    r[k] = k === "appliesEffects" && Array.isArray(v)
+      ? v.map((e) => Object.fromEntries(Object.entries(e ?? {}).filter(([c]) => !DO_EFEITO_DA_COPIA.has(c))))
+      : v;
+  }
+  return JSON.stringify(ordenado(r));
+}
+/** `b` é uma cópia de `a` (a Múltipla, a Replicante, o míssil a mais)? */
+export const ehCopiaDa = (b, a) => !!a && !!b && assinaturaDaAcao(a) === assinaturaDaAcao(b);
+
+/**
+ * Quem dispara cada ação do item (em cadeia ou como ativação prévia): as
+ * referências que apontam para o PRÓPRIO item (pelo id, pelo nome, ou sem
+ * nenhum dos dois). Map<índice disparado, Set<índice de quem dispara>>.
+ */
+export function gatilhosDoItem(data) {
+  const acoes = data?.system?.actions ?? [];
+  const id = String(data?._id ?? "");
+  const nome = String(data?.name ?? "").replace(/\|/g, "/");
+  const out = new Map();
+  acoes.forEach((a, i) => {
+    for (const elo of [...(a?.chainActions ?? []), ...(a?.preActivations ?? [])]) {
+      if (!elo || elo.enabled === false) continue;
+      const r = lerRef(elo.ref);
+      if (r.tipo !== "action" || !(r.id ? r.id === id || r.nome === nome : !r.nome || r.nome === nome)) continue;
+      if (r.indice === i || !acoes[r.indice]) continue;
+      if (!out.has(r.indice)) out.set(r.indice, new Set());
+      out.get(r.indice).add(i);
+    }
+  });
+  return out;
+}
+
+/**
+ * A ação disparada que repetiria a animação de quem a dispara ganha a sua
+ * (mutação em `padroes`, as padrões das ações). As cópias ficam com a da
+ * original. Também serve às padrões já gravadas (a migração).
+ * @returns {number} quantas mudaram
+ */
+export function distinguirDisparadas(data, padroes, { visualDe = null, existe = chaveSegura, base = "" } = {}) {
+  const acoes = data?.system?.actions ?? [];
+  const gatilhos = gatilhosDoItem(data);
+  const chaveDe = (p) => (p && typeof p === "object" ? p.metaData?.chave ?? null : null);
+  let n = 0;
+  // Uma cadeia de cadeias (A → B → C): o que B ganhou pode ser o que C tinha.
+  for (let passada = 0; passada < 4; passada++) {
+    let mudou = false;
+    for (const [ib, de] of gatilhos) {
+      const pb = padroes[ib];
+      const kb = chaveDe(pb);
+      if (!kb || pb.metaData?.cupula) continue;
+      const evitar = new Set([...de].map((ia) => chaveDe(padroes[ia])).filter(Boolean));
+      if (!evitar.has(kb)) continue;
+      const b = acoes[ib];
+      if ([...de].some((ia) => ehCopiaDa(b, acoes[ia]))) continue;
+      let v = null;
+      try { v = visualDe?.(b) ?? null; } catch (e) { v = null; }
+      const alt = complementoDaAcao(b, { existe, evitar, v });
+      if (!alt) continue;
+      const nova = entradaAA({ chave: alt.chave, playOn: alt.playOn, size: alt.size, label: data?.name ?? "", nome: alt.nome,
+                               semente: `${base}|${ib}|${b?.label ?? ""}`, som: somDaAnimacao(alt.chave, alt.ctx) });
+      // O que a padrão anotava além da animação (o visual de área, o mecanismo da armadilha) segue.
+      const { origem: _o, automatica: _a, chave: _c, nome: _n, som: _s, arremesso: _r, ...resto } = pb.metaData ?? {};
+      Object.assign(nova.metaData, resto);
+      padroes[ib] = nova;
+      mudou = true;
+      n++;
+    }
+    if (!mudou) break;
+  }
+  return n;
+}
+
+/**
  * Grava as animações PADRÃO nas ações e nos efeitos aplicáveis de um item.
  * Num lugar livre (vazio, ou com a padrão de antes) a padrão vai para o
  * lugar; debaixo de uma animação PUXADA do item ela fica guardada (na nota
@@ -1493,6 +1707,13 @@ function animarAcoes(data, visualDe, { existe, base, areaDe = null }) {
   const out = { acoes: 0, efeitos: 0 };
   if (!sys || !Array.isArray(sys.actions)) return out;
   const nomeDaAcao = `${data.name ?? "Item"} (automática)`;
+  // 1) A padrão de cada ação (undefined: o lugar não é do módulo — a casca,
+  //    o caminho digitado no "Avançado", o silêncio).
+  const padroes = sys.actions.map((a, i) => padraoDaAcao(a, i, { data, visualDe, existe, base, areaDe }));
+  // 2) A ação que outra do item dispara (em cadeia, ou antes) não repete a
+  //    animação de quem a dispara (sistema de 28/12, 17:22: cada uma toca).
+  distinguirDisparadas(data, padroes, { visualDe, existe, base });
+  // 3) Grava.
   sys.actions.forEach((a, i) => {
     if (!a || typeof a !== "object") return;
     // A CASCA de uma barreira da 0.28.0 (duas ações) não anima sozinha.
@@ -1501,38 +1722,8 @@ function animarAcoes(data, visualDe, { existe, base, areaDe = null }) {
       return;
     }
     const antes = a.aaConfig;
-    if (!preenchido(a.animFile) && !ehSilencio(antes)) {
-      let padrao = null;
-      if (ehBarreiraQueRola(a)) {
-        // A BARREIRA (sistema de 20/12): a animação dela é só a cúpula do
-        // tamanho da área, enquanto ela durar (barreiras.mjs). A entrada fica
-        // na ação para ●/○ e "Sem animação" desligarem a cúpula; ao conjurar,
-        // o Automated Animations não toca nada (visuais-de-area.mjs o interrompe).
-        const chave = escolher(CUPULA_DA_BARREIRA.chaves, existe);
-        if (chave) {
-          padrao = entradaAA({ chave, playOn: "source", size: 2.5, label: data.name ?? "", nome: CUPULA_DA_BARREIRA.nome,
-                               semente: `${base}|${i}|${a.label ?? ""}`, som: somDaAnimacao(chave, { origem: "magia" }) });
-          padrao.metaData.cupula = true;
-        }
-      } else {
-        const v = visualDe(a);
-        const chave = v && escolher(v.lista, existe);
-        if (chave) {
-          // O som vem pelo mesmo caminho da animação (sons.mjs).
-          const arremesso = v.arremesso ? escolher(v.arremesso, existe) : null;
-          const ctx = contextoDoSom(a, v);
-          padrao = entradaAA({ chave, playOn: v.playOn, size: v.size, label: data.name ?? "",
-                               nome: v.nome, semente: `${base}|${i}|${a.label ?? ""}`, arremesso,
-                               som: somDaAnimacao(chave, ctx),
-                               somArremesso: arremesso ? somDaAnimacao(arremesso, { ...ctx, elemArma: null }) : null });
-          // O que mais o visual quer anotar (o mecanismo da armadilha).
-          if (v.meta) Object.assign(padrao.metaData, v.meta);
-          // A área inteira (o visual de área, visuais-de-area.mjs): a animação
-          // acima fica de reserva, para quando a área não for achada.
-          const area = areaDe?.(a);
-          if (area) padrao.metaData.area = area;
-        }
-      }
+    if (padroes[i] !== undefined) {
+      const padrao = padroes[i];
       if (ehPuxada(antes)) {
         // A puxada manda; a padrão fica guardada debaixo dela.
         a.aaConfig = comNota(antes, { ...notaDe(antes), padrao: padrao ? { config: padrao, nome: nomeDaAcao } : undefined });
@@ -2016,6 +2207,47 @@ export function animarItemEncantado(data, { existe = chaveSegura } = {}) {
     : visualDeItem(a, data), { existe, base });
 }
 
+/** O visual das ações de um item já gravado, pelas mesmas regras de animarItem (e a base da semente). */
+function visualDoItemGravado(data) {
+  if (data?.type === "magia") {
+    const base = data?.flags?.[MODULE_ID]?.receita?.base ?? data?.name ?? "";
+    const palavra = String(data?.system?.wordId || "").toLowerCase();
+    return { base, visualDe: (a) => visualDaAcao(a, { palavra, base }) };
+  }
+  const base = data?.name ?? "";
+  if (ehVeneno(data)) return { base, visualDe: (a) => visualDoVeneno(a) };
+  if (ehArmadilha(data)) {
+    const receita = data?.flags?.[MODULE_ID]?.armadilha
+      ?? { nome: data?.name ?? "", descricao: String(data?.system?.description ?? "").replace(/<[^>]+>/g, " ") };
+    return { base, visualDe: (a) => visualDaArmadilha(a, receita) };
+  }
+  return { base, visualDe: (a) => visualDeItem(a, data) };
+}
+
+/**
+ * As padrões JÁ GRAVADAS de um item (a migração da 0.55.0): a ação disparada
+ * que repete a animação de quem a dispara ganha a sua (distinguirDisparadas)
+ * — a padrão no lugar e a guardada debaixo de uma animação puxada. A caixa
+ * "Sem animação", o ●/○ e as puxadas ficam como estão. Mutação in-place.
+ * @returns {number} quantas mudaram
+ */
+export function distinguirCadeiasGravadas(data, { existe = chaveSegura } = {}) {
+  const acoes = data?.system?.actions;
+  if (!Array.isArray(acoes) || !gatilhosDoItem(data).size) return 0;
+  const padroes = acoes.map((a) => (ehPadrao(a?.aaConfig) ? semNota(a.aaConfig) : padraoGuardado(a?.aaConfig)?.config ?? null));
+  const antes = padroes.slice();
+  const { base, visualDe } = visualDoItemGravado(data);
+  const n = distinguirDisparadas(data, padroes, { visualDe, existe, base });
+  if (!n) return 0;
+  acoes.forEach((a, i) => {
+    if (padroes[i] === antes[i] || !padroes[i]) return;
+    const nota = notaDe(a.aaConfig);
+    if (ehPadrao(a.aaConfig)) a.aaConfig = comNota(padroes[i], nota);
+    else a.aaConfig = comNota(a.aaConfig, { ...nota, padrao: { ...(nota?.padrao ?? {}), config: padroes[i] } });
+  });
+  return n;
+}
+
 /**
  * Põe o som nas animações automáticas que vieram de uma versão sem som: a
  * animação fica a mesma — só o som entra, escolhido pelo mesmo caminho (a
@@ -2142,6 +2374,9 @@ export function chavesDasTabelas({ comOpcionais = true } = {}) {
   }
   listas.push(...Object.values(ICONES_CONDICAO), ICONE_SANGRAMENTO, ["static.generic.ui.poison.darkgreen"],
               IMPACTO.chaves, CURA_FISICA.chaves);
+  // A ação disparada com a sua animação (sistema de 28/12, 17:22).
+  for (const C of Object.values(COMPLEMENTOS)) listas.push(C.chaves);
+  listas.push(COMPLEMENTO_GERAL);
   return listas.filter(Array.isArray);
 }
 
