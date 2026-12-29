@@ -82,8 +82,8 @@ const PACK_MAGIAS = `${MODULE_ID}.magias`;
 /*   other            registrada na receita (resolução manual)         */
 /*                                                                    */
 /*  alvoOuVoce: o livro deixa escolher, na criação, se a metamagia    */
-/*  vale no alvo ou em você. comDano / semDano: só serve em magia que  */
-/*  causa dano / que não causa.                                        */
+/*  vale no alvo ou em você. comDano: só tem efeito em magia que causa */
+/*  dano (a janela avisa).                                             */
 /* ------------------------------------------------------------------ */
 export const METAMAGIAS = {
   acida: [
@@ -179,8 +179,9 @@ export const METAMAGIAS = {
       desc: "Se o alvo for um objeto, recupera 2 pontos de Dureza (3 no Círculo Maior)." },
   ],
   krucigon: [
-    { name: "Magia Arrebatadora", lvl: "Avançada", kind: "other", semDano: true,
-      desc: "Mente oposta à Conjuração ou o alvo é retirado de cena até o fim do turno dele; ao voltar sofre 1 de dano psíquico por círculo. Não se aplica a magias que causem dano." },
+    // Em qualquer magia, também nas que causam dano (pedido de 29/12, 15:41).
+    { name: "Magia Arrebatadora", lvl: "Avançada", kind: "other",
+      desc: "Mente oposta à Conjuração ou o alvo é retirado de cena até o fim do turno dele; ao voltar sofre 1 de dano psíquico por círculo. Vale em qualquer magia, também nas que causam dano." },
     { name: "Magia Etérea", lvl: "Básica", kind: "eterea", alvoOuVoce: true, resist: "vigor",
       desc: "As criaturas afetadas ficam intangíveis até o fim da cena — o alvo resiste: Vigor oposto à Conjuração (Vigor anula); num aliado que aceita, sem rolagem. Pode aplicar em você." },
     { name: "Magia Planar", lvl: "Básica", kind: "planar", alvoOuVoce: true, resist: "vigor",
@@ -2361,7 +2362,6 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alv
     default:
       break; // "other": registrada na receita
   }
-  if (meta.semDano && danosas().length) return `${meta.name}: não funciona em magia que causa dano (registrada na receita).`;
   return null;
 }
 
@@ -4972,7 +4972,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
       if (j >= 0) aviso = avisos.splice(j, 1)[0];
     }
     if (aviso) nesta.push(aviso.replace(new RegExp(`^${meta.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:?\\s*`), "").replace(/\.$/, ""));
-    if (!nesta.length && !repetida) nesta.push(meta.kind === "other" ? "fica registrada — o Mestre arbitra (sem automação)" : "nada a mudar nas ações desta magia");
+    if (!nesta.length && !repetida) nesta.push(meta.kind === "other" ? NOTA_SEM_AUTOMACAO : "nada a mudar nas ações desta magia");
     const escolhida = escolhas[i]?.texto;
     return `<li><strong>${esc(meta.name)}</strong> (${esc(palavra)}): ${esc(meta.desc)}${nota}${
       escolhida ? ` <em>Escolhida: ${esc(escolhida)}.</em>` : ""}${nesta.length ? ` <b>Nesta magia:</b> ${esc(nesta.join("; "))}.` : ""}</li>`;
@@ -5341,6 +5341,9 @@ export function explicacaoNoItem(meta, circ = 1, escolha = {}) {
   }
 }
 
+/** A nota, na descrição da magia criada, da metamagia que o Mestre resolve à mão. */
+export const NOTA_SEM_AUTOMACAO = "fica registrada — o Mestre arbitra (sem automação)";
+
 /** Metamagias que dão à magia um ataque contra alvos, quando ela não tem. */
 const CRIAM_ATAQUE = ["damage", "condition", "mpdrain", "telecinetica", "geossismica"];
 
@@ -5350,7 +5353,6 @@ export function avisoDaMetamagia(meta, { base = null, outra = null, escolha = {}
   const acoes = base.system?.actions ?? [];
   const danoDepois = acoes.some((a) => causaDanoDeVida(a)) || outra?.kind === "damage";
   if (meta.comDano && !danoDepois) return "esta magia não causa dano: a metamagia não terá efeito (combine com uma metamagia de dano).";
-  if (meta.semDano && danoDepois) return "esta metamagia não funciona em magia que causa dano.";
   if (meta.kind === "range2x" && escolha.dimensional !== "alvo") {
     const pessoais = acoes.filter((a) => a.targetMode === "self" || a.targetMode === "aura");
     const comAlcance = acoes.some((a) => (a.range && a.range !== "0") || a.isMelee || a.movement?.enabled
@@ -6479,6 +6481,36 @@ registrarMigracaoDeItem({
   acertar: (dados) => raioEmVoltaNasFichas(dados),
   aviso: (n) => `Livro do Jogador: ${n} magia(s) das fichas com o Relâmpago ou a Magia Corrente passaram a atingir, sozinhas, `
     + "quem está em volta do alvo — quando ele sofre dano, toda criatura adjacente a ele leva o raio, sem rolagem e sem clicar.",
+});
+
+/* ------------------------------------------------------------------ */
+/*  0.59.0: A MAGIA ARREBATADORA EM QUALQUER MAGIA (pedido de 29/12,    */
+/*  15:41) — também nas que causam dano.                                */
+/* ------------------------------------------------------------------ */
+const ARREBATADORA_SO_SEM_DANO = " Não se aplica a magias que causem dano.";
+const ARREBATADORA_NAO_FUNCIONA = "<b>Nesta magia:</b> não funciona em magia que causa dano (registrada na receita).";
+
+/**
+ * As magias criadas antes da 0.59.0 com a Magia Arrebatadora: a descrição
+ * dizia que ela não se aplica a magias que causam dano (e, numa magia com
+ * dano, que nela não funcionava). Agora vale em qualquer magia: a descrição
+ * fica como a de uma magia criada agora. As ações não mudam (a Arrebatadora
+ * continua sendo resolvida à mão).
+ * @returns {object|null} a atualização, ou null
+ */
+export function arrebatadoraEmQualquerMagia(dados) {
+  if (dados?.type !== "magia") return null;
+  const desc = dados?.system?.description;
+  if (typeof desc !== "string" || !desc.includes("Magia Arrebatadora")) return null;
+  const nova = desc
+    .replace(ARREBATADORA_SO_SEM_DANO, " Vale em qualquer magia, também nas que causam dano.")
+    .replace(ARREBATADORA_NAO_FUNCIONA, `<b>Nesta magia:</b> ${NOTA_SEM_AUTOMACAO}.`);
+  return nova === desc ? null : { "system.description": nova };
+}
+
+registrarMigracaoDeItem({
+  acertar: (dados) => arrebatadoraEmQualquerMagia(dados),
+  aviso: (n) => `Livro do Jogador: ${n} magia(s) com a Magia Arrebatadora tiveram a descrição acertada — ela vale em qualquer magia, também nas que causam dano.`,
 });
 
 registrarMigracaoDeItem({

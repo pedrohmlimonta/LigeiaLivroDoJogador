@@ -284,6 +284,12 @@
  *           das metamagias (spellforge.mjs → gemeasDaBarreiraNasFichas,
  *           registrada por registrarMigracaoDeItem).
  *
+ *  0.59.0 — A MAGIA ARREBATADORA EM QUALQUER MAGIA (pedido de 29/12,
+ *           15:41). As magias criadas com ela: a descrição deixa de dizer
+ *           que não se aplica a magias que causam dano (spellforge.mjs →
+ *           arrebatadoraEmQualquerMagia, registrada por
+ *           registrarMigracaoDeItem).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

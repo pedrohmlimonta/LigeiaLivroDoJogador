@@ -2035,5 +2035,41 @@ if (app) {
   ok(opcoes(je.element.filho.innerHTML).join() === ',alvo,voce', 'fora da barreira (a Esfera Ígnea), em quem continua como era: o padrão (—), no alvo ou em você');
 }
 
+console.log('35) Pedido de 29/12, 15:41: a Magia Arrebatadora em qualquer magia, também nas que causam dano');
+{
+  const ARR = M.krucigon.find((m) => m.name === 'Magia Arrebatadora');
+  const semTags = (x) => x.system.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok(ARR && !('semDano' in ARR) && !/Não se aplica a magias que causem dano/.test(ARR.desc) && /Vale em qualquer magia, também nas que causam dano/.test(ARR.desc)
+     && Object.values(M).flat().every((m) => !m.semDano),
+     'a Arrebatadora não tem mais a restrição "não se aplica a magias que causem dano" (e nenhuma outra metamagia tem)');
+  const esfera = load('esfera-ignea');
+  ok(mod.avisoDaMetamagia(ARR, { base: esfera }) === '' && mod.avisoDaMetamagia(ARR, { base: load('luz') }) === '',
+     'a janela não avisa nada, nem na Esfera Ígnea (que causa dano)');
+  const avisos = [];
+  let d = await mod.construirMagia({ base: esfera, tier: 'Maior', nome: '', palavra1: 'ignis', palavra2: 'krucigon', palavra3: '', pecs: [], ajuste: 0,
+    meta2: ARR, meta3: null, escolha2: {}, escolha3: {} }, { avisos });
+  const txt = semTags(d);
+  ok(!avisos.length && !/não funciona/.test(txt) && /Magia Arrebatadora \(krucigon\): Mente oposta à Conjuração[^]*?Nesta magia: fica registrada — o Mestre arbitra \(sem automação\)\./.test(txt)
+     && d.flags['ligeia-livro-do-jogador'].receita.metamagias.includes('Magia Arrebatadora'),
+     'Esfera Ígnea com a Arrebatadora: entra na receita e na descrição como as outras resolvidas à mão, sem "não funciona"');
+  ok(JSON.stringify(d.system.actions.map((a) => a.damage)) === JSON.stringify((await com('esfera-ignea', 'ignis', '', null, {}, 'Maior')).system.actions.map((a) => a.damage)),
+     'e o dano da magia fica o mesmo (a Arrebatadora não mexe nas ações)');
+
+  // As magias criadas antes (a descrição dizia que não se aplica / que nesta não funciona).
+  const velha = { type: 'magia', name: 'Esfera Arrebatadora', system: { description: d.system.description
+    .replace('Vale em qualquer magia, também nas que causam dano.', 'Não se aplica a magias que causem dano.')
+    .replace('<b>Nesta magia:</b> fica registrada — o Mestre arbitra (sem automação).', '<b>Nesta magia:</b> não funciona em magia que causa dano (registrada na receita).') } };
+  ok(velha.system.description !== d.system.description, '(a descrição velha, como a 0.58.0 a escrevia)');
+  const upd = mod.arrebatadoraEmQualquerMagia(velha);
+  ok(upd?.['system.description'] === d.system.description, 'a migração 0.59.0 deixa a descrição como a de uma magia criada agora');
+  ok(mod.arrebatadoraEmQualquerMagia({ ...velha, system: { description: upd['system.description'] } }) === null
+     && mod.arrebatadoraEmQualquerMagia({ type: 'magia', system: { description: '<p>Outra magia.</p>' } }) === null
+     && mod.arrebatadoraEmQualquerMagia({ type: 'habilidade', system: { description: velha.system.description } }) === null,
+     'uma vez só; e só nas magias com a Arrebatadora');
+  const semDanoVelha = { type: 'magia', system: { description: '<li><strong>Magia Arrebatadora</strong> (krucigon): Mente oposta à Conjuração ou o alvo é retirado de cena até o fim do turno dele; ao voltar sofre 1 de dano psíquico por círculo. Não se aplica a magias que causem dano. <b>Nesta magia:</b> fica registrada — o Mestre arbitra (sem automação).</li>' } };
+  ok(/Vale em qualquer magia, também nas que causam dano\. <b>Nesta magia:<\/b> fica registrada/.test(mod.arrebatadoraEmQualquerMagia(semDanoVelha)?.['system.description'] ?? ''),
+     'a criada antes numa magia sem dano: só a frase da restrição muda');
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);
