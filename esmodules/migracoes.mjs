@@ -265,6 +265,17 @@
  *           sistema antigo (o sistema novo não grava) sai do item
  *           (limparAnimacaoNoItem).
  *
+ *  0.56.0 — CADA AÇÃO DA CADEIA NO SEU ALVO (pedido de 29/12). O Sentido
+ *           Divino dos Aspectos [Proteção] ("você e um aliado escolhido
+ *           recebem +1 em suas proteções"): em você ao usar e, em cadeia,
+ *           no aliado que você clicar (acertarSentidoDaProtecao).
+ *
+ *  0.57.0 — O RAIO EM VOLTA DO ALVO (pedido de 29/12, 11:18). O Relâmpago e
+ *           as magias criadas com ele ou com a Magia Corrente: os saltos da
+ *           0.56.0 (um clique cada) viram uma área automática em volta de
+ *           quem foi atingido (spellforge.mjs → raioEmVoltaNasFichas,
+ *           registrada por registrarMigracaoDeItem).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -297,6 +308,7 @@ export const VERSAO_CONJURACAO = "0.26.0";
 export const VERSAO_RECURSOS_CARREIRA = "0.27.0";
 export const VERSAO_AREAS = "0.29.0";
 export const VERSAO_CADEIAS = "0.55.0";
+export const VERSAO_ALVOS_DA_CADEIA = "0.56.0";
 
 /* ------------------------------------------------------------------ */
 /*  0.25.0: ações extras e turnos                                      */
@@ -709,6 +721,50 @@ export function acertarCadeias(dados, { existe = null } = {}) {
   if (!verifica) { try { verifica = criarVerificador(); } catch (e) { verifica = chaveSegura; } }
   if (!distinguirCadeiasGravadas(copia, { existe: verifica })) return null;
   return { "system.actions": copia.system.actions, [`flags.${MODULE_ID}.cadeias`]: VERSAO_CADEIAS };
+}
+
+/* ------------------------------------------------------------------ */
+/*  0.56.0: o Sentido Divino da Proteção — você e o aliado             */
+/* ------------------------------------------------------------------ */
+export const SENTIDO_PROTECAO = "Sentido Divino (Proteção) — após um descanso: você e um aliado escolhido recebem +1 em suas proteções até o próximo descanso";
+export const SENTIDO_PROTECAO_COMO = "você, ao usar; em seguida, clique no aliado";
+export const SENTIDO_PROTECAO_ALIADO = "↳ Sentido Divino (Proteção): o aliado escolhido recebe +1 em suas proteções até o "
+  + "próximo descanso (clique nele; Esc: nenhum)";
+
+/**
+ * 0.56.0: o SENTIDO DIVINO dos Aspectos [Proteção] das fichas, como o do
+ * compêndio: "você e um aliado escolhido" — você ao usar a ação e, em
+ * cadeia, o aliado que você clicar (a mira do clique do sistema; Esc:
+ * nenhum). Antes era uma ação de alvo que só valia em você se você mirasse
+ * o próprio token junto. Uma vez por habilidade.
+ * @returns {object|null} a atualização (as ações e a marca), ou null
+ */
+export function acertarSentidoDaProtecao(dados) {
+  if (dados?.type !== "habilidade" || dados?.flags?.[MODULE_ID]?.alvosDaCadeia === VERSAO_ALVOS_DA_CADEIA) return null;
+  const acoes = dados?.system?.actions;
+  if (!Array.isArray(acoes) || acoes.some((a) => a?.label === SENTIDO_PROTECAO_ALIADO)) return null;
+  const i = acoes.findIndex((a) => a?.label === SENTIDO_PROTECAO && a.targetMode === "target");
+  if (i < 0) return null;
+  const novas = clonar(acoes);
+  const principal = novas[i];
+  const aliado = Object.assign(clonar(principal), {
+    label: SENTIDO_PROTECAO_ALIADO, targetMode: "target", includeSelf: false, actionCost: "none", showInSheet: false,
+    chainActions: [], preActivations: [], aaConfig: null, aaName: "", aaEnabled: true,
+  });
+  Object.assign(principal, { label: `${SENTIDO_PROTECAO} (${SENTIDO_PROTECAO_COMO})`, targetMode: "self", includeSelf: true });
+  novas.push(aliado);
+  const k = novas.length - 1;
+  principal.chainActions = [...(principal.chainActions ?? []),
+    { ref: refAcao(dados._id ?? "", k, dados.name ?? ""), when: "always", targets: "pick", enabled: true }];
+  // As animações automáticas pelas regras de agora: o escudo no aliado; em
+  // você, o ajuste de número fica quieto. A que você puxou fica.
+  const animada = clonar({ ...dados, system: { ...dados.system, actions: novas } });
+  animarItem(animada);
+  for (const j of [i, k]) {
+    if (j === i && !animacaoAutomatica(principal.aaConfig)) continue;
+    for (const campo of ["aaConfig", "aaName", "aaEnabled"]) novas[j][campo] = animada.system.actions[j][campo];
+  }
+  return { "system.actions": novas, [`flags.${MODULE_ID}.alvosDaCadeia`]: VERSAO_ALVOS_DA_CADEIA };
 }
 
 /**
@@ -1146,6 +1202,11 @@ registrarMigracaoDeItem({
     + "(o sistema de 28/12 toca todas): a ação disparada que repetia a animação de quem a dispara ganhou a sua — a cura a "
     + "mais da Magia Curativa, o +1 de Bloqueio da Defensora, o objeto que surge na Criar. As cópias da Múltipla e da "
     + "Replicante continuam com a da original, e as animações que você puxou ficam.",
+});
+registrarMigracaoDeItem({
+  acertar: (dados) => acertarSentidoDaProtecao(dados),
+  aviso: (n) => `Livro do Jogador: ${n} Aspecto(s) [Proteção] das fichas passaram a dar o +1 do Sentido Divino a você e `
+    + "ao aliado: em você ao usar; em seguida, clique no aliado (Esc: nenhum).",
 });
 registrarMigracaoDeItem({
   acertar: (dados) => limparAnimacaoNoItem(dados),

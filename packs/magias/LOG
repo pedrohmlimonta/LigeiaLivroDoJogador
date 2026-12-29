@@ -1,3 +1,15 @@
-2026/12/28-17:47:01.103078 7f0bbf7fe6c0 Recovering log #260
-2026/12/28-17:47:01.103473 7f0bbf7fe6c0 Delete type=0 #260
-2026/12/28-17:47:01.103480 7f0bbf7fe6c0 Delete type=3 #258
+2026/12/29-11:41:28.673174 7fd0a27fd6c0 Recovering log #278
+2026/12/29-11:41:28.674490 7fd0a27fd6c0 Delete type=3 #277
+2026/12/29-11:41:28.674549 7fd0a27fd6c0 Delete type=0 #278
+2026/12/29-11:41:28.688633 7fd0a17fb6c0 Level-0 table #282: started
+2026/12/29-11:41:28.691372 7fd0a17fb6c0 Level-0 table #282: 247090 bytes OK
+2026/12/29-11:41:28.691554 7fd0a17fb6c0 Delete type=0 #280
+2026/12/29-11:41:28.691715 7fd0a17fb6c0 Manual compaction at level-0 from '!items!abiogfllkgniodpc' @ 72057594037927935 : 1 .. '!items!ppanlplnaphbddmo' @ 0 : 0; will stop at (end)
+2026/12/29-11:41:28.691756 7fd0a17fb6c0 Manual compaction at level-1 from '!items!abiogfllkgniodpc' @ 72057594037927935 : 1 .. '!items!ppanlplnaphbddmo' @ 0 : 0; will stop at '!items!ppanlplnaphbddmo' @ 3649 : 1
+2026/12/29-11:41:28.691758 7fd0a17fb6c0 Compacting 1@1 + 1@2 files
+2026/12/29-11:41:28.695436 7fd0a17fb6c0 Generated table #283@1: 73 keys, 247090 bytes
+2026/12/29-11:41:28.695446 7fd0a17fb6c0 Compacted 1@1 + 1@2 files => 247090 bytes
+2026/12/29-11:41:28.695574 7fd0a17fb6c0 compacted to: files[ 0 0 1 0 0 0 0 ]
+2026/12/29-11:41:28.695607 7fd0a17fb6c0 Delete type=2 #282
+2026/12/29-11:41:28.695833 7fd0a17fb6c0 Delete type=2 #276
+2026/12/29-11:41:28.696124 7fd0a17fb6c0 Manual compaction at level-1 from '!items!ppanlplnaphbddmo' @ 3649 : 1 .. '!items!ppanlplnaphbddmo' @ 0 : 0; will stop at (end)

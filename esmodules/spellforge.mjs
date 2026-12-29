@@ -36,6 +36,7 @@ import { margemDoEmpurrao, ehAcaoDeBarreira, acompanhantesDaBarreira, vemComABar
 export { margemDoEmpurrao };
 import { classificarItem, regraDeAnular, rola, polaridadeAplicavel, conjura, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
 import { vincularItem, desvincularItem } from "./vinculos.mjs";
+import { rotuloEmVolta, RE_EM_VOLTA, ehEmVolta, ENCOSTO, CAMPOS_DA_MACRO, casasDaAcao } from "./raio-em-volta.mjs";
 import { ehMarcaDeDanoNoItem, lerMarcaDeDanoNoItem, parcelaLegivel, parcelasDoEncantamento } from "./encantamentos-mesa.mjs";
 import { rotuloDosDados } from "./nomes.mjs";
 
@@ -68,6 +69,8 @@ const PACK_MAGIAS = `${MODULE_ID}.magias`;
 /*   duradoura        um passo a mais na duração (build 35: hora, dia) */
 /*   invisivel        alvos indefesos antes da rolagem; depois, sai    */
 /*   vampirica        dreno: o dano escalonado volta como PV           */
+/*   corrente         o RAIO EM VOLTA DO ALVO: quem está adjacente a   */
+/*                    quem foi atingido, sozinho (raio-em-volta.mjs)   */
 /*   potencializada   dobra o dano base; você sofre o base (final)     */
 /*   multipla         cópia da ação em cadeia, com o alvo escolhido na  */
 /*                    hora (o dobro de alvos; duas vezes, o triplo)     */
@@ -135,7 +138,7 @@ export const METAMAGIAS = {
   fulgur: [
     { name: "Magia Chocante", lvl: "Básica", kind: "condition", cond: "imobilizado", resist: "vigor",
       desc: "Vigor oposto à Conjuração ou Imobilizado até o fim da cena (Vigor anula)." },
-    { name: "Magia Corrente", lvl: "Básica", kind: "other",
+    { name: "Magia Corrente", lvl: "Básica", kind: "corrente",
       desc: "Causa 1 ponto de dano bruto de raio a todas as criaturas adjacentes ao alvo." },
     { name: "Magia Eletrizante", lvl: "Básica", kind: "damage", dtype: "raio",
       desc: "Se a base não causa dano, causa dano de Raio +1/+2/+3 pelo círculo; se causa, o dano passa a ser de Raio." },
@@ -541,7 +544,7 @@ export const QUANDO = {
 /** Metamagias que viram uma ação em cadeia (e por isso têm "Quando"). */
 export function encadeia(meta, escolha = {}) {
   if (!meta) return false;
-  if (["buff", "selfcond", "planar", "eterea", "restauradora", "metamorfica"].includes(meta.kind)) return true;
+  if (["buff", "selfcond", "planar", "eterea", "restauradora", "metamorfica", "corrente"].includes(meta.kind)) return true;
   return meta.kind === "marcador" && escolha.quem === "voce";
 }
 
@@ -555,14 +558,64 @@ export const RESISTE_NO_ALVO = new Set(["planar", "eterea"]);
 /**
  * Em quem a metamagia vale ("alvo" ou "voce") e quando dispara, com os
  * padrões do livro. `voluntario`: no alvo, mas num aliado que aceita — sem a
- * rolagem de resistência (só nas de RESISTE_NO_ALVO).
+ * rolagem de resistência (só nas de RESISTE_NO_ALVO). Sem a escolha, vale
+ * `padrao` (quemPadrao: o que a magia pede). `hostil`: a magia ataca quem
+ * atinge — o aliado que aceita é escolhido na hora (num clique), e sem a
+ * escolha de "Quando dispara" a cadeia sai sempre (ele não depende do
+ * acerto no inimigo).
  */
-export function comoAplicar(meta, escolha = {}) {
-  const quem = meta?.alvoOuVoce && escolha.quem === "voce" ? "voce"
-    : meta?.kind === "selfcond" ? "voce" : "alvo";
-  const voluntario = quem === "alvo" && RESISTE_NO_ALVO.has(meta?.kind) && escolha.quem === "aliado";
-  const quando = QUANDO[escolha.quando] ? escolha.quando : (quem === "voce" ? "always" : "hit");
+export function comoAplicar(meta, escolha = {}, { padrao = "alvo", hostil = false } = {}) {
+  const escolhido = ["voce", "alvo", "aliado"].includes(escolha?.quem) ? escolha.quem : null;
+  const quem = meta?.kind === "selfcond" ? "voce"
+    : !meta?.alvoOuVoce ? "alvo"
+      : escolhido ? (escolhido === "voce" ? "voce" : "alvo")
+        : (padrao === "voce" ? "voce" : "alvo");
+  const voluntario = quem === "alvo" && RESISTE_NO_ALVO.has(meta?.kind) && escolhido === "aliado";
+  const quando = QUANDO[escolha?.quando] ? escolha.quando
+    : (quem === "voce" || (voluntario && hostil) ? "always" : "hit");
   return { quem, quando, voluntario };
+}
+
+/**
+ * EM QUEM, SEM ESCOLHA (pedido de 29/12): o que a magia pede. A metamagia
+ * que só AJUDA quem a recebe (os aprimoramentos, a cura, a Restauradora)
+ * numa magia que ATACA quem ela atinge (a Esfera Ígnea, a Aura Arcana):
+ * em você — não no inimigo que acabou de queimar. Numa magia que não atinge
+ * ninguém além de você (a Armadura Arcana, a Invisibilidade): em você, que
+ * é o alvo dela. O resto: no alvo. O jogador troca na janela; a receita
+ * guarda a escolha (as magias já criadas não mudam).
+ */
+export const METAMAGIAS_QUE_AJUDAM = new Set(["buff", "restauradora"]);
+const ALCANCA_OUTROS = ["target", "area", "aura", "line", "cone", "lineCustom"];
+
+/** As ações que se USAM na magia (não as que ela dispara, nem as internas). */
+function acoesDeUso(base) {
+  const acoes = base?.system?.actions ?? [];
+  const disparadas = acoesDisparadas(acoes);
+  return acoes.filter((a) => a && !a._interna && !disparadas.has(a) && !/^↳/.test(a.label ?? ""));
+}
+
+/** A ação ATACA quem ela atinge? Dano, dreno de PM, rolagem contra a defesa, efeito que se resiste. */
+function acaoHostil(a) {
+  return causaDanoDeVida(a)
+    || (String(a?.damage ?? "").trim() !== "" && a?.damageResource === "mp")
+    || (!!a?.canRoll && !!(a?.defenseAttr || a?.defenseAttr2))
+    || (a?.appliesEffects ?? []).some((e) => e?.resist === true || e?.fxPolarity === "negative");
+}
+
+/** A magia ataca quem ela atinge? (pela primeira ação de uso que alcança outros). */
+export function magiaHostil(base) {
+  const primeira = acoesDeUso(base).find((a) => ALCANCA_OUTROS.includes(a.targetMode));
+  return !!primeira && acaoHostil(primeira);
+}
+
+/** Em quem a metamagia vai quando o jogador não escolheu ("voce" ou "alvo"). */
+export function quemPadrao(meta, base) {
+  if (meta?.kind === "selfcond") return "voce";
+  if (!meta?.alvoOuVoce) return "alvo";
+  if (!acoesDeUso(base).some((a) => ALCANCA_OUTROS.includes(a.targetMode))) return "voce";
+  if (METAMAGIAS_QUE_AJUDAM.has(meta.kind) && magiaHostil(base)) return "voce";
+  return "alvo";
 }
 
 /* ------------------------------------------------------------------ */
@@ -943,6 +996,64 @@ function subAcao(label, extra = {}) {
     { _interna: true });
 }
 
+/* ------------------------------------------------------------------ */
+/*  O RAIO EM VOLTA DO ALVO (pedido de 29/12, 11:18 e 11:19)           */
+/*                                                                    */
+/*  "Todas as criaturas adjacentes ao alvo sofrem 1 ponto de dano      */
+/*  bruto de raio" (o Relâmpago; a Magia Corrente — "é meio que uma    */
+/*  área ao redor"): uma área em volta de quem foi atingido,           */
+/*  automática. A ação vem em cadeia de quem atinge, nos atingidos     */
+/*  ("hitOnly"), e traz a macro do módulo, que troca — antes de o      */
+/*  sistema decidir os alvos — quem foi atingido por quem está em      */
+/*  volta dele (raio-em-volta.mjs). Sem rolagem, dano bruto (fixo). A  */
+/*  ÁREA da ação é o alcance em volta, em metros (1,5 = 1 casa): a     */
+/*  Ampliada pode dobrá-la (escolha.ampliadaRaio) em vez de fazer a    */
+/*  magia virar área. O compêndio grava o do Relâmpago com o mesmo     */
+/*  rótulo (scripts/data_magias_1.py: _em_volta).                      */
+/* ------------------------------------------------------------------ */
+export { rotuloEmVolta, RE_EM_VOLTA, ehEmVolta, ENCOSTO };
+
+/** A ação do raio em volta do alvo (sub-ação interna), com a macro do módulo. */
+export function raioEmVolta(origem, { dano = "1", tipo = "raio" } = {}) {
+  return subAcao(rotuloEmVolta(origem).replace(/^↳ /, ""), {
+    targetMode: "target", rollAttr: "conjuracao", defenseAttr: "", vsDifficulty: false,
+    damage: String(dano), damageType: tipo, damageResource: "hp", scalingDamage: false,
+    range: "0", area: String(ENCOSTO), actionCost: "none", ...CAMPOS_DA_MACRO,
+  });
+}
+
+/** Em quem a cadeia entrega o raio em volta: nos atingidos — ou em todos, se ele sai sempre ou ao errar. */
+export const alvosDoEmVolta = (quando) => (["always", "miss"].includes(quando) ? "same" : "hitOnly");
+
+/** A magia tem (ou vai ter, pela Corrente) o raio em volta do alvo? (a escolha da Ampliada) */
+export function temRaioEmVolta(base, outras = []) {
+  return (base?.system?.actions ?? []).some(ehEmVolta) || (outras ?? []).some((m) => m?.kind === "corrente");
+}
+
+/** Opções da Ampliada numa magia com o raio em volta do alvo. */
+export const AMPLIADA_RAIO = {
+  emVolta: "Aumenta a área em volta do alvo (o raio alcança 2 casas em volta)",
+  alvos: "Aumenta a área dos alvos (a magia de alvo vira área, como sempre)",
+};
+
+/**
+ * O RAIO EM VOLTA POR ÚLTIMO: na cadeia de cada golpe, o que a magia faz no
+ * alvo e em você, e as cópias (o 2º alvo da Múltipla), vêm antes; o raio em
+ * volta daquele golpe, depois. Cada golpe tem o seu (o da cópia, em volta do
+ * alvo dela). Com as refs já normalizadas (as da magia apontam para o id dela).
+ */
+export function emVoltaPorUltimo(data) {
+  const acoes = data?.system?.actions ?? [];
+  const vaiEmVolta = (elo) => {
+    const r = lerRef(elo?.ref);
+    return r.tipo === "action" && r.id === data._id && ehEmVolta(acoes[r.indice]);
+  };
+  for (const a of acoes) {
+    if (!(a.chainActions ?? []).some(vaiEmVolta)) continue;
+    a.chainActions = [...a.chainActions].sort((x, y) => Number(vaiEmVolta(x)) - Number(vaiEmVolta(y)));
+  }
+}
+
 /** `sub` dispara DEPOIS de cada ação de `de` (ação em cadeia; a ref é feita em construirMagia). */
 function encadear(de, sub, when, targets, extra = {}) {
   for (const a of de) (a._cadeia ??= []).push({ alvo: sub, when, targets, ...extra });
@@ -1279,7 +1390,7 @@ const ROTULO_INVISIVEL = "Indefeso (Magia Invisível)";
  *   bonusTarget, condicao
  * @returns {string|null} aviso quando a metamagia não se aplica a esta magia
  */
-export function aplicarMetamagia(data, meta, circ, escolha = {}) {
+export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alvo", hostil = false, emVolta = false } = {}) {
   const sys = data.system;
   const ofensivas = acoesOfensivas(data);
   const iniciais = acoesIniciais(data);
@@ -1325,7 +1436,11 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
     ofensivas.push(nova);
     return nova;
   };
-  const { quem, quando, voluntario } = comoAplicar(meta, escolha);
+  const { quem, quando, voluntario } = comoAplicar(meta, escolha, { padrao, hostil });
+  // O ALIADO QUE ACEITA numa magia que ataca (a Esfera Ígnea com a Planar num
+  // aliado): quem a magia atingiu são os inimigos — o aliado é escolhido na
+  // hora, num clique (a cadeia variável do sistema), não os atingidos.
+  const aliadoNoClique = voluntario && hostil;
   // A RESISTÊNCIA de um efeito à parte: a sub-ação rola a Conjuração (com o
   // bônus desta conjuração) contra o atributo de quem a magia atingiu, e só
   // pega em quem falhar.
@@ -1353,7 +1468,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
     sys.actions.push(sub);
     if (barreira) { /* vem junto com a barreira: barreiras.mjs */ }
     else if (emVoce) encadear(iniciais, sub, quando, "own");
-    else if (deAlvo.length) encadear(deAlvo, sub, quando, "hitOnly");
+    else if (deAlvo.length) encadear(deAlvo, sub, quando, aliadoNoClique ? "pick" : "hitOnly");
     else encadear(iniciais, sub, quando, "own");
     return sub;
   };
@@ -1398,6 +1513,10 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           if (ex.formula && (ex.resource ?? "hp") === "hp") { ex.type = meta.dtype; alguma = true; }
         }
       }
+      // O RAIO EM VOLTA da base (o Relâmpago) é o dano da magia: o tipo
+      // segue (Relâmpago com a Flamejante: o fogo se espalha). O da Magia
+      // Corrente é o raio dela, e fica.
+      if (alguma) for (const a of sys.actions) if (a._emVolta === "magia" && causaDanoDeVida(a)) a.damageType = meta.dtype;
       if (!alguma) {
         // Não causa: ganha dano +1/+2/+3 pelo círculo — o "+" é dano
         // escalonado (base = círculo, +1 a cada 2 acima da defesa).
@@ -1482,6 +1601,16 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       break;
     }
     case "area2x": {
+      // O RAIO EM VOLTA DO ALVO (pedido de 29/12, 11:18): numa magia que o
+      // tem (o Relâmpago; a Magia Corrente), a escolha escolha.ampliadaRaio —
+      //   "emVolta" (padrão) — dobra a área EM VOLTA do alvo (2 casas; a
+      //                        segunda, 3); o resto da magia fica como está;
+      //   "alvos"            — a Ampliada de sempre (o alvo vira área...).
+      // A área em volta é feita no fim (construirMagia), pelas vezes daqui.
+      if (emVolta && escolha?.ampliadaRaio !== "alvos") {
+        data._emVoltaVezes = (data._emVoltaVezes ?? 0) + 1;
+        return `a área em volta do alvo cresce — o raio alcança ${data._emVoltaVezes + 1} casas em volta de quem foi atingido; o resto da magia fica como está`;
+      }
       // Aplicada mais de uma vez (palavra repetida: majesto + majesto), soma
       // a área da base em vez de dobrar o já dobrado — a regra que o livro dá
       // para a Magia Múltipla: 2× na primeira, 3× na segunda.
@@ -1718,7 +1847,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       // onde está. Num aliado que aceita, ou em você, sem rolagem.
       const dist = distanciaDaMagia(data, "@mente");
       const resiste = quem !== "voce" && !voluntario;
-      const quemVai = quem === "voce" ? "você" : voluntario ? "o aliado" : "o alvo";
+      const quemVai = quem === "voce" ? "você" : voluntario ? (aliadoNoClique ? "um aliado que aceite (clique nele)" : "o aliado") : "o alvo";
       encadearEfeito(`${resiste ? "Conjuração vs Vigor — " : ""}teleporta ${quemVai} até ${metrosLegiveis(dist)} (terra firme)${resiste ? ", Vigor anula" : ""}`, {
         movement: { enabled: true, kind: "teleport", who: quem === "voce" ? "self" : "targets",
                     distance: dist, lateralSide: "right", ignoreWalls: true, snap: true },
@@ -1732,7 +1861,8 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
       const resiste = quem !== "voce" && !voluntario;
       const attr = meta.resist || "vigor";
       encadearEfeito(resiste ? `Conjuração vs ${ATTRS[attr]} — fica intangível até o fim da cena (${ATTRS[attr]} anula)`
-        : "fica intangível até o fim da cena", {
+        : aliadoNoClique ? "um aliado que aceite fica intangível até o fim da cena (clique nele)"
+          : "fica intangível até o fim da cena", {
         appliesEffects: [efeitoEtereo(attr, resiste)],
         ...(resiste ? resistencia(attr) : {}),
       });
@@ -1866,6 +1996,30 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
         sys.actions.push(sub);
         encadear([a], sub, "hit", "hitOnly");
       }
+      break;
+    }
+    case "corrente": {
+      // MAGIA CORRENTE (fulgur; pedido de 29/12, 11:19 — "funciona parecido,
+      // é meio que uma área ao redor"): "Causa 1 ponto de dano bruto de raio
+      // a todas as criaturas adjacentes ao alvo" — o RAIO EM VOLTA DO ALVO
+      // (raioEmVolta), em cadeia de quem atinge, quando a magia acerta (ou o
+      // que se escolher em "Quando dispara"), em volta de quem foi atingido,
+      // sozinho. As cópias da Múltipla e da Replicante ganham o seu, em volta
+      // do alvo delas.
+      garantirInicial();
+      // O RELÂMPAGO JÁ ATINGE EM VOLTA DO ALVO: o raio da Corrente vai junto,
+      // na mesma área (+1 de dano bruto de raio em cada um) — não outra.
+      const jaEmVolta = sys.actions.filter((a) => a._emVolta === "magia");
+      if (jaEmVolta.length) {
+        for (const a of jaEmVolta) (a.extraDamage ??= []).push({ formula: "1", type: "raio", resource: "hp", scaling: false });
+        return `${meta.name}: o raio desta magia já atinge quem está em volta do alvo — cada um sofre +1 de dano bruto de raio, na mesma área`;
+      }
+      const atingem = iniciais.filter((a) => ALCANCA_OUTROS.includes(a.targetMode));
+      if (!atingem.length) return `${meta.name}: a magia não atinge ninguém além de você — não há em volta de quem o raio se espalhar (fica registrada).`;
+      const emVolta = raioEmVolta(meta.name, { dano: "1", tipo: "raio" });
+      emVolta._emVolta = "metamagia";
+      sys.actions.push(emVolta);
+      encadear(atingem, emVolta, quando, alvosDoEmVolta(quando));
       break;
     }
     case "geossismica": {
@@ -2008,6 +2162,8 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}) {
           (copia._antes ??= []).push(s2);
         }
         for (const elo of a._cadeia ?? []) {
+          // O RAIO EM VOLTA (nos atingidos) ganha, como o resto, uma versão da
+          // cópia: em volta do alvo dela.
           if (elo.targets === "own" || elo.targets === "pick") continue; // por conjuração / outras cópias
           const s2 = copiarAcao(elo.alvo);
           s2.label = `${elo.alvo.label} (${qual})`;
@@ -3385,7 +3541,13 @@ export const REGRAS_PECULIARIDADES = [
   { magia: "escudo arcano", re: /^bloqueia magias esquivaveis/,
     nota: "o escudo bloqueia também as magias que só se esquivam (escolha Bloqueio na defesa)" },
   { magia: "relampago", re: /^aumentar a distancia entre os alvos secundarios/,
-    nota: "os alvos secundários podem estar 1m mais longe do primário" },
+    aplicar: (data) => {
+      // O RAIO EM VOLTA DO ALVO (pedido de 29/12) vai 1m além: a área dele
+      // cresce 1m (numa grade de 1,5m, mais uma casa em volta).
+      if (!data.system.actions.some((a) => a._emVolta === "magia")) return "os alvos secundários podem estar 1m mais longe do primário";
+      data._emVoltaExtra = (data._emVoltaExtra ?? 0) + 1;
+      return "o raio atinge também quem estiver até 1m além das casas em volta do alvo";
+    } },
   { magia: "combustao", re: /perdem todos os dados de melhoria em acoes fisicas/,
     aplicar: (data) => somarLembrete(data, "Sem dados de melhoria em ações físicas (Vigor anula)", { resist: "vigor" }) },
   { magia: "imagem ilusoria", re: /^a imagem tem cheiro/, nota: "a imagem também tem cheiro" },
@@ -4028,6 +4190,8 @@ function mudancasDesde(antes, data) {
   const frases = [];
   const daMagia = [...antes.acoes.keys()].filter((a) => !a._interna && !a._copiaDe);
   const varias = daMagia.length > 1;
+  // O RAIO EM VOLTA DO ALVO: uma frase para todos (o de cada cópia é igual).
+  const nosSaltos = new Map();
   for (const a of acoes) {
     const r0 = antes.acoes.get(a);
     if (!r0) continue;
@@ -4060,8 +4224,10 @@ function mudancasDesde(antes, data) {
     if (foram.length) f.push(`deixa de aplicar: ${foram.join("; ")}`);
     if (r0.surge !== r1.surge && r1.surge) f.push(r1.surge);
     if (!r0.antiMagia && r1.antiMagia) f.push("desfaz a magia na área");
+    if (f.length && a._emVolta) { const t = f.join(", "); nosSaltos.set(t, (nosSaltos.get(t) ?? 0) + 1); continue; }
     if (f.length) frases.push(varias && !a._interna ? `${rotuloCurto(a.label)}: ${f.join(", ")}` : f.join(", "));
   }
+  for (const [t] of nosSaltos) frases.push(`no raio em volta do alvo: ${t}`);
   // Ações novas: as cópias (Múltipla, Replicante) e o que passa a disparar.
   const novas = acoes.filter((a) => !antes.acoes.has(a));
   const copias = novas.filter((a) => a._copiaDe);
@@ -4075,7 +4241,14 @@ function mudancasDesde(antes, data) {
     // (a Replicante e as cópias das peculiaridades — 2º míssil, 3º míssil)
     frases.push(`o efeito sai de novo: ${[...new Set(replicas.map((c) => `${rotuloCurto(c._copiaDe.label)} (${String(c.label).split(" — ").pop()})`))].join(", ")}`);
   }
+  const daCopia = (a) => !!a._copiaDe || copias.some((c) => (c._antes ?? []).includes(a) || (c._cadeia ?? []).some((e) => e.alvo === a));
+  const emVoltaNovos = novas.filter((a) => a._emVolta && !daCopia(a));
+  if (emVoltaNovos.length) {
+    const dano = [...new Set(emVoltaNovos.map((a) => `${a.damage} de ${String(DTYPES[a.damageType] ?? a.damageType).toLowerCase()}`))].join(" / ");
+    frases.push(`dispara: o raio em volta do alvo — cada criatura adjacente a quem foi atingido sofre ${dano}, sem rolagem (automático)`);
+  }
   for (const a of novas) {
+    if (a._emVolta) continue;
     if (a._copiaDe || copias.some((c) => (c._antes ?? []).includes(a) || (c._cadeia ?? []).some((e) => e.alvo === a))) continue;
     const rot = String(a.label ?? "").replace(/^↳\s*/, "").trim();
     if (rot) frases.push(`${a._interna ? "dispara" : "ganha a ação"}: ${rot}`);
@@ -4161,6 +4334,31 @@ export async function construirMagia(state, { animar = true, existe = null } = {
     const disparadas = acoesDisparadas(data.system.actions);
     conjuracaoContra10(data.system.actions, new Set(data.system.actions.flatMap((a, i) => (disparadas.has(a) ? [i] : []))));
   }
+  // O RAIO EM VOLTA DO ALVO da base (o Relâmpago, pedido de 29/12): ação
+  // interna — nenhuma metamagia o transforma (a Ampliada não o faz área, a
+  // Potencializada não o dobra); o tipo do dano segue o da magia, o dano é o
+  // do círculo ("+1 adicional para cada círculo acima do Menor") e a área, a
+  // em volta do alvo (1 casa; a Ampliada, se escolhida, a dobra). O elo de
+  // quem o dispara vira um elo da Criação de Magias: assim a cópia da
+  // Múltipla e da Replicante ganha o seu, em volta do alvo dela.
+  for (const a of data.system.actions) if (ehEmVolta(a)) { a._interna = true; a._emVolta = "magia"; }
+  for (const a of data.system.actions) {
+    if (!(a.chainActions ?? []).length) continue;
+    const ficam = [];
+    for (const e of a.chainActions) {
+      const r = lerRef(e?.ref);
+      const alvo = r.tipo === "action" && (r.id === idDaBase || r.nome === base.name) ? data.system.actions[r.indice] : null;
+      if (alvo?._emVolta) (a._cadeia ??= []).push({ alvo, when: e.when || "damage", targets: e.targets || "hitOnly" });
+      else ficam.push(e);
+    }
+    a.chainActions = ficam;
+  }
+  // A Ampliada pode dobrar a área em volta do alvo (pela base ou pela Corrente).
+  const emVoltaNaMagia = data.system.actions.some((a) => a._emVolta) || M.some((m, k) => k >= 1 && m?.kind === "corrente");
+  // EM QUEM, SEM ESCOLHA, e se a magia ataca quem atinge (pedido de 29/12):
+  // pela magia de base, antes das metamagias — os mesmos da janela.
+  const hostilDaBase = magiaHostil(data);
+  const padraoDe = (meta) => quemPadrao(meta, data);
 
   // 1) Alcance/área acompanham o círculo ("5m x Círculo x Nível").
   escalarCirculo(data, circ);
@@ -4236,7 +4434,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // não dobram o dobrado; condições, efeitos em cadeia e o efeito em você não
   // se aplicam de novo.
   const UMA_VEZ = ["condition", "selfcond", "buff", "planar", "eterea", "restauradora", "marcador", "metamorfica",
-                   "telecinetica", "invisivel", "vampirica", "potencializada", "replicante", "focada"];
+                   "telecinetica", "invisivel", "vampirica", "potencializada", "replicante", "focada", "corrente"];
   const avisos = [];
   // O que cada metamagia (pelo índice da palavra) mudou nesta magia, e o
   // aviso quando ela não muda nada — para a descrição explicar uma a uma.
@@ -4247,7 +4445,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const aplicar = (meta, palavra, escolha, k) => {
     const antes = new Set(data.system.actions);
     const retrato = retratoDaMagia(data);
-    const aviso = aplicarMetamagia(data, meta, circ, escolha);
+    const aviso = aplicarMetamagia(data, meta, circ, escolha, { padrao: padraoDe(meta), hostil: hostilDaBase, emVolta: emVoltaNaMagia });
     if (aviso) avisoDaMeta.set(k, aviso);
     for (const a of data.system.actions) if (!antes.has(a)) a._palavra = palavra;
     mudancasMeta.set(k, mudancasDesde(retrato, data));
@@ -4475,6 +4673,24 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   }
   // Uma base que já dispare as próprias ações passa a apontar para a magia nova.
   normalizarAutoRefs(data, { id: data._id, nome: data.name, ids: [idDaBase], nomes: [base.name] });
+  emVoltaPorUltimo(data);
+  // O RAIO EM VOLTA: o dano do da base é o do círculo ("1 ponto de dano bruto
+  // de raio, +1 adicional para cada círculo acima do Menor"); a área, a em
+  // volta do alvo — 1 casa, dobrada pela Ampliada que o escolheu ("2× na
+  // primeira, 3× na segunda") e +1m pela peculiaridade do Relâmpago.
+  {
+    const vezes = data._emVoltaVezes ?? 0;
+    const metros = ENCOSTO * (1 + vezes) + (data._emVoltaExtra ?? 0);
+    for (const a of acoes) {
+      if (!a._emVolta) continue;
+      if (a._emVolta === "magia") a.damage = String(circ);
+      a.area = String(metros);
+      const casas = casasDaAcao(a, ENCOSTO);
+      if (casas > 1) a.label = `${a.label} — até ${casas} casas em volta`;
+    }
+    delete data._emVoltaVezes;
+    delete data._emVoltaExtra;
+  }
 
   // DESCRIÇÃO EXPLICADA (13/12): a magia final — as características com o
   // que mudou, a soma das peculiaridades na rolagem, o que cada ação faz, o
@@ -4514,7 +4730,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const comoFunciona = descreverCadeias(data);
   const pessoal = temAcaoPessoal(base) || metasUsadas.some((x) => x.meta.kind === "aura");
   const encanta = encantaItem(base);
-  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base), encanta }) }));
+  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base), encanta, padrao: padraoDe(meta), hostil: hostilDaBase, emVolta: emVoltaNaMagia }) }));
   // Cada metamagia: o texto do livro, o que se escolheu e o que ela mudou
   // NESTA magia (o retrato antes × depois; a Acelerada e a Duradoura, que
   // mudam a magia no fim, pelo tempo de conjuração e pela duração finais).
@@ -4695,7 +4911,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`.replace(
       }
     }
     delete a._palavra; delete a._antes; delete a._cadeia; delete a._interna; delete a._semVisual; delete a._ancora;
-    delete a._custoFixo; delete a._transforma; delete a._elemento;
+    delete a._custoFixo; delete a._transforma; delete a._elemento; delete a._emVolta;
     delete a._copias; delete a._copiaDe; delete a._copiaMultipla; delete a._copiaReplicante;
     if (a.movement) { delete a.movement._distBase; delete a.movement._dimensional; }
   }
@@ -4740,7 +4956,7 @@ export const ROTULO_ACAO = {
 };
 
 /** O que o jogador escolheu numa metamagia, legível e estruturado. */
-function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, encanta = false } = {}) {
+function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, encanta = false, padrao = "alvo", hostil = false, emVolta = false } = {}) {
   const out = {};
   const partes = [];
   // Numa magia que encanta (a Encantar Objeto): na magia ou no item encantado.
@@ -4755,7 +4971,14 @@ function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, enca
       ? "nas ações em você/emanação: viram alvo (alcance 3m × Círculo × Nível)"
       : "nas ações em você/emanação: continuam em você (dobra a distância)");
   }
-  if (meta.kind === "area2x" && luz) {
+  // O raio em volta do alvo: a Ampliada dobra a área em volta OU a dos alvos.
+  const soEmVolta = meta.kind === "area2x" && emVolta && escolha.ampliadaRaio !== "alvos";
+  if (meta.kind === "area2x" && emVolta) {
+    out.ampliadaRaio = soEmVolta ? "emVolta" : "alvos";
+    partes.push(soEmVolta ? "aumenta a área em volta do alvo (o raio alcança mais casas em volta de quem foi atingido)"
+      : "aumenta a área dos alvos (a área em volta do alvo fica de 1 casa)");
+  }
+  if (meta.kind === "area2x" && luz && !soEmVolta) {
     out.ampliadaLuz = escolha.ampliadaLuz === "luz" ? "luz" : "alvos";
     partes.push(out.ampliadaLuz === "luz"
       ? "na luz do alvo: fica no alvo tocado e o raio dobra"
@@ -4769,21 +4992,21 @@ function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, enca
     out.sentido = escolha.sentido === "puxar" ? "puxar" : "empurrar";
     partes.push(out.sentido === "puxar" ? "puxa os alvos para perto de você" : "empurra os alvos para longe de você");
   }
-  if (meta.kind === "area2x" && pessoal) {
+  if (meta.kind === "area2x" && pessoal && !soEmVolta) {
     out.ampliada = escolha.ampliada === "toque" ? "toque" : "area";
     partes.push(out.ampliada === "toque"
       ? "nas ações em você/emanação: viram toque (vão para quem você tocar; a emanação sai dele)"
       : "nas ações em você/emanação: continuam (a emanação dobra a área)");
   }
   if (!item && (meta.alvoOuVoce || meta.kind === "selfcond")) {
-    const { quem, voluntario } = comoAplicar(meta, escolha);
+    const { quem, voluntario } = comoAplicar(meta, escolha, { padrao, hostil });
     out.quem = voluntario ? "aliado" : quem;
     partes.push(quem === "voce" ? "em você"
       : voluntario ? "num aliado que aceita (sem rolagem)"
         : RESISTE_NO_ALVO.has(meta.kind) ? `no alvo (${ATTRS[meta.resist] ?? "Vigor"} oposto à Conjuração)` : "no alvo");
   }
-  if (!item && encadeia(meta, comoAplicar(meta, escolha))) {
-    const { quando } = comoAplicar(meta, escolha);
+  if (!item && encadeia(meta, comoAplicar(meta, escolha, { padrao, hostil }))) {
+    const { quando } = comoAplicar(meta, escolha, { padrao, hostil });
     out.quando = quando;
     partes.push(`dispara: ${QUANDO[quando].toLowerCase()}`);
   }
@@ -4812,7 +5035,16 @@ export function descreverCadeias(data) {
   const acoes = data?.system?.actions ?? [];
   const id = data?._id ?? "";
   const linhas = [];
+  // O RAIO EM VOLTA DO ALVO numa frase, em quem o dispara (não uma linha à parte).
+  const oEmVolta = (alvo) => {
+    const m = /^↳ (.+?): o raio em volta do alvo/.exec(alvo.label ?? "");
+    const parcelas = [`${alvo.damage} de ${String(DTYPES[alvo.damageType] ?? alvo.damageType).toLowerCase()}`,
+      ...(alvo.extraDamage ?? []).filter((x) => String(x?.formula ?? "").trim()).map((x) => `${x.formula} de ${String(DTYPES[x.type] ?? x.type).toLowerCase()}`)];
+    const casas = casasDaAcao(alvo, ENCOSTO);
+    return `o raio em volta do alvo (${esc(m?.[1] ?? "")}) — toda criatura ${casas > 1 ? `a até ${casas} casas` : "adjacente"} de quem foi atingido sofre ${parcelas.join(" + ")}, sozinha: sem rolagem, sem clicar em ninguém`;
+  };
   acoes.forEach((a, i) => {
+    if (ehEmVolta(a)) return;
     const pre = (a.preActivations ?? []).map((p) => lerRef(p.ref)).filter((r) => r.tipo === "action" && r.id === id);
     const cad = (a.chainActions ?? []).filter((c) => lerRef(c.ref).id === id);
     // A BARREIRA (sistema de 20/12): as metamagias em você e nos aliados lá
@@ -4829,6 +5061,7 @@ export function descreverCadeias(data) {
       partes.push(`depois, em cadeia: ${cad.map((c) => {
         const alvo = acoes[lerRef(c.ref).indice];
         const quando = QUANDO_CURTO[c.when] ?? c.when ?? "";
+        if (ehEmVolta(alvo)) return `${oEmVolta(alvo)} (${quando})`;
         const onde = ROTULO_ALVOS_CADEIA[c.targets] ? `, ${ROTULO_ALVOS_CADEIA[c.targets]}` : "";
         return `${esc(alvo?.label?.replace(/^↳\s*/, "") ?? "?")} (${quando}${onde})`;
       }).join("; ")}`);
@@ -4844,17 +5077,19 @@ const EXPLICACAO = {
   buff: (m, c) => `Dispara em cadeia depois da ação principal (${QUANDO[c.quando].toLowerCase()}), ${c.quem === "voce" ? "em você" : "em quem a magia atingiu"} — sem custo extra de PM.`,
   selfcond: (m, c) => `Em você, em cadeia depois da ação principal (${QUANDO[c.quando].toLowerCase()}) — sem custo extra de PM.`,
   planar: (m, c) => `Teleporte em cadeia (${QUANDO[c.quando].toLowerCase()}): ${c.quem === "voce" ? "você escolhe para onde vai"
-    : c.voluntario ? "o aliado que aceita vai sem rolagem — você escolhe para onde"
+    : c.voluntario ? (c.hostil ? "clique no aliado que aceita (a magia ataca quem ela atinge: o aliado é escolhido na hora) — ele vai sem rolagem, para onde você escolher"
+      : "o aliado que aceita vai sem rolagem — você escolhe para onde")
       : "cada alvo atingido resiste com Vigor oposto à Conjuração; quem falhar vai para onde você escolher"}, até Mente metros — sem custo extra de PM.`,
   eterea: (m, c) => `Intangível até o fim da cena, em cadeia (${QUANDO[c.quando].toLowerCase()})${c.quem === "voce" ? ", em você"
-    : c.voluntario ? ", no aliado que aceita (sem rolagem)" : ": o alvo resiste com Vigor oposto à Conjuração, e Vigor anula depois"} — sem custo extra de PM.`,
+    : c.voluntario ? (c.hostil ? ", no aliado que aceita — clique nele na hora (sem rolagem)" : ", no aliado que aceita (sem rolagem)")
+      : ": o alvo resiste com Vigor oposto à Conjuração, e Vigor anula depois"} — sem custo extra de PM.`,
   restauradora: (m, c) => `Em cadeia (${QUANDO[c.quando].toLowerCase()}): tira da aba de efeitos ${c.quem === "voce" ? "sua" : "do alvo"} um efeito com a condição escolhida.`,
   marcador: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa.`
     : "No alvo, com Vigor oposto à Conjuração (anula): um lembrete na aba de efeitos até o fim da cena; a mudança em si é com a mesa."),
   acelerada: () => "Um passo a menos no tempo de conjuração (ação → ação rápida); numa magia sustentável, escolha abaixo se reduz a conjuração ou a ação de sustentar (até a ação rápida). Chegando na ação rápida, ela pode ser reação no lugar da rápida — marque no resumo.",
   focada: (m, c, e = {}) => `A área ou a emanação vira ${e.forma === "linha" ? "uma linha de 1,5m de largura" : "um cone de 45°"} saindo de você — o comprimento é o alcance da magia (na emanação, o raio dela; com a Dimensional, o dobro). Quem lança fica de fora. Cada um ${e.forma === "linha" ? "na linha" : "no cone"} rola a defesa da magia — a mesma da área, e a alternativa (a melhor das duas), se houver. A área que fica no mapa (persistente) continua em círculo.`,
-  area2x: () => "Dobra a área; uma magia de alvo vira Área (1m × Círculo × Nível) — a de toque, posta ao alcance da mão (só a Dimensional a leva longe). Nas ações em você ou de emanação, escolha abaixo: continuam (a emanação dobra a área) ou viram toque — a ação em você vai para quem você tocar, e a emanação sai de quem você tocar (uma área do mesmo raio posta nele: a aura em outra pessoa). Numa magia de luz: a luz acesa num ponto dobra o raio; a que um alvo emite, escolha abaixo — vira área (todos dentro passam a emitir luz) ou fica no alvo com o dobro do raio.",
+  area2x: () => "Dobra a área; uma magia de alvo vira Área (1m × Círculo × Nível) — a de toque, posta ao alcance da mão (só a Dimensional a leva longe). Nas ações em você ou de emanação, escolha abaixo: continuam (a emanação dobra a área) ou viram toque — a ação em você vai para quem você tocar, e a emanação sai de quem você tocar (uma área do mesmo raio posta nele: a aura em outra pessoa). Numa magia de luz: a luz acesa num ponto dobra o raio; a que um alvo emite, escolha abaixo — vira área (todos dentro passam a emitir luz) ou fica no alvo com o dobro do raio. Numa magia com o raio em volta do alvo (o Relâmpago, a Magia Corrente), escolha abaixo: aumenta a área em volta do alvo (o raio alcança 2 casas em volta de quem foi atingido; a segunda Ampliada, 3) ou a dos alvos (como acima).",
   luminosa: () => "Os alvos da magia (ou você, numa magia só em você) passam a irradiar luz de verdade no mapa — 10m × Nível, até o fim da cena; tirar o efeito da ficha apaga a luz.",
   material: () => "Depois da magia, em cadeia, a Conjuração contra 10 + a Dureza do objeto; dando certo, ele surge no chão, onde você escolher, ao alcance da magia (até o fim da cena). O objeto é o primeiro equipamento marcado em \"Equipamentos que a magia conjura\" (ou arraste-o depois para a ação, na ficha). Sendo arma (ou sem objeto escolhido), a magia fica Bloqueável e Esquivável, com a Conjuração como ataque, e o dano BASE passa a ser o da arma — o TIPO continua o da magia (espadas de fogo: Fogo), escalonado; sem arma escolhida, o dano se escolhe na hora de usar.",
   objeto: (m) => `Uma ação à parte, na mesma conjuração, para quando o alvo for um objeto: a Conjuração contra 10 (some a Dureza do material na caixa da rolagem) — dando certo, ${m.muda} dele (${m.escala}); o resultado fica com a mesa.`,
@@ -4866,6 +5101,7 @@ const EXPLICACAO = {
   telecinetica: () => "Imobiliza (Força anula) e a magia ganha a ação de mover um alvo até 5m, para usar com a sua ação enquanto durar.",
   eolica: (m, c, e = {}) => `Os alvos atingidos são ${e.sentido === "puxar" ? "puxados para perto de você" : "empurrados para longe de você"} Nível × Círculo metros (o sistema move os tokens). Nas ações que já movem o alvo de outro jeito (teleporte, telecinese), a corrente vem em cadeia, em quem foi atingido.`,
   geossismica: () => "Os alvos atingidos ficam Caídos (até se levantarem) e sofrem 1 de dano final de Concussão, que ignora a Proteção. Numa magia que não ataca, ela ganha o ataque (Conjuração contra a Esquiva).",
+  corrente: (m, c) => `Em cadeia (${QUANDO[c.quando].toLowerCase()}), o raio se espalha EM VOLTA de quem foi atingido: toda criatura adjacente a ele sofre 1 de dano bruto de raio, sozinha — sem rolagem e sem clicar em ninguém (um círculo aparece em volta do alvo). A Ampliada pode dobrar essa área. Sem custo extra de PM; com a Múltipla ou a Replicante, cada golpe tem o seu. Num Relâmpago, soma +1 de raio na área em volta que ele já tem.`,
   invisivel: () => "Antes da rolagem, os alvos ficam Indefesos (−3 na Esquiva, sem Bloqueio), sem rolagem nem CD; depois do ataque, o efeito sai sozinho.",
   vampirica: () => "A ação ganha dreno: você recupera PV igual ao dano escalonado que de fato passar.",
   potencializada: () => "Dobra o dano base; em cadeia, ao conjurar, você sofre o dano base como dano final.",
@@ -5057,7 +5293,9 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       extra.push(`<label>Condição neutralizada: <select name="escolha${n}-condicao">${
         this.#opcoes(Object.entries(CONDICOES_NEGATIVAS), escolha.condicao || "dano_continuo", "—")}</select></label>`);
     }
-    const como = comoAplicar(sel, escolha);
+    // Em quem, sem escolha: o que a magia pede (quemPadrao); e se ela ataca quem atinge.
+    const hostil = magiaHostil(contexto.base);
+    const como = { ...comoAplicar(sel, escolha, { padrao: quemPadrao(sel, contexto.base), hostil }), hostil };
     // NUMA MAGIA QUE ENCANTA (a Encantar Objeto): na magia ou no item encantado.
     const podeNoItem = !!contexto.encanta && vaiNoItem(sel);
     const item = podeNoItem && escolha.destino === "item";
@@ -5079,13 +5317,21 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       extra.push(`<label>Forma: <select name="escolha${n}-forma">${
         this.#opcoes(Object.entries(FORMAS_FOCADA), escolha.forma === "linha" ? "linha" : "cone", "—").replace('<option value="">—</option>', "")}</select></label>`);
     }
-    if (sel?.kind === "area2x" && temAcaoPessoal(contexto.base, contexto.outra)) {
+    // O RAIO EM VOLTA DO ALVO (o Relâmpago; a Corrente noutra palavra): a
+    // Ampliada aumenta a área em volta do alvo ou a dos alvos.
+    const ampliaEmVolta = sel?.kind === "area2x" && temRaioEmVolta(contexto.base, contexto.outras);
+    const soEmVolta = ampliaEmVolta && escolha.ampliadaRaio !== "alvos";
+    if (ampliaEmVolta) {
+      extra.push(`<label class="meta-ampliada-raio">O que a Ampliada aumenta:
+        <select name="escolha${n}-ampliadaRaio">${this.#opcoes(Object.entries(AMPLIADA_RAIO), soEmVolta ? "emVolta" : "alvos", "—").replace('<option value="">—</option>', "")}</select></label>`);
+    }
+    if (sel?.kind === "area2x" && !soEmVolta && temAcaoPessoal(contexto.base, contexto.outra)) {
       const pessoais = (contexto.base?.system?.actions ?? []).filter((a) => a.targetMode === "self" || a.targetMode === "aura");
       const modo = escolha.ampliada === "toque" ? "toque" : "area";
       extra.push(`<label class="meta-ampliada">Nas ações em você / emanação${pessoais.length ? ` (${esc(pessoais.map((a) => a.label).join("; "))})` : ""}:
         <select name="escolha${n}-ampliada">${this.#opcoes(Object.entries(AMPLIADA), modo, "—").replace('<option value="">—</option>', "")}</select></label>`);
     }
-    if (sel?.kind === "area2x" && temLuzEmAlvo(contexto.base)) {
+    if (sel?.kind === "area2x" && !soEmVolta && temLuzEmAlvo(contexto.base)) {
       const modo = escolha.ampliadaLuz === "luz" ? "luz" : "alvos";
       extra.push(`<label class="meta-ampliada-luz">Na luz que o alvo passa a emitir:
         <select name="escolha${n}-ampliadaLuz">${this.#opcoes(Object.entries(AMPLIADA_LUZ), modo, "—").replace('<option value="">—</option>', "")}</select></label>`);
@@ -5097,7 +5343,8 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     }
     if (sel?.alvoOuVoce && !item) {
       const opcoesQuem = RESISTE_NO_ALVO.has(sel.kind)
-        ? [["alvo", `No alvo da magia (${ATTRS[sel.resist] ?? "Vigor"} oposto à Conjuração)`], ["aliado", "Num aliado que aceita (sem rolagem)"], ["voce", "Em você"]]
+        ? [["alvo", `No alvo da magia (${ATTRS[sel.resist] ?? "Vigor"} oposto à Conjuração)`],
+          ["aliado", como.hostil ? "Num aliado que aceita (clique nele ao conjurar; sem rolagem)" : "Num aliado que aceita (sem rolagem)"], ["voce", "Em você"]]
         : [["alvo", "No alvo da magia"], ["voce", "Em você"]];
       extra.push(`<label>Em quem: <select name="escolha${n}-quem">${
         this.#opcoes(opcoesQuem, como.voluntario ? "aliado" : como.quem, "—")}</select></label>`);
@@ -5486,6 +5733,11 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
         s[`escolha${n}`].ampliada = e.target.value;
         this.render();
       });
+      // E a do raio em volta do alvo (a área em volta ou a dos alvos).
+      on(`select[name=escolha${n}-ampliadaRaio]`, "change", (e) => {
+        s[`escolha${n}`].ampliadaRaio = e.target.value;
+        this.render();
+      });
       // E a da luz (vira área ou dobra o raio).
       on(`select[name=escolha${n}-ampliadaLuz]`, "change", (e) => {
         s[`escolha${n}`].ampliadaLuz = e.target.value;
@@ -5851,6 +6103,115 @@ export function rajadaEmLinha(dados) {
   }
   return { "system.actions": novas };
 }
+
+/* ------------------------------------------------------------------ */
+/*  0.57.0: O RAIO EM VOLTA DO ALVO nas fichas (pedido de 29/12, 11:18) */
+/* ------------------------------------------------------------------ */
+export const VERSAO_EM_VOLTA = "0.57.0";
+const RELAMPAGO_DE_ANTES = "Relâmpago (Conjuração vs Esquiva; adjacentes sofrem 1 de raio)";
+const RELAMPAGO_EM_VOLTA = "Relâmpago (Conjuração vs Esquiva — se o alvo sofrer dano, o raio atinge quem está em volta dele)";
+const RE_RELAMPAGO = /^Relâmpago \(Conjuração vs Esquiva[;—\s]/;
+/** Os saltos da 0.56.0 (oito ações, um clique cada): "↳ Relâmpago: salto 3 de 8 — o raio pula para…". */
+export const RE_SALTO_DA_056 = /^↳ (.+): salto (\d+) de (\d+) — o raio pula para /;
+
+/**
+ * O RAIO EM VOLTA DO ALVO nas fichas, como o do compêndio — uma vez por magia:
+ *   • o Relâmpago do compêndio de antes da 0.56.0 (sem nada em volta) ganha a
+ *     ação "↳ Relâmpago: o raio em volta do alvo", disparada quando o alvo
+ *     sofre dano, nos atingidos;
+ *   • os SALTOS da 0.56.0 (no Relâmpago e nas magias criadas com ele ou com a
+ *     Magia Corrente) viram essa ação: o 1º salto vira o raio em volta (o
+ *     dano dele, o +1 da Corrente, a animação), os outros saem, e quem
+ *     disparava o 1º salto passa a dispará-lo nos atingidos (sem clique). Cada
+ *     golpe que o disparava (o 2º alvo da Múltipla) ganha o seu.
+ * O resto da magia criada fica (a descrição dela fala dos saltos até ser
+ * refeita na Criação de Magias).
+ * @returns {object|null} a atualização (as ações e a marca), ou null
+ */
+export function raioEmVoltaNasFichas(dados) {
+  if (dados?.type !== "magia" || dados?.flags?.[MODULE_ID]?.emVolta === VERSAO_EM_VOLTA) return null;
+  const acoes = dados?.system?.actions;
+  if (!Array.isArray(acoes) || !acoes.length) return null;
+  const id = dados._id ?? "";
+  const nome = dados.name ?? "";
+  const copia = { _id: id, name: nome, system: { actions: JSON.parse(JSON.stringify(acoes)) } };
+  const novas = copia.system.actions;
+  const propria = (r) => r.tipo === "action" && ((id && r.id === id) || r.nome === String(nome).replace(/\|/g, "/"));
+  const feitas = [];
+  const saltos = novas.filter((a) => RE_SALTO_DA_056.test(String(a?.label ?? "")));
+  if (saltos.length) {
+    // Por origem (o Relâmpago, a Magia Corrente): o 1º salto vira o raio em volta.
+    const porOrigem = new Map();
+    for (const a of saltos) {
+      const [, origem, k] = RE_SALTO_DA_056.exec(a.label);
+      const g = porOrigem.get(origem) ?? [];
+      g.push({ a, k: Number(k) });
+      porOrigem.set(origem, g);
+    }
+    for (const [origem, g] of porOrigem) {
+      g.sort((x, y) => x.k - y.k);
+      const primeiro = g[0].a;
+      const mais = /ou até 1m mais longe/.test(primeiro.label);
+      Object.assign(primeiro, {
+        label: rotuloEmVolta(origem), area: String(ENCOSTO + (mais ? 1 : 0)), range: "0", chainActions: [], showInSheet: false,
+        ...CAMPOS_DA_MACRO,
+      });
+      if (mais) primeiro.label = `${primeiro.label} — até ${casasDaAcao(primeiro, ENCOSTO)} casas em volta`;
+      for (const { a } of g.slice(1)) removerAcao(copia, a, { id, nome });
+      feitas.push(primeiro);
+    }
+    // Quem disparava o 1º salto (num clique) passa a disparar o raio em volta nos atingidos;
+    // do 2º golpe em diante, cada um com o seu.
+    for (const alvo of feitas) {
+      let usado = false;
+      for (const a of [...novas]) {
+        for (const e of a.chainActions ?? []) {
+          const r = lerRef(e?.ref);
+          if (!propria(r) || novas[r.indice] !== alvo) continue;
+          e.targets = alvosDoEmVolta(e.when);
+          if (!usado) { usado = true; continue; }
+          const outro = JSON.parse(JSON.stringify(alvo));
+          novas.push(outro);
+          e.ref = refAcao(id, novas.length - 1, nome);
+          feitas.push(outro);
+        }
+      }
+    }
+    for (const a of novas) {
+      if (typeof a?.label === "string") a.label = a.label.replace("o raio salta para os adjacentes", "o raio atinge quem está em volta dele");
+    }
+  } else if (!novas.some(ehEmVolta) && !dados?.flags?.[MODULE_ID]?.receita) {
+    // O Relâmpago do compêndio de antes da 0.56.0.
+    const i = novas.findIndex((a) => RE_RELAMPAGO.test(String(a?.label ?? "")) && a?.targetMode === "target" && causaDanoDeVida(a));
+    if (i < 0) return null;
+    const principal = novas[i];
+    if (principal.label === RELAMPAGO_DE_ANTES) principal.label = RELAMPAGO_EM_VOLTA;
+    const emVolta = raioEmVolta("Relâmpago", { dano: "1", tipo: principal.damageType || "raio" });
+    for (const c of Object.keys(emVolta)) if (c.startsWith("_")) delete emVolta[c];
+    novas.push(emVolta);
+    principal.chainActions = [...(principal.chainActions ?? []),
+      { ref: refAcao(id, novas.length - 1, nome), when: "damage", targets: "hitOnly", enabled: true }];
+    feitas.push(emVolta);
+  } else {
+    return null;
+  }
+  // A animação do raio em volta: a automática (a mesma do compêndio), se a
+  // que estava era automática (a puxada fica).
+  const animada = JSON.parse(JSON.stringify({ ...dados, system: { ...dados.system, actions: novas } }));
+  animarMagia(animada);
+  for (const a of feitas) {
+    if (a.aaConfig && !animacaoAutomatica(a.aaConfig)) continue;
+    const k = novas.indexOf(a);
+    for (const campo of ["aaConfig", "aaName", "aaEnabled"]) a[campo] = animada.system.actions[k][campo];
+  }
+  return { "system.actions": novas, [`flags.${MODULE_ID}.emVolta`]: VERSAO_EM_VOLTA };
+}
+
+registrarMigracaoDeItem({
+  acertar: (dados) => raioEmVoltaNasFichas(dados),
+  aviso: (n) => `Livro do Jogador: ${n} magia(s) das fichas com o Relâmpago ou a Magia Corrente passaram a atingir, sozinhas, `
+    + "quem está em volta do alvo — quando ele sofre dano, toda criatura adjacente a ele leva o raio, sem rolagem e sem clicar.",
+});
 
 registrarMigracaoDeItem({
   acertar: (dados) => {

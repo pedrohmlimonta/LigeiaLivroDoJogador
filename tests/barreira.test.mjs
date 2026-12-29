@@ -356,8 +356,11 @@ const elos = (d) => d.system.actions.flatMap((a) => [...(a.chainActions ?? []), 
      'Magia Defensora "em você": vai em você e nos aliados dentro da barreira — sem cadeia (barreiras.mjs a roda uma vez, ao conjurar)');
   ok(/ao ser conjurada, uma vez, em você e nos aliados dentro da barreira: Magia Defensora/.test(d.system.description.replace(/<[^>]+>/g, '')),
      'a descrição da magia criada diz quando ela vale');
-  d = await forjar(def, palDef, {});
+  d = await forjar(def, palDef, { quem: 'alvo' });
   ok(!d.system.actions.some(B.vemComABarreira), 'a mesma no alvo: nos inimigos atingidos');
+  d = await forjar(def, palDef, {});
+  ok(d.system.actions.some(B.vemComABarreira),
+     'sem escolher em quem: em você e nos aliados dentro da barreira — ela ataca quem atinge, e a Defensora só ajuda (pedido de 29/12)');
   const ampliada = Object.values(M).flat().find((m) => m.name === 'Magia Ampliada');
   const palAmp = Object.entries(M).find(([, l]) => l.includes(ampliada))[0];
   d = await forjar(ampliada, palAmp, {}, 'Intermediária', { animar: true });

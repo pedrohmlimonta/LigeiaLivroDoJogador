@@ -78,6 +78,8 @@ export function acharArea(spec, { agora = Date.now(), eu = null, itemUuid = null
   const candidatas = [];
   for (const r of lista) {
     if (agora - r.quando > JANELA_MS || usadas.has(r.id)) continue;
+    // O círculo do raio em volta do alvo (raio-em-volta.mjs) só mostra a área: não é de ação nenhuma.
+    if (r.doc?.flags?.[MODULE_ID]?.emVolta) continue;
     const lig = ligDe(r.doc) ?? {};
     const ema = emanacaoDe(r.doc);
     let bate = true;

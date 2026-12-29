@@ -1665,16 +1665,27 @@ export function distinguirDisparadas(data, padroes, { visualDe = null, existe = 
   const chaveDe = (p) => (p && typeof p === "object" ? p.metaData?.chave ?? null : null);
   let n = 0;
   // Uma cadeia de cadeias (A → B → C): o que B ganhou pode ser o que C tinha.
-  for (let passada = 0; passada < 4; passada++) {
+  for (let passada = 0; passada <= acoes.length; passada++) {
     let mudou = false;
     for (const [ib, de] of gatilhos) {
       const pb = padroes[ib];
       const kb = chaveDe(pb);
       if (!kb || pb.metaData?.cupula) continue;
+      const b = acoes[ib];
+      // A CÓPIA toca a animação de quem ela copia — também quando aquela
+      // ganhou uma própria (uma cadeia de ações iguais: a 1ª, disparada pelo
+      // golpe, ganha a sua; a 2ª, cópia da 1ª, toca a mesma, e assim por diante).
+      const original = [...de].find((ia) => ehCopiaDa(b, acoes[ia]) && chaveDe(padroes[ia]));
+      if (original !== undefined) {
+        if (chaveDe(padroes[original]) !== kb) {
+          padroes[ib] = JSON.parse(JSON.stringify(padroes[original]));
+          mudou = true;
+          n++;
+        }
+        continue;
+      }
       const evitar = new Set([...de].map((ia) => chaveDe(padroes[ia])).filter(Boolean));
       if (!evitar.has(kb)) continue;
-      const b = acoes[ib];
-      if ([...de].some((ia) => ehCopiaDa(b, acoes[ia]))) continue;
       let v = null;
       try { v = visualDe?.(b) ?? null; } catch (e) { v = null; }
       const alt = complementoDaAcao(b, { existe, evitar, v });

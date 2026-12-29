@@ -16,7 +16,7 @@ daquela opção (sistema build 38):
 O que o sistema não automatiza (gatilhos a cada turno, sorteios do Caos,
 escolhas do Narrador) fica no texto e no rótulo da ação.
 """
-from builders import habilidade, effect, action, applies, circunstancia, grant, luz
+from builders import habilidade, effect, action, applies, circunstancia, grant, luz, make_id
 
 # A luz do aspecto da Luz (sistema 0.2.0): dourada, um sol que pulsa devagar.
 LUZ_DIVINA = luz(color="#ffe7a3", alpha="0.4", speed="2", intensity="3")
@@ -602,12 +602,24 @@ def _ordem(X):
     )
 
 
+SENTIDO_PROTECAO_COMO = "você, ao usar; em seguida, clique no aliado"
+SENTIDO_PROTECAO_ALIADO = ("↳ Sentido Divino (Proteção): o aliado escolhido recebe +1 em suas proteções até o "
+                           "próximo descanso (clique nele; Esc: nenhum)")
+
+
 def _protecao(X):
     escolha = [_fx(f"Aura Divina (Proteção): Proteção contra {DANO[t]}", "rd", t, 1) for t in DANO]
+    # "Você e um aliado escolhido" (pedido de 29/12): cada um com o seu alvo —
+    # você ao usar; o aliado, num clique logo depois (a cadeia VARIÁVEL do
+    # sistema: um clique, um alvo; Esc, nenhum). A ação do aliado vai no fim
+    # das ações (`fim`): a referência é feita em _aspecto.
     return dict(
-        sentido=[_sd(X, "após um descanso: você e um aliado escolhido recebem +1 em suas proteções até o próximo descanso",
-                     target_mode="target", include_self=True,
-                     applies_effects=[_fx("Sentido Divino (Proteção): +1 de Proteção", "rd", "all", 1, dur="day")])],
+        sentido=[_sd(X, f"após um descanso: você e um aliado escolhido recebem +1 em suas proteções até o próximo descanso ({SENTIDO_PROTECAO_COMO})",
+                     target_mode="self", include_self=True,
+                     applies_effects=[_fx("Sentido Divino (Proteção): +1 de Proteção", "rd", "all", 1, dur="day")],
+                     chain_actions=[{"_fim": 0, "when": "always", "targets": "pick", "enabled": True}])],
+        fim=[action(SENTIDO_PROTECAO_ALIADO, can_roll=False, target_mode="target", action_cost="none",
+                    applies_effects=[_fx("Sentido Divino (Proteção): +1 de Proteção", "rd", "all", 1, dur="day")])],
         aura=[action(f"Aura Divina (Proteção, Guerreiro da Fé) — {n} PH: aliados recebem 1D em Bloqueio, Esquiva e contra magias, e Proteção {n} contra um tipo de dano (deixe marcado o 1D e o tipo escolhido)",
                      can_roll=False, target_mode="aura", area=AREA_AURA, area_filter="allies", include_self=True,
                      cost_heroic=n, action_cost="simple", apply_all=False,
@@ -823,7 +835,16 @@ def _aspecto(tier, lista, prereq, texto_tier, a):
                   action_cost="free",
                   applies_effects=[_fx(f"Arma Divina ({X}): +metade do Nível de dano com {a['arma']}", "damage", f"arma:{tag}",
                                        "ceil(@nivel/2)")])
-    acoes = [*mec.get("sentido", []), arma, *mec.get("aura", []), *mec.get("forma", []), *mec.get("ira", [])]
+    fim = mec.get("fim", [])
+    acoes = [*mec.get("sentido", []), arma, *mec.get("aura", []), *mec.get("forma", []), *mec.get("ira", []), *fim]
+    # As cadeias para as ações do fim (o aliado do Sentido Divino da Proteção):
+    # o id do item (o do gerador) e o NOME final, com colchetes — o sistema
+    # procura pelo id e, na ficha (id novo), pelo nome.
+    ref = lambda k: f"action|{make_id('habilidade', f'{tier} ({X})')}|{acoes.index(fim[k])}|{tier} [{X}]"
+    for ac in acoes:
+        if any("_fim" in elo for elo in ac.get("chainActions", [])):
+            ac["chainActions"] = [{"ref": ref(elo["_fim"]), **{c: v for c, v in elo.items() if c != "_fim"}}
+                                  if "_fim" in elo else elo for elo in ac["chainActions"]]
     return habilidade(
         f"{tier} ({X})", lista, desc_b, desc_a, 20, 40, prereq=prereq,
         mode="passive", effects=efeitos, actions=acoes,

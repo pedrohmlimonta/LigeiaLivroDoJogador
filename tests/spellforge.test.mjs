@@ -223,10 +223,15 @@ ok(chave(voce?.aaConfig) === 'static.magicsign.illusion.02.purple' && voce.aaCon
    'ação criada pela metamagia segue a palavra DELA (Magia Furtiva de iluzio: ilusão em você)');
 ok(chave(d.system.actions[0].aaConfig) === 'range.spell.firebolt.01.orange', 'a ação da base continua com a dela');
 ok(!d.system.actions.some((x) => '_palavra' in x), 'sem campo auxiliar de palavra no item salvo');
-d = await criar(load('raio-arcano'), 'Intermediária', 'energio', 'vitae', '', M.vitae.find((m) => m.name === 'Magia Curativa'), null);
+d = await mod.construirMagia({ base: load('raio-arcano'), tier: 'Intermediária', nome: '', palavra1: 'energio', palavra2: 'vitae', pecs: [], ajuste: 0,
+  meta2: M.vitae.find((m) => m.name === 'Magia Curativa'), escolha2: { quem: 'alvo' } });
 const cura = d.system.actions.find((x) => x.heal);
 ok(chave(cura?.aaConfig) === 'static.spell.curewounds.01.blue' && cura.aaConfig.primary.options.playOn === 'default',
    'Magia Curativa: cura no alvo (ou em você)');
+d = await criar(load('raio-arcano'), 'Intermediária', 'energio', 'vitae', '', M.vitae.find((m) => m.name === 'Magia Curativa'), null);
+const curaEmVoce = d.system.actions.find((x) => x.heal);
+ok(curaEmVoce?.targetMode === 'self' && chave(curaEmVoce.aaConfig) === 'static.spell.curewounds.01.blue',
+   '…sem escolher em quem, num Raio Arcano (que ataca quem atinge): em você, com a animação da cura (pedido de 29/12)');
 d = await criar(load('rajada-acida'), 'Intermediária', 'acida', 'ignis', '', ard, null);
 const vis = d.system.actions[0].appliesEffects.map((x) => chave(x.fxAaConfig));
 ok(vis.includes('static.shieldfx.fire.01.orange') && vis.includes('static.energy.strands.02.green'),
@@ -569,8 +574,16 @@ console.log('18) Pedidos de 06/12: dano só troca o tipo, resistência, Ampliada
   ok(sub(x)?.canRoll && sub(x).rollAttr === 'conjuracao' && sub(x).defenseAttr === 'vigor' && sub(x).movement.who === 'targets'
      && /Conjuração vs Vigor/.test(sub(x).label), 'Esfera Ígnea + Planar no alvo: o teleporte rola Conjuração contra o Vigor de quem foi atingido');
   x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Planar')], [{ quem: 'aliado' }]);
-  ok(!sub(x)?.canRoll && sub(x).movement.who === 'targets' && /teleporta o aliado/.test(sub(x).label)
+  ok(!sub(x)?.canRoll && sub(x).movement.who === 'targets' && /teleporta um aliado que aceite \(clique nele\)/.test(sub(x).label)
      && x.flags['ligeia-livro-do-jogador'].receita.escolhas[0].quem === 'aliado', '…num aliado que aceita: sem rolagem (e a receita guarda a escolha)');
+  {
+    // A Esfera Ígnea ataca quem atinge: o aliado não é quem ela atingiu — é
+    // escolhido num clique (a cadeia variável), e sai sempre (não depende do acerto).
+    const k = x.system.actions.indexOf(sub(x));
+    const elo = (x.system.actions[0].chainActions ?? []).find((e) => lerRef(e.ref).indice === k);
+    ok(elo?.targets === 'pick' && elo.when === 'always' && x.flags['ligeia-livro-do-jogador'].receita.escolhas[0].quando === 'always',
+       '…numa magia que ataca, o aliado vem num clique (a cadeia variável do sistema), sempre — não os inimigos atingidos (pedido de 29/12)');
+  }
   x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Planar')], [{ quem: 'voce' }]);
   ok(!sub(x)?.canRoll && sub(x).movement.who === 'self', '…em você: sem rolagem');
   x = await cria('esfera-ignea', 'Intermediária', ['ignis', 'krucigon'], [MG('krucigon', 'Magia Etérea')]);
@@ -637,8 +650,8 @@ console.log('18) Pedidos de 06/12: dano só troca o tipo, resistência, Ampliada
   ok(/<select name="aprValor" data-tipo="dano">/.test(hj) && /<option value="3" selected>3 — o do Círculo Maior<\/option>/.test(hj)
      && /<option value="1" >1 — o da magia de base, sem o aprimoramento<\/option>/.test(hj) && hj.includes('escolha o valor, do da magia de base ao do círculo'),
      'janela: o dano do aprimoramento gratuito num seletor, de 1 (o da base) a 3 (o do Maior), no 3');
-  ok(hj.includes('value="aliado"') && hj.includes('Num aliado que aceita (sem rolagem)') && hj.includes('Vigor oposto à Conjuração'),
-     'janela: a Planar pergunta em quem — no alvo (ele resiste), num aliado que aceita ou em você');
+  ok(hj.includes('value="aliado"') && hj.includes('Num aliado que aceita (clique nele ao conjurar; sem rolagem)') && hj.includes('Vigor oposto à Conjuração'),
+     'janela: a Planar pergunta em quem — no alvo (ele resiste), num aliado que aceita (clicado na hora, numa magia que ataca) ou em você');
   jan.forja.aprsDesligados.add('Dano: Fogo +3 (apenas Círculo Maior)');
   await jan.render();
   ok(/<option value="1" selected>1 — o da magia de base/.test(jan.element.filho.innerHTML), '…desmarcado pelo jeito antigo, o seletor fica no 1 (o da base)');
@@ -1636,6 +1649,349 @@ console.log('32) O sistema de 28/12 (17:22): cada ação da cadeia toca a sua an
   }
   ok(n > 5000 && repetidas.length === 0,
      `${n} magias criadas (cada magia com cada metamagia): nenhuma ação disparada repete a animação de quem a dispara, fora as cópias${repetidas.length ? ` — ${repetidas.slice(0, 5).join(' | ')}` : ''}`);
+}
+
+console.log('33) Pedido de 29/12: cada ação da cadeia no seu alvo — em quem, o raio em volta do alvo e a Magia Corrente');
+{
+  const A = await import('../esmodules/animacoes.mjs');
+  const ch = (a) => a?.aaConfig?.metaData?.chave ?? null;
+  const palavraDa = (nome) => Object.entries(M).find(([, l]) => l.some((m) => m.name === nome))?.[0];
+  const metaDe = (nome) => Object.values(M).flat().find((m) => m.name === nome);
+  const forja = async (magia, tier, metas = [], pecs = []) => {
+    const b = load(magia);
+    const st = { base: b, tier, nome: '', palavra1: b.system.wordId, pecs, ajuste: 0 };
+    metas.forEach(([nome, escolha = {}], i) => { st[`palavra${i + 2}`] = palavraDa(nome); st[`meta${i + 2}`] = metaDe(nome); st[`escolha${i + 2}`] = escolha; });
+    return mod.construirMagia(st, { existe: A.chaveSegura });
+  };
+  const elos = (a) => (a?.chainActions ?? []).map((e) => ({ ...e, i: lerRef(e.ref).indice }));
+  const sub = (d, re) => d.system.actions.find((a) => re.test(a.label));
+
+  // a) Em quem, sem escolher: o que a magia pede.
+  const padrao = (magia, meta) => mod.quemPadrao(metaDe(meta), load(magia));
+  ok(['Magia Curativa', 'Magia Protetora', 'Magia Defensora', 'Magia Aperfeiçoante', 'Magia Revigorante', 'Magia Regeneradora', 'Magia Restauradora']
+    .every((m) => padrao('esfera-ignea', m) === 'voce'),
+     'numa magia que ataca quem atinge (a Esfera Ígnea), a metamagia que só ajuda vai em você, sem escolher — não no inimigo queimado');
+  ok(['Magia Planar', 'Magia Etérea', 'Magia Metamórfica', 'Magia Deformante'].every((m) => padrao('esfera-ignea', m) === 'alvo'),
+     '…a que se impõe a quem é atingido (a Planar, a Etérea, a Metamórfica, a Deformante) continua no alvo (ele resiste)');
+  ok(padrao('curar', 'Magia Curativa') === 'alvo' && padrao('velocidade', 'Magia Protetora') === 'alvo',
+     'numa magia que ajuda quem atinge (Curar, Velocidade), no alvo, como antes');
+  ok(padrao('armadura-arcana', 'Magia Curativa') === 'voce' && padrao('invisibilidade', 'Magia Protetora') === 'voce',
+     'numa magia que não atinge ninguém além de você (Armadura Arcana, Invisibilidade), em você');
+  ok(mod.magiaHostil(load('relampago')) && mod.magiaHostil(load('barreira-arcana')) && !mod.magiaHostil(load('curar')) && !mod.magiaHostil(load('teletransporte')),
+     'magiaHostil: o Relâmpago e a Barreira Arcana atacam quem atingem; o Curar e o Teletransporte, não');
+  let d = await forja('esfera-ignea', 'Intermediária', [['Magia Curativa']]);
+  let c = sub(d, /^↳ Magia Curativa/);
+  let e = elos(d.system.actions[0]).find((x) => x.i === d.system.actions.indexOf(c));
+  ok(c?.targetMode === 'self' && e?.targets === 'own' && e.when === 'always'
+     && d.flags['ligeia-livro-do-jogador'].receita.escolhas[0].quem === 'voce',
+     'Esfera Ígnea + Curativa, sem escolher: a cura vai em você, em cadeia, sempre — e a receita guarda "em você"');
+  d = await forja('esfera-ignea', 'Intermediária', [['Magia Curativa', { quem: 'alvo' }]]);
+  c = sub(d, /^↳ Magia Curativa/);
+  e = elos(d.system.actions[0]).find((x) => x.i === d.system.actions.indexOf(c));
+  ok(c?.targetMode === 'target' && e?.targets === 'hitOnly' && e.when === 'hit', '…escolhida "no alvo": cura quem a bola de fogo acertou (quem escolhe manda)');
+  d = await forja('curar', 'Intermediária', [['Magia Etérea', { quem: 'aliado' }]]);
+  c = sub(d, /^↳ Magia Etérea/);
+  e = elos(d.system.actions[0]).find((x) => x.i === d.system.actions.indexOf(c));
+  ok(e?.targets === 'hitOnly' && !c.canRoll, 'Curar + Etérea num aliado que aceita: o aliado é quem o Curar atinge (sem clique a mais), sem rolagem');
+  d = await forja('esfera-ignea', 'Intermediária', [['Magia Etérea', { quem: 'aliado' }]]);
+  c = sub(d, /^↳ Magia Etérea/);
+  e = elos(d.system.actions[0]).find((x) => x.i === d.system.actions.indexOf(c));
+  ok(e?.targets === 'pick' && e.when === 'always' && /clique nele/.test(c.label),
+     'Esfera Ígnea + Etérea num aliado que aceita: o aliado vem num clique (a bola de fogo atingiu inimigos)');
+
+  // b) O Relâmpago do compêndio: o raio em volta do alvo (pedido de 29/12, 11:18).
+  const EV = await import('../esmodules/raio-em-volta.mjs');
+  const emVoltaDe = (d) => d.system.actions.filter(mod.ehEmVolta);
+  const rel = load('relampago').system.actions;
+  const ev = rel.filter(mod.ehEmVolta);
+  ok(rel.length === 2 && ev.length === 1 && ev[0].label === mod.rotuloEmVolta('Relâmpago'),
+     'Relâmpago (compêndio): uma ação só para quem está em volta do alvo, com o rótulo da Criação de Magias (o gerador e o módulo dizem o mesmo)');
+  ok(elos(rel[0]).some((x) => x.i === 1 && x.when === 'damage' && x.targets === 'hitOnly')
+     && ev[0].macroUuid === EV.MACRO_EM_VOLTA_UUID && ev[0].macroName === EV.MACRO_EM_VOLTA_NOME && ev[0].macroEnabled !== false,
+     '…o raio a dispara quando causa dano, nos atingidos — e ela traz a macro do módulo (que troca os atingidos por quem está em volta)');
+  ok(ev[0].targetMode === 'target' && !ev[0].canRoll && ev[0].damage === '1' && ev[0].damageType === 'raio' && !ev[0].scalingDamage
+     && ev[0].area === '1.5' && EV.casasDaAcao(ev[0]) === 1 && ev[0].range === '0' && ev[0].actionCost === 'none',
+     '…1 de dano bruto de raio (fixo), sem rolagem, sem custo — em volta: 1 casa (a área, 1,5m)');
+  ok(ch(ev[0]) && ch(ev[0]) !== ch(rel[0]) && ev[0].aaConfig.primary.options.playOn === 'target',
+     `…a animação de cada um que está em volta (${ch(ev[0])}), outra que a do raio (${ch(rel[0])})`);
+  {
+    const macro = JSON.parse(fs.readFileSync(new URL(`../macros-source/${fs.readdirSync(new URL('../macros-source/', import.meta.url)).find((f) => f.endsWith('.json'))}`, import.meta.url), 'utf8'));
+    const modulo = JSON.parse(fs.readFileSync(new URL('../module.json', import.meta.url), 'utf8'));
+    const pack = modulo.packs.find((x) => x.name === EV.PACK_MACROS);
+    ok(macro._id === EV.MACRO_EM_VOLTA_ID && macro._key === `!macros!${EV.MACRO_EM_VOLTA_ID}` && macro.name === EV.MACRO_EM_VOLTA_NOME
+       && macro.type === 'script' && /api\?\.emVoltaDoAlvo/.test(macro.command) && /targets\.length = 0/.test(macro.command)
+       && pack?.type === 'Macro' && pack.path === 'packs/macros' && pack.ownership?.PLAYER === 'OBSERVER'
+       && modulo.esmodules.includes('esmodules/raio-em-volta.mjs'),
+       'a macro do compêndio Macros do Livro do Jogador: o id que a ação guarda, chama o módulo e, sem ele, ninguém (não o atingido de novo)');
+  }
+
+  // c) Na Criação de Magias.
+  d = await forja('relampago', 'Intermediária');
+  ok(emVoltaDe(d).length === 1 && emVoltaDe(d).every((a) => a.damage === '2' && a.damageType === 'raio' && a.targetMode === 'target' && a.area === '1.5'),
+     'Relâmpago Intermediário: em volta do alvo, 2 de raio ("+1 adicional para cada círculo acima do Menor")');
+  d = await forja('relampago', 'Lendária (5 palavras)');
+  ok(emVoltaDe(d).every((a) => a.damage === '5'), 'Relâmpago lendário de 5 palavras: 5 em volta do alvo');
+  d = await forja('relampago', 'Maior', [['Magia Flamejante']]);
+  ok(emVoltaDe(d).every((a) => a.damageType === 'fogo') && d.system.actions[0].damageType === 'fogo', 'Relâmpago + Flamejante: o fogo se espalha em volta (o tipo do dano da magia)');
+  d = await forja('relampago', 'Intermediária', [['Magia Ampliada']]);
+  ok(d.system.actions[0].targetMode === 'target' && emVoltaDe(d).every((a) => a.area === '3' && EV.casasDaAcao(a) === 2 && /até 2 casas em volta$/.test(a.label))
+     && d.flags['ligeia-livro-do-jogador'].receita.escolhas[0].ampliadaRaio === 'emVolta',
+     'Relâmpago + Ampliada (sem escolher): a área EM VOLTA do alvo dobra — 2 casas; o raio continua num alvo (e a receita guarda a escolha)');
+  d = await forja('relampago', 'Intermediária', [['Magia Ampliada', { ampliadaRaio: 'alvos' }]]);
+  ok(d.system.actions[0].targetMode === 'area' && emVoltaDe(d).every((a) => a.targetMode === 'target' && a.area === '1.5'),
+     '…escolhida "a área dos alvos": o raio vira área, como sempre, e em volta de cada atingido continua 1 casa');
+  d = await forja('relampago', 'Maior', [['Magia Ampliada'], ['Magia Ampliada']]);
+  ok(emVoltaDe(d).every((a) => a.area === '4.5' && EV.casasDaAcao(a) === 3), 'Relâmpago + Ampliada + Ampliada: 3 casas em volta ("2× na primeira, 3× na segunda")');
+  d = await forja('relampago', 'Intermediária', [['Magia Vórtica']]);
+  ok(d.system.actions[0].targetMode === 'aura' && emVoltaDe(d).every((a) => a.targetMode === 'target' && a.area === '1.5'), 'Relâmpago + Vórtica: a emanação, e em volta de cada atingido');
+  d = await forja('relampago', 'Intermediária', [['Magia Potencializada']]);
+  ok(d.system.actions[0].damage === '4' && emVoltaDe(d).every((a) => a.damage === '2') && d.system.actions.filter((a) => /^↳ Magia Potencializada/.test(a.label)).length === 1,
+     'Relâmpago + Potencializada: dobra o raio, não o que vai em volta');
+  d = await forja('relampago', 'Maior', [['Magia Múltipla']]);
+  {
+    const acs = d.system.actions;
+    const copia = acs.findIndex((a) => /^↳ Magia Múltipla/.test(a.label));
+    const evs = emVoltaDe(d).map((a) => acs.indexOf(a));
+    const l0 = elos(acs[0]);
+    const lc = elos(acs[copia]);
+    ok(evs.length === 2 && l0.length === 2 && l0[0].i === copia && evs.includes(l0[1].i) && l0[1].targets === 'hitOnly'
+       && lc.length === 1 && evs.includes(lc[0].i) && lc[0].i !== l0[1].i && lc[0].targets === 'hitOnly',
+       'Relâmpago + Múltipla: cada golpe tem o seu raio em volta (o do 2º alvo, em volta dele), depois do 2º alvo');
+  }
+  d = await forja('relampago', 'Maior', [['Magia Múltipla'], ['Magia Replicante']]);
+  {
+    const acs = d.system.actions;
+    const golpes = acs.filter((a) => !mod.ehEmVolta(a) && /Conjuração vs Esquiva/.test(a.label));
+    ok(golpes.length === 4 && golpes.every((a) => { const l = elos(a); const k = l.findIndex((x) => mod.ehEmVolta(acs[x.i])); return k === l.length - 1; })
+       && new Set(golpes.map((a) => elos(a).at(-1).i)).size === 4,
+       'Relâmpago + Múltipla + Replicante: os quatro golpes, cada um com o seu raio em volta, por último na cadeia dele');
+  }
+  {
+    const b = load('relampago');
+    const pec = mod.parsePeculiaridades(b).filter((p) => /aumentar a dist/i.test(p.texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+    d = await forja('relampago', 'Maior', [], pec);
+    ok(pec.length === 1 && emVoltaDe(d).every((a) => a.area === '2.5' && EV.casasDaAcao(a) === 2),
+       'Relâmpago com a peculiaridade "aumentar a distância entre os alvos secundários": +1m em volta (2 casas, numa grade de 1,5m)');
+  }
+
+  // d) A Magia Corrente (fulgur): o raio em volta de qualquer magia que atinja alguém.
+  d = await forja('esfera-ignea', 'Intermediária', [['Magia Corrente']]);
+  {
+    const evs = emVoltaDe(d);
+    const l0 = elos(d.system.actions[0]).find((x) => x.i === d.system.actions.indexOf(evs[0]));
+    ok(evs.length === 1 && evs[0].label === mod.rotuloEmVolta('Magia Corrente') && evs[0].damage === '1' && evs[0].damageType === 'raio' && !evs[0].canRoll
+       && evs[0].macroUuid === EV.MACRO_EM_VOLTA_UUID && l0?.when === 'hit' && l0.targets === 'hitOnly',
+       'Esfera Ígnea + Corrente: se acertar, o raio atinge sozinho quem está em volta do alvo — 1 de raio em cada');
+    ok(/o raio em volta do alvo/.test(d.system.description.replace(/<[^>]+>/g, '')) && !/salto/.test(d.system.description),
+       '…a descrição diz o raio em volta (sem saltos)');
+  }
+  d = await forja('esfera-ignea', 'Maior', [['Magia Corrente'], ['Magia Flamejante']]);
+  ok(emVoltaDe(d).every((a) => a.damageType === 'raio') && d.system.actions[0].damageType === 'fogo', 'Esfera Ígnea + Corrente + Flamejante: o raio da Corrente continua raio');
+  d = await forja('esfera-ignea', 'Maior', [['Magia Corrente'], ['Magia Múltipla']]);
+  {
+    const acs = d.system.actions;
+    const copia = acs.find((a) => /^↳ Magia Múltipla/.test(a.label));
+    ok(emVoltaDe(d).length === 2 && elos(copia).some((x) => mod.ehEmVolta(acs[x.i])) && mod.ehEmVolta(acs[elos(acs[0]).at(-1).i]),
+       '…com a Múltipla: o 2º alvo também espalha o raio em volta dele, e o raio em volta vem por último');
+  }
+  d = await forja('esfera-ignea', 'Maior', [['Magia Corrente', { quando: 'always' }], ['Magia Ampliada']]);
+  ok(elos(d.system.actions[0]).some((x) => mod.ehEmVolta(d.system.actions[x.i]) && x.when === 'always' && x.targets === 'same')
+     && emVoltaDe(d).every((a) => a.area === '3') && d.system.actions[0].targetMode === 'target',
+     '…sempre: em volta de todos os alvos; com a Ampliada (a Corrente noutra palavra), a área em volta dobra');
+  d = await forja('relampago', 'Maior', [['Magia Corrente']]);
+  ok(emVoltaDe(d).length === 1 && emVoltaDe(d).every((a) => (a.extraDamage ?? []).some((x) => x.formula === '1' && x.type === 'raio')),
+     'Relâmpago + Corrente: a mesma área em volta (não outra), com +1 de raio');
+  d = await forja('armadura-arcana', 'Intermediária', [['Magia Corrente']]);
+  ok(!emVoltaDe(d).length && /não atinge ninguém além de você/.test(d.system.description.replace(/<[^>]+>/g, '')),
+     'Armadura Arcana + Corrente: não há em volta de quem o raio se espalhar (fica registrada, e a descrição diz)');
+
+  // e) A API do módulo (a macro chama isto): quem está em volta, numa cena de mentira.
+  {
+    const gs = 100;
+    const tk = (nome, col, lin, w = 1) => {
+      const actor = { name: nome };
+      return { actor, document: { x: col * gs, y: lin * gs, width: w, height: w }, center: { x: (col + w / 2) * gs, y: (lin + w / 2) * gs } };
+    };
+    const alvo = tk('alvo', 5, 5);
+    const lado = tk('ao lado', 6, 5);
+    const diag = tk('na diagonal', 4, 4);
+    const longe = tk('a duas casas', 7, 5);
+    const ogro = tk('ogro', 2, 5, 2);      // ocupa as colunas 2-3: encosta na 4
+    const ogroLonge = tk('ogro longe', 0, 9, 2);
+    const conjurador = tk('quem conjurou', 5, 6);
+    const mesmoAtor = { actor: lado.actor, document: { x: 9 * gs, y: 9 * gs, width: 1, height: 1 }, center: { x: 9.5 * gs, y: 9.5 * gs } };
+    const tokens = [alvo, lado, diag, longe, ogro, ogroLonge, conjurador, mesmoAtor];
+    const notas = [];
+    const g = { canvas: { grid: { size: gs, distance: 1.5, type: 1 }, tokens: { placeables: tokens }, scene: null },
+      CONFIG: { LIGEIA: { adjacentRange: 1.5 } }, ui: { notifications: { info: (m) => notas.push(m) } }, game: { user: { id: 'u' } } };
+    const lista = [alvo.actor];
+    const achados = await EV.emVoltaDoAlvo({ item: { name: 'Relâmpago' }, action: { area: '1.5' }, targets: lista }, { g, desenhar: false });
+    const nomes = (l) => l.map((a) => a.name).sort().join(', ');
+    ok(nomes(lista) === 'ao lado, na diagonal, quem conjurou' && nomes(achados) === nomes(lista),
+       `em volta do alvo: ao lado, na diagonal e quem conjurou colado nele — NA MESMA LISTA que o sistema passou (${nomes(lista)})`);
+    ok(!lista.includes(alvo.actor) && !lista.includes(longe.actor) && !lista.includes(ogro.actor),
+       '…sem o atingido, sem quem está a duas casas');
+    const lista2 = [alvo.actor];
+    await EV.emVoltaDoAlvo({ item: { name: 'Relâmpago' }, action: { area: '3' }, targets: lista2 }, { g, desenhar: false });
+    ok(nomes(lista2) === 'a duas casas, ao lado, na diagonal, ogro, quem conjurou' && !lista2.includes(ogroLonge.actor),
+       `com a Ampliada (2 casas): também quem está a duas casas e o ogro grande que encosta nelas (${nomes(lista2)})`);
+    const lista3 = [lado.actor];
+    await EV.emVoltaDoAlvo({ action: { area: '1.5' }, targets: lista3 }, { g, desenhar: false });
+    ok(nomes(lista3) === 'a duas casas, alvo, quem conjurou' , `um ator com dois tokens: os dois ficam de fora do que vai em volta dele (${nomes(lista3)})`);
+    const lista4 = [ogroLonge.actor];
+    notas.length = 0;
+    await EV.emVoltaDoAlvo({ item: { name: 'Relâmpago' }, action: { area: '1.5' }, targets: lista4 }, { g, desenhar: false });
+    ok(!lista4.length && notas.some((m) => /ninguém em volta/.test(m)), 'ninguém em volta: a lista fica vazia (o raio não cai de novo no atingido) e um aviso');
+    const semCena = [alvo.actor];
+    await EV.emVoltaDoAlvo({ action: { area: '1.5' }, targets: semCena }, { g: { ui: g.ui }, desenhar: false });
+    ok(!semCena.length, 'sem cena: ninguém');
+    // Sem grade: de borda a borda, contra casas × 1,5m.
+    const gl = { ...g, canvas: { ...g.canvas, grid: { size: gs, distance: 1.5, type: 0 } } };
+    const lista5 = [alvo.actor];
+    await EV.emVoltaDoAlvo({ action: { area: '1.5' }, targets: lista5 }, { g: gl, desenhar: false });
+    ok(nomes(lista5) === 'ao lado, quem conjurou',
+       `sem grade: a distância de borda a borda contra 1,5m — a do sistema (tokensAdjacent): a diagonal, a 2,1m, fica de fora (${nomes(lista5)})`);
+    ok(EV.raioDoCirculo(alvo, 1, EV.gradeDe(g.canvas, g)) === 2.25 && EV.raioDoCirculo(ogro, 2, EV.gradeDe(g.canvas, g)) === 4.5,
+       'o círculo que aparece em volta: meia casa do alvo + as casas (2,25m; o ogro com 2 casas em volta, 4,5m)');
+    // O círculo não vira a área de outra magia (o visual de área procura a última área passageira).
+    const VA = await import('../esmodules/visuais-de-area.mjs');
+    const circulo = (id, emVolta) => ({ id, t: 'circle', x: 500, y: 500, distance: 3, direction: 0,
+      flags: { 'ligeia-rpg': { transient: true }, ...(emVolta ? { 'ligeia-livro-do-jogador': { emVolta: { item: null, acao: 'x' } } } : {}) } });
+    const lista6 = [{ id: 'a', doc: circulo('a', false), quando: 1000, autor: 'u' }, { id: 'b', doc: circulo('b', true), quando: 2000, autor: 'u' }];
+    const achada = VA.acharArea({ forma: 'circulo' }, { agora: 3000, eu: 'u', lista: lista6, usadas: new Set() });
+    ok(achada?.doc?.id === 'a', 'o visual de área de outra magia não pega o círculo do raio em volta (mesmo sendo o mais novo)');
+  }
+  // O sistema: a macro da ação roda antes de os alvos serem decididos e recebe a MESMA lista (a da cadeia).
+  if (process.env.LIGEIA_SISTEMA) {
+    const dice = fs.readFileSync(`${process.env.LIGEIA_SISTEMA}/module/helpers/dice.mjs`, 'utf8');
+    const corpo = dice.slice(dice.indexOf('export async function rollItemAction'));
+    const macro = corpo.indexOf('await executeActionMacro({ actor, item, action, overrideTargets })');
+    const alvos = corpo.indexOf('const targeted = Array.isArray(overrideTargets)');
+    ok(macro > 0 && alvos > macro && /const targets = overrideTargets \?\? /.test(dice)
+       && /else if \(elo\.targets === "hitOnly"\) override = hits\.filter\(\(h\) => h\.acertou\)\.map\(\(h\) => h\.actor\);/.test(dice)
+       && /overrideTargets: override, preChain: cadeia/.test(dice),
+       'o sistema (LIGEIA_SISTEMA): a cadeia passa os atingidos, a macro roda antes dos alvos e recebe a mesma lista — o que a macro do raio em volta usa');
+  }
+
+  // f) A migração das fichas: como o do compêndio.
+  {
+    const novo = JSON.parse(JSON.stringify({ _id: 'aniehnemodfncocp', name: 'Relâmpago', type: 'magia', flags: {}, system: load('relampago').system }));
+    const igual = (a, b) => ['label', 'targetMode', 'canRoll', 'damage', 'damageType', 'scalingDamage', 'range', 'area', 'actionCost', 'macroUuid', 'macroName'].every((k) => a?.[k] === b?.[k])
+      && ch(a) === ch(b) && JSON.stringify(elos(a).map((x) => [x.i, x.when, x.targets])) === JSON.stringify(elos(b).map((x) => [x.i, x.when, x.targets]));
+    // De antes da 0.56.0 (sem nada em volta).
+    const velho = JSON.parse(JSON.stringify(novo));
+    velho._id = 'FICHA00000000001';
+    velho.system.actions = [velho.system.actions[0]];
+    velho.system.actions[0].label = 'Relâmpago (Conjuração vs Esquiva; adjacentes sofrem 1 de raio)';
+    velho.system.actions[0].chainActions = [];
+    let up = mod.raioEmVoltaNasFichas(velho);
+    let acs = up?.['system.actions'] ?? [];
+    ok(acs.length === 2 && acs.every((a, i) => igual(a, novo.system.actions[i])) && acs.every((a) => elos(a).every((x) => lerRef(x.ref).id === 'FICHA00000000001'))
+       && up['flags.ligeia-livro-do-jogador.emVolta'] === mod.VERSAO_EM_VOLTA,
+       'migração: o Relâmpago de antes da 0.56.0 fica como o do compêndio — o raio em volta, a cadeia (no id da ficha), a macro e a animação');
+    ok(mod.raioEmVoltaNasFichas({ ...velho, system: { ...velho.system, actions: acs }, flags: {} }) === null
+       && mod.raioEmVoltaNasFichas({ ...velho, flags: { 'ligeia-livro-do-jogador': { receita: {} } } }) === null
+       && mod.raioEmVoltaNasFichas({ ...velho, flags: { 'ligeia-livro-do-jogador': { emVolta: mod.VERSAO_EM_VOLTA } } }) === null,
+       '…uma vez só; a magia criada sem saltos não muda');
+    // Com os 8 saltos da 0.56.0 (o compêndio de ontem).
+    const rotuloSalto = (o, k) => `↳ ${o}: salto ${k} de 8 — o raio pula para uma criatura adjacente ao alvo (clique nela; Esc encerra os saltos)`;
+    const da056 = JSON.parse(JSON.stringify(novo));
+    da056._id = 'FICHA00000000002';
+    const ref = (i) => `action|FICHA00000000002|${i}|Relâmpago`;
+    const salto = (k) => ({ ...JSON.parse(JSON.stringify(novo.system.actions[1])), label: rotuloSalto('Relâmpago', k), area: '0', macroUuid: '', macroName: '',
+      chainActions: k < 8 ? [{ ref: ref(k + 1), when: 'always', targets: 'pick', enabled: true }] : [] });
+    da056.system.actions = [{ ...novo.system.actions[0], label: 'Relâmpago (Conjuração vs Esquiva — se o alvo sofrer dano, o raio salta para os adjacentes)',
+      chainActions: [{ ref: ref(1), when: 'damage', targets: 'pick', enabled: true }] }, ...[1, 2, 3, 4, 5, 6, 7, 8].map(salto)];
+    up = mod.raioEmVoltaNasFichas(da056);
+    acs = up?.['system.actions'] ?? [];
+    ok(acs.length === 2 && acs.every((a, i) => igual(a, novo.system.actions[i])),
+       'migração: os 8 saltos da 0.56.0 viram o raio em volta do alvo — uma ação, sem clique, nos atingidos; o rótulo do raio também');
+    // Uma magia criada na 0.56.0: Esfera Ígnea + Corrente (os saltos) + Múltipla (a cópia disparava os mesmos).
+    const criada = { _id: 'CRIADA0000000001', name: 'Esfera Corrente', type: 'magia', flags: { 'ligeia-livro-do-jogador': { receita: { escolhas: [] } } }, system: { actions: [] } };
+    const r2 = (i) => `action|CRIADA0000000001|${i}|Esfera Corrente`;
+    const base = load('esfera-ignea').system.actions[0];
+    criada.system.actions = [
+      { ...JSON.parse(JSON.stringify(base)), chainActions: [{ ref: r2(9), when: 'always', targets: 'pick', enabled: true }, { ref: r2(1), when: 'hit', targets: 'pick', enabled: true }] },
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ ...salto(k), label: rotuloSalto('Magia Corrente', k), chainActions: k < 8 ? [{ ref: r2(k + 1), when: 'always', targets: 'pick', enabled: true }] : [] })),
+      { ...JSON.parse(JSON.stringify(base)), label: '↳ Magia Múltipla: Esfera Ígnea — 2º alvo', costMp: '0', chainActions: [{ ref: r2(1), when: 'hit', targets: 'pick', enabled: true }] },
+    ];
+    up = mod.raioEmVoltaNasFichas(criada);
+    acs = up?.['system.actions'] ?? [];
+    const evs = acs.filter(mod.ehEmVolta);
+    const multipla = acs.find((a) => /Múltipla/.test(a.label));
+    const l0 = elos(acs[0]);
+    const lm = elos(multipla);
+    ok(evs.length === 2 && evs.every((a) => a.label === mod.rotuloEmVolta('Magia Corrente') && a.macroUuid === EV.MACRO_EM_VOLTA_UUID && a.area === '1.5' && a.damage === '1')
+       && l0[0].targets === 'pick' && mod.ehEmVolta(acs[l0[1].i]) && l0[1].targets === 'hitOnly' && l0[1].when === 'hit'
+       && mod.ehEmVolta(acs[lm[0].i]) && lm[0].i !== l0[1].i && lm[0].targets === 'hitOnly' && acs.length === 4,
+       'migração: a magia criada na 0.56.0 com a Corrente e a Múltipla — o raio em volta de cada golpe (o 2º alvo com o seu), os saltos fora, as referências certas');
+  }
+  // Na passada do mundo (o Mestre, ao abrir): o Relâmpago e o Aspecto [Proteção] de uma ficha.
+  {
+    const mig = await import('../esmodules/migracoes.mjs');
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const aplicar = (raw, u) => {
+      for (const [k2, v] of Object.entries(u)) {
+        const ps = k2.split('.');
+        let o = raw;
+        for (const q of ps.slice(0, -1)) o = o[q] ??= {};
+        const ult = ps.at(-1);
+        if (ult.startsWith('-=')) delete o[ult.slice(2)]; else o[ult] = v;
+      }
+    };
+    const docDe = (raw, ator) => ({ raw, parent: ator, get id() { return raw._id; }, get name() { return raw.name; }, get type() { return raw.type; },
+      get flags() { return raw.flags; }, get _stats() { return raw._stats; }, toObject() { return clone(raw); },
+      async update(u) { aplicar(raw, u); } });
+    const relCompendio = JSON.parse(fs.readFileSync(`${dir}/${fs.readdirSync(dir).find((f) => f.startsWith('relampago'))}`, 'utf8'));
+    const relVelho = clone(relCompendio);
+    relVelho._id = 'FICHAREL00000001';
+    relVelho.flags = {};
+    relVelho._stats = { compendiumSource: `Compendium.ligeia-livro-do-jogador.magias.Item.${relCompendio._id}` };
+    relVelho.system.actions = [relVelho.system.actions[0]];
+    relVelho.system.actions[0].label = 'Relâmpago (Conjuração vs Esquiva; adjacentes sofrem 1 de raio)';
+    relVelho.system.actions[0].chainActions = [];
+    const habDir = new URL('../packs-source/habilidades/', import.meta.url).pathname;
+    const aspCompendio = JSON.parse(fs.readFileSync(`${habDir}/${fs.readdirSync(habDir).find((f) => f.startsWith('segundo-aspecto-protecao'))}`, 'utf8'));
+    const aspVelho = clone(aspCompendio);
+    aspVelho._id = 'FICHAASP00000001';
+    aspVelho.flags = {};
+    aspVelho._stats = { compendiumSource: `Compendium.ligeia-livro-do-jogador.habilidades.Item.${aspCompendio._id}` };
+    aspVelho.system.actions.pop();
+    Object.assign(aspVelho.system.actions[0], { label: mig.SENTIDO_PROTECAO, targetMode: 'target', includeSelf: true, chainActions: [] });
+    const ficha = { name: 'Lume', items: [] };
+    const relDaFicha = docDe(relVelho, ficha);
+    const aspDaFicha = docDe(aspVelho, ficha);
+    ficha.items.push(relDaFicha, aspDaFicha);
+    const pacote = { metadata: { packageName: 'ligeia-livro-do-jogador' }, documentName: 'Item', collection: 'ligeia-livro-do-jogador.magias',
+      getIndex: async () => [], async getDocument() { return null; } };
+    const avisos = [];
+    const uiAntes = globalThis.ui;
+    globalThis.ui = { notifications: { info: (m) => avisos.push(m), warn() {} } };
+    const mundo = { user: { isGM: true, id: 'gm' }, users: { activeGM: { id: 'gm' } }, items: [], actors: [ficha], packs: [pacote] };
+    const n = await mig.migrarMundo(mundo);
+    const r = relDaFicha.raw.system.actions;
+    const h = aspDaFicha.raw.system.actions;
+    ok(n >= 2 && r.length === 2 && r.filter(mod.ehEmVolta).length === 1 && elos(r[0]).some((x) => x.i === 1 && x.targets === 'hitOnly')
+       && h.at(-1).label === mig.SENTIDO_PROTECAO_ALIADO && h[0].targetMode === 'self' && elos(h[0])[0]?.i === h.length - 1
+       && avisos.some((m) => /1 magia\(s\) das fichas com o Relâmpago ou a Magia Corrente passaram a atingir/.test(m)) && avisos.some((m) => /1 Aspecto\(s\) \[Proteção\] das fichas/.test(m)),
+       'ao abrir o mundo: o Relâmpago da ficha ganha o raio em volta do alvo e o Aspecto [Proteção], o aliado num clique — com os avisos');
+    avisos.length = 0;
+    ok(await mig.migrarMundo(mundo) === 0 && !avisos.length, '…e na vez seguinte não muda nada');
+    globalThis.ui = uiAntes;
+  }
+
+  // g) emVoltaPorUltimo: o raio em volta no fim da cadeia de cada golpe.
+  {
+    const ref = (i, when = 'always', targets = 'pick') => ({ ref: `action|X|${i}|M`, when, targets, enabled: true });
+    const data = { _id: 'X', name: 'M', system: { actions: [
+      { label: 'raio', chainActions: [ref(1, 'damage', 'hitOnly'), ref(2, 'always', 'same'), ref(3)] },
+      { label: mod.rotuloEmVolta('M'), chainActions: [] },
+      { label: 'réplica', chainActions: [] },
+      { label: '2º alvo', chainActions: [] },
+    ] } };
+    mod.emVoltaPorUltimo(data);
+    ok(elos(data.system.actions[0]).map((x) => x.i).join() === '2,3,1', 'emVoltaPorUltimo: as cópias e o resto antes; o raio em volta daquele golpe, por último');
+  }
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');

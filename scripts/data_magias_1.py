@@ -31,6 +31,38 @@ def _cadeia_propria(magia, indice, when="always", targets="own"):
             "when": when, "targets": targets, "enabled": True}
 
 
+# O RAIO EM VOLTA DO ALVO (pedido de 29/12, 11:18): "todas as criaturas
+# adjacentes a ele sofrem 1 ponto de dano bruto de raio" — uma área em volta
+# de quem o raio atingiu, automática: a ação vem em cadeia quando o alvo sofre
+# dano, nos atingidos ("hitOnly"), e traz a macro do módulo (o compêndio
+# Macros do Livro do Jogador), que troca, antes de o sistema decidir os
+# alvos, quem foi atingido por quem está em volta dele (esmodules/
+# raio-em-volta.mjs). Sem rolagem (o raio só se espalha), dano bruto (não
+# escalonável). A ÁREA da ação é o alcance em volta, em metros: 1,5 = 1 casa
+# (o "adjacente" do sistema); a Ampliada o dobra na Criação de Magias, que
+# reconhece a ação pelo rótulo (RE_EM_VOLTA) — e a mesma ação serve à Magia
+# Corrente.
+ENCOSTO = 1.5
+MACRO_EM_VOLTA_UUID = "Compendium.ligeia-livro-do-jogador.macros.Macro.lvjRaioEmVolta01"
+MACRO_EM_VOLTA_NOME = "Raio em volta do alvo"
+
+
+def _rotulo_em_volta(origem):
+    return (f"↳ {origem}: o raio em volta do alvo — cada criatura adjacente a ele sofre o dano, "
+            f"sem rolagem (automático)")
+
+
+def _em_volta(origem, dano="1", tipo="raio"):
+    """A ação do raio em volta do alvo (a macro do módulo escolhe quem)."""
+    a = action(_rotulo_em_volta(origem), can_roll=False, roll_attr="conjuracao", target_mode="target",
+               damage=dano, damage_type=tipo, scaling_damage=False, defense_attr="", rng=0, area=ENCOSTO,
+               cost_mp=0, action_cost="none")
+    a["macroUuid"] = MACRO_EM_VOLTA_UUID
+    a["macroName"] = MACRO_EM_VOLTA_NOME
+    a["macroEnabled"] = True
+    return a
+
+
 def _m(name, word, casting, target, area, rng, duration, desc, pecs,
        actions=None, effects=None, costs=None, mode="active", img=IMG):
     return magia(name, word, "Menor", casting, target, area, rng, duration,
@@ -306,9 +338,13 @@ MAGIAS_1 = [
     _m("Relâmpago", "fulgur", "Ação", "Uma criatura ou objeto", "", "5m x Círculo x Nível", "",
        "Você pronuncia a palavra fulgur, fazendo com que um raio desça do céu e atinja seu alvo.\n\nDano: Raio +1 (Esquiva).\n\nEfeitos: Se o alvo sofrer dano, todas as criaturas adjacentes a ele sofrem 1 ponto de dano bruto de raio (+1 adicional para cada círculo acima do Menor).\n\nConhecimento (Natureza) concede +1 em Conjuração para esta conjuração.",
        "Dano: Raio +2 (apenas Círculo Intermediário) (-). Dano: Raio +3 (apenas Círculo Maior) (-). Aumentar a distância entre os alvos secundários e o primário em 1m (-2). Necessita de componentes gestuais (apenas Círculo Menor) (+1). Necessita de componentes materiais ou foco (apenas Círculo Intermediário ou Menor) (+1).",
-       actions=[action("Relâmpago (Conjuração vs Esquiva; adjacentes sofrem 1 de raio)",
+       # O raio EM VOLTA DO ALVO (pedido de 29/12, 11:18): se o alvo sofrer
+       # dano, a ação em cadeia atinge, sozinha, quem está adjacente a ele.
+       actions=[action("Relâmpago (Conjuração vs Esquiva — se o alvo sofrer dano, o raio atinge quem está em volta dele)",
                        roll_attr="conjuracao", damage="1", damage_type="raio",
-                       defense_attr="esquiva", rng=10, cost_mp=1)],
+                       defense_attr="esquiva", rng=10, cost_mp=1,
+                       chain_actions=[_cadeia_propria("Relâmpago", 1, when="damage", targets="hitOnly")]),
+                _em_volta("Relâmpago")],
        img=IMG_DMG),
     _m("Toque Chocante", "fulgur", "Ação", "Uma criatura", "", "Toque", "",
        "Sussurrando a palavra fulgur, você toca seu alvo, transformando a energia arcana em suas mãos em um choque que paralisa seu alvo.\n\nDano: Raio +1 (Esquiva).\n\nEfeitos: Se o alvo sofrer dano, ele deve ser bem sucedido em uma rolagem de Vigor oposta a Conjuração, ou ele ficará imobilizado pelo resto da cena (Vigor anula).\n\nConhecimento (Arcano) concede +1 em Conjuração para esta conjuração.",

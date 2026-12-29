@@ -381,5 +381,38 @@ console.log('11) Cada ação da cadeia com a sua animação (sistema de 28/12, 1
   ok(await mig.migrarMundo(mundo) === 0 && !avisos.length, '…e na vez seguinte não muda nada');
 }
 
+console.log('12) Cada ação da cadeia no seu alvo (pedido de 29/12): o Sentido Divino da Proteção');
+{
+  const mig = await import('../esmodules/migracoes.mjs');
+  const elos = (a) => (a?.chainActions ?? []).map((e) => { const [, id, i] = e.ref.split('|'); return { id, i: Number(i), when: e.when, targets: e.targets }; });
+  for (const nome of ['Primeiro Aspecto [Proteção]', 'Segundo Aspecto [Proteção]', 'Terceiro Aspecto [Proteção]']) {
+    const h = doPack('habilidades', nome);
+    const acs = h.system.actions;
+    const ultimo = acs.length - 1;
+    const s0 = acs[0];
+    ok(s0.label === `${mig.SENTIDO_PROTECAO} (${mig.SENTIDO_PROTECAO_COMO})` && s0.targetMode === 'self'
+       && elos(s0).length === 1 && elos(s0)[0].i === ultimo && elos(s0)[0].id === h._id && elos(s0)[0].targets === 'pick' && elos(s0)[0].when === 'always'
+       && s0.chainActions[0].ref.endsWith(`|${nome}`)
+       && acs[ultimo].label === mig.SENTIDO_PROTECAO_ALIADO && acs[ultimo].targetMode === 'target' && !acs[ultimo].includeSelf
+       && acs[ultimo].appliesEffects[0]?.fxType === 'rd' && acs[ultimo].appliesEffects[0]?.fxValue === s0.appliesEffects[0]?.fxValue,
+       `${nome}: o +1 em você ao usar e, em cadeia, no aliado que você clicar (o nome do item na referência, para a ficha achar)`);
+  }
+  // A migração das fichas: o Sentido de antes vira o do compêndio.
+  const novo = doPack('habilidades', 'Primeiro Aspecto [Proteção]');
+  const velho = clone(novo);
+  velho._id = 'FICHA00000000002';
+  velho.system.actions.pop();
+  Object.assign(velho.system.actions[0], { label: mig.SENTIDO_PROTECAO, targetMode: 'target', includeSelf: true, chainActions: [] });
+  const up = mig.acertarSentidoDaProtecao(velho);
+  const acs = up?.['system.actions'] ?? [];
+  ok(acs.length === novo.system.actions.length && acs.every((a, i) => a.label === novo.system.actions[i].label && a.targetMode === novo.system.actions[i].targetMode
+       && chave(a.aaConfig) === chave(novo.system.actions[i].aaConfig))
+     && elos(acs[0])[0]?.id === 'FICHA00000000002' && elos(acs[0])[0]?.i === acs.length - 1 && up['flags.ligeia-livro-do-jogador.alvosDaCadeia'] === '0.56.0',
+     'migração: o Sentido Divino (Proteção) das fichas fica como o do compêndio — você ao usar, o aliado num clique (no id da ficha), o escudo no aliado');
+  ok(mig.acertarSentidoDaProtecao({ ...velho, system: { ...velho.system, actions: acs } }) === null && mig.acertarSentidoDaProtecao(clone(novo)) === null
+     && mig.acertarSentidoDaProtecao({ ...velho, flags: { 'ligeia-livro-do-jogador': { alvosDaCadeia: '0.56.0' } } }) === null,
+     '…uma vez só; a do compêndio novo não muda');
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

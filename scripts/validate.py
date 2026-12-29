@@ -916,7 +916,8 @@ def validar_escalonamento(v, onde, tipo, s):
             continue
         if tipo == "equipamento" and (a.get("isWeapon") or a.get("label", "").startswith("Ataque —")) and not esc:
             v.err(lugar, "ataque de arma sem dano escalonado (o livro dá \"Dano Base: Tipo +N\")")
-        if escala_magia is not None and esc != escala_magia:
+        # O que a magia dispara ("↳": o raio em volta do alvo do Relâmpago, dano bruto) não é a linha "Dano:".
+        if escala_magia is not None and esc != escala_magia and not str(a.get("label", "")).startswith("↳"):
             v.err(lugar, f"dano {'escalonado' if escala_magia else 'fixo'} na descrição, "
                          f"{'escalonado' if esc else 'fixo'} na ação")
         if _ROTULO_ESCALONADO.search(a.get("label", "")) and not esc:

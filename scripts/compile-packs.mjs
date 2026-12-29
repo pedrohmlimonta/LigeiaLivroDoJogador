@@ -6,10 +6,12 @@ import path from "path";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const packs = ["habilidades", "magias", "equipamentos", "itens-magicos", "tracos",
-               "racas", "herancas", "vocacoes", "carreiras", "organizacoes", "complicacoes"];
+               "racas", "herancas", "vocacoes", "carreiras", "organizacoes", "complicacoes", "macros"];
 
 for (const pack of packs) {
-  let src = path.join(root, "packs-source", pack);
+  // As macros do módulo (a do raio em volta do alvo) ficam fora de
+  // packs-source, que é só de itens (os testes e o validador o percorrem).
+  let src = pack === "macros" ? path.join(root, "macros-source") : path.join(root, "packs-source", pack);
   if (!fs.existsSync(src)) continue; // pack sem fonte (ex.: complicacoes vazio)
   let temporaria = null;
   if (pack === "itens-magicos") {

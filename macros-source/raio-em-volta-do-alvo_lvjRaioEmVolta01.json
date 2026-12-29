@@ -1,0 +1,22 @@
+{
+  "_id": "lvjRaioEmVolta01",
+  "_key": "!macros!lvjRaioEmVolta01",
+  "name": "Raio em volta do alvo",
+  "type": "script",
+  "img": "icons/svg/lightning.svg",
+  "scope": "global",
+  "command": "// Livro do Jogador — o raio em volta do alvo (o Relâmpago, a Magia Corrente).\n// O sistema roda esta macro no começo da ação \"↳ …: o raio em volta do alvo\",\n// antes de decidir os alvos, com a lista de quem foi atingido (targets).\n// O módulo troca, nessa mesma lista, quem foi atingido por quem está em volta.\nconst api = game.modules.get(\"ligeia-livro-do-jogador\")?.api;\nif (typeof api?.emVoltaDoAlvo !== \"function\") {\n  if (Array.isArray(targets)) targets.length = 0;\n  ui.notifications.warn(\"O raio em volta do alvo precisa do módulo Ligeia — Livro do Jogador ativo.\");\n  return [];\n}\nreturn api.emVoltaDoAlvo({ actor, item, action, targets });",
+  "folder": null,
+  "sort": 100,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "ligeia-livro-do-jogador": {
+      "emVolta": true
+    }
+  },
+  "_stats": {
+    "coreVersion": "13"
+  }
+}

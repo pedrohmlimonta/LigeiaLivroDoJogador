@@ -67,7 +67,9 @@ def aplicar_escalonamento(doc):
         escala = escalonamento_da_magia(s.get("description", ""))
         if escala is not None:
             for a in acoes:
-                if _tem_dano(a):
+                # A linha "Dano:" é a da magia; o que ela dispara ("↳", o raio
+                # em volta do alvo do Relâmpago: dano bruto) fica como veio.
+                if _tem_dano(a) and not str(a.get("label", "")).startswith("↳"):
                     a["scalingDamage"] = escala
     elif tipo == "habilidade":
         for nome, rotulo in HABILIDADES_ESCALONADAS:

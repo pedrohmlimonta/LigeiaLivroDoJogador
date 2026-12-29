@@ -19,7 +19,7 @@
     "metamagics": [],
     "actions": [
       {
-        "label": "Relâmpago (Conjuração vs Esquiva; adjacentes sofrem 1 de raio)",
+        "label": "Relâmpago (Conjuração vs Esquiva — se o alvo sofrer dano, o raio atinge quem está em volta dele)",
         "level": "all",
         "canRoll": true,
         "rollAttr": "conjuracao",
@@ -60,7 +60,14 @@
           "ratio": "1"
         },
         "removesEffects": [],
-        "chainActions": [],
+        "chainActions": [
+          {
+            "ref": "action|aniehnemodfncocp|1|Relâmpago",
+            "when": "damage",
+            "targets": "hitOnly",
+            "enabled": true
+          }
+        ],
         "showInSheet": false,
         "appliesEffects": [],
         "lineWidth": "1.5",
@@ -73,7 +80,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "IVva3NuGFfZw54zD",
+          "id": "TkL699Pc8E2tjqbL",
           "label": "Relâmpago",
           "menu": "range",
           "macro": {
@@ -193,6 +200,188 @@
         "transformDurationMode": "rounds",
         "persistDurationMode": "rounds",
         "actionCost": "standard"
+      },
+      {
+        "label": "↳ Relâmpago: o raio em volta do alvo — cada criatura adjacente a ele sofre o dano, sem rolagem (automático)",
+        "level": "all",
+        "canRoll": false,
+        "rollAttr": "conjuracao",
+        "rollBonus": "0",
+        "rollDice": "0",
+        "vsDifficulty": false,
+        "fixedDifficulty": "8",
+        "difficultyAttr": "nenhum",
+        "targetMode": "target",
+        "includeSelf": false,
+        "areaFilter": "all",
+        "defenseAttr": "",
+        "defenseAttr2": "",
+        "damage": "1",
+        "damageType": "raio",
+        "damageResource": "hp",
+        "scalingDamage": false,
+        "heal": "",
+        "healResource": "hp",
+        "scalingHeal": false,
+        "tempStack": false,
+        "skipRollDialog": true,
+        "extraDamage": [],
+        "movement": {
+          "enabled": false,
+          "kind": "push",
+          "who": "targets",
+          "distance": "0",
+          "lateralSide": "right",
+          "ignoreWalls": false,
+          "snap": true
+        },
+        "preActivations": [],
+        "drain": {
+          "enabled": false,
+          "resource": "mp",
+          "from": "both",
+          "ratio": "1"
+        },
+        "removesEffects": [],
+        "chainActions": [],
+        "showInSheet": false,
+        "appliesEffects": [],
+        "lineWidth": "1.5",
+        "coneAngle": "45",
+        "isWeapon": false,
+        "isMelee": false,
+        "range": "0",
+        "area": "1.5",
+        "macroUuid": "Compendium.ligeia-livro-do-jogador.macros.Macro.lvjRaioEmVolta01",
+        "macroName": "Raio em volta do alvo",
+        "macroEnabled": true,
+        "aaConfig": {
+          "id": "1oBNxfHhfw0ojCgZ",
+          "label": "Relâmpago",
+          "menu": "ontoken",
+          "macro": {
+            "enable": false,
+            "name": "",
+            "args": "",
+            "playWhen": "0"
+          },
+          "soundOnly": {
+            "sound": {
+              "enable": false,
+              "file": "",
+              "delay": 0,
+              "startTime": 0,
+              "volume": 0.75,
+              "repeat": 1,
+              "repeatDelay": 250
+            }
+          },
+          "metaData": {
+            "origem": "ligeia-livro-do-jogador",
+            "automatica": true,
+            "chave": "static.lightning.staticelectricity.01.blue",
+            "nome": "Raio",
+            "som": {
+              "id": "toqueChocante"
+            }
+          },
+          "isEnabled": true,
+          "isCustomized": true,
+          "fromAmmo": false,
+          "version": 5,
+          "primary": {
+            "video": {
+              "dbSection": "static",
+              "menuType": "lightning",
+              "animation": "staticelectricity",
+              "variant": "01",
+              "color": "blue",
+              "enableCustom": false,
+              "customPath": ""
+            },
+            "sound": {
+              "enable": true,
+              "file": "psfx.cantrips.shocking-grasp.v1",
+              "delay": 0,
+              "startTime": 0,
+              "volume": 1,
+              "repeat": 1,
+              "repeatDelay": 250
+            },
+            "options": {
+              "contrast": 0,
+              "hue": 0,
+              "saturate": 0,
+              "tint": false,
+              "tintColor": "#FFFFFF",
+              "delay": 1,
+              "elevation": 1000,
+              "isWait": false,
+              "opacity": 1,
+              "playbackRate": 1,
+              "repeat": 1,
+              "repeatDelay": 1,
+              "zIndex": 1,
+              "addTokenWidth": false,
+              "anchor": "0.5",
+              "fadeIn": 250,
+              "fadeOut": 500,
+              "isMasked": false,
+              "isRadius": false,
+              "persistent": false,
+              "playOn": "target",
+              "size": 1,
+              "unbindAlpha": false,
+              "unbindVisibility": false
+            }
+          },
+          "source": {
+            "enable": false
+          },
+          "secondary": {
+            "enable": false
+          },
+          "target": {
+            "enable": false
+          }
+        },
+        "aaName": "Relâmpago (automática)",
+        "aaEnabled": true,
+        "animFile": "",
+        "animPlacement": "target",
+        "animScale": "1",
+        "animEnabled": true,
+        "animAttach": false,
+        "costMp": "0",
+        "costHp": "0",
+        "costHeroic": "0",
+        "persistArea": false,
+        "persistRounds": "1",
+        "persistAffectsSelf": false,
+        "persistRerollAttack": false,
+        "persistTrigger": "both",
+        "variableCost": {
+          "enabled": false,
+          "resource": "mp",
+          "min": "1",
+          "max": "",
+          "label": "",
+          "damageBonus": "",
+          "healBonus": "",
+          "areaBonus": "",
+          "rangeBonus": "",
+          "rollBonus": ""
+        },
+        "summons": [],
+        "summonCount": "1",
+        "persistSustain": "none",
+        "applyAllEffects": true,
+        "transforms": [],
+        "transformRounds": "0",
+        "transformKeepHp": false,
+        "transformDurationMode": "rounds",
+        "persistDurationMode": "rounds",
+        "actionCost": "none"
       }
     ],
     "enchantments": [],
