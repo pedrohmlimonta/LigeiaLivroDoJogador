@@ -5,10 +5,14 @@
 //     Empurrão Cinético (o movimento "para fora da área", sem distinção de aliado e inimigo);
 //   - o validador: o empurrão para fora só em ação de área; a barreira com área que fica, com
 //     rolagem e com as caixas certas;
-//   - barreiras.mjs: as metamagias "em você e nos aliados na barreira" rodam UMA vez, quando a
-//     barreira é conjurada; a cúpula do tamanho da área; os botões que somem da ficha;
+//   - barreiras.mjs: as metamagias que vêm junto com a barreira entram quando ela é conjurada —
+//     as de antes uma vez, as de agora numa ÁREA GÊMEA dela (pedido de 29/12, 13:40: em quem entra
+//     e em quem começa o turno lá dentro), que some com ela; os efeitos dela renovam em vez de
+//     acumular; a cúpula do tamanho da área e na cor das metamagias; os botões que somem da ficha;
 //   - a Criação de Magias: toda metamagia na Barreira Arcana (ela continua uma barreira de uma
-//     ação, as "em você" vão nos aliados sem cadeia), a Dimensional no empurrão;
+//     ação; cada metamagia escolhe em quem — nos inimigos, nos aliados, só em você, ou em você e
+//     nos aliados —, as que não vão nos inimigos vêm junto com ela, sem cadeia), a Dimensional no
+//     empurrão; e a migração 0.58.0 das barreiras criadas antes;
 //   - os visuais de área: o que cada magia desenha na área (a bola de fogo que voa até o centro e
 //     explode do tamanho dela, o chão que congela) e o gancho do Automated Animations;
 //   - a migração 0.29.0: a Barreira Arcana (da 0.28.0 e de antes), o Empurrão Cinético, as auras de
@@ -185,8 +189,9 @@ const gMesa = { canvas: { scene: cena, tokens: { placeables: [tk('tok1', LIA, 30
   barreira.flags['ligeia-rpg'].emanation.attackTotal = 17;
   let n = await B.rodarAcompanhantes(barreira, { buscar, g: gMesa });
   const r = rodadas[0];
-  ok(n === 1 && r.action === defensora && r.item === ITEM && r.actor === LIA && r.overrideTargets.map((x) => x.name).join() === 'Lia,Brutus',
-     'a barreira foi conjurada (rolagem 17): a Magia Defensora roda UMA vez em você e no Brutus, que estão dentro — o Orc e o aliado longe, não');
+  ok(n === 1 && r.action.label === defensora.label && r.action !== defensora && r.action.autoTrigger === true && r.action._actionIndex === 1 && !('areaId' in r)
+     && r.item === ITEM && r.actor === LIA && r.overrideTargets.map((x) => x.name).join() === 'Lia,Brutus',
+     'a barreira foi conjurada (rolagem 17): a Magia Defensora (a de antes, sem área gêmea) roda UMA vez em você e no Brutus, que estão dentro — o Orc e o aliado longe, não; como um disparo da área (sem a caixa de rolagem: quem roda é o Mestre)');
   ok(barreira.flags[MOD]?.acompanhantes === true && await B.rodarAcompanhantes(barreira, { buscar, g: gMesa }) === 0 && rodadas.length === 1,
      'a marca na área impede repetir (a rolagem de novo, outra tela)');
   // O Mestre olhando outra cena: valem os tokens da cena da barreira, não os da tela dele.
@@ -214,6 +219,128 @@ const gMesa = { canvas: { scene: cena, tokens: { placeables: [tk('tok1', LIA, 30
   const jogo = (eu, gm, ativos = []) => ({ game: { user: { id: eu, isGM: eu === gm }, users: Object.assign(ativos, { activeGM: gm ? { id: gm } : null }) } });
   ok(B.souQuemAge('j1', jogo('gm', 'gm')) && !B.souQuemAge('gm', jogo('j1', 'gm')) && B.souQuemAge('j1', jogo('j1', null))
      && !B.souQuemAge('j2', jogo('j1', null)), 'quem age: o Mestre ativo; sem Mestre na mesa, quem fez a mudança');
+}
+
+console.log('3b) Em quem, na barreira: as áreas gêmeas (pedido de 29/12, 13:40)');
+{
+  const base = copia(BARREIRA.system.actions[0]);
+  const gemea = (recebe, nome, texto, extra = {}) => ({ ...copia(base), label: `↳ ${nome} ${B.MARCAS_DA_BARREIRA[recebe]}: ${texto}`, targetMode: 'aura',
+    area: recebe === 'soVoce' ? String(B.RAIO_SO_VOCE) : '@nivel', range: '0', areaFilter: recebe === 'soVoce' ? 'all' : 'allies', includeSelf: recebe !== 'aliados',
+    canRoll: false, defenseAttr: '', heal: '2', persistArea: true, persistTrigger: 'both', persistAffectsSelf: recebe !== 'aliados', persistSustain: 'none',
+    isBarrier: false, barrierAllies: false, costMp: '0', actionCost: 'none', movement: { enabled: false }, aaConfig: null, chainActions: [], ...extra });
+  const cura = gemea('voce', 'Magia Curativa', 'cura 2 PV — ao conjurar, em quem entra e a cada começo de turno lá dentro');
+  const soEu = gemea('soVoce', 'Magia Curativa', 'cura 2 PV — ao conjurar e no começo de cada turno seu, com a barreira de pé');
+  const nosAliados = gemea('aliados', 'Magia Defensora', '+1 Bloqueio (cena) — ao conjurar e em quem entra (renova, não acumula)',
+    { heal: '', persistTrigger: 'enter', appliesEffects: [{ label: 'Muralha Viva (na barreira)', fxType: 'bonus', fxTarget: 'bloqueio', fxValue: '1' }] });
+  const ITEM2 = { id: 'b2', name: 'Muralha Viva', actor: LIA, system: { actions: [copia(base), cura, soEu, nosAliados] } };
+  itens['Actor.a1.Item.b2'] = ITEM2;
+  ok(B.recebeDaAcao(cura) === 'voce' && B.recebeDaAcao(soEu) === 'soVoce' && B.recebeDaAcao(nosAliados) === 'aliados' && B.recebeDaAcao(base) === null
+     && B.recebeDaAcao(defensora) === 'voce' && [cura, soEu, nosAliados].every(B.ehGemeaDaBarreira) && !B.ehGemeaDaBarreira(defensora)
+     && [cura, soEu, nosAliados].every(B.vemComABarreira) && B.acompanhantesDaBarreira(ITEM2, 0).join() === '1,2,3',
+     'em quem vai o que vem junto, pela marca no rótulo (você e os aliados; só você; só os aliados) — e o que vira área gêmea (aura que fica)');
+
+  // Os dados da área gêmea: a barreira de raio 4m (com a Ampliada, a geometria de verdade), presa ao token.
+  const emaB = ema({ itemUuid: 'Actor.a1.Item.b2', actionLabel: base.label, attackTotal: 16, durMode: 'rounds', rounds: 3, remaining: 2, sustain: 'standard' });
+  const bar = area('G', emaB, { distance: 4 });
+  bar.flags['ligeia-rpg'].areaMagica = true;
+  bar.fillColor = '#123456';
+  const dg = B.dadosDaGemea(bar, cura, 1, { userId: 'gm' });
+  const eg = dg.flags['ligeia-rpg'].emanation;
+  ok(dg.t === 'circle' && dg.distance === 4 && dg.x === 300 && dg.y === 450 && dg.hidden === true && dg.user === 'gm' && dg.fillColor === '#123456'
+     && dg.flags['ligeia-rpg'].follow === 'tok1' && dg.flags['ligeia-rpg'].areaMagica === true && dg.flags['ligeia-rpg'].transient === false
+     && dg.flags[MOD].daBarreira === 'G' && dg.flags[MOD].recebe === 'voce',
+     'a área gêmea: o mesmo círculo da barreira (4m, no mesmo lugar), presa ao mesmo token, mágica como ela, escondida (quem a mostra é a cúpula) e marcada com a barreira de onde veio');
+  ok(eg.actionLabel === cura.label && eg.actionIndex === 1 && eg.itemUuid === 'Actor.a1.Item.b2' && eg.affectsSelf === true && eg.trigger === 'both'
+     && eg.isBarrier === false && eg.barrierAllies === false && eg.attackTotal === null && eg.rerollAttack === false && eg.sustain === '' && eg.radius === 4
+     && eg.durMode === 'rounds' && eg.rounds === 3 && eg.remaining === 2,
+     'a emanação dela dispara a metamagia (não a barreira), não barra nada, não pede sustentação e acaba junto com a barreira (a mesma conta de rodadas)');
+  const dSo = B.dadosDaGemea(bar, soEu, 2);
+  const dAl = B.dadosDaGemea(bar, nosAliados, 3);
+  ok(dSo.distance === B.RAIO_SO_VOCE && dSo.flags['ligeia-rpg'].emanation.radius === B.RAIO_SO_VOCE && dSo.flags[MOD].recebe === 'soVoce'
+     && dAl.flags['ligeia-rpg'].emanation.affectsSelf === false && dAl.flags['ligeia-rpg'].emanation.trigger === 'enter',
+     '"só em você": um círculo pequeno, no seu centro (só o seu token dentro); "nos aliados": você de fora, e o que dura vale ao entrar');
+  ok(B.dadosDaGemea(area('Z', ema(), { distance: 0 }), cura, 1) === null, 'a barreira sem raio: sem área gêmea');
+
+  // Conjurada: as gêmeas nascem e já valem para quem está dentro.
+  const criadas = [];
+  const regioes = [];
+  let regions = false;
+  sisAreas.criarAreas = async (c, lista, o) => { criadas.push({ c, lista, o }); return lista.map(() => ({ id: `nova${criadas.length}` })); };
+  sisAreas.usaRegions = () => regions;
+  sisAreas.dadosDeRegion = (d) => ({ name: d.flags['ligeia-rpg'].emanation.actionLabel.slice(0, 60), shapes: [{ type: 'circle', radius: d.distance * 100 }],
+    visibility: 2, flags: d.flags });
+  rodadas.length = 0;
+  NA_CENA = [bar];
+  let n = await B.rodarAcompanhantes(bar, { buscar, g: gMesa });
+  const nomes = (r) => r.overrideTargets.map((x) => x.name).join();
+  ok(n === 3 && criadas.length === 3 && criadas.every((x) => x.c === cena && x.lista.length === 1 && x.o?.semRele === true)
+     && criadas[0].lista[0].flags['ligeia-rpg'].emanation.actionIndex === 1 && criadas[1].lista[0].distance === B.RAIO_SO_VOCE
+     && criadas[2].lista[0].flags[MOD].recebe === 'aliados',
+     'a barreira conjurada: uma área gêmea para cada metamagia que vem junto, na cena da barreira (quem cria é o Mestre)');
+  ok(rodadas.length === 3 && rodadas[0].areaId === 'nova1' && nomes(rodadas[0]) === 'Lia,Brutus' && rodadas[0].action.autoTrigger === true
+     && rodadas[1].areaId === 'nova2' && nomes(rodadas[1]) === 'Lia' && rodadas[2].areaId === 'nova3' && nomes(rodadas[2]) === 'Brutus',
+     'e cada uma já vale em quem está dentro: a cura em você e no Brutus, a "só em você" em você, a Defensora "nos aliados" só no Brutus — o Orc, nunca');
+  ok(criadas.every((x) => x.lista[0].hidden === true), 'no V13 (templates) a gêmea nasce escondida');
+  // V14: a Region da gêmea nasce só na camada das regions.
+  regions = true;
+  rodadas.length = 0; criadas.length = 0;
+  const cena14 = { id: 'cena14', grid: { distance: 1.5 }, tokens: [tk('f1', LIA, 300, 450), tk('f2', ALIADO, 350, 450)],
+    async createEmbeddedDocuments(tipo, lista) { regioes.push({ tipo, lista }); return lista.map((_, i) => ({ id: `reg${regioes.length}` })); } };
+  const bar14 = area('G14', copia(emaB), { distance: 4 });
+  bar14.parent = cena14;
+  await B.rodarAcompanhantes(bar14, { buscar, g: gMesa });
+  ok(!criadas.length && regioes.length === 3 && regioes.every((r) => r.tipo === 'Region' && r.lista[0].visibility === 0 && r.lista[0].flags[MOD].daBarreira === 'G14')
+     && rodadas.map((r) => r.areaId).join() === 'reg1,reg2,reg3',
+     'no V14 (Region): a gêmea nasce só na camada das regions (no mapa, só a barreira e a cúpula), como as armadilhas escondidas');
+  regions = false;
+  // Sem aliado dentro: a gêmea nasce (para quem entrar depois), sem rolar em ninguém.
+  const soComOrc = { id: 'cena3', grid: { distance: 1.5 }, tokens: [tk('e1', LIA, 300, 450), tk('e3', INIMIGO, 310, 460)] };
+  const bar3 = area('G3', copia(emaB), { distance: 4 });
+  bar3.parent = soComOrc;
+  rodadas.length = 0; criadas.length = 0;
+  n = await B.rodarAcompanhantes(bar3, { buscar, g: gMesa });
+  ok(n === 3 && criadas.length === 3 && rodadas.length === 2 && !rodadas.some((r) => r.action.label === nosAliados.label),
+     'nenhum aliado dentro: a área "nos aliados" nasce mesmo assim (vale para quem entrar), sem cartão vazio no chat');
+  // A barreira que não acompanha ninguém: "só em você" não vira área (você sai dela) — vale uma vez.
+  const fixa = area('GF', copia(emaB), { distance: 4, follow: null });
+  rodadas.length = 0; criadas.length = 0;
+  await B.rodarAcompanhantes(fixa, { buscar, g: gMesa });
+  ok(criadas.length === 2 && !criadas.some((x) => x.lista[0].flags[MOD].recebe === 'soVoce') && rodadas.some((r) => r.action.label === soEu.label && !r.areaId),
+     'a barreira posta num ponto (não presa a você): "só em você" vale uma vez, ao conjurar — as outras gêmeas ficam no lugar da barreira');
+  delete sisAreas.criarAreas; delete sisAreas.usaRegions; delete sisAreas.dadosDeRegion;
+
+  // A barreira sai: as gêmeas dela também.
+  const g1 = { id: 'x1', flags: { [MOD]: { daBarreira: 'G' } } };
+  const g2 = { id: 'x2', flags: { [MOD]: { daBarreira: 'OUTRA' } } };
+  const apagadas = [];
+  const sisFalso = { areasDaCena: () => [bar, g1, g2], apagarAreas: async (c, ids) => { apagadas.push(...ids); } };
+  ok(await B.apagarGemeas(bar, { sis: sisFalso }) === 1 && apagadas.join() === 'x1', 'a barreira saiu do mapa: as áreas gêmeas dela saem junto (as de outra barreira, não)');
+  ok(await B.apagarGemeas({ id: 'semCena' }, { sis: sisFalso }) === 0, 'sem cena: nada');
+
+  // O mesmo efeito, de novo, na mesma ficha: renova (fica o mais novo); outro efeito da mesma magia fica.
+  const bloq = [{ type: 'bonus', target: 'bloqueio', value: 1 }];
+  const ef = (label, appliedAt, extra = {}) => ({ label, appliedAt, source: 'Lia', effects: bloq, conditionId: '', ...extra });
+  const lista = [ef('Muralha Viva (na barreira)', 100), ef('Abençoado', 50), ef('Muralha Viva (na barreira)', 200),
+    ef('Muralha Viva (na barreira)', 150, { source: 'Outro mago' }), ef('Muralha Viva (na barreira)', 120, { conditionId: 'invisivel', effects: [] }),
+    ef('Escudo', 10), ef('Escudo', 20)];
+  const fica = B.efeitosRenovados(lista);
+  ok(fica?.length === 6 && !fica.includes(lista[0]) && [1, 2, 3, 4, 5, 6].every((i) => fica.includes(lista[i])),
+     'o +1 Bloqueio da barreira de novo: fica o mais novo; o de outro mago, a invisibilidade da mesma magia e os de fora da barreira ficam');
+  ok(B.efeitosRenovados(fica) === null && B.efeitosRenovados([]) === null, 'nada repetido: nada a tirar');
+  const ator = { system: { appliedEffects: copia(lista) }, updates: [], async update(u) { this.updates.push(u); } };
+  const mesa = (eu) => ({ game: { user: { id: eu, isGM: eu === 'gm' }, users: Object.assign([], { activeGM: { id: 'gm' } }) } });
+  ok(await B.renovarEfeitosDaBarreira(ator, { system: { appliedEffects: [] } }, 'j1', mesa('gm')) === true && ator.updates[0]['system.appliedEffects'].length === 6,
+     'o Mestre ativo tira o repetido da ficha');
+  ok(await B.renovarEfeitosDaBarreira(ator, { system: { hp: { value: 3 } } }, 'j1', mesa('gm')) === false
+     && await B.renovarEfeitosDaBarreira(ator, { system: { appliedEffects: [] } }, 'j1', mesa('j1')) === false && ator.updates.length === 1,
+     'outra mudança na ficha, ou outra tela: nada');
+
+  // A cor da cúpula.
+  ok(B.tonsDaCupula(['ignis', 'vitae', 'glacios']).map((t) => t.nome).join() === 'fogo,vida' && !B.tonsDaCupula(['majesto', 'forjuri', 'pluribus']).length
+     && B.tonsDaCupula(['ignis', 'ignis', 'vitae']).map((t) => t.palavra).join() === 'ignis,vitae',
+     'a cor da cúpula: a das palavras das metamagias (até duas, sem repetir); as de forma e a da própria barreira não mudam a cor');
+  ok(B.giroDoMatiz(25) === 175 && B.giroDoMatiz(210) === 0 && B.giroDoMatiz(130) === -80 && B.giroDoMatiz(0) === 150 && B.giroDoMatiz(-150) === 0,
+     'quanto girar o azul da cúpula (210°) até a cor: fogo +175°, vida −80°, sangue +150°');
 }
 
 console.log('4) O visual: a cúpula do tamanho da área');
@@ -255,8 +382,12 @@ console.log('4) O visual: a cúpula do tamanho da área');
     persist() { this.c.push('persist'); return this; }
     name(n) { this.c.push(`name:${n}`); return this; }
     locally() { this.c.push('locally'); return this; }
+    filter(f, d) { this.c.push(`filter:${f}:${d.hue}${d.brightness ? `:${d.brightness}` : ''}`); return this; }
   }
-  class Sequence { effect() { this.fx = new Fx(); return this.fx; } play() { tocadas.push(this.fx.c); return Promise.resolve(); } }
+  class Sequence {
+    effect() { this.fx = new Fx(); (this.todos ??= []).push(this.fx); return this.fx; }
+    play() { for (const fx of this.todos ?? []) tocadas.push(fx.c); return Promise.resolve(); }
+  }
   let ligada = true;
   const g = {
     game: { settings: { get: () => ligada } },
@@ -292,11 +423,25 @@ console.log('4) O visual: a cúpula do tamanho da área');
   tocou = await B.tocarVisual(area('VG', ema(), { follow: 'tokSumido', distance: 3 }), { g, buscar });
   ok(tocou && tocadas.at(-1).includes('atLocation:300,450') && tocadas.at(-1).includes('size:4:true'), 'o token que a aura acompanha não está na tela: a cúpula fica no centro');
   B.encerrarVisual('VA', g);
-  ok(encerradas.join() === B.nomeDoVisual('VA'), 'encerrar: pelo nome da cúpula daquela área');
+  ok(encerradas.join() === `${B.nomeDoVisual('VA')},${B.nomeDoVisual('VA')}-2`, 'encerrar: pelo nome da cúpula daquela área (e o da de dentro, da segunda cor)');
   NA_CENA = [area('S1', ema(), { distance: 3 }), area('S2', { ...ema(), isBarrier: false }), area('S3', ema(), { distance: 6 })];
   tocadas.length = 0;
   ok(await B.sincronizarVisuais(cena, g) === 2 && tocadas.length === 2, 'ao abrir a cena: uma cúpula por barreira de pé');
   ok(!(await B.tocarVisual(cA, { g: { ...g, Sequence: undefined }, buscar })), 'sem o Sequencer: nada (e nada quebra)');
+  // A COR DA CÚPULA (pedido de 29/12, 13:40): a das metamagias da magia.
+  ITEM.flags = { [MOD]: { barreira: { tons: B.tonsDaCupula(['ignis']) } } };
+  tocadas.length = 0;
+  tocou = await B.tocarVisual(area('VT', ema({ attackTotal: 15 }), { distance: 6 }), { g, buscar });
+  ok(tocou && tocadas.length === 1 && tocadas[0].includes('filter:ColorMatrix:175') && tocadas[0].includes(`name:${B.nomeDoVisual('VT')}`),
+     'com a Magia Flamejante (ignis): a cúpula cor de fogo (o azul girado +175°)');
+  ITEM.flags[MOD].barreira.tons = B.tonsDaCupula(['tenebrae', 'vitae']);
+  tocadas.length = 0;
+  tocou = await B.tocarVisual(area('VU', ema({ attackTotal: 15 }), { distance: 6 }), { g, buscar });
+  ok(tocou && tocadas.length === 2 && tocadas[0].includes('filter:ColorMatrix:55:0.6') && tocadas[0].includes('size:8:true')
+     && tocadas[1].includes('filter:ColorMatrix:-80') && tocadas[1].includes(`name:${B.nomeDoVisual('VU')}-2`)
+     && tocadas[1].some((c) => /^size:6\.8\d*:true$/.test(c)),
+     'duas cores (tenebrae e vitae): a cúpula escura por fora e uma verde por dentro, um pouco menor, com o próprio nome');
+  delete ITEM.flags;
 }
 
 console.log('5) A conta do empurrar para fora com a Magia Dimensional');
@@ -311,17 +456,20 @@ console.log('6) A Criação de Magias: toda metamagia na Barreira Arcana');
 const M = sf.METAMAGIAS;
 const baseB = todas.find((d) => d.name === 'Barreira Arcana');
 const forjar = (meta, palavra, escolha = {}, tier = 'Intermediária', extra = {}) => sf.construirMagia({
-  base: extra.base ?? baseB, tier, nome: '', palavra1: (extra.base ?? baseB).system.wordId, palavra2: palavra, palavra3: extra.p3 ?? '',
+  base: extra.base ?? baseB, tier, nome: extra.nome ?? '', palavra1: (extra.base ?? baseB).system.wordId, palavra2: palavra, palavra3: extra.p3 ?? '',
   pecs: extra.pecs ?? [], ajuste: 0, meta2: meta, meta3: extra.meta3 ?? null, escolha2: escolha, escolha3: extra.escolha3 ?? {} },
   { animar: extra.animar ?? false });
+const metaDe = (nome) => { const [p, l] = Object.entries(M).find(([, x]) => x.some((m) => m.name === nome)); return [l.find((m) => m.name === nome), p]; };
+const semTags = (d) => d.system.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const elos = (d) => d.system.actions.flatMap((a) => [...(a.chainActions ?? []), ...(a.preActivations ?? [])]);
 {
   const variantes = [];
   const problemas = [];
   let comBarreira = 0;
+  const EM_QUEM = [{}, { quem: 'voce' }, { quem: 'aliados' }, { quem: 'soVoce' }, { quem: 'alvo' }];
   for (const [palavra, lista] of Object.entries(M)) {
     for (const meta of lista) {
-      for (const escolha of meta.alvoOuVoce ? [{}, { quem: 'voce' }] : [{}]) {
+      for (const escolha of meta.alvoOuVoce || meta.kind === 'selfcond' ? EM_QUEM : [{}]) {
         let d;
         try { d = await forjar(meta, palavra, escolha); } catch (e) { problemas.push(`${meta.name}: ${e.message}`); continue; }
         variantes.push(d);
@@ -338,29 +486,138 @@ const elos = (d) => d.system.actions.flatMap((a) => [...(a.chainActions ?? []), 
         if (d.system.actions.some((a) => a.isBarrier && !a.canRoll)) problemas.push(`${meta.name}: voltou a casca`);
         const idxJunto = d.system.actions.flatMap((a, k) => (B.vemComABarreira(a) ? [k] : []));
         if (elos(d).some((e) => idxJunto.includes(lerRef(e.ref).indice))) problemas.push(`${meta.name}: a metamagia dos aliados foi para a cadeia`);
+        // As áreas gêmeas: do tamanho e da duração da barreira, sem cobrar nem barrar.
+        for (const a of d.system.actions.filter(B.ehGemeaDaBarreira)) {
+          const so = B.recebeDaAcao(a) === 'soVoce';
+          if (a.area !== (so ? String(B.RAIO_SO_VOCE) : p.area) || a.persistRounds !== p.persistRounds) problemas.push(`${meta.name}: a área gêmea não acompanha a barreira`);
+          if (a.isBarrier || a.costMp !== '0' || a.actionCost !== 'none' || a.persistSustain !== 'none') problemas.push(`${meta.name}: a área gêmea cobra ou barra`);
+          if (a.areaFilter !== (so ? 'all' : 'allies')) problemas.push(`${meta.name}: a área gêmea pega inimigos`);
+        }
+        // Os efeitos da magia renovam em vez de acumular.
+        if (d.system.actions.some((a) => (a.appliesEffects ?? []).some((e) => e.fxType !== 'pushOut' && !String(e.label).endsWith(B.MARCA_DO_EFEITO)))) {
+          problemas.push(`${meta.name}: efeito sem a marca da barreira`);
+        }
       }
     }
   }
-  ok(!problemas.length && comBarreira > 40, `${variantes.length} variantes (${comBarreira} com a barreira): uma ação, só aliados, o empurrão do movimento${problemas.length ? ` — ${problemas.slice(0, 4).join(' | ')}` : ''}`);
+  ok(!problemas.length && comBarreira > 80, `${variantes.length} variantes (${comBarreira} com a barreira, com as quatro escolhas de em quem): uma ação, só aliados, o empurrão do movimento; as áreas gêmeas do tamanho dela; os efeitos com a marca${problemas.length ? ` — ${problemas.slice(0, 4).join(' | ')}` : ''}`);
   const [cod, saida] = validar(variantes);
   ok(cod === 0, `todas passam no validador: ${saida.trim().split('\n')[0]}`);
   if (cod) console.log(saida.split('\n').slice(0, 12).join('\n'));
 
-  const [palDef, listaDef] = Object.entries(M).find(([, l]) => l.some((m) => m.name === 'Magia Defensora'));
-  const def = listaDef.find((m) => m.name === 'Magia Defensora');
+  const [def, palDef] = metaDe('Magia Defensora');
   let d = await forjar(def, palDef, { quem: 'voce' });
   const k = d.system.actions.findIndex((a) => /^↳ Magia Defensora/.test(a.label));
   const sub = d.system.actions[k];
-  ok(sub && sub.label.includes(B.NOS_ALIADOS_DA_BARREIRA) && sub.targetMode === 'target' && sub.includeSelf
+  ok(sub && sub.label.includes(B.NOS_ALIADOS_DA_BARREIRA) && B.ehGemeaDaBarreira(sub) && sub.areaFilter === 'allies' && sub.includeSelf && sub.persistAffectsSelf
+     && sub.area === d.system.actions[0].area && sub.persistTrigger === 'enter' && sub.persistRounds === d.system.actions[0].persistRounds
+     && !sub.isBarrier && sub.costMp === '0' && sub.actionCost === 'none' && sub.persistSustain === 'none'
      && !elos(d).some((e) => lerRef(e.ref).indice === k) && B.acompanhantesDaBarreira(d, 0).join() === String(k),
-     'Magia Defensora "em você": vai em você e nos aliados dentro da barreira — sem cadeia (barreiras.mjs a roda uma vez, ao conjurar)');
-  ok(/ao ser conjurada, uma vez, em você e nos aliados dentro da barreira: Magia Defensora/.test(d.system.description.replace(/<[^>]+>/g, '')),
-     'a descrição da magia criada diz quando ela vale');
+     'Magia Defensora "em você e nos aliados": uma ÁREA GÊMEA da barreira (o mesmo raio, a mesma duração), nos aliados e em você — ao conjurar e em quem entra; sem cadeia');
+  ok(sub.appliesEffects.length === 1 && sub.appliesEffects[0].label === 'Barreira Arcana (Intermediária) (na barreira)'
+     && / — ao conjurar e em quem entra \(renova, não acumula\)$/.test(sub.label),
+     'o +1 Bloqueio leva o nome da magia e a marca da barreira: entrar de novo renova, não acumula');
+  ok(/junto com ela, cada uma numa área igual à barreira \(presa a você; some com ela\): Magia Defensora \(você e os aliados na barreira\)/.test(semTags(d)),
+     'a descrição da magia criada diz como ela vale');
+  ok(d.flags[MOD].receita.escolhas[0].quem === 'voce' && /em você e nos aliados dentro da barreira/.test(d.flags[MOD].receita.escolhas[0].texto ?? semTags(d)),
+     'a receita guarda a escolha');
   d = await forjar(def, palDef, { quem: 'alvo' });
-  ok(!d.system.actions.some(B.vemComABarreira), 'a mesma no alvo: nos inimigos atingidos');
+  const naCadeia = d.system.actions.find((a) => /^↳ Magia Defensora/.test(a.label));
+  ok(!d.system.actions.some(B.vemComABarreira) && elos(d).some((e) => d.system.actions[lerRef(e.ref).indice] === naCadeia && e.targets === 'hitOnly')
+     && naCadeia.appliesEffects[0].label.endsWith(B.MARCA_DO_EFEITO),
+     'a mesma nos inimigos: em cadeia da barreira, em quem ela atinge (a cada vez que ela os atinge — e renova, não acumula)');
   d = await forjar(def, palDef, {});
-  ok(d.system.actions.some(B.vemComABarreira),
-     'sem escolher em quem: em você e nos aliados dentro da barreira — ela ataca quem atinge, e a Defensora só ajuda (pedido de 29/12)');
+  ok(B.recebeDaAcao(d.system.actions.find(B.vemComABarreira)) === 'voce',
+     'sem escolher em quem: em você e nos aliados dentro da barreira (o livro) — ela ataca quem atinge, e a Defensora só ajuda');
+  d = await forjar(def, palDef, { quem: 'aliados' });
+  let g = d.system.actions.find(B.vemComABarreira);
+  ok(B.recebeDaAcao(g) === 'aliados' && B.ehGemeaDaBarreira(g) && !g.includeSelf && !g.persistAffectsSelf && g.label.includes('(os aliados na barreira)'),
+     '"nos aliados dentro da barreira": a área gêmea sem você');
+  d = await forjar(def, palDef, { quem: 'soVoce' });
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(B.recebeDaAcao(g) === 'soVoce' && !B.ehGemeaDaBarreira(g) && g.targetMode === 'target' && g.includeSelf && / — uma vez, ao conjurar$/.test(g.label),
+     '"só em você", o que dura a cena: uma vez, ao conjurar (você não entra na sua própria barreira)');
+
+  // A cura e a regeneração: a cada vez (ao entrar e a cada começo de turno lá dentro).
+  const [curativa, palV] = metaDe('Magia Curativa');
+  d = await forjar(curativa, palV, {});
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(B.ehGemeaDaBarreira(g) && g.heal === '2' && g.persistTrigger === 'both' && g.persistAffectsSelf && g.areaFilter === 'allies'
+     && / — ao conjurar, em quem entra e a cada começo de turno lá dentro$/.test(g.label) && d.flags[MOD].barreira.tons.map((t) => t.palavra).join() === 'vitae',
+     'Magia Curativa: cura você e os aliados ao conjurar, quem entra e quem começa o turno dentro da barreira — e a cúpula fica verde (vitae)');
+  d = await forjar(curativa, palV, { quem: 'soVoce' });
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(B.ehGemeaDaBarreira(g) && g.area === String(B.RAIO_SO_VOCE) && g.areaFilter === 'all' && g.persistTrigger === 'both' && g.includeSelf,
+     'Magia Curativa "só em você": a área gêmea pequena, no seu centro — cura você ao conjurar e no começo de cada turno seu');
+  const [regen] = metaDe('Magia Regeneradora');
+  d = await forjar(regen, palV, {}, 'Maior');
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(B.ehGemeaDaBarreira(g) && g.heal === '1' && !(g.appliesEffects ?? []).some((e) => Number(e.tickHealAmount) > 0) && /: regenera 1 PV — /.test(g.label),
+     'Magia Regeneradora: 1 PV a cada disparo da área (e não um efeito de regeneração a mais a cada um)');
+
+  // O que pede clique e o que só tira: uma vez, ao conjurar.
+  const [planar, palK] = metaDe('Magia Planar');
+  d = await forjar(planar, palK, { quem: 'aliados' });
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(!B.ehGemeaDaBarreira(g) && g.movement.enabled && g.movement.who === 'targets' && !g.includeSelf && /teleporta cada aliado/.test(g.label) && !g.canRoll,
+     'Magia Planar "nos aliados": teleporta cada aliado lá dentro, uma vez, ao conjurar (sem rolagem)');
+  d = await forjar(planar, palK, { quem: 'soVoce' });
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(g.movement.who === 'self' && /teleporta você/.test(g.label), 'Magia Planar "só em você": você');
+  d = await forjar(planar, palK, {});
+  ok(!d.system.actions.some(B.vemComABarreira) && elos(d).some((e) => e.targets === 'hitOnly'),
+     'Magia Planar sem escolher: nos inimigos que a barreira atinge (o livro: "as que afetariam alvos da magia afetam os inimigos")');
+  const [restaura] = metaDe('Magia Restauradora');
+  d = await forjar(restaura, palV, { quem: 'voce' });
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(!B.ehGemeaDaBarreira(g) && g.removesEffects.length && / — uma vez, ao conjurar$/.test(g.label), 'Magia Restauradora: uma vez, ao conjurar, em quem está dentro');
+
+  // A Furtiva só vai em você (e nos aliados): nos inimigos, não.
+  const [furtiva, palI] = metaDe('Magia Furtiva');
+  ok(sf.opcoesNaBarreira(furtiva).map(([v]) => v).join() === 'aliados,soVoce,voce' && sf.opcoesNaBarreira(curativa).map(([v]) => v).join() === 'alvo,aliados,soVoce,voce',
+     'na janela: a Furtiva não tem "nos inimigos"; as outras têm as quatro escolhas');
+  d = await forjar(furtiva, palI, { quem: 'alvo' });
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(B.recebeDaAcao(g) === 'voce' && B.ehGemeaDaBarreira(g) && g.persistTrigger === 'enter', 'a Furtiva "nos inimigos" (receita velha): em você e nos aliados');
+  ok(sf.comoAplicar(curativa, { quem: 'aliado' }, { barreira: true }).recebe === 'aliados' && sf.comoAplicar(curativa, {}, { barreira: true, padrao: 'voce' }).recebe === 'voce'
+     && sf.comoAplicar(planar, {}, { barreira: true }).recebe === 'alvo' && sf.comoAplicar(curativa, { quem: 'aliados' }).recebe === undefined,
+     'em quem: "num aliado que aceita" vira "nos aliados"; sem escolha, o padrão; fora da barreira, nada muda');
+  ok(!sf.encadeia(curativa, sf.comoAplicar(curativa, { quem: 'voce' }, { barreira: true })) && sf.encadeia(curativa, sf.comoAplicar(curativa, { quem: 'alvo' }, { barreira: true })),
+     '"Quando dispara" só nas que vão nos inimigos (as outras vêm junto com a barreira)');
+
+  // Duas metamagias, cada uma no seu: a Flamejante (dano de fogo nos inimigos) e a Curativa nos aliados.
+  const [flamejante, palF] = metaDe('Magia Flamejante');
+  d = await forjar(flamejante, palF, {}, 'Maior', { p3: palV, meta3: curativa, escolha3: { quem: 'aliados' } });
+  const p0 = d.system.actions[0];
+  g = d.system.actions.find(B.vemComABarreira);
+  const fogo = [p0.damageType, ...(p0.extraDamage ?? []).map((x) => x.type)].includes('fogo');
+  ok(B.ehAcaoDeBarreira(p0) && fogo && B.recebeDaAcao(g) === 'aliados' && g.heal === '3' && B.acompanhantesDaBarreira(d, 0).length === 1
+     && d.flags[MOD].barreira.tons.map((t) => t.nome).join() === 'fogo,vida',
+     'Flamejante + Curativa nos aliados: a barreira queima os inimigos (a cada vez que os atinge) e a área gêmea cura os aliados; a cúpula de fogo, com uma verde por dentro');
+  ok(/A cúpula da barreira fica da cor de fogo \(ignis\) e vida \(vitae\)/.test(semTags(d)), 'a descrição conta a cor da cúpula');
+  const [protetora] = metaDe('Magia Protetora');
+  d = await forjar(curativa, palV, { quem: 'voce' }, 'Maior', { p3: palDef, meta3: protetora, escolha3: { quem: 'aliados', damageType: 'fogo' } });
+  const gem = d.system.actions.filter(B.vemComABarreira);
+  ok(gem.length === 2 && gem.every(B.ehGemeaDaBarreira) && gem.map(B.recebeDaAcao).join() === 'voce,aliados' && B.acompanhantesDaBarreira(d, 0).length === 2,
+     'duas metamagias com alvos diferentes (a cura em você e nos aliados; a Proteção só nos aliados): duas áreas gêmeas, cada uma com o seu filtro');
+  // A Ampliada antes ou depois: a área gêmea tem o tamanho da barreira final.
+  const ampliada0 = Object.values(M).flat().find((m) => m.name === 'Magia Ampliada');
+  const palA = Object.entries(M).find(([, l]) => l.includes(ampliada0))[0];
+  for (const [primeira, segunda] of [[[ampliada0, palA, {}], [curativa, palV, {}]], [[curativa, palV, {}], [ampliada0, palA, {}]]]) {
+    d = await forjar(primeira[0], primeira[1], primeira[2], 'Maior', { p3: segunda[1], meta3: segunda[0], escolha3: segunda[2] });
+    g = d.system.actions.find(B.vemComABarreira);
+    ok(d.system.actions[0].area !== '@nivel' && g.area === d.system.actions[0].area, `${primeira[0].name} e depois ${segunda[0].name}: a área gêmea do tamanho da barreira ampliada (${g.area})`);
+  }
+  // Os efeitos nos inimigos também renovam (a Ardente a cada disparo).
+  const [ardente] = metaDe('Magia Ardente');
+  d = await forjar(ardente, palF, {});
+  ok(d.system.actions.flatMap((a) => a.appliesEffects ?? []).filter((e) => e.fxType !== 'pushOut').every((e) => e.label.endsWith(B.MARCA_DO_EFEITO)),
+     'a Magia Ardente nos inimigos: o dano contínuo leva a marca (a barreira o aplica a cada disparo — renova, não acumula)');
+  // A animação de cada uma.
+  d = await forjar(curativa, palV, {}, 'Intermediária', { animar: true });
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(d.system.actions[0].aaConfig?.metaData?.cupula && g.aaConfig?.metaData?.chave && !g.aaConfig.metaData.area && !g.aaConfig.metaData.cupula,
+     `a barreira com a cúpula; a área gêmea com a animação dela, em quem ela atinge (${g.aaConfig?.metaData?.chave})`);
   const ampliada = Object.values(M).flat().find((m) => m.name === 'Magia Ampliada');
   const palAmp = Object.entries(M).find(([, l]) => l.includes(ampliada))[0];
   d = await forjar(ampliada, palAmp, {}, 'Intermediária', { animar: true });
@@ -710,6 +967,71 @@ const empurrao027 = (dist = '2') => {
      'a magia de área das fichas ganha o visual de área (a animação escolhida fica)');
   ok(mig.acertarVisuais({ ...velhaFogo, flags: { [MOD]: { visuais: '0.29.0' } } }) === null && mig.acertarVisuais(copia(brutos.find((x) => x.name === 'Curar'))) === null,
      'uma vez só; e nada nas que não são de área');
+}
+
+console.log('9b) A migração 0.58.0: as barreiras criadas antes (em quem, na barreira)');
+{
+  // Uma barreira criada na 0.57.0: a Defensora e a Regeneradora "em você e nos aliados" (uma vez, ao
+  // conjurar), a Planar (teleporte) e a Ardente nos inimigos; os efeitos com o nome da magia.
+  // Os efeitos como as magias criadas os gravam (o nome da magia no lugar do texto).
+  const efeitoDe = async (nome, quem, achar, rotulo) => {
+    const [m, pal] = metaDe(nome);
+    const d0 = await forjar(m, pal, { quem }, 'Maior');
+    const e = copia(d0.system.actions.flatMap((a) => a.appliesEffects ?? []).find(achar));
+    e.label = rotulo;
+    return e;
+  };
+  const efArdente = await efeitoDe('Magia Ardente', undefined, (e) => e.fxType === 'condition', 'Muralha Velha (dano contínuo de fogo)');
+  const efBloq = await efeitoDe('Magia Defensora', 'alvo', (e) => e.fxTarget === 'bloqueio', 'Muralha Velha');
+  const efRegen = await efeitoDe('Magia Regeneradora', 'alvo', (e) => Number(e.tickHealAmount) > 0, 'Muralha Velha');
+  const velha = copia(BARREIRA);
+  Object.assign(velha, { _id: 'velhaBarreira001', name: 'Muralha Velha', type: 'magia' });
+  const [p] = velha.system.actions;
+  p.appliesEffects = [efArdente];
+  const junto = (texto, extra = {}) => ({ ...copia(p), label: `↳ ${texto}`, targetMode: 'target', includeSelf: true, canRoll: false, persistArea: false,
+    persistSustain: 'none', isBarrier: false, barrierAllies: false, costMp: '0', actionCost: 'none', movement: { ...p.movement, enabled: false },
+    appliesEffects: [], aaConfig: null, aaName: '', chainActions: [], ...extra });
+  velha.system.actions.push(
+    junto(`Magia Defensora ${B.NOS_ALIADOS_DA_BARREIRA}: +1 Bloqueio (cena)`, { appliesEffects: [efBloq] }),
+    junto(`Magia Regeneradora ${B.NOS_ALIADOS_DA_BARREIRA}: regeneração até o fim da cena`, { appliesEffects: [efRegen] }),
+    junto(`Magia Planar ${B.NOS_ALIADOS_DA_BARREIRA}: teleporta você até Mente metros (terra firme)`,
+      { movement: { ...p.movement, enabled: true, kind: 'teleport', who: 'self', distance: '@mente' } }),
+  );
+  velha.flags = { [MOD]: { receita: { base: 'Barreira Arcana', palavras: ['forjuri', 'forjuri', 'vitae'], metamagias: ['Magia Defensora', 'Magia Regeneradora'] } } };
+  const upd = sf.gemeasDaBarreiraNasFichas(velha);
+  const [b0, def, reg, pla] = upd?.['system.actions'] ?? [];
+  ok(upd && upd[`flags.${MOD}.gemeas`] === sf.VERSAO_GEMEAS && sf.VERSAO_GEMEAS === '0.58.0', 'a versão (uma vez por magia)');
+  ok(B.ehGemeaDaBarreira(def) && def.persistTrigger === 'enter' && def.area === '@nivel' && def.areaFilter === 'allies' && def.includeSelf
+     && def.label === `↳ Magia Defensora ${B.NOS_ALIADOS_DA_BARREIRA}: +1 Bloqueio (cena) — ao conjurar e em quem entra (renova, não acumula)`
+     && def.appliesEffects[0].label === 'Muralha Velha (na barreira)',
+     'a Defensora que valia uma vez vira a área gêmea da barreira (em quem entra; renova, não acumula)');
+  ok(B.ehGemeaDaBarreira(reg) && reg.heal === '1' && reg.persistTrigger === 'both' && !reg.appliesEffects.length
+     && reg.label === `↳ Magia Regeneradora ${B.NOS_ALIADOS_DA_BARREIRA}: regenera 1 PV — ao conjurar, em quem entra e a cada começo de turno lá dentro`,
+     'a Regeneradora: 1 PV a cada disparo da área gêmea');
+  ok(!B.ehGemeaDaBarreira(pla) && pla.targetMode === 'target' && pla.label === velha.system.actions[3].label, 'o teleporte continua uma vez, ao conjurar');
+  ok(b0.appliesEffects[0].label === 'Muralha Velha (dano contínuo de fogo) (na barreira)'
+     && igual({ ...b0, appliesEffects: [] }, { ...velha.system.actions[0], appliesEffects: [] }),
+     'a barreira fica como era; o efeito dela nos inimigos ganha a marca');
+  const comEmpurrao = [{ appliesEffects: [{ label: 'Empurrado', fxType: 'pushOut' }, { label: '', fxType: 'condition', fxTarget: 'invisivel' }] }];
+  ok(sf.marcarEfeitosDaBarreira(comEmpurrao) === 1 && comEmpurrao[0].appliesEffects[0].label === 'Empurrado'
+     && comEmpurrao[0].appliesEffects[1].label === 'Invisível (na barreira)',
+     'o empurrão para fora (não fica na ficha) não leva a marca; a condição sem rótulo leva o nome dela, com a marca');
+  ok(upd[`flags.${MOD}.barreira`]?.tons?.map((t) => t.palavra).join() === 'vitae', 'a cúpula ganha a cor das metamagias (pela receita: vitae; forjuri não tinge)');
+  const [cod, saida] = validar([{ ...velha, system: { ...velha.system, actions: upd['system.actions'] } }]);
+  ok(cod === 0, `a migrada passa no validador: ${saida.trim().split('\n')[0]}`);
+  if (cod) console.log(saida.split('\n').slice(0, 14).join('\n'));
+  const migrada = copia(velha);
+  aplicar(migrada, upd);
+  ok(sf.gemeasDaBarreiraNasFichas(migrada) === null, 'uma vez só (a marca na magia)');
+  migrada.flags[MOD].gemeas = undefined;
+  ok(sf.gemeasDaBarreiraNasFichas(migrada) === null, 'e, mesmo sem a marca, a já acertada fica como está');
+  ok(sf.gemeasDaBarreiraNasFichas(copia(BARREIRA)) === null && sf.gemeasDaBarreiraNasFichas({ ...copia(BARREIRA), type: 'magia', flags: {} }) === null
+     && sf.gemeasDaBarreiraNasFichas({ ...copia(EMPURRAO), type: 'magia' }) === null,
+     'a Barreira Arcana do compêndio (sem metamagia) e as magias que não são barreira: nada');
+  // A criada agora já está em dia.
+  const [curativa, palV] = metaDe('Magia Curativa');
+  const nova = await forjar(curativa, palV, {}, 'Intermediária', { nome: 'Muralha Viva' });
+  ok(sf.gemeasDaBarreiraNasFichas({ ...nova, type: 'magia' }) === null, 'a barreira criada agora já está em dia');
 }
 
 console.log('10) A migração no mundo (o Mestre ativo, ao abrir)');

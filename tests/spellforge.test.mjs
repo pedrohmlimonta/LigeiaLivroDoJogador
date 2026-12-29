@@ -1994,5 +1994,46 @@ console.log('33) Pedido de 29/12: cada ação da cadeia no seu alvo — em quem,
   }
 }
 
+console.log('34) Pedido de 29/12, 13:40: em quem, na barreira (a janela)');
+if (app) {
+  const criadasB = [];
+  const guardia = { name: 'Guardiã', items: ['forjuri', 'vitae', 'iluzio', 'ignis'].map((w) => ({ type: 'habilidade', name: `Palavra Arcana [${w}]`, system: { level: 'B' } })),
+    async createEmbeddedDocuments(tipo, lista) { criadasB.push(...lista); return lista.map((y) => ({ ...y, sheet: null })); } };
+  const jb = mod.abrirCriacaoDeMagia(guardia);
+  jb.forja.palavra1 = 'forjuri'; await jb.render();
+  const barreira = jb.bases.find((y) => y.name === 'Barreira Arcana');
+  Object.assign(jb.forja, { tier: 'Intermediária', baseId: barreira?.id, palavra2: 'vitae', meta2i: M.vitae.findIndex((m) => m.name === 'Magia Curativa') });
+  await jb.render();
+  let hb = jb.element.filho.innerHTML;
+  const opcoes = (h) => [...(h.match(/<select name="escolha2-quem">([\s\S]*?)<\/select>/)?.[1] ?? '').matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
+  ok(!!barreira && opcoes(hb).join() === 'alvo,aliados,soVoce,voce' && hb.includes('value="voce" selected')
+     && hb.includes('Em você e nos aliados dentro da barreira') && hb.includes('Nos inimigos dentro da barreira'),
+     'a Curativa na Barreira Arcana: em quem — nos inimigos, nos aliados, só em você, ou em você e nos aliados (o do livro, já escolhido)');
+  ok(!hb.includes('name="escolha2-quando"') && /Na barreira: em você e nos aliados\. Uma área igual à barreira/.test(hb),
+     'sem "Quando dispara" (vem junto com a barreira, não em cadeia), e a dica diz como ela vale');
+  jb.forja.escolha2.quem = 'alvo'; await jb.render();
+  hb = jb.element.filho.innerHTML;
+  ok(hb.includes('value="alvo" selected') && hb.includes('name="escolha2-quando"') && /Na barreira: nos inimigos dentro dela/.test(hb),
+     'nos inimigos: em cadeia da barreira, com "Quando dispara"');
+  jb.forja.escolha2.quem = 'aliados'; await jb.render();
+  await jb.criar();
+  const criada = criadasB.at(-1);
+  const gemea = criada?.system.actions.find((a) => /^↳ Magia Curativa \(os aliados na barreira\)/.test(a.label));
+  ok(gemea?.targetMode === 'aura' && gemea.persistArea && gemea.areaFilter === 'allies' && !gemea.includeSelf
+     && criada.flags['ligeia-livro-do-jogador'].barreira?.tons?.[0]?.palavra === 'vitae' && criada.flags['ligeia-livro-do-jogador'].receita.escolhas[0].quem === 'aliados',
+     'criada "nos aliados": a área gêmea da barreira só nos aliados, a cúpula verde e a escolha na receita');
+  Object.assign(jb.forja, { palavra2: 'iluzio', meta2i: M.iluzio.findIndex((m) => m.name === 'Magia Furtiva'), escolha2: {} });
+  await jb.render();
+  hb = jb.element.filho.innerHTML;
+  ok(opcoes(hb).join() === 'aliados,soVoce,voce' && hb.includes('value="voce" selected'), 'a Furtiva na barreira: sem "nos inimigos"');
+  const esfera = { ...guardia, items: guardia.items };
+  const je = mod.abrirCriacaoDeMagia(esfera);
+  je.forja.palavra1 = 'ignis'; await je.render();
+  Object.assign(je.forja, { tier: 'Intermediária', baseId: je.bases.find((y) => y.name === 'Esfera Ígnea')?.id, palavra2: 'vitae',
+    meta2i: M.vitae.findIndex((m) => m.name === 'Magia Curativa') });
+  await je.render();
+  ok(opcoes(je.element.filho.innerHTML).join() === ',alvo,voce', 'fora da barreira (a Esfera Ígnea), em quem continua como era: o padrão (—), no alvo ou em você');
+}
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

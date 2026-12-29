@@ -276,6 +276,14 @@
  *           quem foi atingido (spellforge.mjs → raioEmVoltaNasFichas,
  *           registrada por registrarMigracaoDeItem).
  *
+ *  0.58.0 — EM QUEM, NA BARREIRA (pedido de 29/12, 13:40). As barreiras
+ *           criadas antes: a metamagia "em você e nos aliados na barreira"
+ *           que valia uma vez vira a ÁREA GÊMEA da barreira (em quem entra e
+ *           em quem começa o turno lá dentro), os efeitos ganham a marca
+ *           "(na barreira)" (renovam em vez de acumular) e a cúpula, a cor
+ *           das metamagias (spellforge.mjs → gemeasDaBarreiraNasFichas,
+ *           registrada por registrarMigracaoDeItem).
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 

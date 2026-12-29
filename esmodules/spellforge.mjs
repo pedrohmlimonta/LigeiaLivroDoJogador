@@ -30,7 +30,10 @@ import { animarMagia, animarItem, limparAnimacoesAutomaticas, criarVerificador,
          contarAnimacoesAutomaticas, ehCascaDeBarreira, animacaoAutomatica } from "./animacoes.mjs";
 import { registrarMigracaoDeItem } from "./migracoes.mjs";
 import { refAcao, lerRef, novoIdDocumento, normalizarAutoRefs } from "./referencias.mjs";
-import { margemDoEmpurrao, ehAcaoDeBarreira, acompanhantesDaBarreira, vemComABarreira, NOS_ALIADOS_DA_BARREIRA } from "./barreiras.mjs";
+import {
+  margemDoEmpurrao, ehAcaoDeBarreira, acompanhantesDaBarreira, vemComABarreira, NOS_ALIADOS_DA_BARREIRA,
+  RECEBE_NA_BARREIRA, MARCAS_DA_BARREIRA, RAIO_SO_VOCE, comMarcaDaBarreira, recebeDaAcao, ehGemeaDaBarreira, tonsDaCupula,
+} from "./barreiras.mjs";
 
 // A conta do empurrar para fora com a Dimensional (os testes a usam daqui).
 export { margemDoEmpurrao };
@@ -544,6 +547,8 @@ export const QUANDO = {
 /** Metamagias que viram uma ação em cadeia (e por isso têm "Quando"). */
 export function encadeia(meta, escolha = {}) {
   if (!meta) return false;
+  // Numa barreira, o que vai nos aliados ou em você vem JUNTO com ela (não em cadeia).
+  if (escolha?.recebe && escolha.recebe !== "alvo") return false;
   if (["buff", "selfcond", "planar", "eterea", "restauradora", "metamorfica", "corrente"].includes(meta.kind)) return true;
   return meta.kind === "marcador" && escolha.quem === "voce";
 }
@@ -564,7 +569,19 @@ export const RESISTE_NO_ALVO = new Set(["planar", "eterea"]);
  * escolha de "Quando dispara" a cadeia sai sempre (ele não depende do
  * acerto no inimigo).
  */
-export function comoAplicar(meta, escolha = {}, { padrao = "alvo", hostil = false } = {}) {
+export function comoAplicar(meta, escolha = {}, { padrao = "alvo", hostil = false, barreira = false } = {}) {
+  // NA BARREIRA (pedido de 29/12, 13:40): nos inimigos dentro dela ("alvo"),
+  // nos aliados dentro dela, só em você, ou em você e nos aliados ("voce" —
+  // o do livro). `recebe` diz qual; `quem` fica "alvo" ou "voce" para o resto.
+  if (barreira && (meta?.alvoOuVoce || meta?.kind === "selfcond")) {
+    const q = escolha?.quem;
+    const pode = opcoesNaBarreira(meta).map(([v]) => v);
+    const recebe = pode.includes(q) ? q
+      : q === "aliado" ? "aliados"
+        : meta.kind === "selfcond" ? "voce" : (padrao === "voce" ? "voce" : "alvo");
+    const quando = recebe === "alvo" && QUANDO[escolha?.quando] ? escolha.quando : (recebe === "alvo" ? "hit" : "always");
+    return { quem: recebe === "alvo" ? "alvo" : "voce", quando, voluntario: false, recebe };
+  }
   const escolhido = ["voce", "alvo", "aliado"].includes(escolha?.quem) ? escolha.quem : null;
   const quem = meta?.kind === "selfcond" ? "voce"
     : !meta?.alvoOuVoce ? "alvo"
@@ -574,6 +591,125 @@ export function comoAplicar(meta, escolha = {}, { padrao = "alvo", hostil = fals
   const quando = QUANDO[escolha?.quando] ? escolha.quando
     : (quem === "voce" || (voluntario && hostil) ? "always" : "hit");
   return { quem, quando, voluntario };
+}
+
+/* ---- A barreira: o que vem junto com ela (pedido de 29/12, 13:40) ---- */
+
+/** Quando vale o que vem junto com a barreira (no rótulo da ação). */
+export const QUANDO_NA_BARREIRA = {
+  soVoce: "ao conjurar e no começo de cada turno seu, com a barreira de pé",
+  cura: "ao conjurar, em quem entra e a cada começo de turno lá dentro",
+  dura: "ao conjurar e em quem entra (renova, não acumula)",
+  umaVez: "uma vez, ao conjurar",
+};
+const quandoNaBarreira = (recebe, aCadaVez) => (recebe === "soVoce" ? QUANDO_NA_BARREIRA.soVoce
+  : aCadaVez ? QUANDO_NA_BARREIRA.cura : QUANDO_NA_BARREIRA.dura);
+
+/**
+ * Vai UMA VEZ, ao conjurar, em quem está dentro (e não numa área gêmea)? O
+ * que pede clique (o teleporte da Planar, a forma da Metamórfica), o que só
+ * tira (a Restauradora — a área não dispara o que só tira) e, só em você, o
+ * que dura (você não entra na sua própria barreira; o efeito dura a cena).
+ */
+export function vaiUmaVezNaBarreira(x, recebe, { transforma = false } = {}) {
+  const aCadaVez = String(x?.heal ?? "").trim() !== "";
+  return !!x?.movement?.enabled || transforma || (x?.removesEffects ?? []).length > 0 || (recebe === "soVoce" && !aCadaVez);
+}
+
+/**
+ * A REGENERAÇÃO na área gêmea: o que ela cura por rodada, a cada disparo (ao
+ * entrar e a cada começo de turno lá dentro) — no lugar do efeito que dura a
+ * cena, que cada disparo repetiria. null: não há regeneração.
+ */
+export function regeneracaoNaBarreira(x) {
+  const regen = (x?.appliesEffects ?? []).find((e) => Number(e?.tickHealAmount) > 0);
+  if (!regen) return null;
+  return { appliesEffects: x.appliesEffects.filter((e) => e !== regen), heal: String(regen.tickHealAmount),
+           healResource: regen.tickHealResource || "hp", rotulo: `regenera ${regen.tickHealAmount} PV` };
+}
+
+/**
+ * Os campos da ÁREA GÊMEA da barreira: uma emanação do tamanho e da duração
+ * dela (barreiras.mjs a põe no mapa quando a barreira é conjurada), nos
+ * aliados — e em você, se for o caso; "só em você", um círculo pequeno, no
+ * seu centro. A cura dispara ao entrar e a cada começo de turno; o que dura,
+ * ao entrar. Não cobra nada (a barreira já cobrou), não é barreira.
+ */
+export function camposDaGemea(barreira, recebe, aCadaVez) {
+  return {
+    targetMode: "aura", area: recebe === "soVoce" ? String(RAIO_SO_VOCE) : String(barreira?.area ?? ""), range: "0",
+    areaFilter: recebe === "soVoce" ? "all" : "allies", includeSelf: recebe !== "aliados",
+    persistArea: true, persistTrigger: aCadaVez ? "both" : "enter", persistAffectsSelf: recebe !== "aliados",
+    persistRounds: String(barreira?.persistRounds ?? "0"), persistDurationMode: barreira?.persistDurationMode ?? "rounds",
+    persistSustain: "none", persistRerollAttack: false,
+    isBarrier: false, barrierAll: false, barrierAllies: false, barrierEnemies: false,
+    actionCost: "none", costMp: "0",
+  };
+}
+
+/** As cores da cúpula pela receita guardada (as palavras que trouxeram metamagia). */
+export function tonsDaReceita(receita) {
+  const palavras = Array.isArray(receita?.palavras) ? receita.palavras : [];
+  const nomes = new Set(Array.isArray(receita?.metamagias) ? receita.metamagias : []);
+  return tonsDaCupula(palavras.slice(1).filter((p) => (METAMAGIAS[p] ?? []).some((m) => nomes.has(m.name))));
+}
+
+/**
+ * A BARREIRA PRONTA (pedido de 29/12, 13:40): as áreas gêmeas com a forma, o
+ * tamanho e a duração da barreira final (outra metamagia — a Ampliada, a
+ * Duradoura, a Focada — pode ter mexido nelas ou na barreira depois).
+ */
+export function acertarGemeasDaBarreira(acoes, barreira) {
+  for (const a of acoes ?? []) {
+    if (a === barreira || !(a._gemeaDaBarreira || ehGemeaDaBarreira(a))) continue;
+    a.targetMode = "aura";
+    a.range = "0";
+    a.area = recebeDaAcao(a) === "soVoce" ? String(RAIO_SO_VOCE) : String(barreira.area ?? "");
+    a.persistRounds = String(barreira.persistRounds ?? "0");
+    if (barreira.persistDurationMode) a.persistDurationMode = barreira.persistDurationMode;
+  }
+}
+
+/**
+ * Todo efeito de uma magia de barreira com a marca "(na barreira)", depois do
+ * nome (o da magia, nomes.mjs): a barreira os aplica de novo a cada disparo,
+ * e o mesmo efeito, de novo, na mesma ficha, renova em vez de acumular
+ * (barreiras.mjs). O empurrão para fora não fica na ficha: não leva a marca.
+ * @returns {number} quantos rótulos mudaram
+ */
+export function marcarEfeitosDaBarreira(acoes) {
+  let n = 0;
+  for (const a of acoes ?? []) {
+    for (const e of a?.appliesEffects ?? []) {
+      if (!e || typeof e !== "object" || e.fxType === "pushOut") continue;
+      // Sem rótulo, o sistema mostra o nome da condição: a marca vai depois dele.
+      const nome = String(e.label ?? "").trim() || (e.fxType === "condition" ? ROTULO_COND[e.fxTarget] ?? e.fxTarget : "");
+      const novo = comMarcaDaBarreira(nome);
+      if (novo !== e.label) { e.label = novo; n++; }
+    }
+  }
+  return n;
+}
+
+/**
+ * As escolhas de em quem numa barreira: as quatro; a que só vai em você (a
+ * Furtiva: "fica invisível") não vai nos inimigos.
+ */
+export function opcoesNaBarreira(meta) {
+  return Object.entries(RECEBE_NA_BARREIRA).filter(([v]) => v !== "alvo" || meta?.kind !== "selfcond");
+}
+
+/** O que a escolha de em quem faz numa barreira (a dica da janela). */
+export function explicacaoNaBarreira(recebe) {
+  if (recebe === "alvo") return "Na barreira: nos inimigos dentro dela — a cada vez que ela os atinge (ao erguê-la, em quem entra nela, em quem começa o turno lá dentro).";
+  if (recebe === "soVoce") {
+    return "Na barreira: só em você. A cura e a sobrevida valem ao conjurar e no começo de cada turno seu, enquanto a barreira estiver de pé "
+      + "(numa área pequena, presa a você); o que dura, o teleporte e a forma entram uma vez, ao conjurar.";
+  }
+  const quem = recebe === "aliados" ? "nos aliados (não em você)" : "em você e nos aliados";
+  return `Na barreira: ${quem}. Uma área igual à barreira, presa a você e com a mesma duração, faz isso em quem está dentro ao conjurar `
+    + "e em quem entra nela ou começa o turno lá dentro — a cura e a sobrevida a cada vez; o que dura, ao entrar, renovando sem acumular. "
+    + "O teleporte, a forma e o que só tira entram uma vez, ao conjurar, em quem está dentro. Some quando a barreira some.";
 }
 
 /**
@@ -1390,7 +1526,7 @@ const ROTULO_INVISIVEL = "Indefeso (Magia Invisível)";
  *   bonusTarget, condicao
  * @returns {string|null} aviso quando a metamagia não se aplica a esta magia
  */
-export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alvo", hostil = false, emVolta = false } = {}) {
+export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alvo", hostil = false, emVolta = false, barreira = false } = {}) {
   const sys = data.system;
   const ofensivas = acoesOfensivas(data);
   const iniciais = acoesIniciais(data);
@@ -1436,7 +1572,7 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alv
     ofensivas.push(nova);
     return nova;
   };
-  const { quem, quando, voluntario } = comoAplicar(meta, escolha, { padrao, hostil });
+  const { quem, quando, voluntario, recebe } = comoAplicar(meta, escolha, { padrao, hostil, barreira });
   // O ALIADO QUE ACEITA numa magia que ataca (a Esfera Ígnea com a Planar num
   // aliado): quem a magia atingiu são os inimigos — o aliado é escolhido na
   // hora, num clique (a cadeia variável do sistema), não os atingidos.
@@ -1449,25 +1585,54 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alv
     const bonus = (iniciais.find(rola) ?? iniciais[0])?.rollBonus ?? "0";
     return { canRoll: true, rollAttr: "conjuracao", rollBonus: String(bonus), defenseAttr: attr, defenseAttr2: "" };
   };
+  // A BARREIRA (Barreira Arcana; o livro: "Metamagias acrescentadas a esta
+  // magia base que afetarem você também afetam seus aliados dentro da
+  // barreira; as que afetariam alvos da magia afetam os inimigos dentro da
+  // barreira"). Pedido de 29/12, 13:40: cada metamagia escolhe em quem —
+  // nos INIMIGOS (em cadeia da barreira, como "no alvo"), nos ALIADOS, SÓ EM
+  // VOCÊ, ou EM VOCÊ E NOS ALIADOS. As três últimas não vão em cadeia (o
+  // sistema roda a cadeia de uma área a cada disparo dela, e cada disparo
+  // repetiria a metamagia): vêm JUNTO com a barreira — barreiras.mjs as faz
+  // nascer quando ela é conjurada. Uma ÁREA GÊMEA da barreira (o mesmo
+  // círculo, preso ao mesmo token, a mesma duração) dispara a metamagia em
+  // quem entra nela ou começa o turno lá dentro; o que pede clique (o
+  // teleporte, a forma), o que só tira (a Restauradora) e o que dura e vai
+  // só em você entram uma vez, ao conjurar, em quem está dentro.
+  const barreiraDaMagia = recebe && recebe !== "alvo" ? sys.actions.find((a) => !deMetamagia(a) && ehAcaoDeBarreira(a)) ?? null : null;
+  const juntoComABarreira = (rotulo, extra = {}) => {
+    const marca = MARCAS_DA_BARREIRA[recebe];
+    // A REGENERAÇÃO, na área: o que ela cura por rodada, a cada disparo.
+    const regen = regeneracaoNaBarreira(extra);
+    const x = regen ? { ...extra, appliesEffects: regen.appliesEffects, heal: regen.heal, healResource: regen.healResource } : { ...extra };
+    if (regen) rotulo = regen.rotulo;
+    if (vaiUmaVezNaBarreira(x, recebe, { transforma: !!x._transforma })) {
+      const sub = subAcao(`${meta.name} ${marca}: ${rotulo} — ${QUANDO_NA_BARREIRA.umaVez}`, {
+        targetMode: "target", includeSelf: recebe !== "aliados", ...x,
+      });
+      sys.actions.push(sub);
+      return sub;
+    }
+    const aCadaVez = String(x.heal ?? "").trim() !== "";
+    const sub = subAcao(`${meta.name} ${marca}: ${rotulo} — ${quandoNaBarreira(recebe, aCadaVez)}`, {
+      ...x, ...camposDaGemea(barreiraDaMagia, recebe, aCadaVez),
+    });
+    sub._gemeaDaBarreira = true;
+    sys.actions.push(sub);
+    return sub;
+  };
   // Efeito à parte, em cadeia: em você (sub-ação "em si") ou em quem a magia
   // atingiu. Magia sem alvos (só em você) e efeito "no alvo": vale para os
   // alvos marcados na hora de conjurar.
   const encadearEfeito = (rotulo, extra = {}) => {
     garantirInicial();
+    if (barreiraDaMagia) return juntoComABarreira(rotulo, extra);
     const deAlvo = iniciais.filter((a) => !["self", "none"].includes(a.targetMode));
     const emVoce = quem === "voce";
-    // A BARREIRA (Barreira Arcana, 20/12): "Metamagias acrescentadas a esta
-    // magia base que afetarem você também afetam seus aliados dentro da
-    // barreira" — o que vai em você vai em você e nos aliados lá dentro, UMA
-    // vez, quando a barreira é conjurada: não em cadeia (o sistema repetiria
-    // a cadeia a cada disparo da área), quem a roda é barreiras.mjs.
-    const barreira = emVoce && sys.actions.some((a) => !deMetamagia(a) && ehAcaoDeBarreira(a));
-    const sub = subAcao(`${meta.name}${barreira ? ` ${NOS_ALIADOS_DA_BARREIRA}` : emVoce ? " (você)" : ""}: ${rotulo}`, {
-      targetMode: emVoce && !barreira ? "self" : "target", includeSelf: emVoce, ...extra,
+    const sub = subAcao(`${meta.name}${emVoce ? " (você)" : ""}: ${rotulo}`, {
+      targetMode: emVoce ? "self" : "target", includeSelf: emVoce, ...extra,
     });
     sys.actions.push(sub);
-    if (barreira) { /* vem junto com a barreira: barreiras.mjs */ }
-    else if (emVoce) encadear(iniciais, sub, quando, "own");
+    if (emVoce) encadear(iniciais, sub, quando, "own");
     else if (deAlvo.length) encadear(deAlvo, sub, quando, aliadoNoClique ? "pick" : "hitOnly");
     else encadear(iniciais, sub, quando, "own");
     return sub;
@@ -1592,6 +1757,13 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alv
       break;
     case "selfcond": {
       garantirInicial();
+      // Na barreira: em quem se escolheu (o livro: em você e nos aliados lá dentro).
+      if (barreira && recebe) {
+        encadearEfeito(`fica ${ROTULO_COND[meta.cond] ?? meta.cond} até o fim da cena`, {
+          appliesEffects: [novoApplies(meta.name, { fxType: "condition", fxTarget: meta.cond, durationMode: "scene" })],
+        });
+        break;
+      }
       const sub = subAcao(`${meta.name} (você): fica ${ROTULO_COND[meta.cond] ?? meta.cond} até o fim da cena`, {
         targetMode: "self", includeSelf: true,
         appliesEffects: [novoApplies(meta.name, { fxType: "condition", fxTarget: meta.cond, durationMode: "scene" })],
@@ -1847,9 +2019,13 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alv
       // onde está. Num aliado que aceita, ou em você, sem rolagem.
       const dist = distanciaDaMagia(data, "@mente");
       const resiste = quem !== "voce" && !voluntario;
-      const quemVai = quem === "voce" ? "você" : voluntario ? (aliadoNoClique ? "um aliado que aceite (clique nele)" : "o aliado") : "o alvo";
+      // Na barreira: você, cada aliado lá dentro, ou os dois.
+      const naBarreira = recebe && recebe !== "alvo";
+      const quemVai = naBarreira ? (recebe === "soVoce" ? "você" : recebe === "aliados" ? "cada aliado" : "você e cada aliado")
+        : quem === "voce" ? "você" : voluntario ? (aliadoNoClique ? "um aliado que aceite (clique nele)" : "o aliado") : "o alvo";
+      const soEmVoce = naBarreira ? recebe === "soVoce" : quem === "voce";
       encadearEfeito(`${resiste ? "Conjuração vs Vigor — " : ""}teleporta ${quemVai} até ${metrosLegiveis(dist)} (terra firme)${resiste ? ", Vigor anula" : ""}`, {
-        movement: { enabled: true, kind: "teleport", who: quem === "voce" ? "self" : "targets",
+        movement: { enabled: true, kind: "teleport", who: soEmVoce ? "self" : "targets",
                     distance: dist, lateralSide: "right", ignoreWalls: true, snap: true },
         ...(resiste ? resistencia(meta.resist || "vigor") : {}),
       });
@@ -1898,7 +2074,8 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alv
       // na ficha da forma); como na Transmutar Criatura, a forma leva os PV.
       const tf = { transforms: [], transformRounds: "0", transformKeepHp: true, transformDurationMode: "scene", _transforma: true };
       if (quem === "voce") {
-        encadearEfeito(`você assume a forma de uma criatura de Desafio até 2× Nível até o fim da cena — ${ARRASTE_FORMAS}`, tf);
+        const quemMuda = recebe === "aliados" ? "cada aliado assume" : recebe === "voce" ? "você e cada aliado assumem" : "você assume";
+        encadearEfeito(`${quemMuda} a forma de uma criatura de Desafio até 2× Nível até o fim da cena — ${ARRASTE_FORMAS}`, tf);
       } else {
         encadearEfeito(`Conjuração vs Vigor — o alvo assume a forma de uma criatura de Desafio até 2× Nível até o fim da cena (soma a diferença de Desafio ao Vigor) — ${ARRASTE_FORMAS}`, {
           ...tf, ...resistencia("vigor"),
@@ -4355,6 +4532,9 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   }
   // A Ampliada pode dobrar a área em volta do alvo (pela base ou pela Corrente).
   const emVoltaNaMagia = data.system.actions.some((a) => a._emVolta) || M.some((m, k) => k >= 1 && m?.kind === "corrente");
+  // A BARREIRA (pedido de 29/12, 13:40): em quem vai cada metamagia — nos
+  // inimigos, nos aliados, só em você, ou em você e nos aliados lá dentro.
+  const naBarreira = data.system.actions.some((a) => ehAcaoDeBarreira(a));
   // EM QUEM, SEM ESCOLHA, e se a magia ataca quem atinge (pedido de 29/12):
   // pela magia de base, antes das metamagias — os mesmos da janela.
   const hostilDaBase = magiaHostil(data);
@@ -4445,7 +4625,7 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   const aplicar = (meta, palavra, escolha, k) => {
     const antes = new Set(data.system.actions);
     const retrato = retratoDaMagia(data);
-    const aviso = aplicarMetamagia(data, meta, circ, escolha, { padrao: padraoDe(meta), hostil: hostilDaBase, emVolta: emVoltaNaMagia });
+    const aviso = aplicarMetamagia(data, meta, circ, escolha, { padrao: padraoDe(meta), hostil: hostilDaBase, emVolta: emVoltaNaMagia, barreira: naBarreira });
     if (aviso) avisoDaMeta.set(k, aviso);
     for (const a of data.system.actions) if (!antes.has(a)) a._palavra = palavra;
     mudancasMeta.set(k, mudancasDesde(retrato, data));
@@ -4674,6 +4854,12 @@ export async function construirMagia(state, { animar = true, existe = null } = {
   // Uma base que já dispare as próprias ações passa a apontar para a magia nova.
   normalizarAutoRefs(data, { id: data._id, nome: data.name, ids: [idDaBase], nomes: [base.name] });
   emVoltaPorUltimo(data);
+  // A BARREIRA (pedido de 29/12, 13:40): as áreas gêmeas têm o tamanho e a
+  // duração da barreira FINAL (com a Ampliada, a Duradoura...); e todo efeito
+  // da magia leva a marca "(na barreira)" — a barreira os aplica de novo a
+  // cada disparo, e o mesmo efeito, de novo, renova em vez de acumular.
+  const barreiraFinal = naBarreira ? acoes.find((a) => !deMetamagia(a) && ehAcaoDeBarreira(a)) : null;
+  if (barreiraFinal) acertarGemeasDaBarreira(acoes, barreiraFinal);
   // O RAIO EM VOLTA: o dano do da base é o do círculo ("1 ponto de dano bruto
   // de raio, +1 adicional para cada círculo acima do Menor"); a área, a em
   // volta do alvo — 1 casa, dobrada pela Ampliada que o escolheu ("2× na
@@ -4727,10 +4913,16 @@ export async function construirMagia(state, { animar = true, existe = null } = {
       linhaDano = principal.scalingDamage ? `${tipo} +${valor} (escalonado)` : `${tipo} ${valor} (fixo, não escalonável)`;
     }
   }
-  const comoFunciona = descreverCadeias(data);
+  // A COR DA CÚPULA da barreira: a das palavras das metamagias (barreiras.mjs).
+  const tonsDaBarreira = naBarreira ? tonsDaCupula(metasUsadas.map(({ k }) => W[k]).filter(Boolean)) : [];
+  const corDaCupula = tonsDaBarreira.length
+    ? `<p><strong>A cúpula da barreira</strong> fica da cor de ${tonsDaBarreira.map((t) => `${esc(t.nome)} (${esc(t.palavra)})`).join(" e ")}${
+      tonsDaBarreira.length > 1 ? " — uma cúpula de cada cor, uma por dentro da outra" : ""}.</p>`
+    : "";
+  const comoFunciona = descreverCadeias(data) + corDaCupula;
   const pessoal = temAcaoPessoal(base) || metasUsadas.some((x) => x.meta.kind === "aura");
   const encanta = encantaItem(base);
-  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base), encanta, padrao: padraoDe(meta), hostil: hostilDaBase, emVolta: emVoltaNaMagia }) }));
+  const escolhas = metasUsadas.map(({ meta, escolha }) => ({ metamagia: meta.name, ...escolhaLegivel(meta, escolha, { pessoal, luz: temLuzEmAlvo(base), encanta, padrao: padraoDe(meta), hostil: hostilDaBase, emVolta: emVoltaNaMagia, barreira: naBarreira }) }));
   // Cada metamagia: o texto do livro, o que se escolheu e o que ela mudou
   // NESTA magia (o retrato antes × depois; a Acelerada e a Duradoura, que
   // mudam a magia no fim, pelo tempo de conjuração e pela duração finais).
@@ -4868,6 +5060,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`.replace(
     .filter((c) => c?.uuid).map((c) => ({ uuid: c.uuid, nome: c.name ?? "" })) : [];
   data.flags ??= {};
   data.flags[MODULE_ID] = {
+    ...(tonsDaBarreira.length ? { barreira: { tons: tonsDaBarreira } } : {}),
     receita: {
       tier, palavras, base: base.name, bonus: delta,
       ...(bonusHab.length ? { habilidades: bonusHab.map((b) => ({ nome: b.nome, bonus: b.bonus })) } : {}),
@@ -4911,7 +5104,7 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`.replace(
       }
     }
     delete a._palavra; delete a._antes; delete a._cadeia; delete a._interna; delete a._semVisual; delete a._ancora;
-    delete a._custoFixo; delete a._transforma; delete a._elemento; delete a._emVolta;
+    delete a._custoFixo; delete a._transforma; delete a._elemento; delete a._emVolta; delete a._gemeaDaBarreira;
     delete a._copias; delete a._copiaDe; delete a._copiaMultipla; delete a._copiaReplicante;
     if (a.movement) { delete a.movement._distBase; delete a.movement._dimensional; }
   }
@@ -4928,6 +5121,8 @@ ${avisos.length ? `<p><em>${avisos.map(esc).join(" ")}</em></p>` : ""}`.replace(
   // nomes.mjs): quem a recebe vê de onde veio; o nome da base sai da frente
   // dos degraus.
   vincularItem(data, { prefixos: [base.name] });
+  // A BARREIRA: os efeitos, já com o nome da magia, levam a marca "(na barreira)".
+  if (naBarreira) marcarEfeitosDaBarreira(data.system.actions);
   return data;
 }
 
@@ -4956,7 +5151,7 @@ export const ROTULO_ACAO = {
 };
 
 /** O que o jogador escolheu numa metamagia, legível e estruturado. */
-function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, encanta = false, padrao = "alvo", hostil = false, emVolta = false } = {}) {
+function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, encanta = false, padrao = "alvo", hostil = false, emVolta = false, barreira = false } = {}) {
   const out = {};
   const partes = [];
   // Numa magia que encanta (a Encantar Objeto): na magia ou no item encantado.
@@ -4999,14 +5194,15 @@ function escolhaLegivel(meta, escolha = {}, { pessoal = false, luz = false, enca
       : "nas ações em você/emanação: continuam (a emanação dobra a área)");
   }
   if (!item && (meta.alvoOuVoce || meta.kind === "selfcond")) {
-    const { quem, voluntario } = comoAplicar(meta, escolha, { padrao, hostil });
-    out.quem = voluntario ? "aliado" : quem;
-    partes.push(quem === "voce" ? "em você"
-      : voluntario ? "num aliado que aceita (sem rolagem)"
-        : RESISTE_NO_ALVO.has(meta.kind) ? `no alvo (${ATTRS[meta.resist] ?? "Vigor"} oposto à Conjuração)` : "no alvo");
+    const { quem, voluntario, recebe } = comoAplicar(meta, escolha, { padrao, hostil, barreira });
+    out.quem = recebe ?? (voluntario ? "aliado" : quem);
+    partes.push(recebe ? RECEBE_NA_BARREIRA[recebe].replace(/^./, (c) => c.toLowerCase())
+      : quem === "voce" ? "em você"
+        : voluntario ? "num aliado que aceita (sem rolagem)"
+          : RESISTE_NO_ALVO.has(meta.kind) ? `no alvo (${ATTRS[meta.resist] ?? "Vigor"} oposto à Conjuração)` : "no alvo");
   }
-  if (!item && encadeia(meta, comoAplicar(meta, escolha, { padrao, hostil }))) {
-    const { quando } = comoAplicar(meta, escolha, { padrao, hostil });
+  if (!item && encadeia(meta, comoAplicar(meta, escolha, { padrao, hostil, barreira }))) {
+    const { quando } = comoAplicar(meta, escolha, { padrao, hostil, barreira });
     out.quando = quando;
     partes.push(`dispara: ${QUANDO[quando].toLowerCase()}`);
   }
@@ -5054,7 +5250,13 @@ export function descreverCadeias(data) {
     const custo = Number(a.costMp || 0) ? ` (cobra ${a.costMp} PM)` : "";
     const partes = [];
     if (juntas.length) {
-      partes.push(`ao ser conjurada, uma vez, em você e nos aliados dentro da barreira: ${juntas.map((k) => esc(acoes[k]?.label?.replace(/^↳\s*/, "") ?? "?")).join("; ")}`);
+      const rotulo = (k) => esc(acoes[k]?.label?.replace(/^↳\s*/, "") ?? "?");
+      const gemeas = juntas.filter((k) => ehGemeaDaBarreira(acoes[k]));
+      const umaVez = juntas.filter((k) => !ehGemeaDaBarreira(acoes[k]));
+      if (gemeas.length) {
+        partes.push(`junto com ela, cada uma numa área igual à barreira (presa a você; some com ela): ${gemeas.map(rotulo).join("; ")}`);
+      }
+      if (umaVez.length) partes.push(`ao ser conjurada, uma vez, em quem está dentro: ${umaVez.map(rotulo).join("; ")}`);
     }
     if (pre.length) partes.push(`antes da rolagem: ${pre.map((r) => esc(acoes[r.indice]?.label?.replace(/^↳\s*/, "") ?? "?")).join("; ")}`);
     if (cad.length) {
@@ -5295,7 +5497,9 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
     }
     // Em quem, sem escolha: o que a magia pede (quemPadrao); e se ela ataca quem atinge.
     const hostil = magiaHostil(contexto.base);
-    const como = { ...comoAplicar(sel, escolha, { padrao: quemPadrao(sel, contexto.base), hostil }), hostil };
+    // Na BARREIRA (pedido de 29/12, 13:40): nos inimigos, nos aliados, só em você, ou em você e nos aliados.
+    const barreira = (contexto.base?.system?.actions ?? []).some((a) => ehAcaoDeBarreira(a));
+    const como = { ...comoAplicar(sel, escolha, { padrao: quemPadrao(sel, contexto.base), hostil, barreira }), hostil };
     // NUMA MAGIA QUE ENCANTA (a Encantar Objeto): na magia ou no item encantado.
     const podeNoItem = !!contexto.encanta && vaiNoItem(sel);
     const item = podeNoItem && escolha.destino === "item";
@@ -5341,7 +5545,10 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       extra.push(`<label>A Magia Acelerada reduz: <select name="escolha${n}-acelerada">${
         this.#opcoes([["conjuracao", "o tempo de conjuração"], ["sustentacao", "a ação de sustentar"]], qual, "—").replace('<option value="">—</option>', "")}</select></label>`);
     }
-    if (sel?.alvoOuVoce && !item) {
+    if (como.recebe && !item) {
+      extra.push(`<label class="meta-na-barreira">Em quem: <select name="escolha${n}-quem">${
+        this.#opcoes(opcoesNaBarreira(sel), como.recebe, "—").replace('<option value="">—</option>', "")}</select></label>`);
+    } else if (sel?.alvoOuVoce && !item) {
       const opcoesQuem = RESISTE_NO_ALVO.has(sel.kind)
         ? [["alvo", `No alvo da magia (${ATTRS[sel.resist] ?? "Vigor"} oposto à Conjuração)`],
           ["aliado", como.hostil ? "Num aliado que aceita (clique nele ao conjurar; sem rolagem)" : "Num aliado que aceita (sem rolagem)"], ["voce", "Em você"]]
@@ -5353,7 +5560,10 @@ export class SpellForgeApp extends foundry.applications.api.ApplicationV2 {
       extra.push(`<label>Quando dispara: <select name="escolha${n}-quando">${
         this.#opcoes(Object.entries(QUANDO), como.quando, "—")}</select></label>`);
     }
-    const explica = !sel ? "" : item ? explicacaoNoItem(sel, contexto.circ ?? 1, escolha) : EXPLICACAO[sel.kind]?.(sel, como, escolha);
+    // Na barreira, o que não vai nos inimigos não vai em cadeia: só a dica da barreira.
+    const explica = !sel ? "" : item ? explicacaoNoItem(sel, contexto.circ ?? 1, escolha)
+      : como.recebe && como.recebe !== "alvo" ? explicacaoNaBarreira(como.recebe)
+        : [EXPLICACAO[sel.kind]?.(sel, como, escolha), como.recebe ? explicacaoNaBarreira(como.recebe) : ""].filter(Boolean).join(" ");
     const aviso = sel ? avisoDaMetamagia(sel, { ...contexto, escolha }) : "";
     return radios
       + (extra.length ? `<div class="meta-extra">${extra.join("")}</div>` : "")
@@ -6207,10 +6417,75 @@ export function raioEmVoltaNasFichas(dados) {
   return { "system.actions": novas, [`flags.${MODULE_ID}.emVolta`]: VERSAO_EM_VOLTA };
 }
 
+/* ------------------------------------------------------------------ */
+/*  0.58.0: EM QUEM, NA BARREIRA nas fichas (pedido de 29/12, 13:40)    */
+/* ------------------------------------------------------------------ */
+export const VERSAO_GEMEAS = "0.58.0";
+
+/**
+ * As barreiras criadas antes da 0.58.0, como as de agora — uma vez por magia:
+ *   • a metamagia "em você e nos aliados na barreira" (que rodava UMA vez, ao
+ *     conjurar) vira a ÁREA GÊMEA da barreira: a cura e a sobrevida em quem
+ *     entra e a cada começo de turno lá dentro; o que dura, em quem entra (a
+ *     Regeneradora: 1 PV a cada disparo). O teleporte, a forma e a
+ *     Restauradora continuam uma vez, ao conjurar;
+ *   • os efeitos da magia ganham a marca "(na barreira)" (renovam em vez de
+ *     acumular);
+ *   • a cúpula ganha a cor das palavras das metamagias (pela receita).
+ * A descrição fica como estava até a magia ser refeita na Criação de Magias.
+ * @returns {object|null} a atualização, ou null
+ */
+export function gemeasDaBarreiraNasFichas(dados) {
+  if (dados?.type !== "magia" || dados?.flags?.[MODULE_ID]?.gemeas === VERSAO_GEMEAS) return null;
+  const acoes = dados?.system?.actions;
+  if (!Array.isArray(acoes) || !acoes.length) return null;
+  const receita = dados?.flags?.[MODULE_ID]?.receita;
+  const k = acoes.findIndex((a) => ehAcaoDeBarreira(a) && !vemComABarreira(a) && !/^↳/.test(String(a?.label ?? "")));
+  // Só as magias criadas (com metamagia) ou com o que vem junto com a barreira.
+  if (k < 0 || !(acoes.some(vemComABarreira) || (receita?.metamagias ?? []).length)) return null;
+  const novas = JSON.parse(JSON.stringify(acoes));
+  const barreira = novas[k];
+  for (const a of novas) {
+    if (!vemComABarreira(a) || ehGemeaDaBarreira(a)) continue;
+    // Já é das de agora (o rótulo diz quando vale).
+    if (Object.values(QUANDO_NA_BARREIRA).some((q) => a.label.endsWith(` — ${q}`))) continue;
+    const recebe = recebeDaAcao(a) ?? "voce";
+    const regen = regeneracaoNaBarreira(a);
+    if (regen) {
+      if (vaiUmaVezNaBarreira({ ...a, ...regen }, recebe)) continue;
+      Object.assign(a, { appliesEffects: regen.appliesEffects, heal: regen.heal, healResource: regen.healResource });
+      a.label = a.label.replace(/: [^:]*$/, `: ${regen.rotulo}`);
+    } else if (vaiUmaVezNaBarreira(a, recebe, { transforma: /assumem? a forma/.test(a.label) })) {
+      continue;
+    }
+    const aCadaVez = String(a.heal ?? "").trim() !== "";
+    Object.assign(a, camposDaGemea(barreira, recebe, aCadaVez));
+    a.label = `${a.label} — ${quandoNaBarreira(recebe, aCadaVez)}`;
+  }
+  acertarGemeasDaBarreira(novas, barreira);
+  marcarEfeitosDaBarreira(novas);
+  const tons = tonsDaReceita(receita);
+  const tonsNovos = tons.length > 0 && JSON.stringify(dados?.flags?.[MODULE_ID]?.barreira?.tons ?? []) !== JSON.stringify(tons);
+  const mudou = JSON.stringify(novas) !== JSON.stringify(acoes);
+  if (!mudou && !tonsNovos) return null;
+  return {
+    ...(mudou ? { "system.actions": novas } : {}),
+    ...(tonsNovos ? { [`flags.${MODULE_ID}.barreira`]: { tons } } : {}),
+    [`flags.${MODULE_ID}.gemeas`]: VERSAO_GEMEAS,
+  };
+}
+
 registrarMigracaoDeItem({
   acertar: (dados) => raioEmVoltaNasFichas(dados),
   aviso: (n) => `Livro do Jogador: ${n} magia(s) das fichas com o Relâmpago ou a Magia Corrente passaram a atingir, sozinhas, `
     + "quem está em volta do alvo — quando ele sofre dano, toda criatura adjacente a ele leva o raio, sem rolagem e sem clicar.",
+});
+
+registrarMigracaoDeItem({
+  acertar: (dados) => gemeasDaBarreiraNasFichas(dados),
+  aviso: (n) => `Livro do Jogador: ${n} barreira(s) das fichas com metamagia passaram a valer em quem entra nelas ou começa o turno `
+    + "lá dentro (a cura e a sobrevida a cada vez; o que dura, ao entrar, renovando sem acumular), e a cúpula ganhou a cor das metamagias. "
+    + "Refaça a magia na Criação de Magias para escolher, em cada metamagia, se vai nos inimigos, nos aliados, só em você, ou em você e nos aliados.",
 });
 
 registrarMigracaoDeItem({

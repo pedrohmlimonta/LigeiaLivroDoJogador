@@ -219,7 +219,8 @@ function nomeComMarcas(nome, marcas) {
 
 /** O rótulo é o nome do item, sozinho ou com as marcas (o que nomear deixou)? */
 export function ehNomeDoItem(rotulo, nome) {
-  const r = String(rotulo ?? "").trim();
+  // A marca dos efeitos de uma barreira (barreiras.mjs) vem depois do nome: não é parte dele.
+  const r = String(rotulo ?? "").trim().replace(/ \(na barreira\)$/, "");
   const n = String(nome ?? "").trim();
   if (!n || !r) return false;
   if (r === n) return true;
