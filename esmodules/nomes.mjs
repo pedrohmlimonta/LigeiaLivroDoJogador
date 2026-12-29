@@ -187,6 +187,8 @@ export function descreverAplicavel(ap) {
     case "pushOut": s = "empurra para fora"; break;
     case "emanation": s = `aura de ${formulaEmPalavras(v)}m`; break;
     case "restore": s = `recupera ${formulaEmPalavras(v)} ${RECURSO[t] ?? ACAO[t] ?? t}`; break;
+    // A regeneração do sistema (29/12): sem valor — 1 por rodada, não acumula.
+    case "regen": s = `regeneração (1 ${RECURSO[t] ?? "PV"} por rodada, não acumula)`; break;
     default: s = String(ap.label ?? "") || String(ap.fxType ?? "Efeito");
   }
   const partes = [String(s ?? "").trim()];

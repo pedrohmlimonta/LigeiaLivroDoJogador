@@ -983,6 +983,7 @@ function beneficioDoEfeito(e) {
     case "stat": return "energia";
     case "size": return "tamanho";
     case "restore": return "restauracao";
+    case "regen": return "regeneracao";
     case "bonus":
       if (naoZero(e.tickHealAmount)) return "regeneracao";
       if (e.fxEnchant) return "energia";

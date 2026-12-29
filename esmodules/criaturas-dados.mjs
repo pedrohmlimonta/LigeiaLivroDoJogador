@@ -19,6 +19,8 @@
  * Este arquivo não depende do Foundry (testes em Node).
  */
 
+import { regeneracaoDoTraco } from "./regeneracao.mjs";
+
 /* ------------------------------------------------------------------ */
 /*  Características por desafio                                        */
 /* ------------------------------------------------------------------ */
@@ -133,7 +135,10 @@ export const CONDICOES_GRAVES = ["atordoado", "dano_continuo", "dominado", "enfe
 export const CONDICOES_BOAS = ["invisivel", "intangivel", "regeneracao"];
 /** As condições de que se pode ser imune (Imunidade a Condição). */
 export const CONDICOES_IMUNIDADE = [...CONDICOES_LEVES, ...CONDICOES_GRAVES, "surpreso"];
-/** As condições que o sistema marca na ficha (a Regeneração não é uma delas). */
+/**
+ * As condições que o sistema marca na ficha. A Regeneração não é uma delas: é
+ * o efeito de regeneração do sistema (29/12) — 1 PV por rodada, sem acumular.
+ */
 export const CONDICOES_DO_SISTEMA = new Set([...CONDICOES_LEVES, ...CONDICOES_GRAVES, "surpreso", "invisivel", "intangivel"]);
 
 export const ROTULO_DO_ATRIBUTO = { forca: "Força", agilidade: "Agilidade", vigor: "Vigor", mente: "Mente", percepcao: "Percepção" };
@@ -746,6 +751,8 @@ export const TRACOS = [
     ],
     escolhas: [{ campo: "condicao", tipo: "um", rotulo: "Condição" }],
     rotulo: (s) => rotuloDe(s.condicao),
+    // A Regeneração: o efeito do sistema, sempre valendo.
+    efeitos: (s) => (s.condicao === "regeneracao" ? [regeneracaoDoTraco("Condição Constante")] : []),
     repetivel: true,
   },
   {
@@ -761,6 +768,10 @@ export const TRACOS = [
       { campo: "situacao", tipo: "texto", rotulo: "Situação" },
     ],
     rotulo: (s) => [rotuloDe(s.condicao), s.situacao].filter(Boolean).join(" — "),
+    // A Regeneração: o efeito do sistema, num traço ligável — liga quando a
+    // situação acontece.
+    efeitos: (s) => (s.condicao === "regeneracao" ? [regeneracaoDoTraco("Condição Circunstancial")] : []),
+    ativavel: (s) => s.condicao === "regeneracao",
     repetivel: true,
   },
   {

@@ -46,8 +46,9 @@ NATUREZAS = {"none", "magical", "natural"}
 # Sistema 0.2.0: a visão sempre ajuda, impedir um modo sempre atrapalha; a
 # luz depende de quem a recebe (a tocha em você ajuda, a Marca Luminosa no
 # inimigo atrapalha) e cai na regra do contexto, lá embaixo.
+# Sistema de 29/12: a regeneração ("regen") sempre ajuda.
 _SEMPRE_POSITIVO = {"rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp",
-                    "vision"}
+                    "vision", "regen"}
 _SEMPRE_NEGATIVO = {"vuln", "fumble", "visionBlock", "pushOut"}
 # Tipos cujo sinal do valor decide (a adjacência também: +1 por aliado em
 # volta ajuda, -2 por inimigo em volta atrapalha).

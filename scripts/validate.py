@@ -22,13 +22,15 @@ from enhance_dano import escalonamento_da_magia  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# A duração do item ligado (sistema de 29/12): os modos que acabam sozinhos.
+DURACAO_LIGADO = {"", "rounds", "turns", "hour", "day", "week", "month", "year"}
 EFFECT_TYPES = {"dice", "rollDice", "bonus", "attr", "stat", "set", "damage", "rd",
                 "vuln", "reroll1", "reroll6", "crit", "fumble", "autocrit", "immune",
                 "action", "emanation", "tempHp", "areaFilter", "condition", "size",
-                "restore", "info"}
+                "restore", "info", "regen"}
 APPLIES_TYPES = {"bonus", "dice", "rollDice", "attr", "stat", "set", "damage", "rd",
                  "vuln", "reroll1", "reroll6", "crit", "fumble", "autocrit", "immune",
-                 "action", "emanation", "restore", "condition", "size", "granted"}
+                 "action", "emanation", "restore", "condition", "size", "granted", "regen"}
 # Sistema 0.2.0: quem está em volta (adjacência), visão e luz do token.
 ADJ_TYPES = {"adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"}
 VISION_FX = {"vision", "light", "visionBlock"}
@@ -365,6 +367,9 @@ def validar_efeito(v, onde, e, leveled, degrau=False):
         v.err(onde, f"emanação com alvo {t!r} (emanacao:<ação que a aura dispara>)")
     elif tp == "stat" and t not in STAT_TARGETS:
         v.err(onde, f"efeito stat com alvo {t!r}")
+    # A regeneração (sistema de 29/12): o recurso que volta 1 por rodada.
+    elif tp == "regen" and t not in RES3:
+        v.err(onde, f"regeneração com alvo {t!r} (hp, mp ou heroic)")
     elif tp in ("rd", "vuln"):
         dt = e.get("damageType", "")
         if dt not in DMG | {"", "all"}:
@@ -469,13 +474,20 @@ def validar_aplicavel(v, onde, ap, em_si=False):
         v.err(onde, "applies 'Aplicar item' (granted) sem itens para conceder")
     if grants and tp != "granted" and not ap.get("label"):
         v.err(onde, "applies que concede itens sem rótulo")
-    # Dano contínuo e cura contínua nunca passam de 1 por turno (regra da
+    # A REGENERAÇÃO é o efeito do sistema de 29/12 (pedido de 29/12, 17:43):
+    # 1 ponto por rodada, que não acumula. A de antes (o tickHeal do efeito,
+    # que soma de cada efeito) não volta para o compêndio.
+    if str(ap.get("tickHealAmount", "0")).strip() not in ("0", ""):
+        v.err(onde, f"applies.tickHealAmount={ap.get('tickHealAmount')!r}: a regeneração é o efeito \"regen\" do sistema (1 por rodada, não acumula)")
+    if tp == "regen" and t not in RES3:
+        v.err(onde, f"applies regen com alvo {t!r} (hp, mp ou heroic)")
+    # Dano contínuo nunca passa de 1 por turno (regra da
     # mesa): nem mais, nem fórmula. A exceção é o VENENO da Criação de
     # Venenos (pedido de 23/12): o dano dele é o Dano do veneno a cada turno
     # — um número inteiro, de veneno, no efeito "☠ …" com a resistência.
     veneno = (str(ap.get("label", "")).startswith("☠ ") and ap.get("tickType") == "veneno"
               and ap.get("resist") is True and ap.get("fxTarget") == "dano_continuo")
-    for campo in ("tickAmount", "tickHealAmount"):
+    for campo in ("tickAmount",):
         valor = str(ap.get(campo, "0")).strip()
         if campo == "tickAmount" and veneno:
             if not re.fullmatch(r"[1-9]\d*", valor):
@@ -515,8 +527,6 @@ def validar_aplicavel(v, onde, ap, em_si=False):
             v.err(onde, f"escalation[{j}]: condição num degrau fora do veneno (o sistema marca uma condição por efeito: ela tomaria o lugar da principal)")
     if tp == "restore" and t not in RESTORE_TARGETS:
         v.err(onde, f"applies restore com alvo {t!r} (PV, PM, PH ou uma ação a devolver)")
-    if tp == "restore" and (str(ap.get("tickHealAmount", "0")) not in ("0", "")):
-        v.err(onde, "applies restore é instantâneo e não gera efeito duradouro: a regeneração (tickHeal) nunca roda")
     if tp in ("bonus", "dice", "rollDice", "attr", "reroll1", "reroll6", "crit", "fumble", "autocrit") and not _alvo_rolagem(t):
         v.err(onde, f"applies {tp} com alvo {t!r}")
     if tp == "immune":
@@ -1075,6 +1085,18 @@ def validar_sistema(v, onde, tipo, s):
         validar_condicional(v, onde, auto, "autoActivate", auto=True)
         if isinstance(auto, dict) and auto.get("enabled") and s.get("mode") != "active":
             v.err(onde, "ativação automática num item passivo (ele não liga nem desliga)")
+        # Sistema de 29/12: a DURAÇÃO LIGADO — o item ativável desliga sozinho
+        # ao fim dela. Vazio = sem duração (até alguém desligar); cena e
+        # permanente não acabam sozinhos (são o "sem duração").
+        dur = s.get("activeDurMode", "")
+        v.choice(onde, "activeDurMode (duração ligado)", dur, DURACAO_LIGADO)
+        if dur:
+            if s.get("mode") != "active":
+                v.err(onde, "duração ligado num item passivo (ele não liga nem desliga)")
+            v.formula(onde, "activeDurRounds", s.get("activeDurRounds", "1"))
+        # O prazo é marcado pelo sistema AO LIGAR: no compêndio fica zerado.
+        if s.get("activeRemaining", 0) not in (0, None) or s.get("activeUntil") is not None:
+            v.err(onde, "activeRemaining/activeUntil: o prazo é do sistema, marcado ao ligar (no compêndio, 0 e vazio)")
     if tipo in TIPOS_COM_ACAO and not s.get("actions"):
         v.err(onde, "item sem nenhuma ação (todo item de jogo tem a dele: executar o efeito ou rolar)")
     for e in s.get("effects", []):

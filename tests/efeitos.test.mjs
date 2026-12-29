@@ -98,8 +98,9 @@ ok(cls.polaridadeAplicavel(ap('condition', 'cego')) === 'negative' && cls.polari
 ok(cls.polaridadeAplicavel(ap('bonus', 'all', '-2')) === 'negative' && cls.polaridadeAplicavel(ap('bonus', 'esquiva', 'ceil(@nivel/2)')) === 'positive',
    'bônus pelo sinal do valor (−2 negativo; fórmula positiva, positivo)');
 ok(cls.polaridadeAplicavel(ap('bonus', 'all', '0', { tickAmount: '1' })) === 'negative'
-   && cls.polaridadeAplicavel(ap('bonus', 'all', '0', { tickHealAmount: '1' })) === 'positive',
-   'dano contínuo é negativo; regeneração é positiva');
+   && cls.polaridadeAplicavel(ap('bonus', 'all', '0', { tickHealAmount: '1' })) === 'positive'
+   && cls.polaridadeAplicavel(ap('regen', 'mp', '1')) === 'positive',
+   'dano contínuo é negativo; regeneração (a de antes e a do sistema, de 29/12) é positiva');
 ok(cls.polaridadeAplicavel(ap('action', 'acao:turno', '1')) === 'positive' && cls.polaridadeAplicavel(ap('action', 'acao:standard', '-1')) === 'negative',
    'ação a mais é positiva; ação a menos, negativa');
 ok(cls.polaridadeAplicavel(ap('bonus', 'all', '0', { resist: true })) === 'negative'
@@ -576,23 +577,26 @@ ok(!d.system.actions[0].appliesEffects.some((e) => e.fxTarget === 'dano_continuo
 d = await sx('Revelar Passado', 'Intermediária', [['saeculorum', DUR]]);
 ok(d.system.actions.flatMap((x) => x.appliesEffects ?? []).every((e) => e.durationMode === 'rounds') && /não há o que prolongar/.test(d.system.description),
    'o que dura rodadas fica (o transe do Revelar Passado): sem duração nem dano, a Duradoura fica registrada');
-// A cura: no Curar (sem duração), a Duradoura deixa a cura contínua.
+// A cura: no Curar (sem duração), a Duradoura deixa a regeneração do sistema (29/12).
+const regenDe = (e) => e.fxType === 'regen';
 d = await sx('Curar', 'Intermediária', [['saeculorum', DUR]]);
-fx = d.system.actions[0].appliesEffects.filter((e) => Number(e.tickHealAmount) > 0);
-ok(fx.length === 1 && fx[0].label === d.name && fx[0].tickHealAmount === '1' && fx[0].tickHealResource === 'hp'
-   && fx[0].durationMode === 'scene' && fx[0].fxPolarity === 'positive' && fx[0].fxNature === 'magical' && d.system.actions[0].heal !== '',
-   'Curar + Duradoura: cura na hora e deixa a cura contínua — 1 PV por turno por uma cena');
+fx = d.system.actions[0].appliesEffects.filter(regenDe);
+ok(fx.length === 1 && fx[0].label === d.name && fx[0].fxTarget === 'hp' && fx[0].fxValue === '1' && fx[0].tickHealAmount === '0'
+   && fx[0].durationMode === 'scene' && fx[0].fxPolarity === 'positive' && fx[0].fxNature === 'magical' && d.system.actions[0].heal !== ''
+   && /ganha regeneração \(1 PV por rodada, não acumula\) por uma cena/i.test(d.system.description),
+   'Curar + Duradoura: cura na hora e deixa a regeneração (1 PV por rodada, não acumula) por uma cena');
 d = await sx('Curar', 'Maior', [['saeculorum', DUR], ['saeculorum', DUR]]);
-ok(d.system.actions[0].appliesEffects.find((e) => Number(e.tickHealAmount) > 0)?.durationMode === 'hour', '…duas vezes: a cura contínua dura uma hora');
+ok(d.system.actions[0].appliesEffects.find(regenDe)?.durationMode === 'hour', '…duas vezes: a regeneração dura uma hora');
 d = await sx('Curar', 'Maior', [['saeculorum', DUR], ['saeculorum', DUR]], [/regeneração/]);
-fx = d.system.actions.flatMap((x) => x.appliesEffects ?? []).filter((e) => Number(e.tickHealAmount) > 0);
+fx = d.system.actions.flatMap((x) => x.appliesEffects ?? []).filter(regenDe);
 ok(fx.length === 1 && fx[0].durationMode === 'day' && fx[0].label === d.name,
    'Curar com a regeneração da peculiaridade (até o fim da cena): a Duradoura só a estende (duas vezes: um dia) — sem outra por cima');
 const ticks = [];
 for (const docs of Object.values(PACKS)) for (const d0 of docs) for (const a0 of d0.system.actions ?? []) for (const e of a0.appliesEffects ?? []) ticks.push(e.tickAmount, e.tickHealAmount);
 ok(ticks.length > 1500 && ticks.every((t) => ['0', '1', '', undefined].includes(t))
-   && criadasSaec.flatMap((x) => x.system.actions).flatMap((x) => x.appliesEffects ?? []).every((e) => ['0', '1'].includes(String(e.tickAmount)) && ['0', '1'].includes(String(e.tickHealAmount))),
-   'dano contínuo e cura contínua nunca passam de 1 por turno (compêndio e magias criadas)');
+   && Object.values(PACKS).flat().flatMap((d0) => d0.system.actions ?? []).flatMap((a0) => a0.appliesEffects ?? []).every((e) => ['0', '', undefined].includes(e.tickHealAmount))
+   && criadasSaec.flatMap((x) => x.system.actions).flatMap((x) => x.appliesEffects ?? []).every((e) => ['0', '1'].includes(String(e.tickAmount)) && String(e.tickHealAmount) === '0'),
+   'dano contínuo nunca passa de 1 por turno (compêndio e magias criadas); a regeneração de antes (tickHeal) não aparece');
 // A janela: a Acelerada pergunta o que reduz, na sustentável.
 const ator2 = { name: 'Cronomante', id: 'c2', items: [{ type: 'habilidade', name: 'Palavra Arcana [forjuri]', system: { level: 'B' } },
   { type: 'habilidade', name: 'Palavra Arcana [saeculorum]', system: { level: 'B' } }],

@@ -531,7 +531,8 @@ export function itemDoTraco(sel, ctx, { doTipo = "", ataques = [], tracos = [] }
     source: "other", description: htmlDoTraco(sel, ctx, { doTipo, ataques }), isWeapon: false, actions: [],
     effects: clone(def.efeitos?.(sel, ctx, nv) ?? []),
     // O Territorial se liga na ficha quando ela defende o território.
-    mode: def.ativavel ? "active" : "passive", active: false,
+    // (a Condição Circunstancial, quando é a Regeneração: liga quando a situação acontece).
+    mode: (typeof def.ativavel === "function" ? def.ativavel(sel) : def.ativavel) ? "active" : "passive", active: false,
   };
   const nome = nomeDoTraco(sel, ctx);
   // O Ataque Especial: o ataque vai para os equipamentos (itemDoAtaqueEspecial); o traço fica com o texto.

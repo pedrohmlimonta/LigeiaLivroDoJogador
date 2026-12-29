@@ -59,6 +59,8 @@ import { acoesDisparadas, normalizarAutoRefs, novoIdDocumento, lerRef, refAcao }
 import { classificarItem, regraDeAnular, conjuracaoContra10, CONJURACAO_CONTRA_10 } from "./classes.mjs";
 import { vincularItem, desvincularItem, desvincularEfeitos } from "./vinculos.mjs";
 import { desnomearItem } from "./nomes.mjs";
+import { camposDaRegeneracao, rotuloDaRegeneracao, NOTA_DA_REGENERACAO_ARCANA, OBS_DA_REGENERACAO_ARCANA,
+         SIGLA_DO_RECURSO } from "./regeneracao.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 
@@ -443,7 +445,9 @@ const REGRAS = {
       label: "Emanação: o raio da aura, em metros, é igual aos PM gastos. Quem entrar nela ou começar o turno dentro sofre 1 de dano de energia, até o fim da cena." } } }),
   "energio-fonte-arcana": (c) => ({ info: `guarda ${c.V} PM excedentes no descanso` }),
   "energio-mana": (c) => ({ acao: { rotulo: `recupera ${c.V} PM`, heal: String(c.V), healResource: "mp" } }),
-  "energio-regeneracao-arcana": () => ({ info: "recupera 1 PM no turno em que não se mover" }),
+  // A regeneração do sistema (29/12): 1 PM por rodada, sem acumular. O "no turno em
+  // que você não se mover" o sistema não sabe — fica o lembrete, junto.
+  "energio-regeneracao-arcana": () => ({ efeitos: [ef("regen", "mp", 1)], info: NOTA_DA_REGENERACAO_ARCANA, obs: OBS_DA_REGENERACAO_ARCANA }),
   "energio-explosao-de-energia": () => bomba(continuo("energia", "vigor", null)),
   "energio-forma-de-energia": () => ({ info: "o dano sofrido sai dos PM; sem exaustão por falta de PM" }),
   // exitium
@@ -678,9 +682,10 @@ const REGRAS = {
   "vitae-curandeiro": (c) => ({ info: `+${c.V} PV nas magias de cura` }),
   "vitae-cura": (c) => ({ acao: { rotulo: `recupera ${c.V} PV`, heal: String(c.V), healResource: "hp" } }),
   "vitae-forca-de-espirito": () => ({ info: "continua consciente até o fim da cena ao cair" }),
+  // "Quando você perder metade ou mais dos pontos de vida ... ganha regeneração até o
+  // fim da cena": a regeneração do sistema (1 PV por rodada, não acumula).
   "vitae-regeneracao": () => ({ acao: { rotulo: "regeneração (com metade dos PV ou menos)",
-    aplica: [ap("Regeneração (1 PV por rodada)", { fxType: "bonus", fxTarget: "all", fxValue: "0",
-      tickHealAmount: "1", tickHealResource: "hp" })] } }),
+    aplica: [ap(rotuloDaRegeneracao("hp"), camposDaRegeneracao("hp"))] } }),
   // "Cancela automaticamente uma condição mental ou física": a caixa do
   // sistema mostra os efeitos NEGATIVOS de quem bebe, para marcar um.
   "vitae-restauracao": () => ({ acao: { rotulo: "cancela uma condição mental ou física (marque qual)",
@@ -839,6 +844,8 @@ export function descreverEfeito(e) {
     case "condition": return ROTULO_COND[e.target] ?? e.target;
     case "immune": return `imune a ${alvoDaImunidade(e.target)}`;
     case "autocrit": return `crítico automático em ${alvoLegivel(e.target)}`;
+    // A regeneração (sistema de 29/12): sem valor — 1 ponto por rodada, não acumula.
+    case "regen": return `regenera 1 ${SIGLA_DO_RECURSO[e.target] ?? "PV"} por rodada (não acumula)`;
     // Sistema 0.2.0: visão, luz e adjacência.
     case "vision": return e.target === "keep" ? `enxerga até ${v}m` : `${MODO_DA_VISAO[e.target] ?? e.target}${Number(v) ? ` (${v}m)` : ""}`;
     case "visionBlock": return `sem ${MODO_DA_VISAO[e.target] ?? e.target}`;

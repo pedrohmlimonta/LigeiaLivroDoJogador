@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Habilidades — parte 4: Asas (Sessão 9) e habilidades exclusivas de carreira
 (Sessão 16). O nível Épico usa costSpecial/descSpecial."""
-from builders import habilidade, effect, cost, action, applies
+from builders import habilidade, effect, cost, action, applies, regeneracao
 from data_habilidades_1 import IMG
 
 HABILIDADES_4 = [
@@ -32,11 +32,7 @@ HABILIDADES_4 = [
         desc_e="(Épica) Quando você chega a 0 pontos de magia, você recebe regeneração arcana até o fim da cena ou até alcançar seus pontos de magia máximos.",
         actions=[action("Fluxo Arcano (E — regeneração de 1 PM/rodada, cena)", level="E",
                         can_roll=False, target_mode="self", include_self=True,
-                        applies_effects=[applies("Regeneração arcana (1 PM/rodada)",
-                                                 fx_type="bonus", fx_target="all", fx_value=0,
-                                                 duration_mode="scene",
-                                                 tick_heal_amount=1,
-                                                 tick_heal_resource="mp")])],
+                        applies_effects=[regeneracao("Regeneração arcana (1 PM por rodada, não acumula)", "mp")])],
         img=IMG["magia"],
     ),
     habilidade(
@@ -120,11 +116,7 @@ HABILIDADES_4 = [
             action("Manifestação Divina (E — com regeneração na cena)", level="E",
                    can_roll=False, target_mode="target", cost_heroic=1,
                    heal="@nivel", heal_resource="hp",
-                   applies_effects=[applies("Regeneração divina (1 PV/rodada)",
-                                            fx_type="bonus", fx_target="all", fx_value=0,
-                                            duration_mode="scene",
-                                            tick_heal_amount=1,
-                                            tick_heal_resource="hp")]),
+                   applies_effects=[regeneracao("Regeneração divina (1 PV por rodada, não acumula)", "hp")]),
         ],
         img=IMG["social"],
     ),

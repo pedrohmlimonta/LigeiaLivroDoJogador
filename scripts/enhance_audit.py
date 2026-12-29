@@ -28,7 +28,7 @@ rolagem) e a condição cairia no primeiro teste.
 """
 import re
 
-from builders import action, applies, effect, circunstancia, auto_ativar
+from builders import action, applies, effect, cost, circunstancia, auto_ativar
 
 
 # ---------------------------------------------------------------------------
@@ -581,10 +581,28 @@ def _golpe_critico_brutal(d):
                     ph=1, damage="@forca", damage_type="final"))
 
 
+# Sistema de 29/12 (pedido de 29/12, 17:06): o item ATIVÁVEL ligado pode ter
+# uma DURAÇÃO e desligar sozinho ao fim dela ("Duração ligado", no bloco
+# Custos para usar). Em turnos, conta cada vez que alguém age no combate:
+# 1 turno acaba quando a vez passa.
+DURACAO_DE_UM_TURNO = {"activeDurMode": "turns", "activeDurRounds": "1"}
+
+
 def _golpe_de_sorte(d):
-    _acoes(d,
-           _gasto("Golpe de Sorte — 1×/cena: o ataque acerta, superando a defesa por 2", "B"),
-           _gasto("Golpe de Sorte (A) — o ataque vira um 12 natural (acerto crítico) (1 PH)", "A", ph=1))
+    """O Avançado ("quando ataca, gaste 1 ponto heróico para que seu resultado
+    neste ataque seja um 12 natural") é um ATIVÁVEL: ligado no Avançado, cobra
+    1 PH e dá o crítico automático nos ataques (os dados saem 6 — o 12
+    natural), e desliga sozinho quando a vez passa. O Básico (1×/cena, o
+    ataque acerta superando a defesa por 2) continua um registro: o sistema
+    não tem um efeito de "acertar por 2"."""
+    s = d["system"]
+    s["mode"] = "active"
+    s["active"] = False
+    s["effects"] = [effect("autocrit", "attack", 1, level="A",
+                           label="Golpe de Sorte (A): o ataque vira um 12 natural (crítico automático) neste turno")]
+    s["costs"] = [cost("heroic", 1, label="Golpe de Sorte (A)", level="A")]
+    s.update(DURACAO_DE_UM_TURNO)
+    _acoes(d, _gasto("Golpe de Sorte — 1×/cena: o ataque acerta, superando a defesa por 2", "B"))
 
 
 def _guia_divino(d):

@@ -25,8 +25,9 @@ export const NATUREZAS = new Set(["none", "magical", "natural"]);
 
 // Sistema 0.2.0: a visão sempre ajuda, impedir um modo sempre atrapalha; a
 // luz depende de quem a recebe e cai na regra do contexto (como no Python).
+// Sistema de 29/12: a regeneração ("regen", 1 ponto por rodada) sempre ajuda.
 const SEMPRE_POSITIVO = new Set(["rd", "immune", "restore", "autocrit", "reroll1", "reroll6", "emanation", "tempHp",
-                                 "vision"]);
+                                 "vision", "regen"]);
 const SEMPRE_NEGATIVO = new Set(["vuln", "fumble", "visionBlock", "pushOut"]);
 const PELO_SINAL = new Set(["bonus", "dice", "rollDice", "attr", "stat", "action", "damage", "crit", "set", "size",
                             "adjAlliesFoe", "adjAlliesSelf", "adjEnemiesSelf"]);

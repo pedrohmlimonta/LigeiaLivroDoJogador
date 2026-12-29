@@ -16,7 +16,7 @@ daquela opção (sistema build 38):
 O que o sistema não automatiza (gatilhos a cada turno, sorteios do Caos,
 escolhas do Narrador) fica no texto e no rótulo da ação.
 """
-from builders import habilidade, effect, action, applies, circunstancia, grant, luz, make_id
+from builders import habilidade, effect, action, applies, circunstancia, grant, luz, make_id, regeneracao
 
 # A luz do aspecto da Luz (sistema 0.2.0): dourada, um sol que pulsa devagar.
 LUZ_DIVINA = luz(color="#ffe7a3", alpha="0.4", speed="2", intensity="3")
@@ -246,7 +246,7 @@ def _ar(X):
 def _caos(X):
     aliado = [_cond("Invisível (Aura do Caos: 1-2)", "invisivel"),
               _cond("Intangível (Aura do Caos: 3-4)", "intangivel"),
-              _fx("Regeneração (Aura do Caos: 5-6)", "bonus", "all", 0, tick_heal_amount=1)]
+              regeneracao("Regeneração (Aura do Caos: 5-6)", "hp")]
     inimigo = [_cond("Imobilizado (Aura do Caos: 1-2 — Mente anula)", "imobilizado", "mente", rola=False),
                _cond("Enfraquecido (Aura do Caos: 3-4 — Mente anula)", "enfraquecido", "mente", rola=False),
                _cond("Atordoado (Aura do Caos: 5-6 — Mente anula)", "atordoado", "mente", rola=False)]
@@ -522,8 +522,8 @@ def _luz(X):
 
 
 def _magia(X):
-    regen_pm = _fx("Recuperação arcana (1 PM por turno; acaba ao sofrer dano)", "bonus", "all", 0,
-                   tick_heal_amount=1, tick_heal_resource="mp")
+    # A recuperação arcana é a regeneração de PM (o efeito do sistema, 29/12).
+    regen_pm = regeneracao("Recuperação arcana (1 PM por rodada; acaba ao sofrer dano)", "mp")
     return dict(
         sentido=[_sd(X, "1 PH, ação rápida: recuperação arcana até o fim da cena (acaba se você sofrer dano)",
                      target_mode="self", include_self=True, cost_heroic=1, action_cost="simple",
@@ -768,7 +768,7 @@ def _vida(X):
         + [_aura(X, 0, "o dado saiu baixo: você e os aliados na aura recuperam 1 PV", heal=1)],
         forma=[_forma(X, "1D em Mente e regeneração; aliados que começam o turno adjacentes recuperam 1 PV",
                       _dados("Forma Divina (Vida)", ["mente"])
-                      + [_fx("Forma Divina (Vida): regeneração", "bonus", "all", 0, tick_heal_amount=1)]),
+                      + [regeneracao("Forma Divina (Vida): regeneração", "hp")]),
                action("Forma Divina (Vida) — aliado começa o turno adjacente: recupera 1 PV",
                       can_roll=False, target_mode="target", heal=1, action_cost="none")],
         ira=[_ira(X, "emanação de cura: você e os aliados recuperam o dobro dos PH gastos (o que passar do máximo vira sobrevida)",

@@ -538,7 +538,7 @@ const elos = (d) => d.system.actions.flatMap((a) => [...(a.chainActions ?? []), 
   ok(B.recebeDaAcao(g) === 'soVoce' && !B.ehGemeaDaBarreira(g) && g.targetMode === 'target' && g.includeSelf && / — uma vez, ao conjurar$/.test(g.label),
      '"só em você", o que dura a cena: uma vez, ao conjurar (você não entra na sua própria barreira)');
 
-  // A cura e a regeneração: a cada vez (ao entrar e a cada começo de turno lá dentro).
+  // A cura: a cada vez (ao entrar e a cada começo de turno lá dentro).
   const [curativa, palV] = metaDe('Magia Curativa');
   d = await forjar(curativa, palV, {});
   g = d.system.actions.find(B.vemComABarreira);
@@ -549,11 +549,21 @@ const elos = (d) => d.system.actions.flatMap((a) => [...(a.chainActions ?? []), 
   g = d.system.actions.find(B.vemComABarreira);
   ok(B.ehGemeaDaBarreira(g) && g.area === String(B.RAIO_SO_VOCE) && g.areaFilter === 'all' && g.persistTrigger === 'both' && g.includeSelf,
      'Magia Curativa "só em você": a área gêmea pequena, no seu centro — cura você ao conjurar e no começo de cada turno seu');
+  // A regeneração (a do sistema, 29/12: 1 PV por rodada, não acumula) é o que dura: em quem entra.
   const [regen] = metaDe('Magia Regeneradora');
   d = await forjar(regen, palV, {}, 'Maior');
   g = d.system.actions.find(B.vemComABarreira);
-  ok(B.ehGemeaDaBarreira(g) && g.heal === '1' && !(g.appliesEffects ?? []).some((e) => Number(e.tickHealAmount) > 0) && /: regenera 1 PV — /.test(g.label),
-     'Magia Regeneradora: 1 PV a cada disparo da área (e não um efeito de regeneração a mais a cada um)');
+  const efR = (g?.appliesEffects ?? []).filter((e) => e.fxType === 'regen');
+  ok(B.ehGemeaDaBarreira(g) && String(g.heal ?? '') === '' && efR.length === 1 && efR[0].fxTarget === 'hp' && efR[0].durationMode === 'scene'
+     && / \(na barreira\)$/.test(efR[0].label) && !(g.appliesEffects ?? []).some((e) => Number(e.tickHealAmount) > 0)
+     && g.persistTrigger === 'enter' && g.areaFilter === 'allies' && g.persistAffectsSelf
+     && /: regeneração até o fim da cena — ao conjurar e em quem entra \(renova, não acumula\)$/.test(g.label),
+     'Magia Regeneradora: a regeneração do sistema até o fim da cena em quem está dentro ao conjurar e em quem entra (renova, não acumula) — não mais 1 PV a cada disparo');
+  d = await forjar(regen, palV, { quem: 'soVoce' }, 'Maior');
+  g = d.system.actions.find(B.vemComABarreira);
+  ok(!B.ehGemeaDaBarreira(g) && g.targetMode === 'target' && g.includeSelf && (g.appliesEffects ?? []).some((e) => e.fxType === 'regen')
+     && / — uma vez, ao conjurar$/.test(g.label),
+     'Magia Regeneradora "só em você": a regeneração em você, uma vez, ao conjurar (dura a cena)');
 
   // O que pede clique e o que só tira: uma vez, ao conjurar.
   const [planar, palK] = metaDe('Magia Planar');
@@ -983,7 +993,9 @@ console.log('9b) A migração 0.58.0: as barreiras criadas antes (em quem, na ba
   };
   const efArdente = await efeitoDe('Magia Ardente', undefined, (e) => e.fxType === 'condition', 'Muralha Velha (dano contínuo de fogo)');
   const efBloq = await efeitoDe('Magia Defensora', 'alvo', (e) => e.fxTarget === 'bloqueio', 'Muralha Velha');
-  const efRegen = await efeitoDe('Magia Regeneradora', 'alvo', (e) => Number(e.tickHealAmount) > 0, 'Muralha Velha');
+  const efRegen = await efeitoDe('Magia Regeneradora', 'alvo', (e) => e.fxType === 'regen', 'Muralha Velha');
+  // Como a 0.57.0 gravava a regeneração: o bônus 0 com 1 de regeneração por rodada (o tickHeal).
+  Object.assign(efRegen, { fxType: 'bonus', fxTarget: 'all', fxValue: '0', tickHealAmount: '1', tickHealResource: 'hp' });
   const velha = copia(BARREIRA);
   Object.assign(velha, { _id: 'velhaBarreira001', name: 'Muralha Velha', type: 'magia' });
   const [p] = velha.system.actions;
@@ -1005,9 +1017,10 @@ console.log('9b) A migração 0.58.0: as barreiras criadas antes (em quem, na ba
      && def.label === `↳ Magia Defensora ${B.NOS_ALIADOS_DA_BARREIRA}: +1 Bloqueio (cena) — ao conjurar e em quem entra (renova, não acumula)`
      && def.appliesEffects[0].label === 'Muralha Velha (na barreira)',
      'a Defensora que valia uma vez vira a área gêmea da barreira (em quem entra; renova, não acumula)');
-  ok(B.ehGemeaDaBarreira(reg) && reg.heal === '1' && reg.persistTrigger === 'both' && !reg.appliesEffects.length
-     && reg.label === `↳ Magia Regeneradora ${B.NOS_ALIADOS_DA_BARREIRA}: regenera 1 PV — ao conjurar, em quem entra e a cada começo de turno lá dentro`,
-     'a Regeneradora: 1 PV a cada disparo da área gêmea');
+  ok(B.ehGemeaDaBarreira(reg) && String(reg.heal ?? '') === '' && reg.persistTrigger === 'enter' && reg.appliesEffects.length === 1
+     && reg.appliesEffects[0].label === 'Muralha Velha (na barreira)'
+     && reg.label === `↳ Magia Regeneradora ${B.NOS_ALIADOS_DA_BARREIRA}: regeneração até o fim da cena — ao conjurar e em quem entra (renova, não acumula)`,
+     'a Regeneradora: o que dura, na área gêmea — em quem entra (renova, não acumula)');
   ok(!B.ehGemeaDaBarreira(pla) && pla.targetMode === 'target' && pla.label === velha.system.actions[3].label, 'o teleporte continua uma vez, ao conjurar');
   ok(b0.appliesEffects[0].label === 'Muralha Velha (dano contínuo de fogo) (na barreira)'
      && igual({ ...b0, appliesEffects: [] }, { ...velha.system.actions[0], appliesEffects: [] }),
@@ -1017,7 +1030,16 @@ console.log('9b) A migração 0.58.0: as barreiras criadas antes (em quem, na ba
      && comEmpurrao[0].appliesEffects[1].label === 'Invisível (na barreira)',
      'o empurrão para fora (não fica na ficha) não leva a marca; a condição sem rótulo leva o nome dela, com a marca');
   ok(upd[`flags.${MOD}.barreira`]?.tons?.map((t) => t.palavra).join() === 'vitae', 'a cúpula ganha a cor das metamagias (pela receita: vitae; forjuri não tinge)');
-  const [cod, saida] = validar([{ ...velha, system: { ...velha.system, actions: upd['system.actions'] } }]);
+  // A 0.61.0 vem depois (registrada depois): a regeneração de antes vira a do sistema.
+  const ambas = copia(velha);
+  aplicar(ambas, upd);
+  const upd61 = sf.acertarRegeneracao(ambas);
+  const reg61 = upd61?.['system.actions']?.[2];
+  ok(reg61?.appliesEffects?.length === 1 && reg61.appliesEffects[0].fxType === 'regen' && reg61.appliesEffects[0].fxTarget === 'hp'
+     && reg61.appliesEffects[0].tickHealAmount === '0' && reg61.appliesEffects[0].label === 'Muralha Velha (na barreira)' && reg61.label === reg.label,
+     'e a migração da 0.61.0 troca a regeneração de antes pela do sistema (o nome e a marca ficam)');
+  aplicar(ambas, upd61);
+  const [cod, saida] = validar([ambas]);
   ok(cod === 0, `a migrada passa no validador: ${saida.trim().split('\n')[0]}`);
   if (cod) console.log(saida.split('\n').slice(0, 14).join('\n'));
   const migrada = copia(velha);

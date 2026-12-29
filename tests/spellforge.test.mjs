@@ -78,7 +78,7 @@ ok(a.appliesEffects.some(x=>x.tickType==='fogo'), 'Magia Ardente adicionou dano 
 console.log('3) Curar Maior — cura 3 gratuita');
 d = await criar(load('curar_'), 'Maior', 'vitae','sorcdiron','vitae', M.sorcdiron[1], M.vitae[1]);
 ok(d.system.actions[0].heal === '3', `cura = ${d.system.actions[0].heal}`);
-ok(d.system.actions.some(x=>x.appliesEffects?.some(e=>e.fxType==='bonus' && e.tickHealAmount==='1')), 'Regeneradora cria regeneração duradoura (não restore)');
+ok(d.system.actions.some(x=>x.appliesEffects?.some(e=>e.fxType==='regen' && e.fxTarget==='hp' && e.tickHealAmount==='0' && e.durationMode==='scene')), 'Regeneradora cria a regeneração do sistema até o fim da cena (não restore, nem a de antes)');
 
 console.log('4) Armadura Arcana Intermediária — Proteção 2 gratuita');
 d = await criar(load('armadura-arcana'), 'Intermediária', 'forjuri','energio','', M.energio[0], null);

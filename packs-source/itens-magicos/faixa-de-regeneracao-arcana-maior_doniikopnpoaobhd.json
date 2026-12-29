@@ -18,7 +18,7 @@
       "cobre": 0
     },
     "notes": "",
-    "description": "<p><b>Cintos e Faixas</b>: São itens que podem ser equipados na cintura.</p><hr><h3>✦ Encantamento — Item Maior (energio)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Regeneração Arcana</b> (energio · Constante · +2.000.000 Vo · <b>3 PM por uso</b>) <em>(sem automação: aplique pela descrição)</em><br>Enquanto estiver vestindo um item com essa propriedade, no turno em que você não se mover, você recuperará 1 ponto de magia.</li></ul><p>Preço das propriedades: +2.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 18 (2.000.000 Vo).</p>",
+    "description": "<p><b>Cintos e Faixas</b>: São itens que podem ser equipados na cintura.</p><hr><h3>✦ Encantamento — Item Maior (energio)</h3><p>Cada propriedade gasta, a cada uso, <b>PM igual ao nível dela</b> (Menor 1, Intermediário 2, Maior 3) — uma palavra só já alcança o grau mais alto. As constantes valem até o fim da cena.</p><ul><li><b>Regeneração Arcana</b> (energio · Constante · +2.000.000 Vo · <b>3 PM por uso</b>)<br>Enquanto estiver vestindo um item com essa propriedade, no turno em que você não se mover, você recuperará 1 ponto de magia.<br><em>A regeneração é a do sistema: 1 PM no começo de cada turno seu, sem acumular com outras. O “no turno em que você não se mover” fica com a mesa — se você se mover, desconte o PM que voltou.</em></li></ul><p>Preço das propriedades: +2.000.000 Vo.</p><p><b>Tesouro</b> (Sessão 17): Equipamento Mágico de Nível 18 (2.000.000 Vo).</p>",
     "actions": [
       {
         "label": "✦ Ativar Regeneração Arcana (3 PM, até o fim da cena)",
@@ -66,10 +66,10 @@
         },
         "appliesEffects": [
           {
-            "label": "Faixa de Regeneração Arcana (Maior): recupera 1 PM no turno em que não se mover",
-            "fxType": "bonus",
-            "fxTarget": "all",
-            "fxValue": "0",
+            "label": "Faixa de Regeneração Arcana (Maior)",
+            "fxType": "regen",
+            "fxTarget": "mp",
+            "fxValue": "1",
             "fxAll": false,
             "durationMode": "scene",
             "durationRounds": "1",
@@ -92,7 +92,26 @@
             "grantTempHp": "0",
             "fxSustain": "none",
             "fxPolarity": "positive",
-            "fxNature": "magical"
+            "fxNature": "magical",
+            "escalation": [
+              {
+                "type": "info",
+                "target": "all",
+                "value": "0",
+                "label": "só no turno em que você não se mover (se você se mover, desconte o PM que voltou)",
+                "enabled": true,
+                "level": "all",
+                "damageType": "",
+                "rerollAll": false,
+                "vulnPercent": false,
+                "enchant": false,
+                "targetAction": "",
+                "polarity": "positive",
+                "nature": "magical",
+                "failure": "0",
+                "fromEscalation": "vinculo"
+              }
+            ]
           }
         ],
         "lineWidth": "1.5",
@@ -105,7 +124,7 @@
         "macroName": "",
         "macroEnabled": true,
         "aaConfig": {
-          "id": "i5cNVa1QVfJfcCm4",
+          "id": "EXtsMDsVJZB4LFmB",
           "label": "Faixa de Regeneração Arcana (Maior)",
           "menu": "ontoken",
           "macro": {
@@ -128,10 +147,10 @@
           "metaData": {
             "origem": "ligeia-livro-do-jogador",
             "automatica": true,
-            "chave": "static.spell.bless.intro.yellow",
-            "nome": "Bênção",
+            "chave": "static.particles.inwardstars.01.greenyellow",
+            "nome": "Regeneração",
             "som": {
-              "id": "dadiva"
+              "id": "curar"
             }
           },
           "isEnabled": true,
@@ -141,16 +160,16 @@
           "primary": {
             "video": {
               "dbSection": "static",
-              "menuType": "spell",
-              "animation": "bless",
-              "variant": "intro",
-              "color": "yellow",
+              "menuType": "particles",
+              "animation": "inwardstars",
+              "variant": "01",
+              "color": "greenyellow",
               "enableCustom": false,
               "customPath": ""
             },
             "sound": {
               "enable": true,
-              "file": "psfx.conditions.boon",
+              "file": "psfx.1st-level-spells.cure-wounds.v1.001",
               "delay": 0,
               "startTime": 0,
               "volume": 1,

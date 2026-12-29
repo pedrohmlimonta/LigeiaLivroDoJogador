@@ -256,6 +256,16 @@ def applies(label, fx_type="condition", fx_target="", fx_value=0, fx_all=False,
     }
 
 
+def regeneracao(label, recurso="hp", duration_mode="scene", duration_rounds=1, **kw):
+    """A REGENERAÇÃO do sistema (sistema de 29/12): o efeito "regen" — 1 ponto
+    do recurso (hp, mp ou heroic) no começo de cada turno de quem o carrega,
+    sem passar do máximo e SEM ACUMULAR com outras regenerações do mesmo
+    recurso. Não tem valor (vai 1). Até a 0.60.0 era um bônus 0 com a
+    regeneração por rodada do efeito (o tickHeal), que somava."""
+    return applies(label, fx_type="regen", fx_target=recurso, fx_value=1,
+                   duration_mode=duration_mode, duration_rounds=duration_rounds, **kw)
+
+
 def extra_damage(formula, dtype="", resource="hp", scaling=False):
     return {"formula": _s(formula, ""), "type": dtype, "resource": resource,
             "scaling": scaling}

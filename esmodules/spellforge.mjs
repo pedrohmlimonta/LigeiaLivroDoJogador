@@ -42,6 +42,8 @@ import { vincularItem, desvincularItem } from "./vinculos.mjs";
 import { rotuloEmVolta, RE_EM_VOLTA, ehEmVolta, ENCOSTO, CAMPOS_DA_MACRO, casasDaAcao } from "./raio-em-volta.mjs";
 import { ehMarcaDeDanoNoItem, lerMarcaDeDanoNoItem, parcelaLegivel, parcelasDoEncantamento } from "./encantamentos-mesa.mjs";
 import { rotuloDosDados } from "./nomes.mjs";
+import { camposDaRegeneracao, rotuloDaRegeneracao, textoDaRegeneracao, ehRegeneracao, regeneracaoNasAcoes,
+         regeneracaoArcanaNasAcoes, regeneracaoArcanaNosEfeitos, regeneracaoArcanaNaDescricao, regeneracaoNoTraco } from "./regeneracao.mjs";
 
 const MODULE_ID = "ligeia-livro-do-jogador";
 const PACK_MAGIAS = `${MODULE_ID}.magias`;
@@ -229,7 +231,7 @@ export const METAMAGIAS = {
   ],
   saeculorum: [
     { name: "Magia Duradoura", lvl: "Básica", kind: "duradoura",
-      desc: "Prolonga a duração, cumulativa até o permanente (rodada→cena→hora→dia→mês→ano→permanente: acima de um dia, um mês; acima de um mês, um ano; acima de um ano, permanente). A sustentável deixa de ser sustentável e dura uma cena (de novo: uma hora; depois, um dia; um mês; um ano; permanente). Numa magia de dano sem duração, o alvo sofre 1 de dano contínuo do tipo da magia por uma cena (Vigor anula; o psíquico, Mente); numa de cura sem duração, quem recebe recupera 1 PV por turno (cura contínua) pelo mesmo tempo; a que já deixa dano contínuo ou efeito de cena faz eles durarem mais." },
+      desc: "Prolonga a duração, cumulativa até o permanente (rodada→cena→hora→dia→mês→ano→permanente: acima de um dia, um mês; acima de um mês, um ano; acima de um ano, permanente). A sustentável deixa de ser sustentável e dura uma cena (de novo: uma hora; depois, um dia; um mês; um ano; permanente). Numa magia de dano sem duração, o alvo sofre 1 de dano contínuo do tipo da magia por uma cena (Vigor anula; o psíquico, Mente); numa de cura sem duração, quem recebe ganha regeneração (1 PV por rodada, não acumula) pelo mesmo tempo; a que já deixa dano contínuo ou efeito de cena faz eles durarem mais." },
     { name: "Magia Acelerada", lvl: "Básica", kind: "acelerada",
       desc: "Reduz o tempo de conjuração (hora→cena; cena→rodada; rodada→ação; ação→rápida...) — ou, numa magia sustentável, a ação de sustentar (até a ação rápida): uma das duas, a cada vez que for aplicada. Chegando na ação rápida (a ação simples), pode ser reação no lugar dela — a conjuração e a sustentação." },
   ],
@@ -289,7 +291,7 @@ export const METAMAGIAS = {
     { name: "Magia Curativa", lvl: "Básica", kind: "buff", buff: "cura", alvoOuVoce: true,
       desc: "Cura 1 PV dos afetados (2 no Intermediário, 3 no Maior). Pode aplicar em você." },
     { name: "Magia Regeneradora", lvl: "Avançado", kind: "buff", buff: "regen", alvoOuVoce: true,
-      desc: "O alvo (ou você) recebe regeneração até o fim da cena." },
+      desc: "O alvo (ou você) recebe regeneração até o fim da cena: 1 PV no começo de cada turno dele, sem acumular com outras regenerações." },
     { name: "Magia Restauradora", lvl: "Básica", kind: "restauradora", needs: "condicao", alvoOuVoce: true,
       desc: "Neutraliza uma condição negativa do alvo (escolhida na criação). Pode aplicar em você." },
   ],
@@ -615,18 +617,6 @@ const quandoNaBarreira = (recebe, aCadaVez) => (recebe === "soVoce" ? QUANDO_NA_
 export function vaiUmaVezNaBarreira(x, recebe, { transforma = false } = {}) {
   const aCadaVez = String(x?.heal ?? "").trim() !== "";
   return !!x?.movement?.enabled || transforma || (x?.removesEffects ?? []).length > 0 || (recebe === "soVoce" && !aCadaVez);
-}
-
-/**
- * A REGENERAÇÃO na área gêmea: o que ela cura por rodada, a cada disparo (ao
- * entrar e a cada começo de turno lá dentro) — no lugar do efeito que dura a
- * cena, que cada disparo repetiria. null: não há regeneração.
- */
-export function regeneracaoNaBarreira(x) {
-  const regen = (x?.appliesEffects ?? []).find((e) => Number(e?.tickHealAmount) > 0);
-  if (!regen) return null;
-  return { appliesEffects: x.appliesEffects.filter((e) => e !== regen), heal: String(regen.tickHealAmount),
-           healResource: regen.tickHealResource || "hp", rotulo: `regenera ${regen.tickHealAmount} PV` };
 }
 
 /**
@@ -1347,11 +1337,9 @@ function efeitoDoBuff(meta, circ, escolha) {
   switch (meta.buff) {
     case "cura": return { rotulo: `cura ${circ} PV`, extra: { heal: String(circ), healResource: "hp" } };
     case "regen":
-      // "restore" é instantâneo no sistema; a regeneração precisa de um
-      // efeito duradouro (valor 0) carregando o tickHeal.
-      return { rotulo: "regeneração até o fim da cena", extra: { appliesEffects: [novoApplies("Regeneração (1 PV/rodada)", {
-        fxType: "bonus", fxTarget: "all", fxValue: "0", tickHealAmount: "1", tickHealResource: "hp",
-      })] } };
+      // A regeneração do sistema (29/12): 1 PV no começo de cada turno de
+      // quem a carrega, até o fim da cena — e não acumula com outras.
+      return { rotulo: "regeneração até o fim da cena", extra: { appliesEffects: [novoApplies(rotuloDaRegeneracao("hp"), camposDaRegeneracao("hp"))] } };
     case "sobrevida":
       // "1 de sobrevida por 2 pontos da Conjuração acima de 10": rola
       // Conjuração contra CD 10 (sem defesa do alvo) e a sobrevida escala.
@@ -1602,10 +1590,9 @@ export function aplicarMetamagia(data, meta, circ, escolha = {}, { padrao = "alv
   const barreiraDaMagia = recebe && recebe !== "alvo" ? sys.actions.find((a) => !deMetamagia(a) && ehAcaoDeBarreira(a)) ?? null : null;
   const juntoComABarreira = (rotulo, extra = {}) => {
     const marca = MARCAS_DA_BARREIRA[recebe];
-    // A REGENERAÇÃO, na área: o que ela cura por rodada, a cada disparo.
-    const regen = regeneracaoNaBarreira(extra);
-    const x = regen ? { ...extra, appliesEffects: regen.appliesEffects, heal: regen.heal, healResource: regen.healResource } : { ...extra };
-    if (regen) rotulo = regen.rotulo;
+    // A REGENERAÇÃO (a do sistema, que não acumula) é o que dura: em quem
+    // entra, até o fim da cena — o mesmo efeito, de novo, renova.
+    const x = { ...extra };
     if (vaiUmaVezNaBarreira(x, recebe, { transforma: !!x._transforma })) {
       const sub = subAcao(`${meta.name} ${marca}: ${rotulo} — ${QUANDO_NA_BARREIRA.umaVez}`, {
         targetMode: "target", includeSelf: recebe !== "aliados", ...x,
@@ -3301,8 +3288,9 @@ const duraUmInstante = (modo) => modo === "rounds" || modo === "turns";
  *   - a magia de DANO que não tem duração nenhuma (o Míssil Mágico) deixa 1
  *     de dano contínuo do tipo dela (o que a metamagia de dano deu, se deu)
  *     por uma cena — Vigor anula; o psíquico, Mente;
- *   - a de CURA sem duração (o Curar) deixa a cura contínua: 1 PV por turno
- *     de quem recebeu, pela mesma duração. Contínuos nunca passam de 1.
+ *   - a de CURA sem duração (o Curar) deixa a regeneração do sistema: 1 PV
+ *     no começo de cada turno de quem recebeu, pela mesma duração, sem
+ *     acumular com outras. O dano contínuo nunca passa de 1.
  * Fica como está: o que dura rodadas (os pulsos das áreas, os marcadores de
  * um instante), o permanente e o que pesa em você (o Pasmo da Magia Furtiva,
  * o Atordoado do Revelar Passado).
@@ -3398,7 +3386,7 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
   else if (passagens.size) partes.push(`o que ela deixa de pé dura mais (${[...passagens].join("; ")})`);
   const modoTexto = modoDaDuracao(sys.duration);
   // Sem duração nenhuma e com dano: o dano contínuo do tipo da magia (e, na
-  // de cura, a cura contínua). Os dois nunca passam de 1 por turno.
+  // de cura, a regeneração). Os dois são 1 por turno.
   if (!prolongou && !modoTexto) {
     const tipos = [];
     for (const a of sys.actions) {
@@ -3414,25 +3402,24 @@ function aplicarDuradoura(data, n, { eraSustentavel = false } = {}) {
       tipos.push(`${rotuloDoContinuo(tipo, null).toLowerCase()} (${ATTRS[resist]} anula)`);
     }
     if (tipos.length) partes.push(`o alvo sofre 1 de ${[...new Set(tipos)].join(" / ")} por ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
-    // ...e a de CURA sem duração (o Curar): a cura contínua — 1 PV no começo
-    // de cada turno de quem recebeu, enquanto durar.
+    // ...e a de CURA sem duração (o Curar): a regeneração do sistema — 1 PV
+    // no começo de cada turno de quem recebeu, enquanto durar, sem acumular.
     let curas = 0;
     for (const a of sys.actions) {
       if (a.targetMode === "none" || !curaDeVida(a)) continue;
-      if ((a.appliesEffects ?? []).some((e) => Number(e.tickHealAmount) > 0)) continue;
-      (a.appliesEffects ??= []).push(novoApplies(ROTULO_CURA_CONTINUA, {
-        fxType: "bonus", fxTarget: "all", fxValue: "0", durationMode: degrau("scene", n - 1), durationRounds: "1",
-        tickHealAmount: "1", tickHealResource: "hp",
+      if ((a.appliesEffects ?? []).some(ehRegeneracao)) continue;
+      (a.appliesEffects ??= []).push(novoApplies(ROTULO_REGENERACAO_DA_DURADOURA, {
+        ...camposDaRegeneracao("hp"), durationMode: degrau("scene", n - 1), durationRounds: "1",
       }));
       curas++;
     }
-    if (curas) partes.push(`quem recebe a cura recupera 1 PV por turno (cura contínua) por ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
+    if (curas) partes.push(`quem recebe a cura ganha ${textoDaRegeneracao("hp")} por ${TEXTO_DURACAO[degrau("scene", n - 1)].toLowerCase()}`);
   }
   return partes.join("; ");
 }
 
-/** O nome do efeito de cura contínua que a Magia Duradoura deixa. */
-export const ROTULO_CURA_CONTINUA = "Cura contínua (1 PV por turno)";
+/** O nome da regeneração que a Magia Duradoura deixa numa magia de cura sem duração. */
+export const ROTULO_REGENERACAO_DA_DURADOURA = rotuloDaRegeneracao("hp");
 
 /** A ação cura PV (a cura dela; a sobrevida e os PM não contam)? */
 function curaDeVida(a) {
@@ -3897,9 +3884,8 @@ export const REGRAS_PECULIARIDADES = [
   { magia: "curar", re: /^o alvo recebe regeneracao ate o fim da cena/,
     aplicar: (data) => {
       const lista = acoesDaMagia(data).filter((a) => (a.heal ?? "") !== "");
-      for (const a of lista) (a.appliesEffects ??= []).push(novoApplies("Regeneração (1 PV/rodada, até o fim da cena)", {
-        fxType: "bonus", fxTarget: "all", fxValue: "0", tickHealAmount: "1", tickHealResource: "hp" }));
-      return lista.length ? "o alvo regenera 1 PV por rodada até o fim da cena" : null;
+      for (const a of lista) (a.appliesEffects ??= []).push(novoApplies(rotuloDaRegeneracao("hp"), camposDaRegeneracao("hp")));
+      return lista.length ? `o alvo recebe ${textoDaRegeneracao("hp")} até o fim da cena` : null;
     } },
   { magia: "restaurar", re: /^determine dois tipos de condicoes/,
     aplicar: (data) => (trocarTexto(data, "do tipo de condição", "de dois tipos de condição")
@@ -5296,7 +5282,7 @@ const EXPLICACAO = {
   material: () => "Depois da magia, em cadeia, a Conjuração contra 10 + a Dureza do objeto; dando certo, ele surge no chão, onde você escolher, ao alcance da magia (até o fim da cena). O objeto é o primeiro equipamento marcado em \"Equipamentos que a magia conjura\" (ou arraste-o depois para a ação, na ficha). Sendo arma (ou sem objeto escolhido), a magia fica Bloqueável e Esquivável, com a Conjuração como ataque, e o dano BASE passa a ser o da arma — o TIPO continua o da magia (espadas de fogo: Fogo), escalonado; sem arma escolhida, o dano se escolhe na hora de usar.",
   objeto: (m) => `Uma ação à parte, na mesma conjuração, para quando o alvo for um objeto: a Conjuração contra 10 (some a Dureza do material na caixa da rolagem) — dando certo, ${m.muda} dele (${m.escala}); o resultado fica com a mesa.`,
   umbral: () => "Escuridão de verdade no mapa até o fim da cena: na área da magia (a fonte negativa do raio da área, presa a um efeito na sua ficha — desligá-lo apaga), ou uma aura de 1m × Nível em quem a magia atinge (ou em você). A luz comum não vence a escuridão; quem está dentro não enxerga.",
-  duradoura: () => "Um degrau a mais na duração, cumulativo até o permanente (cena → hora → dia → mês → ano → permanente): a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia, um mês, um ano, permanente); o que dura uma cena passa a durar uma hora; o que dura um dia, um mês; um mês, um ano; um ano, para sempre; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente), e uma de cura, a cura contínua (1 PV por turno).",
+  duradoura: () => "Um degrau a mais na duração, cumulativo até o permanente (cena → hora → dia → mês → ano → permanente): a sustentável deixa de ser sustentável e dura uma cena (de novo, uma hora; depois, um dia, um mês, um ano, permanente); o que dura uma cena passa a durar uma hora; o que dura um dia, um mês; um mês, um ano; um ano, para sempre; uma magia de dano sem duração deixa 1 de dano contínuo do tipo dela por uma cena (Vigor anula; o psíquico, Mente), e uma de cura, a regeneração (1 PV por rodada, não acumula).",
   metamorfica: (m, c) => (c.quem === "voce"
     ? `Em você, em cadeia (${QUANDO[c.quando].toLowerCase()}): você vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação; apagar o "Transformado em…" desfaz).`
     : `Em cadeia (${QUANDO[c.quando].toLowerCase()}), em quem a magia atingiu: Conjuração contra o Vigor dele — quem falhar vira a forma escolhida até o fim da cena (marque as fichas abaixo ou arraste-as depois para a ação).`),
@@ -6429,8 +6415,9 @@ export const VERSAO_GEMEAS = "0.58.0";
  *   • a metamagia "em você e nos aliados na barreira" (que rodava UMA vez, ao
  *     conjurar) vira a ÁREA GÊMEA da barreira: a cura e a sobrevida em quem
  *     entra e a cada começo de turno lá dentro; o que dura, em quem entra (a
- *     Regeneradora: 1 PV a cada disparo). O teleporte, a forma e a
- *     Restauradora continuam uma vez, ao conjurar;
+ *     Regeneradora também: a regeneração do sistema, que renova sem
+ *     acumular — 0.61.0). O teleporte, a forma e a Restauradora continuam
+ *     uma vez, ao conjurar;
  *   • os efeitos da magia ganham a marca "(na barreira)" (renovam em vez de
  *     acumular);
  *   • a cúpula ganha a cor das palavras das metamagias (pela receita).
@@ -6452,14 +6439,7 @@ export function gemeasDaBarreiraNasFichas(dados) {
     // Já é das de agora (o rótulo diz quando vale).
     if (Object.values(QUANDO_NA_BARREIRA).some((q) => a.label.endsWith(` — ${q}`))) continue;
     const recebe = recebeDaAcao(a) ?? "voce";
-    const regen = regeneracaoNaBarreira(a);
-    if (regen) {
-      if (vaiUmaVezNaBarreira({ ...a, ...regen }, recebe)) continue;
-      Object.assign(a, { appliesEffects: regen.appliesEffects, heal: regen.heal, healResource: regen.healResource });
-      a.label = a.label.replace(/: [^:]*$/, `: ${regen.rotulo}`);
-    } else if (vaiUmaVezNaBarreira(a, recebe, { transforma: /assumem? a forma/.test(a.label) })) {
-      continue;
-    }
+    if (vaiUmaVezNaBarreira(a, recebe, { transforma: /assumem? a forma/.test(a.label) })) continue;
     const aCadaVez = String(a.heal ?? "").trim() !== "";
     Object.assign(a, camposDaGemea(barreira, recebe, aCadaVez));
     a.label = `${a.label} — ${quandoNaBarreira(recebe, aCadaVez)}`;
@@ -6518,6 +6498,106 @@ registrarMigracaoDeItem({
   aviso: (n) => `Livro do Jogador: ${n} barreira(s) das fichas com metamagia passaram a valer em quem entra nelas ou começa o turno `
     + "lá dentro (a cura e a sobrevida a cada vez; o que dura, ao entrar, renovando sem acumular), e a cúpula ganhou a cor das metamagias. "
     + "Refaça a magia na Criação de Magias para escolher, em cada metamagia, se vai nos inimigos, nos aliados, só em você, ou em você e nos aliados.",
+});
+
+/* ------------------------------------------------------------------ */
+/*  0.61.0: A REGENERAÇÃO DO SISTEMA (sistema de 29/12; pedido de       */
+/*  29/12, 17:43) — 1 ponto por rodada, que não acumula.                */
+/* ------------------------------------------------------------------ */
+export const VERSAO_REGENERACAO = "0.61.0";
+
+/**
+ * A Regeneradora numa ÁREA GÊMEA da 0.58.0 até a 0.60.0: a cura de 1 PV a
+ * cada disparo ("…: regenera 1 PV — ao conjurar, em quem entra e a cada
+ * começo de turno lá dentro"), que somava com qualquer outra regeneração.
+ */
+const RE_REGENERA_NA_GEMEA = /^(.*): regenera 1 PV — (.+)$/;
+
+/**
+ * As áreas gêmeas da barreira com a regeneração de antes (a cura de 1 PV a
+ * cada disparo), como a Criação de Magias as faz agora: a regeneração do
+ * sistema até o fim da cena em quem entra — o mesmo efeito, de novo, renova
+ * (não acumula). "Só em você" continua disparando no começo de cada turno
+ * seu, com a barreira de pé (renovando). Mutação in-place de `acoes`
+ * (cópia). @returns {number} quantas trocou
+ */
+export function regeneracaoNasGemeas(acoes, nome = "") {
+  const barreira = (acoes ?? []).find((a) => ehAcaoDeBarreira(a) && !vemComABarreira(a) && !/^↳/.test(String(a?.label ?? "")));
+  let n = 0;
+  for (const a of acoes ?? []) {
+    const m = String(a?.label ?? "").match(RE_REGENERA_NA_GEMEA);
+    if (!m || !ehGemeaDaBarreira(a) || String(a.heal ?? "").trim() !== "1" || (a.healResource ?? "hp") !== "hp") continue;
+    const recebe = recebeDaAcao(a) ?? "voce";
+    const efeito = novoApplies(String(nome).trim() || rotuloDaRegeneracao("hp"),
+      { ...camposDaRegeneracao("hp"), fxPolarity: "positive", fxNature: "magical" });
+    a.appliesEffects = [...(a.appliesEffects ?? []), efeito];
+    a.heal = "";
+    a.healResource = "hp";
+    a.scalingHeal = false;
+    if (recebe === "soVoce") {
+      a.label = `${m[1]}: regeneração até o fim da cena — ${m[2]}`;
+    } else {
+      if (barreira) Object.assign(a, camposDaGemea(barreira, recebe, false));
+      else a.persistTrigger = "enter";
+      a.label = `${m[1]}: regeneração até o fim da cena — ${quandoNaBarreira(recebe, false)}`;
+    }
+    n++;
+  }
+  if (n) marcarEfeitosDaBarreira(acoes);
+  return n;
+}
+
+/**
+ * 0.61.0 (sistema de 29/12; pedido de 29/12, 17:43): o que regenera passa a
+ * usar a regeneração do sistema — 1 ponto do recurso no começo de cada turno,
+ * que NÃO ACUMULA. Nos itens das fichas e do mundo:
+ *   • o efeito de regeneração de antes (o bônus 0 com 1 de regeneração por
+ *     rodada) vira o novo, com o mesmo nome e a mesma duração: a Magia
+ *     Regeneradora, a regeneração do Curar, a da Magia Duradoura numa cura,
+ *     o Anel de Regeneração, o Fluxo Arcano, a Manifestação Divina, as Auras
+ *     e Formas Divinas dos Aspectos;
+ *   • a Regeneração Arcana dos itens encantados (que era só um lembrete):
+ *     a regeneração de 1 PM e o lembrete de que ela vale só no turno em que
+ *     você não se mover — nas ações "✦ Ativar…" e, no lendário, nos efeitos
+ *     do item; a descrição perde o "sem automação";
+ *   • a Regeneradora das barreiras (a cura de 1 PV a cada disparo da área
+ *     gêmea, da 0.58.0): a regeneração até o fim da cena em quem entra;
+ *   • a condição Regeneração das criaturas (Condição Constante ou
+ *     Circunstancial), que era só texto: a regeneração de 1 PV — a
+ *     circunstancial, ligável (ligue quando a situação acontecer).
+ * O que alguém fez à mão com outro valor fica. Uma vez só por item.
+ * @returns {object|null} a atualização, ou null
+ */
+export function acertarRegeneracao(dados) {
+  if (!dados?.system || dados?.flags?.[MODULE_ID]?.regeneracao === VERSAO_REGENERACAO) return null;
+  const sys = dados.system;
+  const upd = {};
+  let acoes = Array.isArray(sys.actions) ? sys.actions : null;
+  if (acoes) {
+    const comNova = regeneracaoNasAcoes(acoes);
+    acoes = regeneracaoArcanaNasAcoes(comNova.acoes, dados.name) ?? comNova.acoes;
+    if (dados.type === "magia") {
+      const copia = JSON.parse(JSON.stringify(acoes));
+      if (regeneracaoNasGemeas(copia, dados.name)) acoes = copia;
+    }
+    if (JSON.stringify(acoes) !== JSON.stringify(sys.actions)) upd["system.actions"] = acoes;
+  }
+  const efeitos = regeneracaoArcanaNosEfeitos(sys.effects);
+  const traco = regeneracaoNoTraco(dados);
+  if (traco) Object.assign(upd, traco);
+  else if (efeitos) upd["system.effects"] = efeitos;
+  const desc = regeneracaoArcanaNaDescricao(sys.description);
+  if (desc !== null) upd["system.description"] = desc;
+  if (!Object.keys(upd).length) return null;
+  upd[`flags.${MODULE_ID}.regeneracao`] = VERSAO_REGENERACAO;
+  return upd;
+}
+
+registrarMigracaoDeItem({
+  acertar: (dados) => acertarRegeneracao(dados),
+  aviso: (n) => `Livro do Jogador: ${n} item(ns) das fichas passaram a usar a regeneração do sistema (29/12) — 1 ponto do recurso `
+    + "no começo de cada turno, sem acumular: a Magia Regeneradora, o Anel de Regeneração, a Regeneração Arcana, o Fluxo Arcano, "
+    + "os Aspectos, a Regeneração das criaturas...",
 });
 
 registrarMigracaoDeItem({

@@ -1,15 +1,15 @@
-2026/12/29-11:41:29.132071 7fd0a1ffc6c0 Recovering log #7
-2026/12/29-11:41:29.132777 7fd0a1ffc6c0 Delete type=0 #7
-2026/12/29-11:41:29.132791 7fd0a1ffc6c0 Delete type=3 #6
-2026/12/29-11:41:29.136003 7fd0a17fb6c0 Level-0 table #11: started
-2026/12/29-11:41:29.136455 7fd0a17fb6c0 Level-0 table #11: 953 bytes OK
-2026/12/29-11:41:29.136693 7fd0a17fb6c0 Delete type=0 #9
-2026/12/29-11:41:29.136786 7fd0a17fb6c0 Manual compaction at level-0 from '!macros!lvjRaioEmVolta01' @ 72057594037927935 : 1 .. '!macros!lvjRaioEmVolta01' @ 0 : 0; will stop at (end)
-2026/12/29-11:41:29.136832 7fd0a17fb6c0 Manual compaction at level-1 from '!macros!lvjRaioEmVolta01' @ 72057594037927935 : 1 .. '!macros!lvjRaioEmVolta01' @ 0 : 0; will stop at '!macros!lvjRaioEmVolta01' @ 2 : 1
-2026/12/29-11:41:29.136834 7fd0a17fb6c0 Compacting 1@1 + 1@2 files
-2026/12/29-11:41:29.137039 7fd0a17fb6c0 Generated table #12@1: 1 keys, 953 bytes
-2026/12/29-11:41:29.137044 7fd0a17fb6c0 Compacted 1@1 + 1@2 files => 953 bytes
-2026/12/29-11:41:29.137199 7fd0a17fb6c0 compacted to: files[ 0 0 1 0 0 0 0 ]
-2026/12/29-11:41:29.137220 7fd0a17fb6c0 Delete type=2 #5
-2026/12/29-11:41:29.137358 7fd0a17fb6c0 Delete type=2 #11
-2026/12/29-11:41:29.137551 7fd0a17fb6c0 Manual compaction at level-1 from '!macros!lvjRaioEmVolta01' @ 2 : 1 .. '!macros!lvjRaioEmVolta01' @ 0 : 0; will stop at (end)
+2026/12/29-17:19:39.072230 7f5d937fe6c0 Recovering log #14
+2026/12/29-17:19:39.073733 7f5d937fe6c0 Delete type=3 #13
+2026/12/29-17:19:39.073793 7f5d937fe6c0 Delete type=0 #14
+2026/12/29-17:19:39.077618 7f5d92ffd6c0 Level-0 table #18: started
+2026/12/29-17:19:39.078224 7f5d92ffd6c0 Level-0 table #18: 954 bytes OK
+2026/12/29-17:19:39.078413 7f5d92ffd6c0 Delete type=0 #16
+2026/12/29-17:19:39.078638 7f5d92ffd6c0 Manual compaction at level-0 from '!macros!lvjRaioEmVolta01' @ 72057594037927935 : 1 .. '!macros!lvjRaioEmVolta01' @ 0 : 0; will stop at (end)
+2026/12/29-17:19:39.078696 7f5d92ffd6c0 Manual compaction at level-1 from '!macros!lvjRaioEmVolta01' @ 72057594037927935 : 1 .. '!macros!lvjRaioEmVolta01' @ 0 : 0; will stop at '!macros!lvjRaioEmVolta01' @ 3 : 1
+2026/12/29-17:19:39.078699 7f5d92ffd6c0 Compacting 1@1 + 1@2 files
+2026/12/29-17:19:39.079131 7f5d92ffd6c0 Generated table #19@1: 1 keys, 954 bytes
+2026/12/29-17:19:39.079139 7f5d92ffd6c0 Compacted 1@1 + 1@2 files => 954 bytes
+2026/12/29-17:19:39.079363 7f5d92ffd6c0 compacted to: files[ 0 0 1 0 0 0 0 ]
+2026/12/29-17:19:39.079394 7f5d92ffd6c0 Delete type=2 #18
+2026/12/29-17:19:39.079528 7f5d92ffd6c0 Delete type=2 #12
+2026/12/29-17:19:39.079778 7f5d92ffd6c0 Manual compaction at level-1 from '!macros!lvjRaioEmVolta01' @ 3 : 1 .. '!macros!lvjRaioEmVolta01' @ 0 : 0; will stop at (end)

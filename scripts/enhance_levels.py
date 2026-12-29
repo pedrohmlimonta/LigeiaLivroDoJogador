@@ -279,6 +279,23 @@ def custos_do_nivel(costs, nivel):
     return [c for c in costs if id(c) in escolhidos]
 
 
+# A duração do item ligado (sistema de 29/12) em palavras, para o rótulo da
+# ação de ativar: os modos que acabam sozinhos.
+def _quantos(qtd, um, varios):
+    return f"{qtd} {um if str(qtd) == '1' else varios}"
+
+
+_QUANDO_ACABA = {
+    "turns": lambda q: "neste turno" if str(q) == "1" else f"por {_quantos(q, 'turno', 'turnos')}",
+    "rounds": lambda q: f"por {_quantos(q, 'rodada', 'rodadas')}",
+    "hour": lambda q: f"por {_quantos(q, 'hora', 'horas')}",
+    "day": lambda q: f"por {_quantos(q, 'dia', 'dias')}",
+    "week": lambda q: f"por {_quantos(q, 'semana', 'semanas')}",
+    "month": lambda q: f"por {_quantos(q, 'mês', 'meses')}",
+    "year": lambda q: f"por {_quantos(q, 'ano', 'anos')}",
+}
+
+
 # Ativáveis cujo efeito precisa ser ajustado antes (alvo escolhido pelo
 # jogador): a ação equivalente copiaria o alvo genérico. (A Escola Arcana, que
 # estava aqui, virou uma habilidade por palavra — data_subgrupos.py.)
@@ -327,8 +344,19 @@ def _gerar_acoes_ativacao(doc):
                               duration_mode="scene", conditional=e.get("conditional")))
         if not fx:
             continue
+        # Com a DURAÇÃO LIGADO do item (sistema de 29/12), a ação de ativar
+        # aplica os efeitos pelo mesmo prazo — e diz qual.
+        modo = sysd.get("activeDurMode") or ""
+        if modo in _QUANDO_ACABA:
+            qtd = str(sysd.get("activeDurRounds") or "1")
+            for e in fx:
+                e["durationMode"] = modo
+                e["durationRounds"] = qtd
+            prazo = _QUANDO_ACABA[modo](qtd)
+        else:
+            prazo = "até o fim da cena"
         sysd["actions"].append(action(
-            f"Ativar {doc['name']} ({rotulo_nivel[lv]} — até o fim da cena)",
+            f"Ativar {doc['name']} ({rotulo_nivel[lv]} — {prazo})",
             level=lv,
             can_roll=False, target_mode="self", include_self=True,
             cost_mp=custos.get("mp", 0), cost_hp=custos.get("hp", 0),

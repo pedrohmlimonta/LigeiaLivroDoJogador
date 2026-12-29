@@ -834,9 +834,9 @@
         "appliesEffects": [
           {
             "label": "Terceiro Aspecto [Vida]",
-            "fxType": "bonus",
-            "fxTarget": "all",
-            "fxValue": "0",
+            "fxType": "regen",
+            "fxTarget": "hp",
+            "fxValue": "1",
             "fxAll": false,
             "durationMode": "scene",
             "durationRounds": "1",
@@ -848,7 +848,7 @@
             "tickAmount": "0",
             "tickType": "",
             "tickResource": "hp",
-            "tickHealAmount": "1",
+            "tickHealAmount": "0",
             "tickHealResource": "hp",
             "fxFile": "",
             "fxScale": "1",

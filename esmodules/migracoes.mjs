@@ -290,6 +290,22 @@
  *           arrebatadoraEmQualquerMagia, registrada por
  *           registrarMigracaoDeItem).
  *
+ *  0.60.0 — OS ATIVÁVEIS QUE DESLIGAM SOZINHOS (sistema de 29/12: a
+ *           "Duração ligado" do item ativável; pedido de 29/12, 17:06). O
+ *           Golpe de Sorte das fichas vira ativável: ligado no Avançado,
+ *           cobra 1 PH e dá o crítico automático nos ataques, e desliga
+ *           quando a vez passa (1 turno). Sai a ação do Avançado, que só
+ *           cobrava o PH (acertarAtivaveis). Uma vez só por item.
+ *  0.61.0 — A REGENERAÇÃO DO SISTEMA (sistema de 29/12: o efeito "regen",
+ *           1 ponto do recurso por rodada, que não acumula; pedido de
+ *           29/12, 17:43). A regeneração de antes (o bônus 0 com o
+ *           tickHeal) vira a nova; a Regeneração Arcana dos itens
+ *           encantados ganha a regeneração de 1 PM e o lembrete do
+ *           movimento; a Regeneradora das barreiras (1 PV a cada
+ *           disparo) vira a regeneração em quem entra; a condição
+ *           Regeneração das criaturas ganha o efeito
+ *           (spellforge.mjs → acertarRegeneracao). Uma vez só por item.
+ *
  * Este arquivo não depende do Foundry nas funções exportadas (testes em Node).
  */
 
@@ -323,6 +339,68 @@ export const VERSAO_RECURSOS_CARREIRA = "0.27.0";
 export const VERSAO_AREAS = "0.29.0";
 export const VERSAO_CADEIAS = "0.55.0";
 export const VERSAO_ALVOS_DA_CADEIA = "0.56.0";
+export const VERSAO_ATIVAVEIS = "0.60.0";
+
+/* ------------------------------------------------------------------ */
+/*  0.60.0: os ativáveis que desligam sozinhos (sistema de 29/12)      */
+/* ------------------------------------------------------------------ */
+
+/** A ação do Avançado do Golpe de Sorte até a 0.59.0: só cobrava o PH (o crítico era à mão). */
+export const GOLPE_DE_SORTE_A_ANTIGO = "Golpe de Sorte (A) — o ataque vira um 12 natural (acerto crítico) (1 PH)";
+
+/**
+ * O Golpe de Sorte ATIVÁVEL — o mesmo do compêndio (scripts/enhance_audit.py):
+ * ligado no Avançado, cobra 1 PH e dá o crítico automático nos ataques (os
+ * dados saem 6: o 12 natural); a DURAÇÃO LIGADO de 1 turno o desliga sozinho
+ * quando a vez passa.
+ */
+export function golpeDeSorteAtivavel() {
+  return {
+    mode: "active",
+    active: false,
+    effects: [{
+      type: "autocrit", target: "attack", value: "1", rerollAll: false, vulnPercent: false,
+      label: "Golpe de Sorte (A): o ataque vira um 12 natural (crítico automático) neste turno",
+      enabled: true, enchant: false, level: "A", damageType: "", polarity: "positive", nature: "natural",
+    }],
+    costs: [{ resource: "heroic", value: "1", label: "Golpe de Sorte (A)", level: "A" }],
+    activeDurMode: "turns",
+    activeDurRounds: "1",
+  };
+}
+
+/**
+ * 0.60.0 (sistema de 29/12; pedido de 29/12, 17:06): o Golpe de Sorte das
+ * fichas, como a versão anterior o deixou (passivo, sem efeito nem custo, com
+ * a ação do Avançado que só cobrava o PH), vira o ativável do compêndio. Sai
+ * a ação do Avançado; a do Básico fica. O que alguém mudou à mão (já ligável,
+ * com efeito ou custo) fica como está. Uma vez só por item.
+ * @returns {object|null} a atualização, ou null
+ */
+export function acertarAtivaveis(dados) {
+  if (dados?.type !== "habilidade" || dados?.flags?.[MODULE_ID]?.ativaveis) return null;
+  const sys = dados?.system;
+  if (!sys || !Array.isArray(sys.actions)) return null;
+  const k = sys.actions.findIndex((a) => a?.label === GOLPE_DE_SORTE_A_ANTIGO);
+  if (k < 0 || sys.mode === "active" || (sys.effects ?? []).length || (sys.costs ?? []).length) return null;
+  const novo = golpeDeSorteAtivavel();
+  return {
+    "system.mode": novo.mode,
+    "system.active": false,
+    "system.effects": novo.effects,
+    "system.costs": novo.costs,
+    "system.activeDurMode": novo.activeDurMode,
+    "system.activeDurRounds": novo.activeDurRounds,
+    "system.actions": sys.actions.filter((_, i) => i !== k),
+    [`flags.${MODULE_ID}.ativaveis`]: VERSAO_ATIVAVEIS,
+  };
+}
+
+registrarMigracaoDeItem({
+  acertar: (dados) => acertarAtivaveis(dados),
+  aviso: (n) => `Livro do Jogador: ${n} Golpe(s) de Sorte das fichas viraram ativáveis (sistema de 29/12) — ligado no Avançado, `
+    + "cobra 1 PH, o ataque vira um 12 natural (crítico automático) e ele desliga sozinho quando a vez passa.",
+});
 
 /* ------------------------------------------------------------------ */
 /*  0.25.0: ações extras e turnos                                      */

@@ -202,7 +202,9 @@ d = await criar('Restaurar', 'Intermediária', [/dois tipos/]);
 ok(/de dois tipos de condição/.test(d.system.actions[0].label) && d.system.actions[0].removesEffects[0].ask,
    'Restaurar (dois tipos): marque os efeitos negativos de dois tipos de condição');
 d = await criar('Curar', 'Maior', [/regeneração/]);
-ok(efeitos(d).some((e) => e.tickHealAmount === '1' && e.fxType === 'bonus'), 'Curar: regeneração de 1 PV por rodada até o fim da cena');
+ok(efeitos(d).some((e) => e.fxType === 'regen' && e.fxTarget === 'hp' && e.tickHealAmount === '0' && e.durationMode === 'scene')
+   && !efeitos(d).some((e) => Number(e.tickHealAmount) > 0),
+   'Curar: a regeneração do sistema (1 PV por rodada, não acumula) até o fim da cena');
 d = await criar('Reparar', 'Maior', [/Repara 5/]);
 ok(d.system.actions[0].heal === '5' && d.system.actions[0].scalingHeal, 'Reparar: 5 pontos de base (e o escalonado continua)');
 d = await criar('Telecinésia', 'Maior', [/mover o alvo 15m/]);
